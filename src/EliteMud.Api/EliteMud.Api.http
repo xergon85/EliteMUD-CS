@@ -1,6 +1,7 @@
 @EliteMud.Api_HostAddress = http://localhost:5198
 
-GET {{EliteMud.Api_HostAddress}}/weatherforecast/
+### Characters of an account (404 if the account doesn't exist)
+GET {{EliteMud.Api_HostAddress}}/accounts/1/characters
 Accept: application/json
 
 ###

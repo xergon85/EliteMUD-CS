@@ -10,7 +10,6 @@ using EliteMud.Application.Spells;
 using EliteMud.Application.World;
 using EliteMud.Application.World.Validation;
 using EliteMud.Data;
-using EliteMud.Data.Repositories;
 using EliteMud.Game;
 using EliteMud.Scripting;
 using EliteMud.Server.Adapters;
@@ -115,7 +114,7 @@ internal static class ServerBootstrap
         var scriptEngine = BuildScriptEngine(scripts);
 
         // Get database path
-        var dbPath = Path.Combine(contentRoot, "..", "elitemud.db");
+        var dbPath = GameFolder.DatabasePath(Environment.CurrentDirectory);
         var connectionString = $"Data Source={dbPath}";
 
         var adminPolicy = AdminPolicy.Load(Path.Combine(contentRoot, "..", AdminPolicy.ConfigFileName));
@@ -141,13 +140,8 @@ internal static class ServerBootstrap
             .AddSingleton<MeleeRoll>()
             .AddSingleton<EffectiveStats>()
 
-            // Database
-            .AddDbContext<EliteMudDbContext>(options =>
-                options.UseSqlite(connectionString))
-
-            // Repositories
-            .AddScoped<IAccountRepository, AccountRepository>()
-            .AddScoped<ICharacterRepository, CharacterRepository>()
+            // Database and repositories
+            .AddData(connectionString)
 
             // Services
             .AddSingleton<IPasswordService, PasswordServiceAdapter>()
@@ -224,19 +218,7 @@ internal static class ServerBootstrap
 
     private static string ResolveContentRoot()
     {
-        var directory = new DirectoryInfo(Environment.CurrentDirectory);
-        while (directory is not null)
-        {
-            var candidate = Path.Combine(directory.FullName, "content");
-            if (Directory.Exists(candidate))
-            {
-                return candidate;
-            }
-
-            directory = directory.Parent;
-        }
-
-        return Path.Combine(Environment.CurrentDirectory, "content");
+        return Path.Combine(GameFolder.Find(Environment.CurrentDirectory), "content");
     }
 
     private static IScriptEngine BuildScriptEngine(IReadOnlyList<ScriptDefinition> scripts)

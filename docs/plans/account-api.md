@@ -24,8 +24,7 @@ Each slice is one card and one PR. **Split:** Claude does the plumbing, you writ
 ### 1. Finish the skeleton
 
 - Push the open commit; replace the template's `/weatherforecast` in `EliteMud.Api.http`.
-- Upgrade `Microsoft.OpenApi` past 2.0.0 (NU1903); align `Microsoft.Extensions.DependencyInjection.Abstractions` with
-  the EF Core version.
+- Upgrade `Microsoft.AspNetCore.OpenApi` so it brings a `Microsoft.OpenApi` past the NU1903 advisory.
 - The database path comes from configuration, not the working directory.
 - The game server registers the database through `AddData()` instead of its own copy in `ServerBootstrap`.
 - Tests: `AccountQueryService` _(you)_, and one endpoint test through `WebApplicationFactory` (harness by Claude).
