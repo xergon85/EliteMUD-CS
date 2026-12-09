@@ -1,6 +1,7 @@
-using EliteMud.Application.Commands.Who;
+using EliteMud.Application.Commands;
 using EliteMud.Application.World;
 using EliteMud.Game;
+using EliteMud.Tests.Commands;
 
 namespace EliteMud.Tests.Game;
 
@@ -210,7 +211,7 @@ public class WorldPopulationTests
         Population.Enter(gone, Temple);
         Population.Leave(gone);
 
-        var who = new WhoHandler(_world, RulesContent.Empty).Handle().Message;
+        var who = TestCommand.Run(new WhoCommand(_world, RulesContent.Empty), Player(3, "Asker"));
 
         Assert.Contains("Ingame", who);
         Assert.DoesNotContain("Gone", who);

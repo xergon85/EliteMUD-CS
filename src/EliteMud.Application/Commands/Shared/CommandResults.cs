@@ -38,8 +38,6 @@ public sealed record RoomView(
     IReadOnlyList<string> PlayerLines,
     string ExitLine);
 
-public sealed record WhoResult(IReadOnlyList<string> Names);
-
 public sealed record TellResult(bool Success, string Message, string? RecipientMessage, PlayerState? Recipient, bool IsHistoryRequest)
 {
     public static TellResult Failed(string message) => new(false, message, null, null, false);

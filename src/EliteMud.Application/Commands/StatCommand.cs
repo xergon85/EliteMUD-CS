@@ -4,10 +4,10 @@ using EliteMud.Application.World;
 using EliteMud.Game;
 using System.Text;
 
-namespace EliteMud.Application.Commands.Stat;
+namespace EliteMud.Application.Commands;
 
 /// <summary>
-/// Handler for the 'stat' command that displays detailed character statistics.
+/// Shows the player their detailed statistics.
 /// Shows base stats, modifiers from affects, AC, hitroll, damroll, saves, clan info, etc.
 /// 
 /// Legacy format from screenshot:
@@ -22,24 +22,17 @@ namespace EliteMud.Application.Commands.Stat;
 /// Magic: (innate)    regeneration
 /// Magic: (innate)    infravision
 /// </summary>
-public sealed class StatHandler
+[Command("stat", Aliases = ["st"])]
+public sealed class StatCommand(RulesContent rules, EffectiveStats stats) : ICommand
 {
-    private readonly RulesContent _rules;
-    private readonly EffectiveStats _stats;
-
-    public StatHandler(RulesContent rules, EffectiveStats stats)
+    public void Run(CommandContext context)
     {
-        _rules = rules;
-        _stats = stats;
-    }
-
-    public CommandResult Handle(PlayerState player)
-    {
+        var player = context.Player;
         var output = new StringBuilder();
 
         // Line 1: Level in red, name and title in cyan
-        var title = PlayerProgression.DisplayTitle(player, _rules);
-        var raceClass = $"{_rules.RaceName(player.Race).ToLower()} {_rules.ClassName(player.CharacterClass).ToLower()}";
+        var title = PlayerProgression.DisplayTitle(player, rules);
+        var raceClass = $"{rules.RaceName(player.Race).ToLower()} {rules.ClassName(player.CharacterClass).ToLower()}";
         output.AppendLine($"Level #R{player.Level}#N - #C{player.Name} {title}#N -");
 
         // Line 2: Age, sex, race, class, "player" - all green
@@ -54,54 +47,54 @@ public sealed class StatHandler
         output.AppendLine($"#G{age} year old {sex} {raceClass} player#N");
 
         // Line 3: Stats - values in cyan
-        var strSpellMod = _stats.AffectBonus(player, AffectLocation.Strength);
-        var strEquipMod = _stats.GearBonus(player, AffectLocation.Strength);
+        var strSpellMod = stats.AffectBonus(player, AffectLocation.Strength);
+        var strEquipMod = stats.GearBonus(player, AffectLocation.Strength);
         
-        var intSpellMod = _stats.AffectBonus(player, AffectLocation.Intelligence);
-        var intEquipMod = _stats.GearBonus(player, AffectLocation.Intelligence);
+        var intSpellMod = stats.AffectBonus(player, AffectLocation.Intelligence);
+        var intEquipMod = stats.GearBonus(player, AffectLocation.Intelligence);
         
-        var wisSpellMod = _stats.AffectBonus(player, AffectLocation.Wisdom);
-        var wisEquipMod = _stats.GearBonus(player, AffectLocation.Wisdom);
+        var wisSpellMod = stats.AffectBonus(player, AffectLocation.Wisdom);
+        var wisEquipMod = stats.GearBonus(player, AffectLocation.Wisdom);
         
-        var dexSpellMod = _stats.AffectBonus(player, AffectLocation.Dexterity);
-        var dexEquipMod = _stats.GearBonus(player, AffectLocation.Dexterity);
+        var dexSpellMod = stats.AffectBonus(player, AffectLocation.Dexterity);
+        var dexEquipMod = stats.GearBonus(player, AffectLocation.Dexterity);
         
-        var conSpellMod = _stats.AffectBonus(player, AffectLocation.Constitution);
-        var conEquipMod = _stats.GearBonus(player, AffectLocation.Constitution);
+        var conSpellMod = stats.AffectBonus(player, AffectLocation.Constitution);
+        var conEquipMod = stats.GearBonus(player, AffectLocation.Constitution);
         
-        var chaSpellMod = _stats.AffectBonus(player, AffectLocation.Charisma);
-        var chaEquipMod = _stats.GearBonus(player, AffectLocation.Charisma);
+        var chaSpellMod = stats.AffectBonus(player, AffectLocation.Charisma);
+        var chaEquipMod = stats.GearBonus(player, AffectLocation.Charisma);
 
-        var strDisplay = FormatStatWithModifier(player.Strength, _stats.Get(player, AffectLocation.Strength), strEquipMod, strSpellMod);
-        var intDisplay = FormatStatWithModifier(player.Intelligence, _stats.Get(player, AffectLocation.Intelligence), intEquipMod, intSpellMod);
-        var wisDisplay = FormatStatWithModifier(player.Wisdom, _stats.Get(player, AffectLocation.Wisdom), wisEquipMod, wisSpellMod);
-        var dexDisplay = FormatStatWithModifier(player.Dexterity, _stats.Get(player, AffectLocation.Dexterity), dexEquipMod, dexSpellMod);
-        var conDisplay = FormatStatWithModifier(player.Constitution, _stats.Get(player, AffectLocation.Constitution), conEquipMod, conSpellMod);
-        var chaDisplay = FormatStatWithModifier(player.Charisma, _stats.Get(player, AffectLocation.Charisma), chaEquipMod, chaSpellMod);
+        var strDisplay = FormatStatWithModifier(player.Strength, stats.Get(player, AffectLocation.Strength), strEquipMod, strSpellMod);
+        var intDisplay = FormatStatWithModifier(player.Intelligence, stats.Get(player, AffectLocation.Intelligence), intEquipMod, intSpellMod);
+        var wisDisplay = FormatStatWithModifier(player.Wisdom, stats.Get(player, AffectLocation.Wisdom), wisEquipMod, wisSpellMod);
+        var dexDisplay = FormatStatWithModifier(player.Dexterity, stats.Get(player, AffectLocation.Dexterity), dexEquipMod, dexSpellMod);
+        var conDisplay = FormatStatWithModifier(player.Constitution, stats.Get(player, AffectLocation.Constitution), conEquipMod, conSpellMod);
+        var chaDisplay = FormatStatWithModifier(player.Charisma, stats.Get(player, AffectLocation.Charisma), chaEquipMod, chaSpellMod);
 
         output.AppendLine($"Str: {strDisplay}  Int: {intDisplay}  Wis: {wisDisplay}  Dex: {dexDisplay}  Con: {conDisplay}  Cha: {chaDisplay}");
 
         // Line 4: AC, Hitroll, Damroll, THAC0 - all values in red
         var baseAC = player.ArmorClass;
-        var acSpellMod = _stats.AffectBonus(player, AffectLocation.ArmorClass); // Armor and ArmorClass both
-        var acEquipMod = _stats.GearBonus(player, AffectLocation.ArmorClass);
+        var acSpellMod = stats.AffectBonus(player, AffectLocation.ArmorClass); // Armor and ArmorClass both
+        var acEquipMod = stats.GearBonus(player, AffectLocation.ArmorClass);
         var acTotalMod = acSpellMod + acEquipMod;
-        var effectiveAC = _stats.Get(player, AffectLocation.ArmorClass);
+        var effectiveAC = stats.Get(player, AffectLocation.ArmorClass);
         
         var baseHitroll = player.Hitroll;
-        var hitrollSpellMod = _stats.AffectBonus(player, AffectLocation.Hitroll);
-        var hitrollEquipMod = _stats.GearBonus(player, AffectLocation.Hitroll);
+        var hitrollSpellMod = stats.AffectBonus(player, AffectLocation.Hitroll);
+        var hitrollEquipMod = stats.GearBonus(player, AffectLocation.Hitroll);
         var hitrollTotalMod = hitrollSpellMod + hitrollEquipMod;
-        var effectiveHitroll = _stats.Get(player, AffectLocation.Hitroll);
+        var effectiveHitroll = stats.Get(player, AffectLocation.Hitroll);
         
         var baseDamroll = player.Damroll;
-        var damrollSpellMod = _stats.AffectBonus(player, AffectLocation.Damroll);
-        var damrollEquipMod = _stats.GearBonus(player, AffectLocation.Damroll);
+        var damrollSpellMod = stats.AffectBonus(player, AffectLocation.Damroll);
+        var damrollEquipMod = stats.GearBonus(player, AffectLocation.Damroll);
         var damrollTotalMod = damrollSpellMod + damrollEquipMod;
-        var effectiveDamroll = _stats.Get(player, AffectLocation.Damroll);
+        var effectiveDamroll = stats.Get(player, AffectLocation.Damroll);
 
         // Legacy do_stat shows get_thaco(): the class's THAC0, the same one combat uses
-        var thac0 = _stats.Thac0(player);
+        var thac0 = stats.Thac0(player);
 
         // Format displays with breakdown of equipment and spell modifiers
         string acDisplay;
@@ -174,11 +167,11 @@ public sealed class StatHandler
 
         // Line 5: Saving throws and magic resistance - all values in red
         // TODO: Implement saving throw fields in PlayerState
-        var savingPhysical = _stats.Get(player, AffectLocation.SavingPhysical);
-        var savingMental = _stats.Get(player, AffectLocation.SavingMental);
-        var savingMagic = _stats.Get(player, AffectLocation.SavingMagic);
-        var savingPoison = _stats.Get(player, AffectLocation.SavingPoison);
-        var magicResist = _stats.Get(player, AffectLocation.MagicResistance);
+        var savingPhysical = stats.Get(player, AffectLocation.SavingPhysical);
+        var savingMental = stats.Get(player, AffectLocation.SavingMental);
+        var savingMagic = stats.Get(player, AffectLocation.SavingMagic);
+        var savingPoison = stats.Get(player, AffectLocation.SavingPoison);
+        var magicResist = stats.Get(player, AffectLocation.MagicResistance);
 
         output.AppendLine($"Saves[Physical: #R{savingPhysical}#N / Mental: #R{savingMental}#N / Magic: #R{savingMagic}#N / Poison: #R{savingPoison}#N] Magic Resistance[#R{magicResist}#N]");
 
@@ -232,7 +225,7 @@ public sealed class StatHandler
             output.AppendLine($"Magic: (innate)    #Cinfravision#N");
         }
 
-        return CommandResult.Ok(output.ToString());
+        context.Reply(output.ToString());
     }
 
     /// <summary>

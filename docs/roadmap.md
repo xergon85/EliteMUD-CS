@@ -283,7 +283,7 @@ Grouped by area. Checkboxes make this usable as a working list.
 Small UX changes noted during play-testing.
 
 - **Wait-state message:** the "you're busy" message feels technical and annoying. Compare it with the legacy wording. (`src/EliteMud.Application/Skills/`)
-- **Stat display:** `Dex: [13 (11+2)]` repeats itself. Consider `Dex: [11+2]` or `Dex: [13]` with a separate breakdown. (`StatHandler.FormatStatWithModifier`)
+- **Stat display:** `Dex: [13 (11+2)]` repeats itself. Consider `Dex: [11+2]` or `Dex: [13]` with a separate breakdown. (`StatCommand.FormatStatWithModifier`)
 - **Racial speech** on gossip/shout (grunt, hiss, …) as in legacy.
 
 ---

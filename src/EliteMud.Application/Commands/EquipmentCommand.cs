@@ -1,22 +1,23 @@
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Game;
 
-namespace EliteMud.Application.Commands.Equipment;
+namespace EliteMud.Application.Commands;
 
-public sealed record EquipmentResult(IReadOnlyList<string> Lines);
-
-public sealed class EquipmentHandler
+/// <summary>Shows what the player is wearing and wielding, in slot order.</summary>
+[Command("equipment", Aliases = ["eq"])]
+public sealed class EquipmentCommand : ICommand
 {
-    public EquipmentResult Handle(PlayerState player)
+    public void Run(CommandContext context)
     {
-        var equipment = player.Equipment;
+        var equipment = context.Player.Equipment;
         
         if (equipment.Count == 0)
         {
-            return new EquipmentResult(new List<string> { "You are not wearing or wielding anything." });
+            context.Reply("You are not wearing or wielding anything.");
+            return;
         }
 
-        var lines = new List<string> { "You are using:" };
+        context.Reply("You are using:");
         
         // Display equipment in slot order
         var slots = new[]
@@ -50,11 +51,9 @@ public sealed class EquipmentHandler
                 var description = obj.Definition.ShortDescription?.Trim() ?? "";
                 if (!string.IsNullOrWhiteSpace(description))
                 {
-                    lines.Add($"  <{slotName,-15}> {description}");
+                    context.Reply($"  <{slotName,-15}> {description}");
                 }
             }
         }
-
-        return new EquipmentResult(lines);
     }
 }

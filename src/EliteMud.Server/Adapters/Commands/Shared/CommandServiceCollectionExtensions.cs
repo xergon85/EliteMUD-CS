@@ -1,11 +1,9 @@
 using EliteMud.Application.Commands.Shared;
-using EliteMud.Application.Commands.Who;
 using EliteMud.Application.Session;
 using EliteMud.Application.Skills;
 using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Server.Adapters.Commands.Skills;
-using EliteMud.Server.Adapters.Commands.Who;
 using Microsoft.Extensions.DependencyInjection;
 using System.Reflection;
 

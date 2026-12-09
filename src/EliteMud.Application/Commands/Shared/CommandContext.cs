@@ -30,6 +30,9 @@ public sealed class CommandContext
     /// <summary>A line to the player who typed the command.</summary>
     public void Reply(string line) => _output.SendLine(Player, line);
 
+    /// <summary>Text to the player as it is, without a line ending of its own.</summary>
+    public void Send(string text) => _output.Send(Player, text);
+
     /// <summary>Show the player the room they are in, after everything the command says.</summary>
     public void LookAfterwards() => LooksAfterwards = true;
 }
