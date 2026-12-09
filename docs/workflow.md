@@ -1,9 +1,9 @@
 # Where we are
 
-**Intent 1 of 3:** refactor how commands are handled
-**Step 4 of 5:** try and merge, on the branch `command-foundation`
-**Next action:** Christoffer reviews the PR from `command-foundation` and merges it, or says what to fix. After that:
-step 5, the three questions.
+**Intent 2 of 3:** not chosen yet
+**Step 1 of 5:** intent
+**Next action:** Christoffer answers, messy is fine: *What do you want to work on next, and what bothers you about it
+today?*
 
 ## The steps
 
@@ -27,4 +27,8 @@ step 5, the three questions.
 
 ## Answers to the three questions
 
-None yet.
+### Intent 1: how commands are handled (PR #154, merged Dec 9, 2026)
+
+1. Did it get finished? "yes, the first step"
+2. Where did I get stuck or drift? "No it felt smooth and no drift from the intent"
+3. Did it feel like mine? "Yes"
