@@ -1,6 +1,6 @@
 using EliteMud.Application.Ai;
 using EliteMud.Application.Combat;
-using EliteMud.Application.Commands.Flee;
+using EliteMud.Application.Commands;
 using EliteMud.Application.Progression;
 using EliteMud.Application.Skills;
 using EliteMud.Application.World;
@@ -459,7 +459,7 @@ public class DamagePathTests
             _experience,
             World,
             new[] { new MobMemory() },
-            new FleeHandler(World, _progression),
+            new FleeCommand(World, _progression),
             Stats);
 
         public KickSkillExecutor Kick() => new(_skills, Damage());

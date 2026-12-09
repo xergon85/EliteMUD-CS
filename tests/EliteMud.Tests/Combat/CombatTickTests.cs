@@ -1,6 +1,6 @@
 using EliteMud.Application.Ai;
 using EliteMud.Application.Combat;
-using EliteMud.Application.Commands.Flee;
+using EliteMud.Application.Commands;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Progression;
 using EliteMud.Application.Skills;
@@ -129,7 +129,7 @@ public sealed class CombatTickTests : IDisposable
             new CombatExperience(progression, experienceService),
             _world,
             new ICombatListener[] { new MobMemory() },
-            new FleeHandler(_world, progression),
+            new FleeCommand(_world, progression),
             stats);
         _tick = new GameTickService(
             connections,

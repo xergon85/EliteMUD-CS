@@ -1,4 +1,3 @@
-using EliteMud.Application.Commands.Flee;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Commands.Who;
 using EliteMud.Application.Session;
@@ -35,11 +34,11 @@ internal static class CommandServiceCollectionExtensions
             .AddSingleton<ICharacterOutput, SessionCharacterOutput>()
             .AddSingleton<SkillMessageSender>()
             
-            // Business logic helpers (not command handlers)
-            .AddSingleton<FleeHandler>()
-
             // Auto-discover all command handlers with [Command] attribute
             .AddCommandHandlersViaReflection()
+
+            // Commands that live in one file in Application
+            .AddCommands()
 
             // Command routing
             .AddSingleton<CommandRouter>(provider =>
@@ -94,11 +93,29 @@ internal static class CommandServiceCollectionExtensions
 
         foreach (var type in handlerTypes)
         {
-            // Register as concrete type (for dependencies like FleeCommandHandler -> LookCommandHandler)
+            // Register as concrete type (for dependencies like MoveCommandHandler -> LookCommandHandler)
             services.AddSingleton(type);
             
             // Also register as ICommandHandler (for CommandRouter)
             services.AddSingleton<ICommandHandler>(provider => (ICommandHandler)provider.GetRequiredService(type));
+        }
+
+        return services;
+    }
+
+    /// <summary>Finds every <see cref="ICommand"/>, so adding a command is adding its file.</summary>
+    private static IServiceCollection AddCommands(this IServiceCollection services)
+    {
+        var commandTypes = typeof(ICommand).Assembly
+            .GetTypes()
+            .Where(t => t is { IsAbstract: false, IsInterface: false } && typeof(ICommand).IsAssignableFrom(t));
+
+        foreach (var type in commandTypes)
+        {
+            // Also under its own type, for game code that shares its behaviour (Wimpy -> FleeCommand)
+            services.AddSingleton(type);
+            services.AddSingleton<ICommandHandler>(provider => ActivatorUtilities.CreateInstance<CommandRunner>(
+                provider, (ICommand)provider.GetRequiredService(type)));
         }
 
         return services;

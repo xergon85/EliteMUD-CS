@@ -1,5 +1,5 @@
 using EliteMud.Application.Combat;
-using EliteMud.Application.Commands.Flee;
+using EliteMud.Application.Commands;
 using EliteMud.Application.Combat.DamageSteps;
 using EliteMud.Application.Progression;
 using EliteMud.Application.Skills;
@@ -87,7 +87,7 @@ public class DamageStepTests
             _experience,
             _world,
             Array.Empty<ICombatListener>(),
-            new FleeHandler(_world, _progression),
+            new FleeCommand(_world, _progression),
             Stats);
 
         Assert.Equal(
@@ -482,7 +482,7 @@ public class DamageStepTests
     }
 
     private Wimpy Wimpy() =>
-        new(new FleeHandler(_world, _progression));
+        new(new FleeCommand(_world, _progression));
 
     private Kill Kill(ICombatListener listener) => new(_calculator, _experience, new[] { listener });
 

@@ -1,3 +1,4 @@
+using System.Reflection;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Skills;
 using EliteMud.Application.World;
@@ -40,6 +41,8 @@ internal sealed class SkillCommandHandler : ICommandHandler
         _worldState = worldState;
         _messageSender = messageSender;
     }
+
+    public CommandAttribute? Definition => _executor.GetType().GetCustomAttribute<CommandAttribute>();
 
     public async ValueTask<CommandOutcome> HandleAsync(
         CommandRequest command,

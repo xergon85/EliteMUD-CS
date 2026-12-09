@@ -1,4 +1,4 @@
-using EliteMud.Application.Commands.Flee;
+using EliteMud.Application.Commands;
 using EliteMud.Application.Skills;
 using EliteMud.Game;
 
@@ -11,11 +11,11 @@ namespace EliteMud.Application.Combat.DamageSteps;
 /// </summary>
 public sealed class Wimpy : IDamageStep
 {
-    private readonly FleeHandler _fleeHandler;
+    private readonly FleeCommand _flee;
 
-    public Wimpy(FleeHandler fleeHandler)
+    public Wimpy(FleeCommand flee)
     {
-        _fleeHandler = fleeHandler;
+        _flee = flee;
     }
 
     public void Apply(DamageContext context)
@@ -32,7 +32,7 @@ public sealed class Wimpy : IDamageStep
         messages.Add(new SkillMessage(SkillMessageTarget.Victim, "You wimp out, and attempt to flee!", victim));
 
         var roomId = victim.RoomId;
-        var result = _fleeHandler.AttemptFlee(victim, roomId);
+        var result = _flee.AttemptFlee(victim, roomId);
         if (!result.Success)
         {
             messages.Add(new SkillMessage(SkillMessageTarget.Victim, "PANIC!  You couldn't escape!", victim));
@@ -43,7 +43,7 @@ public sealed class Wimpy : IDamageStep
         messages.Add(new SkillMessage(SkillMessageTarget.Actor, "$N panics, and attempts to flee.", victim));
         messages.Add(new SkillMessage(SkillMessageTarget.Others, "$N panics, and attempts to flee.", victim));
 
-        foreach (var line in _fleeHandler.ApplyFleeResult(victim, result))
+        foreach (var line in _flee.ApplyFleeResult(victim, result))
         {
             messages.Add(new SkillMessage(SkillMessageTarget.Victim, line, victim));
         }
