@@ -97,7 +97,7 @@ This document tracks potential improvements to the EliteMUD-CS codebase that wou
 **References:**
 - Legacy source: `~/Dev/EliteMUD/src/act.informative.c` lines 1057-1250
 - Legacy structs: `~/Dev/EliteMUD/src/structs.h`
-- Current implementation: `src/EliteMud.Application/Commands/Score/ScoreHandler.cs`
+- Current implementation: `src/EliteMud.Application/Commands/ScoreCommand.cs`
 
 ---
 

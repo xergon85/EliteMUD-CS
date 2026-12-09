@@ -4,29 +4,25 @@ using EliteMud.Application.World;
 using EliteMud.Game;
 using System.Text;
 
-namespace EliteMud.Application.Commands.Score;
+namespace EliteMud.Application.Commands;
 
-public sealed class ScoreHandler
+/// <summary>Shows the player how they are doing: points, experience, gold and belongings (legacy do_score).</summary>
+[Command("score", Aliases = ["sc"])]
+public sealed class ScoreCommand(RulesContent rules, EffectiveStats stats) : ICommand
 {
-    private readonly RulesContent _rules;
-
-    public ScoreHandler(RulesContent rules)
+    public void Run(CommandContext context)
     {
-        _rules = rules;
-    }
-
-    public CommandResult Handle(PlayerState player, EffectiveStats stats)
-    {
+        var player = context.Player;
         var output = new StringBuilder();
         
         // Line 1: Name, title, level
-        var title = PlayerProgression.DisplayTitle(player, _rules);
+        var title = PlayerProgression.DisplayTitle(player, rules);
         output.AppendLine($"You are #B{player.Name}#N#C {title}#N (#Rlevel {player.Level}#N).");
         
         // Line 2: Age and race
         // TODO: Calculate actual age from Birth field (not yet implemented)
         var age = 17; // Default starting age - will be replaced with actual calculation
-        output.AppendLine($"You are a {age} year old {_rules.RaceName(player.Race)}.");
+        output.AppendLine($"You are a {age} year old {rules.RaceName(player.Race)}.");
         
         // TODO: Birthday check - requires Birth field
         // if ((age(ch).month == 0) && (age(ch).day == 0))
@@ -51,7 +47,7 @@ public sealed class ScoreHandler
         
         // Line 6: XP needed for next level (legacy shows it below LEVEL_DEITY, act.informative.c:1125)
         if (player.Level <= ExperienceService.MaxMortalLevel
-            && _rules.Classes.TryGetValue(player.CharacterClass, out var characterClass))
+            && rules.Classes.TryGetValue(player.CharacterClass, out var characterClass))
         {
             var expRemaining = characterClass.XpCurve.XpNeeded(player.Level) - player.Experience;
             output.AppendLine($"You need #R{expRemaining}#N exp to reach your next level.");
@@ -130,7 +126,7 @@ public sealed class ScoreHandler
         // if (player.IsPkok)
         //   output.AppendLine("#rYou are a player killer!#N (PKOK)");
         
-        return CommandResult.Ok(output.ToString());
+        context.Reply(output.ToString());
     }
     
     private static string GetAlignmentDescription(int alignment)

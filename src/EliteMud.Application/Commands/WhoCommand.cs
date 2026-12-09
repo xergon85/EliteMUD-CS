@@ -4,10 +4,10 @@ using EliteMud.Application.World;
 using EliteMud.Game;
 using System.Text;
 
-namespace EliteMud.Application.Commands.Who;
+namespace EliteMud.Application.Commands;
 
 /// <summary>
-/// Handler for the 'who' command that displays all players currently online.
+/// Shows all players currently online.
 /// Matches legacy EliteMUD format:
 /// 
 /// #rPlayers
@@ -16,20 +16,12 @@ namespace EliteMud.Application.Commands.Who;
 /// ...
 /// X visible characters displayed.
 /// </summary>
-public sealed class WhoHandler
+[Command("who")]
+public sealed class WhoCommand(IWorldState worldState, RulesContent rules) : ICommand
 {
-    private readonly IWorldState _worldState;
-    private readonly RulesContent _rules;
-
-    public WhoHandler(IWorldState worldState, RulesContent rules)
+    public void Run(CommandContext context)
     {
-        _worldState = worldState;
-        _rules = rules;
-    }
-
-    public CommandResult Handle()
-    {
-        var players = _worldState.Population.Players;
+        var players = worldState.Population.Players;
         var output = new StringBuilder();
 
         // Header - red "Players" with separator
@@ -40,10 +32,10 @@ public sealed class WhoHandler
         foreach (var player in players.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase))
         {
             // Legacy CLASS_ABBR: the class's abbreviation from content, with its colours
-            var classAbbr = _rules.Classes.TryGetValue(player.CharacterClass, out var characterClass)
+            var classAbbr = rules.Classes.TryGetValue(player.CharacterClass, out var characterClass)
                 ? characterClass.Abbreviation
                 : player.CharacterClass;
-            var title = PlayerProgression.DisplayTitle(player, _rules);
+            var title = PlayerProgression.DisplayTitle(player, rules);
             
             // Format: [level class] #CName#N title
             output.AppendLine($"[#Y{player.Level,2}#N {classAbbr}] #C{player.Name}#N {title}");
@@ -53,6 +45,7 @@ public sealed class WhoHandler
         output.AppendLine();
         output.Append($"#N{players.Count} visible characters displayed.");
 
-        return CommandResult.Ok(output.ToString());
+        // No line ending after the count, unlike the other commands
+        context.Send(output.ToString());
     }
 }

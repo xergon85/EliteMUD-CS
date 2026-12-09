@@ -1,9 +1,9 @@
 # Where we are
 
-**Intent 2 of 3:** not chosen yet
-**Step 1 of 5:** intent
-**Next action:** Christoffer answers, messy is fine: *What do you want to work on next, and what bothers you about it
-today?*
+**Intent 2 of 3:** convert more commands to one file each
+**Step 4 of 5:** try and merge, on the branch `convert-information-commands`
+**Next action:** Christoffer reviews the PR from `convert-information-commands` and merges it, or says what to fix.
+After that: step 5, the three questions.
 
 ## The steps
 

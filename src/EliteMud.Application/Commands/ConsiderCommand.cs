@@ -1,95 +1,47 @@
+using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.World;
 using EliteMud.Game;
 
-namespace EliteMud.Application.Commands.Consider;
+namespace EliteMud.Application.Commands;
 
 /// <summary>
-/// Result of considering a target for combat.
-/// </summary>
-public sealed record ConsiderResult(bool Success, string Message, MobInstance? Target = null);
-
-/// <summary>
-/// Handles the 'consider' command - estimate combat difficulty against a target.
+/// Estimates how hard a mob in the room would be to kill: its armor, its health and its level against the player's.
 /// Legacy: do_consider() in act.informative.c:2320-2411
 /// </summary>
-public sealed class ConsiderHandler
+[Command("consider", Aliases = ["con"])]
+public sealed class ConsiderCommand(IWorldState worldState) : ICommand
 {
-    private readonly IWorldState _worldState;
-
-    public ConsiderHandler(IWorldState worldState)
+    public void Run(CommandContext context)
     {
-        _worldState = worldState;
-    }
-
-    /// <summary>
-    /// Consider a target for combat and return difficulty assessment.
-    /// Legacy: do_consider() in act.informative.c:2320-2411
-    /// </summary>
-    public ConsiderResult Handle(PlayerState player, string targetName)
-    {
-        if (string.IsNullOrWhiteSpace(targetName))
-        {
-            return new ConsiderResult(false, "Consider killing who?");
-        }
-
-        // Find target mob in room
-        var room = _worldState.World.GetRoom(player.RoomId);
-        var mobs = _worldState.Population.MobsIn(room.Id);
-        
-        MobInstance? target = null;
-        foreach (var mob in mobs)
-        {
-            if (mob.Definition.Name.Contains(targetName, StringComparison.OrdinalIgnoreCase))
-            {
-                target = mob;
-                break;
-            }
-        }
-
+        var player = context.Player;
+        var target = string.IsNullOrWhiteSpace(context.Argument)
+            ? null
+            : worldState.Population.MobsIn(player.RoomId).FirstOrDefault(mob =>
+                mob.Definition.Name.Contains(context.Argument, StringComparison.OrdinalIgnoreCase));
         if (target == null)
         {
-            return new ConsiderResult(false, "Consider killing who?");
+            context.Reply("Consider killing who?");
+            return;
         }
 
-        // Check if target is already dead
         if (target.HitPoints <= 0)
         {
-            return new ConsiderResult(true, "I think it's dead already.", target);
+            context.Reply("I think it's dead already.");
+            return;
         }
 
-        // Build consideration message with three comparisons:
-        // 1. Armor Class comparison
-        // 2. Hit Points comparison
-        // 3. Overall combat rating comparison
-        
-        var message = BuildConsiderationMessage(player, target);
-        return new ConsiderResult(true, message, target);
-    }
-
-    /// <summary>
-    /// Build the full consideration message with AC, HP, and combat rating comparisons.
-    /// Legacy: do_consider() lines 2347-2410
-    /// </summary>
-    private string BuildConsiderationMessage(PlayerState player, MobInstance target)
-    {
-        var lines = new List<string>();
-
-        // 1. AC Comparison (lower AC is better, so we compare victim - player)
+        // Lower AC is better, so this is victim - player
         // Legacy: diff = GET_AC(victim) - GET_AC(ch)
-        int acDiff = target.Definition.ArmorClass - player.ArmorClass;
-        lines.Add(GetArmorMessage(acDiff));
+        var acDiff = target.Definition.ArmorClass - player.ArmorClass;
+        context.Reply(GetArmorMessage(acDiff));
 
-        // 2. HP Comparison (percentage difference)
         // Legacy: diff = (int) (100 - GET_HIT(victim)*100/GET_HIT(ch))
-        int hpDiff = 100 - (target.HitPoints * 100 / Math.Max(1, (int)player.HitPoints));
-        lines.Add(GetHealthMessage(hpDiff));
+        var hpDiff = 100 - (target.HitPoints * 100 / Math.Max(1, (int)player.HitPoints));
+        context.Reply(GetHealthMessage(hpDiff));
 
-        // 3. Combat Rating Comparison
         // Legacy: diff = (combat_rating(victim) - combat_rating(ch))
-        int ratingDiff = CalculateCombatRating(target) - CalculateCombatRating(player);
-        lines.Add(GetDifficultyMessage(ratingDiff));
-
-        return string.Join("\n", lines);
+        var ratingDiff = CalculateCombatRating(target) - CalculateCombatRating(player);
+        context.Reply(GetDifficultyMessage(ratingDiff));
     }
 
     /// <summary>

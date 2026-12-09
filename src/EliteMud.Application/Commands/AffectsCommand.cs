@@ -2,21 +2,22 @@ using EliteMud.Application.Commands.Shared;
 using EliteMud.Game;
 using System.Text;
 
-namespace EliteMud.Application.Commands.Affects;
+namespace EliteMud.Application.Commands;
 
 /// <summary>
-/// Handler for the 'affects' command that displays active buffs/debuffs on the player.
-/// Shows affect type, modifiers, and remaining duration.
+/// Shows the spells on the player: what they change and how long they last.
 /// </summary>
-public sealed class AffectsHandler
+[Command("affects", Aliases = ["aff"])]
+public sealed class AffectsCommand : ICommand
 {
-    public CommandResult Handle(ICombatant combatant)
+    public void Run(CommandContext context)
     {
-        var affects = combatant.Affects;
+        var affects = context.Player.Affects;
 
         if (affects.Count == 0)
         {
-            return CommandResult.Ok("You are not affected by any spells.");
+            context.Reply("You are not affected by any spells.");
+            return;
         }
 
         var output = new StringBuilder();
@@ -44,7 +45,7 @@ public sealed class AffectsHandler
             output.AppendLine();
         }
 
-        return CommandResult.Ok(output.ToString().TrimEnd());
+        context.Reply(output.ToString().TrimEnd());
     }
 
     /// <summary>

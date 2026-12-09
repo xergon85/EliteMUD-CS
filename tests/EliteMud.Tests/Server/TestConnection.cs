@@ -33,6 +33,15 @@ internal sealed partial class TestConnection : IDisposable
     /// <summary>Everything received since the last call, one entry per line, empty lines included.</summary>
     public IReadOnlyList<string> Lines()
     {
+        var text = Ansi().Replace(Text(), string.Empty);
+        // Keep empty lines (a stray blank line is a bug); only the final line ending ends nothing
+        var lines = text.Split("\r\n");
+        return lines[^1].Length == 0 ? lines[..^1] : lines;
+    }
+
+    /// <summary>Everything received since the last call exactly as sent, ANSI colors and line endings included.</summary>
+    public string Text()
+    {
         // Output is written by the session's own writer (#61); let it catch up first
         Context.Session.WaitUntilSentAsync().GetAwaiter().GetResult();
 
@@ -45,11 +54,9 @@ internal sealed partial class TestConnection : IDisposable
             _received.Append(Encoding.ASCII.GetString(buffer, 0, read));
         }
 
-        var text = Ansi().Replace(_received.ToString(), string.Empty);
+        var text = _received.ToString();
         _received.Clear();
-        // Keep empty lines (a stray blank line is a bug); only the final line ending ends nothing
-        var lines = text.Split("\r\n");
-        return lines[^1].Length == 0 ? lines[..^1] : lines;
+        return text;
     }
 
     public void Dispose()

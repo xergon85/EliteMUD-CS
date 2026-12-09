@@ -1,0 +1,80 @@
+using EliteMud.Application.Ai;
+using EliteMud.Application.Combat;
+using EliteMud.Application.Commands.Shared;
+using EliteMud.Application.Progression;
+using EliteMud.Application.Spells;
+using EliteMud.Application.World;
+using EliteMud.Game;
+using EliteMud.Scripting;
+using EliteMud.Server;
+using EliteMud.Server.Adapters.Commands.Shared;
+using EliteMud.Tests.Commands;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace EliteMud.Tests.Server;
+
+/// <summary>
+/// A game where players type lines and read what they see. Lines go through the real parser and router with the
+/// server's own command registration, so a test doesn't depend on how a command is built.
+/// </summary>
+internal sealed class TestGame : IDisposable
+{
+    private static readonly string Content = Path.Combine(RealWorld.RepositoryRoot, "content");
+
+    private readonly ServiceProvider _services;
+    private readonly WorldState _world;
+
+    public TestGame(WorldState world)
+    {
+        _world = world;
+        _services = BuildServices(world);
+    }
+
+    public void Dispose() => _services.Dispose();
+
+    /// <summary>Puts the player in the game, in their room. The caller disposes the connection.</summary>
+    public TestConnection Connect(PlayerState player)
+    {
+        var connection = new TestConnection(player.Id, player);
+        _services.GetRequiredService<ConnectionRegistry>().Add(connection.Context);
+        _world.Population.Enter(player, player.RoomId);
+        return connection;
+    }
+
+    public ValueTask<CommandOutcome> Type(TestConnection player, string line) =>
+        _services.GetRequiredService<CommandRouter>()
+            .HandleAsync(new CommandParser().Parse(line), player.Context, CancellationToken.None);
+
+    // What ServerBootstrap registers, without the database and the network
+    private static ServiceProvider BuildServices(WorldState world)
+    {
+        var skills = new SkillMetadataRegistry(ContentLoader.LoadSkills(Content));
+        var spells = new SpellMetadataRegistry(ContentLoader.LoadSpells(Content));
+        var formulas = new FormulaEvaluator();
+        return new ServiceCollection()
+            .AddSingleton(new AdminPolicy(Array.Empty<string>()))
+            .AddSingleton<IWorldState>(world)
+            .AddSingleton<IScriptEngine>(new MockScriptEngine())
+            .AddSingleton(skills)
+            .AddSingleton(spells)
+            .AddSingleton(formulas)
+            .AddSingleton(new Application.Skills.SkillRegistry(skills, formulas))
+            .AddSingleton(new SpellRegistry(spells, formulas))
+            .AddSingleton(RulesContentLoader.Load(Content).Rules)
+            .AddSingleton<ExperienceService>()
+            .AddSingleton<PlayerProgression>()
+            .AddSingleton<CombatExperience>()
+            .AddSingleton<CombatDamage>()
+            .AddSingleton<ICombatListener, MobMemory>()
+            .AddSingleton<MeleeRoll>()
+            .AddSingleton<EffectiveStats>()
+            .AddSingleton<ActMessageService>()
+            .AddSingleton<ActMessenger>()
+            .AddSingleton<PathfindingService>()
+            .AddSingleton<MobAiService>()
+            .AddSingleton<GameStateGate>()
+            .AddSingleton<CharacterSaveQueue>()
+            .AddCommandHandlers()
+            .BuildServiceProvider();
+    }
+}

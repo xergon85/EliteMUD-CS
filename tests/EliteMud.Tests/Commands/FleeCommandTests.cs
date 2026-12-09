@@ -1,16 +1,7 @@
-using EliteMud.Application.Ai;
-using EliteMud.Application.Combat;
-using EliteMud.Application.Commands.Shared;
-using EliteMud.Application.Progression;
-using EliteMud.Application.Session;
-using EliteMud.Application.Spells;
 using EliteMud.Application.World;
 using EliteMud.Game;
-using EliteMud.Scripting;
-using EliteMud.Server;
 using EliteMud.Server.Adapters.Commands.Shared;
 using EliteMud.Tests.Server;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace EliteMud.Tests.Commands;
 
@@ -24,9 +15,7 @@ public sealed class FleeCommandTests : IDisposable
     private const int Outside = 2;
     private const int Cell = 3;
 
-    private static readonly string Content = Path.Combine(RealWorld.RepositoryRoot, "content");
-
-    private readonly ServiceProvider _services;
+    private readonly TestGame _game;
     private readonly WorldState _world;
     private readonly TestConnection _fleer;
     private readonly TestConnection _onlooker;
@@ -49,7 +38,7 @@ public sealed class FleeCommandTests : IDisposable
             new Dictionary<int, List<ObjectInstance>> { [Arena] = new(), [Outside] = new(), [Cell] = new() },
             new List<ZoneDefinition>());
 
-        _services = BuildServices(_world);
+        _game = new TestGame(_world);
         _fleer = Connect(1, "Fleer");
         _onlooker = Connect(2, "Onlooker");
 
@@ -64,7 +53,7 @@ public sealed class FleeCommandTests : IDisposable
     {
         _fleer.Dispose();
         _onlooker.Dispose();
-        _services.Dispose();
+        _game.Dispose();
     }
 
     private PlayerState Fleer => _fleer.Context.Player;
@@ -145,49 +134,9 @@ public sealed class FleeCommandTests : IDisposable
         _rat.Position = Position.Fighting;
     }
 
-    private ValueTask<CommandOutcome> Type(string line) =>
-        _services.GetRequiredService<CommandRouter>()
-            .HandleAsync(new CommandParser().Parse(line), _fleer.Context, CancellationToken.None);
+    private ValueTask<CommandOutcome> Type(string line) => _game.Type(_fleer, line);
 
-    private TestConnection Connect(int id, string name)
-    {
-        var connection = new TestConnection(
-            id, new PlayerState(id, name, Arena, level: 10, "warrior", "human", sex: 1) { Experience = 5000 });
-        _services.GetRequiredService<ConnectionRegistry>().Add(connection.Context);
-        _world.Population.Enter(connection.Context.Player, Arena);
-        return connection;
-    }
-
-    // What ServerBootstrap registers, without the database and the network
-    private static ServiceProvider BuildServices(WorldState world)
-    {
-        var skills = new SkillMetadataRegistry(ContentLoader.LoadSkills(Content));
-        var spells = new SpellMetadataRegistry(ContentLoader.LoadSpells(Content));
-        var formulas = new FormulaEvaluator();
-        return new ServiceCollection()
-            .AddSingleton(new AdminPolicy(Array.Empty<string>()))
-            .AddSingleton<IWorldState>(world)
-            .AddSingleton<IScriptEngine>(new MockScriptEngine())
-            .AddSingleton(skills)
-            .AddSingleton(spells)
-            .AddSingleton(formulas)
-            .AddSingleton(new Application.Skills.SkillRegistry(skills, formulas))
-            .AddSingleton(new SpellRegistry(spells, formulas))
-            .AddSingleton(RulesContentLoader.Load(Content).Rules)
-            .AddSingleton<ExperienceService>()
-            .AddSingleton<PlayerProgression>()
-            .AddSingleton<CombatExperience>()
-            .AddSingleton<CombatDamage>()
-            .AddSingleton<ICombatListener, MobMemory>()
-            .AddSingleton<MeleeRoll>()
-            .AddSingleton<EffectiveStats>()
-            .AddSingleton<ActMessageService>()
-            .AddSingleton<ActMessenger>()
-            .AddSingleton<PathfindingService>()
-            .AddSingleton<MobAiService>()
-            .AddSingleton<GameStateGate>()
-            .AddSingleton<CharacterSaveQueue>()
-            .AddCommandHandlers()
-            .BuildServiceProvider();
-    }
+    private TestConnection Connect(int id, string name) =>
+        _game.Connect(
+            new PlayerState(id, name, Arena, level: 10, "warrior", "human", sex: 1) { Experience = 5000 });
 }
