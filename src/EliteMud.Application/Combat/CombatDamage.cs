@@ -1,5 +1,5 @@
 using EliteMud.Application.Combat.DamageSteps;
-using EliteMud.Application.Commands.Flee;
+using EliteMud.Application.Commands;
 using EliteMud.Application.Progression;
 using EliteMud.Application.World;
 using EliteMud.Game;
@@ -18,7 +18,7 @@ public sealed class CombatDamage
         CombatExperience combatExperience,
         IWorldState worldState,
         IEnumerable<ICombatListener> listeners,
-        FleeHandler fleeHandler,
+        FleeCommand flee,
         EffectiveStats stats)
     {
         var listenerList = listeners.ToList();
@@ -34,7 +34,7 @@ public sealed class CombatDamage
             new LoseHitPoints(combatExperience),
             new UpdatePosition(combatCalculator),
             new PositionMessages(stats),
-            new Wimpy(fleeHandler),
+            new Wimpy(flee),
             new StopFightingBelowStunned(),
             new Kill(combatCalculator, combatExperience, listenerList),
             new PlayerDeath(combatExperience, worldState, stats),

@@ -1,5 +1,5 @@
 using EliteMud.Application.Combat;
-using EliteMud.Application.Commands.Flee;
+using EliteMud.Application.Commands;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Progression;
 using EliteMud.Application.Skills;
@@ -120,7 +120,7 @@ public sealed class CastDamageTests : IDisposable
                 new CombatExperience(progression, experience),
                 _world,
                 Array.Empty<ICombatListener>(),
-                new FleeHandler(_world, progression),
+                new FleeCommand(_world, progression),
                 stats),
             new SkillMessageSender(
                 TestActMessenger.For(_world, connections),

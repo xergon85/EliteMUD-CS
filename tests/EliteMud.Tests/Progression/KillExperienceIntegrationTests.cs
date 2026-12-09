@@ -1,5 +1,5 @@
 using EliteMud.Application.Combat;
-using EliteMud.Application.Commands.Flee;
+using EliteMud.Application.Commands;
 using EliteMud.Application.Progression;
 using EliteMud.Application.Skills;
 using EliteMud.Application.World;
@@ -59,7 +59,7 @@ public class KillExperienceIntegrationTests
                 combatExperience,
                 world,
                 Array.Empty<ICombatListener>(),
-                new FleeHandler(world, progression),
+                new FleeCommand(world, progression),
                 new EffectiveStats(rules)));
 
         var player = new PlayerState(1, "Tester", 3001, level: 1, "warrior", "human", sex: 1)

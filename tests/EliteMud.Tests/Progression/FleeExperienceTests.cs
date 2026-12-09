@@ -1,4 +1,4 @@
-using EliteMud.Application.Commands.Flee;
+using EliteMud.Application.Commands;
 using EliteMud.Application.Progression;
 using EliteMud.Application.Skills;
 using EliteMud.Application.World;
@@ -14,7 +14,7 @@ public class FleeExperienceTests
 {
     private static readonly string Content = Path.Combine(RealWorld.RepositoryRoot, "content");
 
-    private readonly FleeHandler _flee;
+    private readonly FleeCommand _flee;
     private readonly WorldState _world;
 
     public FleeExperienceTests()
@@ -35,7 +35,7 @@ public class FleeExperienceTests
             new Dictionary<int, List<MobInstance>> { [1] = new(), [2] = new() },
             new Dictionary<int, List<ObjectInstance>> { [1] = new(), [2] = new() },
             new List<ZoneDefinition>());
-        _flee = new FleeHandler(_world, new PlayerProgression(new ExperienceService(rules, formulas), rules));
+        _flee = new FleeCommand(_world, new PlayerProgression(new ExperienceService(rules, formulas), rules));
     }
 
     /// <summary>

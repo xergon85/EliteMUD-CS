@@ -596,6 +596,8 @@ players did it.
    from legacy.)
 4. **Commands are methods on family classes** mirroring the legacy files, with a class only for large ones.
    (Recommended; the alternative, one class per command in family folders, costs about 190 files for no gain.)
+   **Changed Dec 9, 2026: one file per command for now**, holding its name, checks, behaviour and messages. See
+   `docs/intents/01-command-handling.md`. Sections 4.3, 4.4 and 4.13 still describe the family files.
 5. **Commands return nothing and send their own output**, going past #83's "return an outcome, adapter
    displays". #83 would then close with step 5's items PR.
 6. **Step order**: fixture, interpreter, full table, shared parts, then families. In particular that step 2's
