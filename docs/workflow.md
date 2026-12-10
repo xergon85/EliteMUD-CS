@@ -24,6 +24,8 @@
 
 - The `create-api` branch (account API): paused Dec 9, 2026, everything pushed. Cards #146-#150 are left.
 - `look` and `examine` in one file each (#127): seven other places use `look`, and it runs room scripts. Could be intent 3.
+- Mobs get their skills (#72) and their natural attacks (#34): the data is in the zone files, but the game ignores it.
+  To see a mob kick or bash, skills must also accept a mob, and the mob must choose to use them.
 
 ## Answers to the three questions
 
