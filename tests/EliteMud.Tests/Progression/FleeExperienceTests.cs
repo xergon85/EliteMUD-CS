@@ -35,7 +35,9 @@ public class FleeExperienceTests
             new Dictionary<int, List<MobInstance>> { [1] = new(), [2] = new() },
             new Dictionary<int, List<ObjectInstance>> { [1] = new(), [2] = new() },
             new List<ZoneDefinition>());
-        _flee = new FleeCommand(_world, new PlayerProgression(new ExperienceService(rules, formulas), rules));
+        var experience = new ExperienceService(rules, formulas);
+        _flee = new FleeCommand(
+            _world, new CombatExperience(new PlayerProgression(experience, rules), experience));
     }
 
     /// <summary>

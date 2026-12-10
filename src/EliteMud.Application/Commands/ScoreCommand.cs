@@ -12,7 +12,13 @@ public sealed class ScoreCommand(RulesContent rules, EffectiveStats stats) : ICo
 {
     public void Run(CommandContext context)
     {
-        var player = context.Player;
+        // Legacy: act.informative.c:1066
+        if (context.Actor is not PlayerState player)
+        {
+            context.Reply("You are a mob without intelligence :(");
+            return;
+        }
+
         var output = new StringBuilder();
         
         // Line 1: Name, title, level

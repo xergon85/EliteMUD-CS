@@ -6,16 +6,16 @@ using EliteMud.Game;
 namespace EliteMud.Tests.Commands;
 
 /// <summary>
-/// Runs a command that only answers the player who typed it, without a connection. For what others see, use
+/// Runs a command that only answers the character who gave it, without a connection. For what others see, use
 /// <see cref="EliteMud.Tests.Server.TestGame"/>.
 /// </summary>
 internal static class TestCommand
 {
-    /// <summary>What the player is shown, with the game's #X color codes and "\n" after each line.</summary>
-    public static string Run(ICommand command, PlayerState player, string? argument = null)
+    /// <summary>What the character is told, with the game's #X color codes and "\n" after each line.</summary>
+    public static string Run(ICommand command, ICombatant actor, string? argument = null, ActMessenger? act = null)
     {
         var output = new Output();
-        command.Run(new CommandContext(player, argument, act: null!, output));
+        command.Run(new CommandContext(actor, argument, act!, output));
         return output.Text.ToString().ReplaceLineEndings("\n");
     }
 

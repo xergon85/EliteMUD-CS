@@ -1,7 +1,7 @@
 namespace EliteMud.Application.Commands.Shared;
 
 /// <summary>
-/// A command a character can type. One file holds all of it: the names ([Command] on the class), the checks, what it
+/// A command a character can give, player or mob. One file holds all of it: the names ([Command] on the class), the checks, what it
 /// does and what everyone sees. Adding a command is adding that file; the server finds it by itself.
 /// </summary>
 public interface ICommand

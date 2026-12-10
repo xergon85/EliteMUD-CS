@@ -5,14 +5,14 @@ using System.Text;
 namespace EliteMud.Application.Commands;
 
 /// <summary>
-/// Shows the spells on the player: what they change and how long they last.
+/// Shows the spells on the character: what they change and how long they last.
 /// </summary>
 [Command("affects", Aliases = ["aff"])]
 public sealed class AffectsCommand : ICommand
 {
     public void Run(CommandContext context)
     {
-        var affects = context.Player.Affects;
+        var affects = context.Actor.Affects;
 
         if (affects.Count == 0)
         {

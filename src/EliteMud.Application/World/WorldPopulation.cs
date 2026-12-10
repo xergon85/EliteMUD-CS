@@ -41,6 +41,9 @@ public sealed class WorldPopulation
     public IReadOnlyList<MobInstance> MobsIn(int roomId) =>
         _roomMobs.TryGetValue(roomId, out var mobs) ? mobs : NoMobs;
 
+    /// <summary>Everyone in a room: the mobs, then the players.</summary>
+    public IEnumerable<ICombatant> CharactersIn(int roomId) => MobsIn(roomId).Concat<ICombatant>(PlayersIn(roomId));
+
     public bool IsInWorld(MobInstance mob) => mob.RoomId != MobInstance.Nowhere;
 
     /// <summary>A player enters the game in a room, e.g. on login.</summary>
@@ -123,6 +126,22 @@ public sealed class WorldPopulation
 
         TakeFromRoom(mob);
         PutInRoom(mob, roomId);
+    }
+
+    /// <summary>A character, player or mob, goes to another room. Their fight stops.</summary>
+    public void Move(ICombatant character, int roomId)
+    {
+        switch (character)
+        {
+            case PlayerState player:
+                Move(player, roomId);
+                break;
+            case MobInstance mob:
+                Move(mob, roomId);
+                break;
+            default:
+                throw new ArgumentException($"{character.Name} is neither a player nor a mob", nameof(character));
+        }
     }
 
     /// <summary>

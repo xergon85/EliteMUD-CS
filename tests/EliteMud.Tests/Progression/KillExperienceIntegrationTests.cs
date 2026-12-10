@@ -59,7 +59,7 @@ public class KillExperienceIntegrationTests
                 combatExperience,
                 world,
                 Array.Empty<ICombatListener>(),
-                new FleeCommand(world, progression),
+                new FleeCommand(world, combatExperience),
                 new EffectiveStats(rules)));
 
         var player = new PlayerState(1, "Tester", 3001, level: 1, "warrior", "human", sex: 1)

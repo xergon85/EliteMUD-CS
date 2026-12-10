@@ -47,6 +47,10 @@ This file guides agentic coding assistants working in this repository.
   EF Core schema change.
 
 ## Project Conventions
+- Commands, skills and spells take an `ICombatant`, so they work for players and mobs alike. `CharacterRuleTests`
+  fails when a new one depends on `PlayerState` or `ConnectionContext`. Known exceptions are in
+  `tests/EliteMud.Tests/Architecture/player-only-types.json`; it shrinks by itself, so commit it when it does, and ask
+  before adding to it.
 - Commands like `zreset` reset zone mobs; update content if behavior changes.
 - Keep bootstrap content as fallback if `content/` is missing.
 - When adding new content types, update `docs/content-schema.md`.
