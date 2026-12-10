@@ -1,9 +1,8 @@
 # Where we are
 
-**Intent 3 of 3:** not chosen yet
-**Step 1 of 5:** intent
-**Next action:** Christoffer answers, messy is fine: *What do you want to work on next, and what bothers you about it
-today?* `look` and `examine` are one option (see Parked).
+**Intent 3 of 3:** commands for any character, player or mob (`docs/intents/03-commands-for-any-character.md`)
+**Step 3 of 5:** build
+**Next action:** the agent builds on the branch `commands-for-any-character`, then hands it over to try.
 
 ## The steps
 
