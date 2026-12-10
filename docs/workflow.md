@@ -26,6 +26,8 @@
 - `look` and `examine` in one file each (#127): seven other places use `look`, and it runs room scripts. Could be intent 3.
 - Mobs get their skills (#72) and their natural attacks (#34): the data is in the zone files, but the game ignores it.
   To see a mob kick or bash, skills must also accept a mob, and the mob must choose to use them.
+- `bash <mob>` never works: two commands are called `bash`, and the door one wins (#124, #133). Found while trying
+  intent 3; it was broken before it.
 
 ## Answers to the three questions
 
