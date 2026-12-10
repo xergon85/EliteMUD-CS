@@ -18,6 +18,16 @@ public sealed record ExitDefinition(
     IReadOnlyList<string>? ExitFlags = null,
     int? KeyId = null)
 {
+    /// <summary>The keywords in one line, as in legacy; empty without any.</summary>
+    public string KeywordLine => string.Join(' ', Keywords ?? []);
+
+    /// <summary>
+    /// What to call it: the letters the keywords start with, or null without keywords.
+    /// Legacy: fname() in handler.c:55
+    /// </summary>
+    public string? Name =>
+        KeywordLine is { Length: > 0 } keywords ? string.Concat(keywords.TakeWhile(char.IsAsciiLetter)) : null;
+
     /// <summary>
     /// Check if this exit is a door.
     /// Legacy: EX_ISDOOR flag
