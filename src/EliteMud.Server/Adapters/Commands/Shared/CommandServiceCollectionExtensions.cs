@@ -32,12 +32,12 @@ internal static class CommandServiceCollectionExtensions
             .AddSingleton<ConnectionRegistry>()
             .AddSingleton<ICharacterOutput, SessionCharacterOutput>()
             .AddSingleton<SkillMessageSender>()
+            .AddSingleton<TargetFinder>()
             
             // Auto-discover all command handlers with [Command] attribute
             .AddCommandHandlersViaReflection()
 
             // Commands that live in one file in Application
-            .AddSingleton<TargetFinder>()
             .AddCommands()
 
             // Command routing
