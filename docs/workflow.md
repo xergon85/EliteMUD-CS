@@ -2,7 +2,7 @@
 
 **Intent 3 of 3:** commands for any character, player or mob (`docs/intents/03-commands-for-any-character.md`)
 **Step 4 of 5:** try and merge
-**Next action:** Christoffer tries the branch `commands-for-any-character`: `score`, then a fight and `flee`.
+**Next action:** Christoffer reads the PR for `commands-for-any-character`, then merges or says what to fix.
 
 ## The steps
 
