@@ -37,6 +37,7 @@ internal static class CommandServiceCollectionExtensions
             .AddCommandHandlersViaReflection()
 
             // Commands that live in one file in Application
+            .AddSingleton<TargetFinder>()
             .AddCommands()
 
             // Command routing
