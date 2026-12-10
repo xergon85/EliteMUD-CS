@@ -1,7 +1,7 @@
 using EliteMud.Application.World;
 using EliteMud.Game;
 
-namespace EliteMud.Server.Adapters.Commands.Shared;
+namespace EliteMud.Application.Commands.Shared;
 
 /// <summary>
 /// Result of door search operation.
@@ -30,7 +30,7 @@ public static class DoorFinder
     /// - If direction specified, check if exit exists and keyword matches
     /// - If no direction, scan all directions for keyword match
     /// </summary>
-    public static DoorFindResult FindDoor(IWorldState worldState, PlayerState player, string argument)
+    public static DoorFindResult FindDoor(IWorldState worldState, ICombatant actor, string argument)
     {
         if (string.IsNullOrWhiteSpace(argument))
         {
@@ -76,7 +76,7 @@ public static class DoorFinder
             }
         }
 
-        var room = worldState.World.GetRoom(player.RoomId);
+        var room = worldState.World.GetRoom(actor.RoomId);
         
         // If direction was specified, search that specific direction
         if (dirKeyword != null && TryParseDirection(dirKeyword, out var direction))

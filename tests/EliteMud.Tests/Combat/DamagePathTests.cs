@@ -49,8 +49,9 @@ public class DamagePathTests
     public void BashKillingAMob_EndsTheFight_MovesAlignment_LeavesACorpse_GivesKillExperience()
     {
         var fixture = new Fixture();
+        fixture.Attacker.Equip(Shield(), EquipmentSlot.Shield);
 
-        var result = fixture.Bash().Execute(fixture.AgainstMob());
+        var result = fixture.Bash().Execute(fixture.Attacker, fixture.Mob);
 
         fixture.AssertMobKilled();
         Assert.Equal(
@@ -58,12 +59,44 @@ public class DamagePathTests
             {
                 "A:You easily bash $N. [50]",
                 "V:$n easily bashes you! [50]",
-                "O:$n easily bashes $N!",
+                "O:$n easily bashes $N.",
                 "A:$N is DEAD!!",
                 "O:$N is dead!  R.I.P.",
                 "A:You receive 100 experience points."
             },
             Lines(result));
+    }
+
+    /// <summary>The attack itself asks for a shield, so no attacker gets around it, typed command or not.</summary>
+    [Fact]
+    public void BashWithoutAShield_IsRefused_ForAPlayerAndAMobAlike()
+    {
+        var fixture = new Fixture();
+
+        foreach (var (attacker, victim) in new (ICombatant, ICombatant)[]
+                 {
+                     (fixture.Attacker, fixture.Mob), (fixture.Mob, fixture.Attacker)
+                 })
+        {
+            var result = fixture.Bash().Execute(attacker, victim);
+
+            Assert.False(result.Success);
+            Assert.Equal(new[] { "A:You need to have a shield, to bash something." }, Lines(result));
+            Assert.Null(victim.Fighting);
+        }
+    }
+
+    [Fact]
+    public void BashByAMobWithAShield_IsTheSameAttack()
+    {
+        var fixture = new Fixture(skillsHit: false);
+        fixture.Mob.Equip(Shield(), EquipmentSlot.Shield);
+
+        var result = fixture.Bash().Execute(fixture.Mob, fixture.Attacker);
+
+        Assert.Contains("V:$n tries to bash you but fails.", Lines(result));
+        Assert.Equal(Position.Sitting, fixture.Mob.Position);
+        Assert.Same(fixture.Mob, fixture.Attacker.Fighting);
     }
 
     [Fact]
@@ -358,6 +391,11 @@ public class DamagePathTests
     }
 
     /// <summary>Messages as "A:"/"V:"/"O:"/"R:" + template, without skill-improvement lines (random).</summary>
+    private static ObjectInstance Shield() => new(900, new ObjectDefinition(
+        900, "shield", "a shield", "A shield is here.", "Desc", "Armor",
+        new List<string> { "Take", "Shield" }, new List<string>(), null, new List<int>(), 1, 10,
+        new List<ObjectAffect>()));
+
     private static List<string> Lines(SkillResult result) =>
         result.Messages
             .Where(message => !message.Template.Contains(Improved))
@@ -463,7 +501,7 @@ public class DamagePathTests
             Stats);
 
         public KickSkillExecutor Kick() => new(_skills, Damage());
-        public BashSkillExecutor Bash() => new(_skills, Damage());
+        public BashSkillExecutor Bash() => new(_skills, Damage(), World);
         public BackstabSkillExecutor Backstab() => new(_skills, new MeleeRoll(_calculator, Stats), Damage());
 
         public MeleeAttackExecutor Kill() => new(

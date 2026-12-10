@@ -47,48 +47,13 @@ public sealed class BashSkill : ISkillHandler, IFormulaSource
 
     public int WaitStateRounds => _metadata.WaitStateRounds;
 
-    public bool CanUse(ICombatant user)
-    {
-        // Must have at least 1% proficiency
-        if (user.GetSkill(SkillType.Bash) == 0)
-        {
-            return false;
-        }
+    /// <summary>
+    /// The level it takes. What else bashing takes, such as a shield, is up to <see cref="BashSkillExecutor"/>; without
+    /// any skill you can try, but always fail (legacy do_bash).
+    /// </summary>
+    public bool CanUse(ICombatant user) => user.Level >= MinimumLevel;
 
-        // Must be at minimum level
-        if (user.Level < MinimumLevel)
-        {
-            return false;
-        }
-
-        // Must be standing or fighting (not sitting/resting/sleeping/incapacitated)
-        if (user.Position < Position.Fighting)
-        {
-            return false;
-        }
-
-        return true;
-    }
-
-    public string GetCannotUseMessage(ICombatant user)
-    {
-        if (user.GetSkill(SkillType.Bash) == 0)
-        {
-            return "You don't know how to bash!";
-        }
-
-        if (user.Level < MinimumLevel)
-        {
-            return $"You must be at least level {MinimumLevel} to bash.";
-        }
-
-        if (user.Position < Position.Fighting)
-        {
-            return "You can't bash while sitting down!";
-        }
-
-        return "You can't use that skill right now.";
-    }
+    public string GetCannotUseMessage(ICombatant user) => $"You must be at least level {MinimumLevel} to bash.";
 
     /// <summary>
     /// Calculate bash damage using Lua formula from skills.json.

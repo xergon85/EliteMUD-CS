@@ -24,10 +24,11 @@ internal sealed class TestGame : IDisposable
     private readonly ServiceProvider _services;
     private readonly WorldState _world;
 
-    public TestGame(WorldState world)
+    /// <param name="random">Dice for skill rolls and the commands' own (default: real ones)</param>
+    public TestGame(WorldState world, Random? random = null)
     {
         _world = world;
-        _services = BuildServices(world);
+        _services = BuildServices(world, random ?? Random.Shared);
     }
 
     public void Dispose() => _services.Dispose();
@@ -54,12 +55,13 @@ internal sealed class TestGame : IDisposable
             _services.GetRequiredService<TCommand>(), actor, argument, _services.GetRequiredService<ActMessenger>());
 
     // What ServerBootstrap registers, without the database and the network
-    private static ServiceProvider BuildServices(WorldState world)
+    private static ServiceProvider BuildServices(WorldState world, Random random)
     {
         var skills = new SkillMetadataRegistry(ContentLoader.LoadSkills(Content));
         var spells = new SpellMetadataRegistry(ContentLoader.LoadSpells(Content));
-        var formulas = new FormulaEvaluator();
+        var formulas = new FormulaEvaluator(random);
         return new ServiceCollection()
+            .AddSingleton(random)
             .AddSingleton(new AdminPolicy(Array.Empty<string>()))
             .AddSingleton<IWorldState>(world)
             .AddSingleton<IScriptEngine>(new MockScriptEngine())

@@ -1,4 +1,5 @@
 using EliteMud.Application.Session;
+using EliteMud.Application.Skills;
 using EliteMud.Application.World;
 using EliteMud.Game;
 
@@ -19,6 +20,33 @@ public sealed class ActMessenger
         _format = format;
         _world = world;
         _output = output;
+    }
+
+    /// <summary>
+    /// To whoever a combat result's message is meant for. <see cref="SkillMessageTarget.VictimLooks"/> is no act
+    /// message: the caller shows the victim their room.
+    /// </summary>
+    public void Send(ICombatant actor, SkillMessage message)
+    {
+        switch (message.Target)
+        {
+            case SkillMessageTarget.Actor:
+                ToChar(actor, message.Template, message.Victim);
+                break;
+
+            // Only a player victim has anyone to read it
+            case SkillMessageTarget.Victim when message.Victim is ICombatant victim:
+                ToVict(actor, message.Template, victim);
+                break;
+
+            case SkillMessageTarget.Room:
+                ToRoom(actor, message.Template, message.Victim);
+                break;
+
+            case SkillMessageTarget.Others:
+                ToNotVict(actor, message.Template, message.Victim);
+                break;
+        }
     }
 
     /// <summary>To the actor.</summary>
@@ -75,6 +103,15 @@ public sealed class ActMessenger
     public void BroadcastToRoom(ICombatant actor, string line)
     {
         foreach (var viewer in ViewersOf(actor).Where(viewer => viewer != actor))
+        {
+            _output.SendLine(viewer, line);
+        }
+    }
+
+    /// <summary>A line as it is, to everyone in any room (legacy send_to_room).</summary>
+    public void BroadcastToRoom(int roomId, string line)
+    {
+        foreach (var viewer in _world.Population.PlayersIn(roomId))
         {
             _output.SendLine(viewer, line);
         }

@@ -1,4 +1,5 @@
 using EliteMud.Application.Session;
+using EliteMud.Application.Skills;
 using EliteMud.Game;
 
 namespace EliteMud.Application.Commands.Shared;
@@ -7,6 +8,7 @@ namespace EliteMud.Application.Commands.Shared;
 public sealed class CommandContext
 {
     private readonly ICharacterOutput _output;
+    private readonly List<ICombatant> _looking = new();
 
     public CommandContext(ICombatant actor, string? argument, ActMessenger act, ICharacterOutput output)
     {
@@ -25,8 +27,8 @@ public sealed class CommandContext
     /// <summary>Messages to the room or a victim.</summary>
     public ActMessenger Act { get; }
 
-    /// <summary>Whether the actor is to be shown their room when the command is done.</summary>
-    public bool LooksAfterwards { get; private set; }
+    /// <summary>Who is to be shown their room when the command is done: the actor, or someone they made flee.</summary>
+    public IReadOnlyList<ICombatant> LookingAfterwards => _looking;
 
     /// <summary>A line to the actor.</summary>
     public void Reply(string line) => _output.SendLine(Actor, line);
@@ -35,5 +37,21 @@ public sealed class CommandContext
     public void Send(string text) => _output.Send(Actor, text);
 
     /// <summary>Show the actor the room they are in, after everything the command says.</summary>
-    public void LookAfterwards() => LooksAfterwards = true;
+    public void LookAfterwards() => _looking.Add(Actor);
+
+    /// <summary>What an attack reports, to the actor, the victim and the room.</summary>
+    public void Show(IEnumerable<SkillMessage> messages)
+    {
+        foreach (var message in messages)
+        {
+            if (message is { Target: SkillMessageTarget.VictimLooks, Victim: ICombatant victim })
+            {
+                _looking.Add(victim);
+            }
+            else
+            {
+                Act.Send(Actor, message);
+            }
+        }
+    }
 }

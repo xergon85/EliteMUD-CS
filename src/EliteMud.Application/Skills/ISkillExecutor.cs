@@ -16,7 +16,7 @@ public enum TargetingMode
     /// <summary>
     /// Auto-target current fighting opponent if no target specified.
     /// Can also specify target by name to start combat or kick current target.
-    /// Used by: kick, bash, circle, etc.
+    /// Used by: kick, circle, etc.
     /// </summary>
     CurrentFightTarget,
     

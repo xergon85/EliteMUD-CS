@@ -127,6 +127,12 @@ public sealed class MobInstance : ICombatant
     {
         return false;
     }
+
+    public bool TryImproveSkill(SkillType skillType) => false;
+
+    public void Wait(int rounds)
+    {
+    }
     
     // ===== Affects (Buffs/Debuffs) =====
     

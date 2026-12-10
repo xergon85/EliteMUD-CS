@@ -13,13 +13,20 @@ internal sealed class CommandRunner : ICommandHandler
     private readonly ICommand _command;
     private readonly ActMessenger _act;
     private readonly ICharacterOutput _output;
+    private readonly ConnectionRegistry _connections;
     private readonly LookCommandHandler _lookHandler;
 
-    public CommandRunner(ICommand command, ActMessenger act, ICharacterOutput output, LookCommandHandler lookHandler)
+    public CommandRunner(
+        ICommand command,
+        ActMessenger act,
+        ICharacterOutput output,
+        ConnectionRegistry connections,
+        LookCommandHandler lookHandler)
     {
         _command = command;
         _act = act;
         _output = output;
+        _connections = connections;
         _lookHandler = lookHandler;
     }
 
@@ -33,9 +40,12 @@ internal sealed class CommandRunner : ICommandHandler
         var commandContext = new CommandContext(context.Player, command.Argument, _act, _output);
         _command.Run(commandContext);
 
-        if (commandContext.LooksAfterwards)
+        foreach (var character in commandContext.LookingAfterwards)
         {
-            await _lookHandler.HandleAsync(new CommandRequest("look", null, null), context, cancellationToken);
+            if (_connections.Find(character) is { } connection)
+            {
+                await _lookHandler.HandleAsync(new CommandRequest("look", null, null), connection, cancellationToken);
+            }
         }
 
         return CommandOutcome.Continue;

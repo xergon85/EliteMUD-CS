@@ -407,6 +407,8 @@ public sealed class PlayerState : ICombatant
     /// Legacy: ch->char_specials.wait_state
     /// </summary>
     public int WaitState { get; set; } = 0;
+
+    public void Wait(int rounds) => WaitState = rounds;
     
     // ===== Communication State =====
     

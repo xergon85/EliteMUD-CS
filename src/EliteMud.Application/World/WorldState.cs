@@ -1019,7 +1019,7 @@ public sealed class WorldState : IWorldState
     /// Get the opposite direction.
     /// Legacy: rev_dir[] array in constants.c
     /// </summary>
-    private static Direction GetReverseDirection(Direction direction)
+    internal static Direction GetReverseDirection(Direction direction)
     {
         return direction switch
         {

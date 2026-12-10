@@ -24,6 +24,7 @@ internal static class CommandServiceCollectionExtensions
                 return new CombatCalculator(dodgeSkill, parrySkill);
             })
             .AddSkillExecutors()
+            .AddSingleton<BashSkillExecutor>()
             
             // Infrastructure
             .AddSingleton<CommandCatalog>()

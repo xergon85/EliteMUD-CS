@@ -1,9 +1,9 @@
 namespace EliteMud.Game;
 
 /// <summary>
-/// Legacy str_app (constants.c:2492): what strength adds to hit and to damage. Rows 0–25 are strength itself;
-/// 26–30 are 18 with an exceptional bonus (18/01–18/50, /51–/75, /76–/90, /91–/99, 18/00). Legacy's carry, wield and
-/// bash columns aren't used here yet.
+/// Legacy str_app (constants.c:2492): what strength adds to hit, to damage and to bashing doors. Rows 0–25 are
+/// strength itself; 26–30 are 18 with an exceptional bonus (18/01–18/50, /51–/75, /76–/90, /91–/99, 18/00). Legacy's
+/// carry and wield columns aren't used here yet.
 /// </summary>
 public static class StrengthApply
 {
@@ -17,9 +17,19 @@ public static class StrengthApply
         (1, 3), (2, 3), (2, 4), (2, 5), (3, 6) // 18/01–18/50, /51–/75, /76–/90, /91–/99, 18/00
     };
 
+    private static readonly int[] BashDoorTable =
+    {
+        0, 1, 2, 3, 4, 5, 6, 6, 8, 8, 10, 10, 12, 12, 14, 14, 16, 18, 20, // 0–18
+        50, 55, 60, 65, 70, 75, 80, // 19–25
+        25, 30, 35, 40, 45 // 18/01–18/50, /51–/75, /76–/90, /91–/99, 18/00
+    };
+
     public static int ToHit(int strength, int strengthAdd = 0) => Table[Index(strength, strengthAdd)].ToHit;
 
     public static int ToDamage(int strength, int strengthAdd = 0) => Table[Index(strength, strengthAdd)].ToDamage;
+
+    /// <summary>In tenths of a percent, on top of the skill (legacy do_bash).</summary>
+    public static int BashDoor(int strength, int strengthAdd = 0) => BashDoorTable[Index(strength, strengthAdd)];
 
     /// <summary>Legacy STRENGTH_APPLY_INDEX: the bonus only counts at exactly 18 (utils.h:225).</summary>
     private static int Index(int strength, int strengthAdd)
