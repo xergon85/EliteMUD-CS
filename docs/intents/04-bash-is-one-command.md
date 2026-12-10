@@ -31,6 +31,13 @@ The legacy reference is `do_bash` (act.offensive.c:484) and `find_door` (act.mov
 
 1. **Character first.** I have a shield and type `bash guard`. Either the guard is knocked down, or I am. If both a
    character and a door match the name, the character is chosen. Without a shield, I'm told I need one.
-2. **Then a door.** Nobody in the room matches, and I'm not fighting. `bash north` breaks the door, or I bounce off and
-   get hurt, with legacy's rules and messages, and the room sees the door break.
+2. **Then a door.** Nobody in the room matches, and I'm not fighting. `bash gate` (or `bash gate north`) breaks the
+   door, or I bounce off and get hurt, with legacy's rules and messages, and the room sees the door break. `bash north`
+   alone doesn't find a door, as in legacy, unless the door is named that.
 3. **Fighting wins.** I'm fighting the guard and type `bash north`. I bash the guard, not the door.
+
+## Decisions
+
+- Dec 11, 2026: `bash` finds a door strictly as legacy does, by its name, instead of a direction being enough.
+  Christoffer chose this when scenario 2 and legacy turned out to disagree. `open`, `close`, `lock` and `unlock` still
+  accept a direction alone.

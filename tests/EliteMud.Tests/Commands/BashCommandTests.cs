@@ -37,9 +37,10 @@ public sealed class BashCommandTests : IDisposable
                 Door(Direction.North, Vault, keyword: "door"),
                 Door(Direction.East, Vault, keyword: "gate", "Bashproof"),
                 new ExitDefinition(Direction.South, Temple),
+                new ExitDefinition(Direction.Up, Temple, Keywords: new[] { "stair" }),
                 Door(Direction.West, Cell, keyword: null)
             }),
-            new RoomDefinition(Vault, "Vault", "Gold.", new[] { Door(Direction.South, Yard, keyword: "door") }),
+            new RoomDefinition(Vault, "Vault", "Gold.", new[] { Door(Direction.South, Yard, keyword: "door south") }),
             new RoomDefinition(Temple, "Temple", "Incense.", new List<ExitDefinition>(), RoomFlags.Lawful),
             new RoomDefinition(Pit, "Pit", "Blood.",
                 Enum.GetValues<Direction>().Select(d => new ExitDefinition(d, Vault)).ToList(), RoomFlags.PkOk),
@@ -180,7 +181,7 @@ public sealed class BashCommandTests : IDisposable
         var basher = Basher(game);
         basher.Context.Player.Position = position;
 
-        await game.Type(basher, "bash north");
+        await game.Type(basher, "bash door");
 
         Assert.Equal(new[] { answer }, basher.Lines());
         Assert.True(_world.IsExitClosed(Yard, Direction.North));
@@ -262,9 +263,10 @@ public sealed class BashCommandTests : IDisposable
     // ===== Scenario 2: then a door =====
 
     [Theory]
-    [InlineData("bash north")]
     [InlineData("bash door")]
     [InlineData("bash door north")]
+    [InlineData("bash DOOR n")]
+    [InlineData("bash the door to the north")]
     public async Task Bash_ADoor_BreaksBothSides_AndBothRoomsSeeIt(string line)
     {
         var game = Game(Lucky);
@@ -287,8 +289,26 @@ public sealed class BashCommandTests : IDisposable
         }
     }
 
+    /// <summary>Legacy find_door takes the first word for the door's name, even when it is a direction.</summary>
     [Fact]
-    public async Task Bash_ADoorWithoutAName_IsStillADoor()
+    public async Task Bash_OnlyADirection_FindsADoorNamedThat_AndNoOther()
+    {
+        var game = Game(Lucky);
+        var basher = Basher(game);
+        var inside = Basher(game, Vault);
+
+        await game.Type(basher, "bash north");
+        Assert.Equal(new[] { "I see no north here." }, basher.Lines());
+        Assert.True(_world.IsExitClosed(Yard, Direction.North));
+
+        await game.Type(inside, "bash south");
+        Assert.Equal(new[] { "*smash*" }, inside.Lines());
+        Assert.False(_world.IsExitClosed(Yard, Direction.North));
+    }
+
+    /// <summary>With a direction, legacy takes any name for a door that has none.</summary>
+    [Fact]
+    public async Task Bash_ADoorWithoutAName_TakesADirection()
     {
         var game = Game(Lucky);
         var basher = Basher(game);
@@ -296,7 +316,9 @@ public sealed class BashCommandTests : IDisposable
         var inside = Player(game, "Inside", Cell);
 
         await game.Type(basher, "bash west");
+        await game.Type(basher, "bash anything west");
 
+        Assert.Equal(new[] { "I see no west here.", "*smash*" }, basher.Lines());
         Assert.Equal(new[] { "Basher bashes down the door." }, onlooker.Lines());
         Assert.Equal(new[] { "A door is bashed down." }, inside.Lines());
     }
@@ -320,7 +342,7 @@ public sealed class BashCommandTests : IDisposable
         var basher = Basher(game);
         var onlooker = Player(game, "Onlooker");
 
-        await game.Type(basher, "bash north");
+        await game.Type(basher, "bash door");
 
         Assert.Equal(new[] { "You bounce off the door." }, basher.Lines());
         Assert.Empty(onlooker.Lines());
@@ -337,7 +359,7 @@ public sealed class BashCommandTests : IDisposable
         var basher = Basher(game);
         basher.Context.Player.HitPoints = hitPoints;
 
-        await game.Type(basher, "bash north");
+        await game.Type(basher, "bash door");
 
         Assert.Equal(new[] { closed ? "You feel too weak to bash the door down" : "*smash*" }, basher.Lines());
         Assert.Equal(closed, _world.IsExitClosed(Yard, Direction.North));
@@ -351,18 +373,21 @@ public sealed class BashCommandTests : IDisposable
         _world.BreakDoor(Yard, Direction.North);
         _world.SetDoorState(Yard, Direction.West, isClosed: false, isLocked: false);
 
-        await game.Type(basher, "bash north");
-        await game.Type(basher, "bash west");
+        await game.Type(basher, "bash door");
+        await game.Type(basher, "bash it west");
 
         Assert.Equal(new[] { "Heck.. it's already broken!", "Heck.. it ain't even closed!" }, basher.Lines());
     }
 
     [Theory]
-    [InlineData("bash south", "That's absurd.")]
-    [InlineData("bash up", "I really don't see how you can close anything there.")]
-    [InlineData("bash nobody", "I see no nobody here.")]
+    [InlineData("bash stair", "That's absurd.")]
+    [InlineData("bash anything south", "That's absurd.")]
+    [InlineData("bash door down", "I really don't see how you can close anything there.")]
+    [InlineData("bash wooden door", "That's not a direction.")]
     [InlineData("bash gate north", "I see no gate there.")]
-    [InlineData("bash", "Bash what?")]
+    [InlineData("bash Nobody", "I see no nobody here.")]
+    [InlineData("bash do", "I see no do here.")]
+    [InlineData("bash", "I see no  here.")]
     public async Task Bash_SomethingThatIsNoDoor_SaysSo(string line, string answer)
     {
         var game = Game(Lucky);
@@ -458,6 +483,6 @@ public sealed class BashCommandTests : IDisposable
     }
 
     private static ExitDefinition Door(Direction direction, int to, string? keyword, params string[] flags) =>
-        new(direction, to, null, keyword == null ? new List<string>() : new[] { keyword },
+        new(direction, to, null, keyword == null ? new List<string>() : keyword.Split(' '),
             flags.Concat(new[] { "IsDoor", "Closed" }).ToList());
 }

@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Skills;
 using EliteMud.Application.World;
@@ -15,6 +16,9 @@ public sealed class BashCommand(
     IWorldState worldState, BashSkillExecutor attack, EffectiveStats stats, Random? random = null) : ICommand
 {
     private const int TooWeakForDoors = 25;
+
+    /// <summary>Words that don't count, as in "bash the gate" (legacy fill, interpreter.c:643).</summary>
+    private static readonly string[] FillWords = ["in", "from", "with", "the", "on", "at", "to"];
 
     private readonly Random _random = random ?? Random.Shared;
 
@@ -36,28 +40,29 @@ public sealed class BashCommand(
             return;
         }
 
-        if ((actor.Fighting ?? FindCharacter(actor, context.Argument)) is { } victim)
+        var words = context.Argument.ToLowerInvariant()
+            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+            .Where(word => !FillWords.Contains(word))
+            .ToArray();
+        var target = words.ElementAtOrDefault(0) ?? string.Empty;
+        var direction = words.ElementAtOrDefault(1) ?? string.Empty;
+
+        if ((actor.Fighting ?? FindCharacter(actor, target)) is { } victim)
         {
             context.Show(attack.Execute(actor, victim).Messages);
             return;
         }
 
-        BashDoor(context);
+        BashDoor(context, target, direction);
     }
 
     /// <summary>
-    /// The character in the room by the first word typed, e.g. "guard" or "2.guard": a whole word of their name, or
-    /// the start of a player's. Legacy: get_char_room_vis() in handler.c:1481
+    /// The character in the room by that name, e.g. "guard" or "2.guard": a whole word of their name, or the start of a
+    /// player's. Legacy: get_char_room_vis() in handler.c:1481
     /// </summary>
-    private ICombatant? FindCharacter(ICombatant actor, string argument)
+    private ICombatant? FindCharacter(ICombatant actor, string target)
     {
-        var typed = argument.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
-        if (typed == null)
-        {
-            return null;
-        }
-
-        var (number, name) = TargetParser.ParseTarget(typed);
+        var (number, name) = TargetParser.ParseTarget(target);
         if (number < 1 || name.Length == 0)
         {
             return null;
@@ -65,7 +70,9 @@ public sealed class BashCommand(
 
         // Legacy lists the players in a room before the mobs
         var here = worldState.Population.CharactersIn(actor.RoomId).OrderBy(other => other is MobInstance).ToList();
-        var named = here.Where(other => IsName(name, other)).ElementAtOrDefault(number - 1);
+        var named = here
+            .Where(other => IsName(name, other is MobInstance mob ? mob.Definition.Name : other.Name))
+            .ElementAtOrDefault(number - 1);
         if (named != null || number > 1 || name.Length < 2)
         {
             return named;
@@ -75,26 +82,64 @@ public sealed class BashCommand(
             other is not MobInstance && other.Name.StartsWith(name, StringComparison.OrdinalIgnoreCase));
     }
 
-    /// <summary>Whole words only, so "door" isn't a doorman. Legacy: isname() in handler.c:69</summary>
-    private static bool IsName(string name, ICombatant character) =>
-        (character is MobInstance mob ? mob.Definition.Name : character.Name)
-        .Split(' ', StringSplitOptions.RemoveEmptyEntries)
-        .Contains(name, StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>Legacy: act.offensive.c:505-547</summary>
-    private void BashDoor(CommandContext context)
+    /// <summary>
+    /// The exit by that name, in any direction or the one given. Without an exit, the actor is told why. A direction is
+    /// no name: "north" only finds a door that is called that. Legacy: find_door() in act.movement.c:372
+    /// </summary>
+    private ExitDefinition? FindExit(CommandContext context, string target, string typedDirection)
     {
-        var actor = context.Actor;
-        if (string.IsNullOrWhiteSpace(context.Argument))
+        var exits = worldState.World.GetRoom(context.Actor.RoomId).Exits;
+        if (typedDirection.Length == 0)
         {
-            context.Reply("Bash what?");
-            return;
+            var named = exits.OrderBy(exit => exit.Direction).FirstOrDefault(exit => IsName(target, KeywordsOf(exit)));
+            if (named == null)
+            {
+                context.Reply($"I see no {target} here.");
+            }
+
+            return named;
         }
 
-        var found = DoorFinder.FindDoor(worldState, actor, context.Argument);
-        if (found is not { Exit: { } exit })
+        var directions = Enum.GetValues<Direction>()
+            .Where(direction => direction.ToString().StartsWith(typedDirection, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        if (directions.Count == 0)
         {
-            context.Reply(found.ErrorMessage ?? "You don't see that here.");
+            context.Reply("That's not a direction.");
+            return null;
+        }
+
+        var found = exits.FirstOrDefault(exit => exit.Direction == directions[0]);
+        if (found == null)
+        {
+            context.Reply("I really don't see how you can close anything there.");
+            return null;
+        }
+
+        // An exit without a name answers to any
+        var keywords = KeywordsOf(found);
+        if (keywords.Length > 0 && !IsName(target, keywords))
+        {
+            context.Reply($"I see no {target} there.");
+            return null;
+        }
+
+        return found;
+    }
+
+    /// <summary>Whole words only, so "door" isn't a doorman. Legacy: isname() in handler.c:69</summary>
+    private static bool IsName(string name, string keywords) =>
+        name.Length > 0 && Regex.IsMatch(
+            keywords, $"(?<![a-z_]){Regex.Escape(name)}(?![a-z])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    private static string KeywordsOf(ExitDefinition exit) => string.Join(' ', exit.Keywords ?? []);
+
+    /// <summary>Legacy: act.offensive.c:505-547</summary>
+    private void BashDoor(CommandContext context, string target, string direction)
+    {
+        var actor = context.Actor;
+        if (FindExit(context, target, direction) is not { } exit)
+        {
             return;
         }
 
@@ -148,6 +193,9 @@ public sealed class BashCommand(
         }
     }
 
-    /// <summary>The first keyword, as legacy's fname().</summary>
-    private static string? NameOf(ExitDefinition exit) => exit.Keywords?.FirstOrDefault()?.Split(' ')[0];
+    /// <summary>The letters the keywords start with, or null without keywords (legacy fname(), handler.c:55).</summary>
+    private static string? NameOf(ExitDefinition exit) =>
+        KeywordsOf(exit) is { Length: > 0 } keywords
+            ? string.Concat(keywords.TakeWhile(char.IsAsciiLetter))
+            : null;
 }

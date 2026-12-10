@@ -55,6 +55,7 @@
       "EliteMud.Server.Adapters.Commands.Shared.ActMessageExtensions",
       "EliteMud.Server.Adapters.Commands.Shared.CommandRouter",
       "EliteMud.Server.Adapters.Commands.Shared.CommandRunner",
+      "EliteMud.Server.Adapters.Commands.Shared.DoorFinder",
       "EliteMud.Server.Adapters.Commands.Shared.ICommandHandler",
       "EliteMud.Server.Adapters.Commands.Shared.PositionChangeCommandHandler",
       "EliteMud.Server.Adapters.Commands.Shared.SkillMessageSender",
