@@ -99,6 +99,20 @@ public class DamagePathTests
         Assert.Same(fixture.Mob, fixture.Attacker.Fighting);
     }
 
+    /// <summary>Also the attack's own check: you can't reach someone who isn't in the room.</summary>
+    [Fact]
+    public void BashOnSomeoneWhoIsGone_IsRefused()
+    {
+        var fixture = new Fixture();
+        fixture.Attacker.Equip(Shield(), EquipmentSlot.Shield);
+        fixture.World.Population.Leave(fixture.Mob);
+
+        var result = fixture.Bash().Execute(fixture.Attacker, fixture.Mob);
+
+        Assert.Equal(new[] { "A:They aren't here." }, Lines(result));
+        Assert.Null(fixture.Attacker.Fighting);
+    }
+
     [Fact]
     public void BackstabKillingASleepingMob_EndsTheFight_MovesAlignment_LeavesACorpse_GivesKillExperience()
     {

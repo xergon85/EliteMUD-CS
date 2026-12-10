@@ -152,6 +152,20 @@ public sealed class BashCommandTests : IDisposable
         Assert.Same(second, basher.Context.Player.Fighting);
     }
 
+    /// <summary>A number too big to count to is no number, as in "abc.guard"; it used to throw.</summary>
+    [Fact]
+    public async Task Bash_AnAbsurdlyNumberedName_FindsNobody()
+    {
+        var game = Game(Lucky);
+        var basher = Basher(game);
+        var guard = Mob("guard");
+
+        await game.Type(basher, "bash 2147483648.guard");
+
+        Assert.Equal(new[] { "I see no 2147483648.guard here." }, basher.Lines());
+        Assert.Null(guard.Fighting);
+    }
+
     [Theory]
     [InlineData("bash guard")]
     [InlineData("bash north")]
@@ -420,6 +434,27 @@ public sealed class BashCommandTests : IDisposable
         Assert.Equal(Position.Sitting, guard.Position);
         Assert.Null(bystander.Fighting);
         Assert.True(_world.IsExitClosed(Yard, Direction.North));
+    }
+
+    /// <summary>
+    /// Leaving a room ends the leaver's fight; the one left behind only notices at the next combat round.
+    /// </summary>
+    [Fact]
+    public async Task Bash_AnOpponentWhoHasLeft_IsRefused_AndHurtsNobody()
+    {
+        var game = Game(Lucky);
+        var basher = Basher(game, Pit);
+        var rival = Player(game, "Rival", Pit);
+        basher.Context.Player.Fighting = rival.Context.Player;
+        _world.Population.Move(rival.Context.Player, Vault);
+
+        await game.Type(basher, "bash");
+
+        Assert.Equal(new[] { "They aren't here." }, basher.Lines());
+        Assert.Empty(rival.Lines());
+        Assert.Equal(100, rival.Context.Player.HitPoints);
+        Assert.Null(rival.Context.Player.Fighting);
+        Assert.Equal(0, basher.Context.Player.WaitState);
     }
 
     // ===== Mobs have no skills yet (#72) =====

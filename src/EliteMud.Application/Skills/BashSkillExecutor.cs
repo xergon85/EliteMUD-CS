@@ -111,12 +111,19 @@ public sealed class BashSkillExecutor
         return new SkillResult(Success: true, Messages: messages.ToArray());
     }
 
-    /// <summary>Yourself, or someone you may not hurt here (legacy pkok_check, act.offensive.c:90).</summary>
+    /// <summary>Yourself, someone who is gone, or someone you may not hurt here (legacy pkok_check, act.offensive.c:90).</summary>
     private string? WhyNotThem(ICombatant attacker, ICombatant victim)
     {
         if (attacker == victim)
         {
             return "Aren't we funny today...";
+        }
+
+        // An opponent who walks off is still your opponent until the next combat round. Legacy do_bash doesn't check, and
+        // would hit them in their new room
+        if (!_worldState.Population.CharactersIn(attacker.RoomId).Contains(victim))
+        {
+            return "They aren't here.";
         }
 
         var room = _worldState.World.GetRoom(attacker.RoomId);
