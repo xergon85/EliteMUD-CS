@@ -62,6 +62,14 @@ public class TargetParserTests
         Assert.Equal("abc.corpse", name);
     }
 
+    [Theory]
+    [InlineData("2147483648.corpse")]
+    [InlineData("\u0663.corpse")] // an Arabic three: a digit, but not a number int can parse
+    public void ParseTarget_WithANumberThatDoesNotFit_ReturnsZero(string input)
+    {
+        Assert.Equal((0, input), TargetParser.ParseTarget(input));
+    }
+
     [Fact]
     public void ParseTarget_WithNoDot_ReturnsIndex1()
     {

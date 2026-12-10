@@ -41,31 +41,17 @@ internal sealed class SkillMessageSender
 
     private async Task SendAsync(SkillMessage message, ICombatant actor, CancellationToken cancellationToken)
     {
-        switch (message.Target)
+        if (message.Target != SkillMessageTarget.VictimLooks)
         {
-            case SkillMessageTarget.Actor:
-                _act.ToChar(actor, message.Template, message.Victim);
-                break;
+            _act.Send(actor, message);
+            return;
+        }
 
-            // Only a player victim has anyone to read it
-            case SkillMessageTarget.Victim when message.Victim is ICombatant victim:
-                _act.ToVict(actor, message.Template, victim);
-                break;
-
-            case SkillMessageTarget.Room:
-                _act.ToRoom(actor, message.Template, message.Victim);
-                break;
-
-            case SkillMessageTarget.Others:
-                _act.ToNotVict(actor, message.Template, message.Victim);
-                break;
-
-            // Looking needs the victim's connection: the look command replies down it
-            case SkillMessageTarget.VictimLooks
-                when message.Victim is ICombatant victim && _connectionRegistry.Find(victim) is { } victimConnection:
-                await _lookHandler.HandleAsync(new CommandRequest("look", null, null), victimConnection,
-                    cancellationToken);
-                break;
+        // Looking needs the victim's connection: the look command replies down it
+        if (message.Victim is ICombatant victim && _connectionRegistry.Find(victim) is { } victimConnection)
+        {
+            await _lookHandler.HandleAsync(new CommandRequest("look", null, null), victimConnection,
+                cancellationToken);
         }
     }
 }

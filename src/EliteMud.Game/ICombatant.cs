@@ -79,6 +79,15 @@ public interface ICombatant
     /// Checks if the combatant has a specific skill (proficiency > 0).
     /// </summary>
     bool HasSkill(SkillType skillType);
+
+    /// <summary>A chance to get better at a skill by using it. True if it improved. Players only, as in legacy.</summary>
+    bool TryImproveSkill(SkillType skillType);
+
+    /// <summary>
+    /// Can't act for this many combat rounds (legacy WAIT_STATE). Nothing holds a mob back yet: it has no commands to
+    /// wait with.
+    /// </summary>
+    void Wait(int rounds);
     
     // ===== Affects (Buffs/Debuffs) =====
     

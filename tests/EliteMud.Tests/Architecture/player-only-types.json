@@ -10,7 +10,6 @@
       "EliteMud.Application.Spells.LightningBoltSpell",
       "EliteMud.Application.Spells.MagicMissileSpell",
       "EliteMud.Application.Skills.BackstabSkillExecutor",
-      "EliteMud.Application.Skills.BashSkillExecutor",
       "EliteMud.Application.Skills.SkillContext",
       "EliteMud.Application.Skills.KickSkillExecutor",
       "EliteMud.Application.Skills.MeleeAttackExecutor",
@@ -90,8 +89,7 @@
       "EliteMud.Server.Adapters.Commands.Emote.EmoteCommandHandler",
       "EliteMud.Server.Adapters.Commands.Drop.DropCommandHandler",
       "EliteMud.Server.Adapters.Commands.Close.CloseCommandHandler",
-      "EliteMud.Server.Adapters.Commands.Cast.CastCommandHandler",
-      "EliteMud.Server.Adapters.Commands.Bash.BashCommandHandler"
+      "EliteMud.Server.Adapters.Commands.Cast.CastCommandHandler"
     ]
   }
 ]

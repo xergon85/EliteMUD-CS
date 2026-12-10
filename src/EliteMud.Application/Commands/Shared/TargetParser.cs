@@ -38,11 +38,10 @@ public static class TargetParser
         if (numberPart.Equals("all", StringComparison.OrdinalIgnoreCase))
             return (-1, namePart);
         
-        // Check if number part is all digits
-        if (!numberPart.All(char.IsDigit))
+        // Check if number part is all digits, and a number that fits
+        if (!numberPart.All(char.IsDigit) || !int.TryParse(numberPart, out var index))
             return (0, input); // Invalid format
         
-        int index = int.Parse(numberPart);
         return (index, namePart);
     }
     
