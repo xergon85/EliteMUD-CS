@@ -4,13 +4,13 @@ using EliteMud.Game;
 
 namespace EliteMud.Application.Commands;
 
-/// <summary>Shows what the player is carrying, newest first and identical items stacked.</summary>
+/// <summary>Shows what the character is carrying, newest first and identical items stacked.</summary>
 [Command("inventory", Aliases = ["inv", "i"])]
 public sealed class InventoryCommand : ICommand
 {
     public void Run(CommandContext context)
     {
-        var inventory = context.Player.Inventory;
+        var inventory = context.Actor.Inventory;
         
         if (inventory.Count == 0)
         {

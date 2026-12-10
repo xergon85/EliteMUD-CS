@@ -3,13 +3,13 @@ using EliteMud.Game;
 
 namespace EliteMud.Application.Commands;
 
-/// <summary>Shows what the player is wearing and wielding, in slot order.</summary>
+/// <summary>Shows what the character is wearing and wielding, in slot order.</summary>
 [Command("equipment", Aliases = ["eq"])]
 public sealed class EquipmentCommand : ICommand
 {
     public void Run(CommandContext context)
     {
-        var equipment = context.Player.Equipment;
+        var equipment = context.Actor.Equipment;
         
         if (equipment.Count == 0)
         {

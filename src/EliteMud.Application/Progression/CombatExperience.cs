@@ -56,6 +56,13 @@ public sealed class CombatExperience
         return Nothing;
     }
 
+    /// <summary>
+    /// The cost of fleeing a fight, through the normal rules: never below 0, immortals exempt. Mobs lose nothing
+    /// (legacy do_flee, act.offensive.c:450).
+    /// </summary>
+    public ProgressionResult Fled(ICombatant fleer, int loss) =>
+        fleer is PlayerState player && loss > 0 ? _progression.GainExperience(player, -loss) : Nothing;
+
     /// <summary>The death penalty: half the experience needed for the next level, never below 0.</summary>
     public ProgressionResult Died(PlayerState victim) =>
         _progression.GainExperience(victim, -(_progression.ExpNeeded(victim) / 2));

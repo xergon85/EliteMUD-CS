@@ -1,9 +1,8 @@
 # Where we are
 
-**Intent 2 of 3:** convert more commands to one file each
-**Step 4 of 5:** try and merge, on the branch `convert-information-commands`
-**Next action:** Christoffer reviews the PR from `convert-information-commands` and merges it, or says what to fix.
-After that: step 5, the three questions.
+**Intent 3 of 3:** commands for any character, player or mob (`docs/intents/03-commands-for-any-character.md`)
+**Step 4 of 5:** try and merge
+**Next action:** Christoffer reads the PR for `commands-for-any-character`, then merges or says what to fix.
 
 ## The steps
 
@@ -24,6 +23,11 @@ After that: step 5, the three questions.
 ## Parked
 
 - The `create-api` branch (account API): paused Dec 9, 2026, everything pushed. Cards #146-#150 are left.
+- `look` and `examine` in one file each (#127): seven other places use `look`, and it runs room scripts. Could be intent 3.
+- Mobs get their skills (#72) and their natural attacks (#34): the data is in the zone files, but the game ignores it.
+  To see a mob kick or bash, skills must also accept a mob, and the mob must choose to use them.
+- `bash <mob>` never works: two commands are called `bash`, and the door one wins (#124, #133). Found while trying
+  intent 3; it was broken before it.
 
 ## Answers to the three questions
 
@@ -32,3 +36,9 @@ After that: step 5, the three questions.
 1. Did it get finished? "yes, the first step"
 2. Where did I get stuck or drift? "No it felt smooth and no drift from the intent"
 3. Did it feel like mine? "Yes"
+
+### Intent 2: convert more commands (PR #155, merged Dec 10, 2026)
+
+1. Did it get finished? "yes"
+2. Where did I get stuck or drift? "no problems"
+3. Did it feel like mine? "yes"

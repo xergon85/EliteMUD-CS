@@ -5,7 +5,7 @@ using EliteMud.Game;
 namespace EliteMud.Application.Commands;
 
 /// <summary>
-/// Estimates how hard a mob in the room would be to kill: its armor, its health and its level against the player's.
+/// Estimates how hard a mob in the room would be to kill: its armor, its health and its level against the actor's.
 /// Legacy: do_consider() in act.informative.c:2320-2411
 /// </summary>
 [Command("consider", Aliases = ["con"])]
@@ -13,10 +13,10 @@ public sealed class ConsiderCommand(IWorldState worldState) : ICommand
 {
     public void Run(CommandContext context)
     {
-        var player = context.Player;
+        var actor = context.Actor;
         var target = string.IsNullOrWhiteSpace(context.Argument)
             ? null
-            : worldState.Population.MobsIn(player.RoomId).FirstOrDefault(mob =>
+            : worldState.Population.MobsIn(actor.RoomId).FirstOrDefault(mob =>
                 mob.Definition.Name.Contains(context.Argument, StringComparison.OrdinalIgnoreCase));
         if (target == null)
         {
@@ -30,39 +30,39 @@ public sealed class ConsiderCommand(IWorldState worldState) : ICommand
             return;
         }
 
-        // Lower AC is better, so this is victim - player
+        // Lower AC is better, so this is victim - actor
         // Legacy: diff = GET_AC(victim) - GET_AC(ch)
-        var acDiff = target.Definition.ArmorClass - player.ArmorClass;
+        var acDiff = target.Definition.ArmorClass - actor.ArmorClass;
         context.Reply(GetArmorMessage(acDiff));
 
         // Legacy: diff = (int) (100 - GET_HIT(victim)*100/GET_HIT(ch))
-        var hpDiff = 100 - (target.HitPoints * 100 / Math.Max(1, (int)player.HitPoints));
+        var hpDiff = 100 - (target.HitPoints * 100 / Math.Max(1, (int)actor.HitPoints));
         context.Reply(GetHealthMessage(hpDiff));
 
         // Legacy: diff = (combat_rating(victim) - combat_rating(ch))
-        var ratingDiff = CalculateCombatRating(target) - CalculateCombatRating(player);
+        var ratingDiff = CalculateCombatRating(target) - CalculateCombatRating(actor);
         context.Reply(GetDifficultyMessage(ratingDiff));
     }
 
     /// <summary>
-    /// Calculate combat rating for a character/mob.
+    /// Calculate combat rating for whoever considers.
     /// Legacy: combat_rating() in act.informative.c:2301-2317
     /// </summary>
-    private int CalculateCombatRating(PlayerState player)
+    private int CalculateCombatRating(ICombatant actor)
     {
-        // For players, use level (multi-class logic not implemented yet)
+        // Use level (multi-class logic not implemented yet)
         // Legacy: rating = GET_LEVEL(ch)
-        int rating = player.Level;
+        int rating = actor.Level;
 
         // Adjust by current HP percentage
         // Legacy: rating = (int)(rating * (float)GET_HIT(ch)/(float)GET_MAX_HIT(ch))
-        rating = (int)(rating * (float)player.HitPoints / (float)Math.Max(1, (int)player.MaxHitPoints));
+        rating = (int)(rating * (float)actor.HitPoints / (float)Math.Max(1, (int)actor.MaxHitPoints));
 
         return rating;
     }
 
     /// <summary>
-    /// Calculate combat rating for a mob.
+    /// Calculate combat rating for the mob considered.
     /// Legacy: combat_rating() in act.informative.c:2301-2317
     /// </summary>
     private int CalculateCombatRating(MobInstance mob)

@@ -459,7 +459,7 @@ public class DamagePathTests
             _experience,
             World,
             new[] { new MobMemory() },
-            new FleeCommand(World, _progression),
+            new FleeCommand(World, _experience),
             Stats);
 
         public KickSkillExecutor Kick() => new(_skills, Damage());

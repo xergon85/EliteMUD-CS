@@ -120,7 +120,7 @@ public sealed class CastDamageTests : IDisposable
                 new CombatExperience(progression, experience),
                 _world,
                 Array.Empty<ICombatListener>(),
-                new FleeCommand(_world, progression),
+                new FleeCommand(_world, new CombatExperience(progression, experience)),
                 stats),
             new SkillMessageSender(
                 TestActMessenger.For(_world, connections),

@@ -45,6 +45,9 @@ public interface ICombatant
     /// </summary>
     ICombatant? Fighting { get; set; }
 
+    /// <summary>What the combatant carries (legacy ch->carrying). Container contents stay inside their container.</summary>
+    IReadOnlyList<ObjectInstance> Inventory { get; }
+
     /// <summary>What the combatant wears, wields and holds, by slot (legacy ch->equipment).</summary>
     IReadOnlyDictionary<EquipmentSlot, ObjectInstance> Equipment { get; }
 

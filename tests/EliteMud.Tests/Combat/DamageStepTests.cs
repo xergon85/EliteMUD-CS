@@ -87,7 +87,7 @@ public class DamageStepTests
             _experience,
             _world,
             Array.Empty<ICombatListener>(),
-            new FleeCommand(_world, _progression),
+            new FleeCommand(_world, _experience),
             Stats);
 
         Assert.Equal(
@@ -482,7 +482,7 @@ public class DamageStepTests
     }
 
     private Wimpy Wimpy() =>
-        new(new FleeCommand(_world, _progression));
+        new(new FleeCommand(_world, _experience));
 
     private Kill Kill(ICombatListener listener) => new(_calculator, _experience, new[] { listener });
 

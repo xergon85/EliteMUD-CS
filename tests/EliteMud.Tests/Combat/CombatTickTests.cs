@@ -129,7 +129,7 @@ public sealed class CombatTickTests : IDisposable
             new CombatExperience(progression, experienceService),
             _world,
             new ICombatListener[] { new MobMemory() },
-            new FleeCommand(_world, progression),
+            new FleeCommand(_world, new CombatExperience(progression, experienceService)),
             stats);
         _tick = new GameTickService(
             connections,

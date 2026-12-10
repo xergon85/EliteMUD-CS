@@ -45,6 +45,14 @@ internal sealed class TestGame : IDisposable
         _services.GetRequiredService<CommandRouter>()
             .HandleAsync(new CommandParser().Parse(line), player.Context, CancellationToken.None);
 
+    /// <summary>
+    /// A character without a connection, such as a mob, carries out a command. Returns what it would have been told;
+    /// players in the room see the rest on their own connections.
+    /// </summary>
+    public string Run<TCommand>(ICombatant actor, string? argument = null) where TCommand : ICommand =>
+        TestCommand.Run(
+            _services.GetRequiredService<TCommand>(), actor, argument, _services.GetRequiredService<ActMessenger>());
+
     // What ServerBootstrap registers, without the database and the network
     private static ServiceProvider BuildServices(WorldState world)
     {

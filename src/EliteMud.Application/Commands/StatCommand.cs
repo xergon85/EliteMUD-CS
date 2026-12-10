@@ -27,7 +27,13 @@ public sealed class StatCommand(RulesContent rules, EffectiveStats stats) : ICom
 {
     public void Run(CommandContext context)
     {
-        var player = context.Player;
+        // Legacy: act.informative.c:1066
+        if (context.Actor is not PlayerState player)
+        {
+            context.Reply("You are a mob without intelligence :(");
+            return;
+        }
+
         var output = new StringBuilder();
 
         // Line 1: Level in red, name and title in cyan
