@@ -1,8 +1,8 @@
 # Where we are
 
 **Intent 3 of 3:** commands for any character, player or mob (`docs/intents/03-commands-for-any-character.md`)
-**Step 3 of 5:** build
-**Next action:** the agent builds on the branch `commands-for-any-character`, then hands it over to try.
+**Step 4 of 5:** try and merge
+**Next action:** Christoffer tries the branch `commands-for-any-character`: `score`, then a fight and `flee`.
 
 ## The steps
 
