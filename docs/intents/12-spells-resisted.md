@@ -40,6 +40,9 @@ uses the new roll. Bless keeps both affects: one cast adds all its affects, repl
   first (the content holds values like `Resist_0:524432`), so they are their own job, parked. Not one job, which would mix combat
   rules and parser fixes in one pull request; not the import first, since players would notice nothing until this one. The
   owner chose the split.
+- **`stat` is about the player.** Scenario 7 first said `stat` shows a mob's resistances, but `stat` refuses a mob, as in
+  legacy (act.informative.c:1066); legacy shows them only through the gods' `stats mob` (act.wizard.c:1497). The owner chose
+  to word scenario 7 for the player, with the mob defaults proved by scenario 3, and to park `stats mob` as its own job.
 
 ## Scenarios
 
@@ -67,8 +70,8 @@ uses the new roll. Bless keeps both affects: one cast adds all its affects, repl
    - Tests: `ResistanceTests.HelpfulSpells_CannotBeResisted`
 6. **The flaming weapon uses the same save.** A victim with physical save 100 never takes the fire damage; with 0, always.
    - Tests: `MeleeRollTests.AFlamingWeapon_BurnsUnlessTheVictimSaves`
-7. **`stat` shows the real numbers**, base included: a level 20 mob shows 10 / 10 / 10 / 10 and magic resistance 0.
-   - Tests: `StatCommandTests.Stat_ShowsTheResistances`, for a player only: see Question.
+7. **`stat` shows the real numbers for a player:** after bless, Magic shows 5.
+   - Tests: `StatCommandTests.Stat_ShowsTheResistances`
 
 What must stay the same: the attack rules come first and a refusal costs nothing; a damage spell that isn't resisted starts the
 fight as today; failing, half mana, no-magic rooms and the numbers from casting-as-legacy (#163); healing amounts.
@@ -103,20 +106,4 @@ magic.
 - Casting armor or bless again merging with the one you have, as legacy's `affect_join` (parked, #59).
 - The affect redesign (#59) and spells as data (#31).
 - Other uses of `saves_spell` in legacy (bash, poison weapons, sleep, charm).
-
-## Question
-
-Scenario 7 can't be shown as written. `stat` refuses a mob ("You are a mob without intelligence :(", legacy
-act.informative.c:1066), and an existing test holds that: `MobCommandTests.Score_AndStat_RefuseAMob`. Legacy shows a mob's
-resistances only through the gods' `stats mob <name>` (act.wizard.c:1497, `do_stat_character`), which we don't have. For a
-player `stat` already showed the effective numbers (`EffectiveStats.Get`), and a player's base is 0, so "base included" only
-shows on a mob.
-
-Options:
-
-- **A.** Keep `stat` as it is: a player sees their own resistances (bless shows Magic: 5), and a mob's legacy defaults are
-  proved by `EffectiveStatsTests.AMobsResistance_StartsAtLegacysDefault` (scenario 3). Scenario 7 is reworded to the player.
-  Nothing more to build.
-- **B.** Add legacy's `stats mob <name>` for admins in this job, so an admin sees a level 20 mob's 10 / 10 / 10 / 10 and
-  magic resistance 0. A new command form, and `StatCommand` would describe any character.
-- **C.** As A now, and `stats mob <name>` as its own job.
+- The gods' `stats mob <name>` (act.wizard.c:1497), which shows a mob's resistances (parked, its own job).
