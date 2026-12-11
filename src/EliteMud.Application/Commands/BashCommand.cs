@@ -1,3 +1,4 @@
+using EliteMud.Application.Combat;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Skills;
 using EliteMud.Application.World;
@@ -12,7 +13,8 @@ namespace EliteMud.Application.Commands;
 /// </summary>
 [Command("bash")]
 public sealed class BashCommand(
-    IWorldState worldState, TargetFinder targets, BashSkillExecutor attack, EffectiveStats stats, Random? random = null)
+    IWorldState worldState, TargetFinder targets, AttackRules rules, BashSkillExecutor bash, EffectiveStats stats,
+    Random? random = null)
     : ICommand
 {
     private const int TooWeakForDoors = 25;
@@ -31,7 +33,7 @@ public sealed class BashCommand(
         }
 
         // Legacy asks for the shield before it looks for anyone
-        if (attack.WhyNot(actor) is { } reason)
+        if (bash.WhyNot(actor) is { } reason)
         {
             context.Reply(reason);
             return;
@@ -44,12 +46,25 @@ public sealed class BashCommand(
         switch (target)
         {
             case Target.Character(var victim):
-                context.Show(attack.Execute(actor, victim).Messages);
+                BashCharacter(context, victim);
                 break;
             case Target.Exit(var exit):
                 BashDoor(context, exit);
                 break;
             case Target.NotFound(var why):
+                context.Reply(why);
+                break;
+        }
+    }
+
+    private void BashCharacter(CommandContext context, ICombatant victim)
+    {
+        switch (Attack.Start(context.Actor, victim, rules))
+        {
+            case AttackAttempt.Allowed(var attack):
+                context.Show(bash.Execute(attack).Messages);
+                break;
+            case AttackAttempt.Refused(var why):
                 context.Reply(why);
                 break;
         }

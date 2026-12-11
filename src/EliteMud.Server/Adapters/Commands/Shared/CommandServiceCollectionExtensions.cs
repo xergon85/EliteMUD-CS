@@ -1,3 +1,4 @@
+using EliteMud.Application.Combat;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Session;
 using EliteMud.Application.Skills;
@@ -24,7 +25,9 @@ internal static class CommandServiceCollectionExtensions
                 return new CombatCalculator(dodgeSkill, parrySkill);
             })
             .AddSkillExecutors()
+            .AddSingleton(provider => AttackRules.Standard(provider.GetRequiredService<IWorldState>()))
             .AddSingleton<BashSkillExecutor>()
+            .AddSingleton<KickSkillExecutor>()
             
             // Infrastructure
             .AddSingleton<CommandCatalog>()

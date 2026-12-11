@@ -1,5 +1,4 @@
 using EliteMud.Application.Combat;
-using EliteMud.Application.World;
 using EliteMud.Game;
 
 namespace EliteMud.Application.Skills;
@@ -13,13 +12,11 @@ public sealed class BashSkillExecutor
 {
     private readonly BashSkill _bashSkill;
     private readonly CombatDamage _combatDamage;
-    private readonly IWorldState _worldState;
 
-    public BashSkillExecutor(SkillRegistry skillRegistry, CombatDamage combatDamage, IWorldState worldState)
+    public BashSkillExecutor(SkillRegistry skillRegistry, CombatDamage combatDamage)
     {
         _bashSkill = (BashSkill)skillRegistry.GetActiveSkill(SkillType.Bash);
         _combatDamage = combatDamage;
-        _worldState = worldState;
     }
 
     /// <summary>
@@ -56,9 +53,12 @@ public sealed class BashSkillExecutor
     /// <summary>
     /// Rolls hit and knocks someone down; the shared damage path handles combat, death and experience.
     /// </summary>
-    public SkillResult Execute(ICombatant attacker, ICombatant victim)
+    public SkillResult Execute(Attack attack)
     {
-        if ((WhyNot(attacker) ?? WhyNotThem(attacker, victim)) is { } reason)
+        var attacker = attack.Attacker;
+        var victim = attack.Victim;
+
+        if (WhyNot(attacker) is { } reason)
         {
             return SkillResult.Failed(reason);
         }
@@ -68,35 +68,28 @@ public sealed class BashSkillExecutor
         if (!hit)
         {
             // Legacy: damage(ch, victim, 0, SKILL_BASH), then the attacker falls down
-            var miss = _combatDamage.Apply(attacker, victim, 0); // a miss can still make them wimp out or bleed
+            var miss = _combatDamage.Apply(attack, 0); // a miss can still make them wimp out or bleed
             attacker.Position = Position.Sitting;
 
             // Attacker gets 2 rounds WAIT_STATE
             attacker.Wait(CombatConstants.WaitStates.Bash);
 
-            return SkillResult.Succeeded(new[]
-            {
-                new SkillMessage(SkillMessageTarget.Actor, "You try to bash $N but kiss the ground instead.", victim),
-                new SkillMessage(SkillMessageTarget.Victim, "$n tries to bash you but fails.", victim),
-                new SkillMessage(SkillMessageTarget.Others, "$n tries to bash $N but ends up eating dirt.", victim)
-            }.Concat(miss.Messages).ToArray());
+            return SkillResult.Succeeded(attack.Messages(
+                toAttacker: "You try to bash $N but kiss the ground instead.",
+                toVictim: "$n tries to bash you but fails.",
+                toOthers: "$n tries to bash $N but ends up eating dirt.").Concat(miss.Messages).ToArray());
         }
 
         // Success: victim falls down (and loses a round) before the damage, as legacy
         victim.Position = Position.Sitting;
         victim.Wait(CombatConstants.PULSE_VIOLENCE);
 
-        var outcome = _combatDamage.Apply(
-            attacker,
-            victim,
-            _bashSkill.CalculateDamage());
+        var outcome = _combatDamage.Apply(attack, _bashSkill.CalculateDamage());
 
-        var messages = new List<SkillMessage>
-        {
-            new(SkillMessageTarget.Actor, $"You easily bash $N. [{outcome.Damage}]", victim),
-            new(SkillMessageTarget.Victim, $"$n easily bashes you! [{outcome.Damage}]", victim),
-            new(SkillMessageTarget.Others, "$n easily bashes $N.", victim)
-        };
+        var messages = attack.Messages(
+            toAttacker: $"You easily bash $N. [{outcome.Damage}]",
+            toVictim: $"$n easily bashes you! [{outcome.Damage}]",
+            toOthers: "$n easily bashes $N.").ToList();
         messages.AddRange(outcome.Messages);
 
         // Improve skill on successful hit
@@ -109,35 +102,5 @@ public sealed class BashSkillExecutor
         attacker.Wait(CombatConstants.WaitStates.Bash);
 
         return new SkillResult(Success: true, Messages: messages.ToArray());
-    }
-
-    /// <summary>Yourself, someone who is gone, or someone you may not hurt here (legacy pkok_check, act.offensive.c:90).</summary>
-    private string? WhyNotThem(ICombatant attacker, ICombatant victim)
-    {
-        if (attacker == victim)
-        {
-            return "Aren't we funny today...";
-        }
-
-        // An opponent who walks off is still your opponent until the next combat round. Legacy do_bash doesn't check, and
-        // would hit them in their new room
-        if (!_worldState.Population.CharactersIn(attacker.RoomId).Contains(victim))
-        {
-            return "They aren't here.";
-        }
-
-        var room = _worldState.World.GetRoom(attacker.RoomId);
-        if (room.Flags.HasFlag(RoomFlags.Lawful))
-        {
-            return "No.  You can't bring yourself to hurt someone here, in this place.";
-        }
-
-        // Players can't sign up for player killing yet (legacy PLR_PKOK), so it takes a room for it, or a fight that
-        // has already started
-        var betweenPlayers = attacker is not MobInstance && victim is not MobInstance;
-        return betweenPlayers && !room.Flags.HasFlag(RoomFlags.PkOk)
-                              && attacker.Fighting != victim && victim.Fighting != attacker
-            ? "Player killing is not allowed."
-            : null;
     }
 }

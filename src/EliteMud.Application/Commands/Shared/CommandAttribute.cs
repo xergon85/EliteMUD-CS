@@ -5,8 +5,8 @@ namespace EliteMud.Application.Commands.Shared;
 /// Annotate command handlers/executors with this attribute to enable auto-registration.
 /// 
 /// Example:
-///   [Command("kick", Aliases = new[] { "k" })]
-///   public class KickSkillExecutor : ISkillExecutor { ... }
+///   [Command("kill", Aliases = new[] { "k" })]
+///   public class MeleeAttackExecutor : ISkillExecutor { ... }
 /// </summary>
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
 public sealed class CommandAttribute : Attribute
