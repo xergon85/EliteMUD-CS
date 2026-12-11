@@ -154,6 +154,93 @@ public class CharacterMapperPersistenceTests : IDisposable
         Assert.Equal(100, player.HitPoints);
     }
 
+    [Theory]
+    [InlineData(nameof(Character.Skills))]
+    [InlineData(nameof(Character.LastSkillgainTimes))]
+    [InlineData(nameof(Character.Spells))]
+    [InlineData(nameof(Character.LastSpellgainTimes))]
+    [InlineData(nameof(Character.Affects))]
+    [InlineData(nameof(Character.Aliases))]
+    [InlineData(nameof(Character.InventoryJson))]
+    public void Load_AFieldThatCantBeRead_IsReported_AndLoadsAsNone(string field)
+    {
+        var character = CreateCharacter("TestPlayer", accountId: 1);
+        character.CharacterId = 7;
+        typeof(Character).GetProperty(field)!.SetValue(character, "[{broken");
+        var log = new StringWriter();
+
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, log);
+
+        Assert.StartsWith($"[Load] Character 7 'TestPlayer': {field} can't be read (", log.ToString());
+        Assert.EndsWith("); loaded as none" + Environment.NewLine, log.ToString());
+        Assert.Single(Lines(log));
+        Assert.Equal(100, player.HitPoints);
+    }
+
+    [Fact]
+    public void Load_AnEquippedItemThatCantBeRead_IsReported_AndLoadsAsNew()
+    {
+        var character = CreateCharacter("TestPlayer", accountId: 1);
+        character.CharacterId = 7;
+        character.Equipment.Add(new CharacterEquipmentItem
+        {
+            Slot = nameof(EquipmentSlot.Wield), ObjectDefinitionId = 3, ItemData = "{broken"
+        });
+        var log = new StringWriter();
+
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, log);
+
+        Assert.Equal(3, player.Equipment[EquipmentSlot.Wield].Definition.Id);
+        Assert.Matches(@"^\[Load\] Character 7 'TestPlayer': Equipment Wield can't be read \(.+\); loaded as new$",
+            Assert.Single(Lines(log)));
+    }
+
+    [Fact]
+    public void Load_WhatIsSkippedInAReadableField_IsReported()
+    {
+        var character = CreateCharacter("TestPlayer", accountId: 1);
+        character.CharacterId = 7;
+        character.Skills = """{"Kick":50,"Juggle":10}""";
+        character.LastSkillgainTimes = """{"Juggle":"2026-01-23T12:34:56Z"}""";
+        character.Spells = """{"MagicMissile":75,"Fireball":40}""";
+        character.LastSpellgainTimes = """{"Fireball":"2026-01-23T12:34:56Z"}""";
+        character.Aliases = """[{"Name":"mm"},{"Name":"toolongname","Text":"say hi"},{"Name":"k","Text":"kill"}]""";
+        var log = new StringWriter();
+
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, log);
+
+        Assert.Equal(50, player.GetSkill(SkillType.Kick));
+        Assert.Equal(75, player.GetSpell(SpellType.MagicMissile));
+        Assert.Equal([new Alias("k", "kill")], player.Aliases.All);
+        Assert.Equal(
+            [
+                "[Load] Character 7 'TestPlayer': Skills has no skill 'Juggle'; skipped",
+                "[Load] Character 7 'TestPlayer': LastSkillgainTimes has no skill 'Juggle'; skipped",
+                "[Load] Character 7 'TestPlayer': Spells has no spell 'Fireball'; skipped",
+                "[Load] Character 7 'TestPlayer': LastSpellgainTimes has no spell 'Fireball'; skipped",
+                "[Load] Character 7 'TestPlayer': Aliases has an alias without a name or text; skipped",
+                "[Load] Character 7 'TestPlayer': Aliases has 'toolongname': Alias too long.; skipped"
+            ],
+            Lines(log));
+    }
+
+    [Fact]
+    public void Load_ReadableData_ReportsNothing()
+    {
+        var character = CreateCharacter("TestPlayer", accountId: 1);
+        character.Skills = """{"Kick":50}""";
+        character.Spells = "null";
+        character.Aliases = """[{"Name":"k","Text":"kill"}]""";
+        var log = new StringWriter();
+
+        CharacterMapper.ToPlayerState(character, 1, _worldState, log);
+
+        Assert.Empty(log.ToString());
+    }
+
+    private static string[] Lines(StringWriter log) =>
+        log.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+
     [Fact]
     public void SaveAndLoad_SimpleContainerContents_PersistsCorrectly()
     {

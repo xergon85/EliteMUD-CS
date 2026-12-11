@@ -49,6 +49,11 @@ line = player.Aliases.Expand(line);        // "mm guard" -> "cast 'magic missile
 - **Aliases belong to the character**, not the account, and are saved with it. The owner: "i think on character is correct, since
   we extended how it works, you currently have an account with characters. But aliases should be character specific not account
   specific." So legacy's own file for them, with `alias save` and `alias load`, isn't needed, and `alias clear` is for good.
+- **Saved data that can't be read is reported**, not skipped in silence. The owner: "maybe we shouldnt have a silent error in
+  CharacterMapper when loading aliases. I feel its important to add an error log on failures". Of the ways to do it, they chose
+  "a, a helper which we later can extend to be a proper logger": one helper reads every saved JSON field of a character and
+  writes a warning to the console. A logging framework is not part of this job, and neither is keeping the unreadable data from
+  being overwritten at the next save (#118).
 
 ## Scenarios
 
@@ -82,10 +87,15 @@ The tests are in `AliasCommandTests` unless another class is named.
      `AHelpfulSpellsTarget_CanBeAnAlias`,
      `AnExitsName_IsNoAlias`
 6. **They belong to the character.** They are still there after quitting and logging in. Another character on the same account
-   doesn't have them. A character saved before there were aliases loads with none, and keeps everything else.
+   doesn't have them. A character saved before there were aliases loads with none, and keeps everything else. Saved data that
+   can't be read loads as none, as before, and now a warning names the character and the field.
    - Tests: `CharacterMapperPersistenceTests.Aliases_AreSavedWithTheCharacter_InTheOrderTheyWereMade`,
      `CharacterMapperPersistenceTests.Aliases_ThatAreAllRemoved_AreGoneAfterSaving`,
-     `CharacterMapperPersistenceTests.Load_WithoutReadableAliases_HasNone_AndKeepsTheRest`
+     `CharacterMapperPersistenceTests.Load_WithoutReadableAliases_HasNone_AndKeepsTheRest`,
+     `CharacterMapperPersistenceTests.Load_AFieldThatCantBeRead_IsReported_AndLoadsAsNone`,
+     `CharacterMapperPersistenceTests.Load_AnEquippedItemThatCantBeRead_IsReported_AndLoadsAsNew`,
+     `CharacterMapperPersistenceTests.Load_WhatIsSkippedInAReadableField_IsReported`,
+     `CharacterMapperPersistenceTests.Load_ReadableData_ReportsNothing`
 7. **An alias is only shorter typing.** It is translated once, so `alias look look self` is no loop. It can hide a command, as in
    legacy. It gives no rights: an alias for `goto` is unknown to a player who isn't an admin. The wait applies as usual.
    - Tests: `AnAlias_IsTranslatedOnce_AndCanHideACommand`,
@@ -106,6 +116,11 @@ translate anything.
   server and `TestGame.Type` both call it. Reading the aliases happens while the game state is held, as for any command.
 - `TargetFinder` translates the name of a character before it looks at a number such as `2.guard`, as legacy does. So an alias can
   stand for `2.guard`, but `2.z` isn't translated.
+- `SavedJson` reads each saved JSON field of a character: skills, spells, their improvement times, affects, aliases, inventory
+  and each equipped item. What can't be read loads as before, as none or, for an equipped item, as a new one, and a warning is
+  written, such as `[Load] Character 12 'Tester': Aliases can't be read (...); loaded as none`. So is a skill or spell that
+  doesn't exist, and a saved alias that is incomplete or breaks the rules. Its `Warn` is the one place to swap for a logger.
+  `CharacterMapper.ToPlayerState` takes where the warnings go, so that a test can read them; the server uses the console.
 - The migration `AddAliases` adds the column `Aliases`, a list of names and texts, so that the order is kept.
 - `StoreClassAndRaceAsContentIdsTests` reads and writes its old rows without today's model, which now has a column the old table
   lacks. What it expects is the same.
