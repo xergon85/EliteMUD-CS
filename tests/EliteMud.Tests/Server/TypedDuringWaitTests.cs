@@ -220,6 +220,19 @@ public sealed class TypedDuringWaitTests : IDisposable
         Assert.Empty(_player.Lines());
     }
 
+    /// <summary>The session has stopped reading but waits for the gate to leave: a pulse may still come first.</summary>
+    [Fact]
+    public async Task ADisconnectedPlayer_RunsNothingTheyQueued_WhileTheyLeave()
+    {
+        _game.Queue(_player, "north");
+
+        _player.Context.End();
+        await _game.Pulse();
+
+        Assert.Equal(Yard, Player.RoomId);
+        Assert.Empty(_player.Lines());
+    }
+
     // ===== 7. Waits add up =====
 
     [Fact]

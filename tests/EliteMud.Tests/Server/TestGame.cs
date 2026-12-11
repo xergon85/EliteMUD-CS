@@ -67,6 +67,7 @@ internal sealed class TestGame : IDisposable
     /// <summary>The player leaves the game, as when they disconnect.</summary>
     public void Leave(TestConnection player)
     {
+        player.Context.End();
         _world.Population.Leave(player.Context.Player);
         _services.GetRequiredService<ConnectionRegistry>().Remove(player.Context);
     }

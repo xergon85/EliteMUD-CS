@@ -268,6 +268,9 @@ internal sealed class TelnetServer
         {
             if (context is not null)
             {
+                // Whatever stopped the reading, nothing more the player typed may run while they leave
+                context.End();
+
                 // Leaving changes game state too; not cancellable, so a shutdown still saves and removes (#61)
                 using (await _gate.EnterAsync(CancellationToken.None))
                 {
@@ -282,6 +285,8 @@ internal sealed class TelnetServer
                     _worldState.Population.Leave(context.Player);
                     _connectionRegistry.Remove(context);
                 }
+
+                context.Dispose();
             }
 
             // Last words (goodbye, ban message) are still queued; send them before the socket closes

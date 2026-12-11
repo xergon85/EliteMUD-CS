@@ -69,7 +69,8 @@ does.
 6. **quit and leaving.** A queued `quit` runs when the wait is over and ends the session as today. A player who disconnects
    with lines queued just leaves: the lines are gone, nothing runs for a character no longer in the game.
    - Tests: `AQueuedQuit_RunsWhenTheWaitIsOver_AndEndsTheSession`,
-     `APlayerWhoLeaves_LeavesTheirLinesBehind`
+     `APlayerWhoLeaves_LeavesTheirLinesBehind`,
+     `ADisconnectedPlayer_RunsNothingTheyQueued_WhileTheyLeave`
 7. **Waits add up.** Kicked into a 3-round wait and then given 1 more: the wait is 4 rounds.
    - Tests: `Waits_AddUp`
 
@@ -90,7 +91,9 @@ when it is over.
 - `InputPulse` runs every 100 ms under `GameStateGate`, next to the game tick, started from `Program` like it. For each
   connection: while the player waits, every queued line whose command doesn't wait runs, in the order typed, and the rest stays;
   otherwise the first queued line runs. It sends the unknown-command reply, and on `quit` it ends the connection
-  (`ConnectionContext.End`), which stops the session's reading and keeps anything still queued from running. A command that
+  (`ConnectionContext.End`), which stops the session's reading and keeps anything still queued from running. A session
+  that stops reading for any other reason (disconnect, error, shutdown) ends the connection too, before it waits for the gate
+  to leave, so a pulse in between runs nothing; the pulse checks before each line. A command that
   throws ends the session, as it did when the session ran it.
 - `CommandRouter.Waits` says whether a typed line waits: it translates the player's aliases and looks at the command's
   `DuringWait`. The router no longer knows about waits otherwise.

@@ -49,11 +49,6 @@ internal sealed class InputPulse(
     /// <summary>Runs what is due of one player's typed lines; returns the outcome of the last, or null if none ran.</summary>
     public async Task<CommandOutcome?> RunInputAsync(ConnectionContext connection, CancellationToken cancellationToken)
     {
-        if (connection.Ended.IsCancellationRequested)
-        {
-            return null;
-        }
-
         IReadOnlyList<string> lines = connection.Player.CanAct()
             ? connection.Input.TakeFirst() is { } next ? [next] : []
             : connection.Input.TakeAll(line => !router.Waits(line, connection));
@@ -61,6 +56,11 @@ internal sealed class InputPulse(
         CommandOutcome? outcome = null;
         foreach (var line in lines)
         {
+            if (connection.Ended.IsCancellationRequested)
+            {
+                break;
+            }
+
             try
             {
                 outcome = await router.HandleLineAsync(line, connection, cancellationToken);
