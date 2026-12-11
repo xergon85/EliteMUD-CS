@@ -7,6 +7,7 @@ using EliteMud.Scripting;
 using EliteMud.Server;
 using EliteMud.Tests.Commands;
 using EliteMud.Tests.Server;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace EliteMud.Tests.Progression;
 
@@ -27,7 +28,7 @@ public class LevelDisplayTests
     private static PlayerProgression Progression()
     {
         var random = new Random(1);
-        return new PlayerProgression(new ExperienceService(Rules, new FormulaEvaluator(random), random), Rules);
+        return new PlayerProgression(new ExperienceService(Rules, new FormulaEvaluator(random), random), Rules, NullLogger<PlayerProgression>.Instance);
     }
 
     private static PlayerState Warrior(int level = 1, int id = 1, string name = "Tester") =>

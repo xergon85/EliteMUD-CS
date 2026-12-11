@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Net.Sockets;
 using System.Text;
 using System.Threading.Channels;
+using Microsoft.Extensions.Logging;
 
 namespace EliteMud.Server;
 
@@ -24,6 +25,7 @@ internal sealed class TelnetSession
     private static readonly TimeSpan CloseFlushTimeout = TimeSpan.FromSeconds(2);
 
     private readonly NetworkStream _stream;
+    private readonly ILogger<TelnetSession> _log;
     private readonly Encoding _encoding = Encoding.ASCII;
     private readonly Channel<byte[]> _output = Channel.CreateUnbounded<byte[]>(
         new UnboundedChannelOptions { SingleReader = true });
@@ -31,9 +33,10 @@ internal sealed class TelnetSession
     private long _queuedBytes;
     private volatile bool _closed;
 
-    public TelnetSession(NetworkStream stream)
+    public TelnetSession(NetworkStream stream, ILogger<TelnetSession> log)
     {
         _stream = stream;
+        _log = log;
         _writer = Task.Run(WriteOutputAsync);
     }
 
@@ -165,7 +168,8 @@ internal sealed class TelnetSession
 
         if (Interlocked.Add(ref _queuedBytes, payload.Length) > MaxQueuedBytes)
         {
-            Console.WriteLine($"[Session] Disconnecting a client that stopped reading ({MaxQueuedBytes} bytes unsent)");
+            _log.LogWarning(
+                "[Session] Disconnecting a client that stopped reading ({MaxQueuedBytes} bytes unsent)", MaxQueuedBytes);
             Abort();
             return;
         }

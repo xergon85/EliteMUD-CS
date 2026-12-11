@@ -75,6 +75,7 @@ internal sealed class TestGame : IDisposable
         var spells = new SpellMetadataRegistry(spellsById);
         var formulas = new FormulaEvaluator(random);
         var services = new ServiceCollection()
+            .AddLogging()
             .AddSingleton(random)
             .AddSingleton(new AdminPolicy(Array.Empty<string>()))
             .AddSingleton<IWorldState>(world)

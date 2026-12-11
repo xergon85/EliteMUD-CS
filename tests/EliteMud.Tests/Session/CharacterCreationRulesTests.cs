@@ -8,6 +8,7 @@ using EliteMud.Server;
 using EliteMud.Tests.Server;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace EliteMud.Tests.Session;
 
@@ -42,7 +43,8 @@ public sealed class CharacterCreationRulesTests : IDisposable
             new PlainPasswords(),
             new IpBanService(),
             _prompts,
-            Rules);
+            Rules,
+            NullLogger<AuthenticationHandler>.Instance);
     }
 
     public void Dispose()

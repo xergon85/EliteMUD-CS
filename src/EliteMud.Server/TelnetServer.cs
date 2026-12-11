@@ -9,6 +9,7 @@ using EliteMud.Data;
 using EliteMud.Game;
 using EliteMud.Server.Adapters.Commands.Shared;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace EliteMud.Server;
 
@@ -26,6 +27,8 @@ internal sealed class TelnetServer
     private readonly IpBanService _ipBanService;
     private readonly IWorldState _worldState;
     private readonly CharacterSaveQueue _saveQueue;
+    private readonly ILogger<TelnetServer> _log;
+    private readonly ILogger<TelnetSession> _sessionLog;
 
     public TelnetServer(
         IPAddress address,
@@ -39,8 +42,12 @@ internal sealed class TelnetServer
         IpBanService ipBanService,
         IWorldState worldState,
         CharacterSaveQueue saveQueue,
-        GameStateGate gate)
+        GameStateGate gate,
+        ILogger<TelnetServer> log,
+        ILogger<TelnetSession> sessionLog)
     {
+        _log = log;
+        _sessionLog = sessionLog;
         _gate = gate;
         _listener = new TcpListener(address, port);
         _catalog = catalog;
@@ -79,8 +86,8 @@ internal sealed class TelnetServer
     
     private async Task ShutdownGracefullyAsync()
     {
-        Console.WriteLine("\n=== Server shutdown initiated ===");
-        Console.WriteLine($"Saving {_connectionRegistry.Count} connected players...");
+        _log.LogInformation("=== Server shutdown initiated ===");
+        _log.LogInformation("Saving {Count} connected players...", _connectionRegistry.Count);
         
         // Notify all connected players
         var disconnectTasks = new List<Task>();
@@ -95,14 +102,14 @@ internal sealed class TelnetServer
         
         if (completedTask == timeoutTask)
         {
-            Console.WriteLine("WARNING: Shutdown timeout reached, some players may not have been saved");
+            _log.LogWarning("Shutdown timeout reached, some players may not have been saved");
         }
         else
         {
-            Console.WriteLine($"All {_connectionRegistry.Count} players saved successfully");
+            _log.LogInformation("All {Count} players saved successfully", _connectionRegistry.Count);
         }
         
-        Console.WriteLine("Server shutdown complete");
+        _log.LogInformation("Server shutdown complete");
     }
     
     private async Task NotifyAndDisconnectAsync(int connectionId, ConnectionContext context)
@@ -115,11 +122,11 @@ internal sealed class TelnetServer
             
             // Save player state using the save queue
             await _saveQueue.QueueSaveAndWaitAsync(context.CharacterId, context.Player, CancellationToken.None);
-            Console.WriteLine($"[Session {connectionId}] Saved character: {context.Player.Name}");
+            _log.LogInformation("[Session {ConnectionId}] Saved character: {Player}", connectionId, context.Player.Name);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[Session {connectionId}] Error during graceful disconnect: {ex.Message}");
+            _log.LogError(ex, "[Session {ConnectionId}] Error during graceful disconnect", connectionId);
         }
     }
 
@@ -130,7 +137,7 @@ internal sealed class TelnetServer
         var clientIp = clientEndPoint?.Address.ToString() ?? "unknown";
 
         await using var networkStream = client.GetStream();
-        var session = new TelnetSession(networkStream);
+        var session = new TelnetSession(networkStream, _sessionLog);
         var connectionId = Interlocked.Increment(ref _nextConnectionId);
 
         ConnectionContext? context = null;
@@ -142,7 +149,7 @@ internal sealed class TelnetServer
 
         try
         {
-            Console.WriteLine($"[Session {connectionId}] Client connected from {clientIp}");
+            _log.LogInformation("[Session {ConnectionId}] Client connected from {ClientIp}", connectionId, clientIp);
             
             // Check if IP is banned before allowing connection
             if (_ipBanService.IsBanned(clientIp))
@@ -227,7 +234,7 @@ internal sealed class TelnetServer
             // Entering the game changes game state: one thing at a time (#61)
             using (await _gate.EnterAsync(cancellationToken))
             {
-                var player = CharacterMapper.ToPlayerState(character, connectionId, _worldState);
+                var player = CharacterMapper.ToPlayerState(character, connectionId, _worldState, _log);
                 _worldState.Population.Enter(player, player.RoomId);
 
                 context = new ConnectionContext(
@@ -267,8 +274,7 @@ internal sealed class TelnetServer
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[Session {connectionId}] ERROR: {ex.GetType().Name}: {ex.Message}");
-            Console.WriteLine(ex.StackTrace);
+            _log.LogError(ex, "[Session {ConnectionId}] Error", connectionId);
         }
         finally
         {

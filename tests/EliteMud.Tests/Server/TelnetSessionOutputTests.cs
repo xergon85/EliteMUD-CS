@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using EliteMud.Server;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace EliteMud.Tests.Server;
 
@@ -97,7 +98,7 @@ public sealed class TelnetSessionOutputTests : IDisposable
             _server.SendBufferSize = 4096;
         }
 
-        return (new TelnetSession(_server.GetStream()), _client.GetStream());
+        return (new TelnetSession(_server.GetStream(), NullLogger<TelnetSession>.Instance), _client.GetStream());
     }
 
     public void Dispose()

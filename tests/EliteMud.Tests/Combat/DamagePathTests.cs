@@ -1,5 +1,6 @@
 using EliteMud.Application.Ai;
 using EliteMud.Application.Combat;
+using EliteMud.Application.Combat.DamageSteps;
 using EliteMud.Application.Commands;
 using EliteMud.Application.Progression;
 using EliteMud.Application.Skills;
@@ -9,6 +10,7 @@ using EliteMud.Scripting;
 using EliteMud.Server;
 using EliteMud.Tests.Ai;
 using EliteMud.Tests.Server;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace EliteMud.Tests.Combat;
 
@@ -464,7 +466,7 @@ public class DamagePathTests
             _calculator = new CombatCalculator(
                 new DodgeSkill(metadata, formulas), new ParrySkill(metadata, formulas), combatRandom);
             var experienceService = new ExperienceService(rules, formulas, new Random(1));
-            _progression = new PlayerProgression(experienceService, rules);
+            _progression = new PlayerProgression(experienceService, rules, NullLogger<PlayerProgression>.Instance);
             _experience = new CombatExperience(_progression, experienceService);
 
             // Alignment -1000 moves a neutral killer 62 towards good; 400 XP gives a 100 kill share
@@ -519,7 +521,8 @@ public class DamagePathTests
             World,
             new[] { new MobMemory() },
             new FleeCommand(World, _experience),
-            Stats);
+            Stats,
+            NullLogger<IgnoreCorpse>.Instance);
 
         public DamageOutcome Hit(ICombatant attacker, ICombatant victim, int damage)
         {

@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+
 namespace EliteMud.Server;
 
 internal static class Program
@@ -5,11 +7,29 @@ internal static class Program
     public static async Task<int> Main(string[] args)
     {
         // Check the world content and exit; the exit code is the number of errors (0 = clean)
-        if (args.Contains("--validate"))
+        var validate = args.Contains("--validate");
+        if (validate)
         {
-            return Math.Min(ServerBootstrap.ValidateContent(), 125);
+            ServerLogging.StartForValidate();
+        }
+        else
+        {
+            ServerLogging.Start(ServerBootstrap.LogFolder);
         }
 
+        try
+        {
+            return validate ? Math.Min(ServerBootstrap.ValidateContent(), 125) : await RunAsync(args);
+        }
+        finally
+        {
+            ServerLogging.Stop();
+        }
+    }
+
+    private static async Task<int> RunAsync(string[] args)
+    {
+        var log = ServerLogging.Factory.CreateLogger(typeof(Program));
         var port = ServerBootstrap.TryParsePort(args) ?? ServerBootstrap.DefaultPort;
         using var cancellationTokenSource = new CancellationTokenSource();
         Console.CancelKeyPress += (_, eventArgs) =>
@@ -27,18 +47,18 @@ internal static class Program
         catch (ContentConfigurationException ex)
         {
             // Fail fast with a clear message instead of a stack trace
-            Console.Error.WriteLine($"Server not started: {ex.Message}");
+            log.LogCritical("Server not started: {Reason}", ex.Message);
             return 1;
         }
 
-        Console.WriteLine($"EliteMUD Telnet server listening on {port}.");
-        
+        log.LogInformation("EliteMUD Telnet server listening on {Port}.", port);
+
         // Start the game tick service in background
         var tickTask = Task.Run(() => tickService.RunAsync(cancellationTokenSource.Token), cancellationTokenSource.Token);
-        
+
         // Run the server (blocks until cancellation)
         await server.RunAsync(cancellationTokenSource.Token);
-        
+
         // Wait for tick service to complete
         await tickTask;
         return 0;

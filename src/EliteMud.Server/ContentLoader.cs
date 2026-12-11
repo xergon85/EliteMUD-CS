@@ -1,6 +1,7 @@
 using System.Text.Json;
 using EliteMud.Application.World.Validation;
 using EliteMud.Game;
+using Microsoft.Extensions.Logging;
 
 namespace EliteMud.Server;
 
@@ -10,6 +11,8 @@ internal static class ContentLoader
     {
         PropertyNameCaseInsensitive = true
     };
+
+    private static ILogger Log => ServerLogging.Factory.CreateLogger(typeof(ContentLoader));
 
     public static WorldDefinition? LoadWorld(string contentRoot)
     {
@@ -27,7 +30,7 @@ internal static class ContentLoader
         }
         catch (Exception exception)
         {
-            Console.WriteLine($"Failed to load rooms: {exception.Message}");
+            Log.LogError(exception, "Failed to load rooms: {Error}", exception.Message);
             return null;
         }
 
@@ -87,7 +90,7 @@ internal static class ContentLoader
         }
         catch (Exception exception)
         {
-            Console.WriteLine($"Failed to load scripts: {exception.Message}");
+            Log.LogError(exception, "Failed to load scripts: {Error}", exception.Message);
             return Array.Empty<ScriptDefinition>();
         }
 
@@ -126,7 +129,7 @@ internal static class ContentLoader
         }
         catch (Exception exception)
         {
-            Console.WriteLine($"Failed to load mobs: {exception.Message}");
+            Log.LogError(exception, "Failed to load mobs: {Error}", exception.Message);
             return Array.Empty<MobDefinition>();
         }
 
@@ -214,7 +217,7 @@ internal static class ContentLoader
         }
         catch (Exception exception)
         {
-            Console.WriteLine($"Failed to load objects: {exception.Message}");
+            Log.LogError(exception, "Failed to load objects: {Error}", exception.Message);
             return Array.Empty<ObjectDefinition>();
         }
 
@@ -314,7 +317,7 @@ internal static class ContentLoader
         }
         catch (Exception exception)
         {
-            Console.WriteLine($"Failed to load zones: {exception.Message}");
+            Log.LogError(exception, "Failed to load zones: {Error}", exception.Message);
             return Array.Empty<ZoneDefinition>();
         }
 
@@ -352,7 +355,7 @@ internal static class ContentLoader
         var skillsPath = Path.Combine(contentRoot, "skills", "skills.json");
         if (!File.Exists(skillsPath))
         {
-            Console.WriteLine($"Skills file not found: {skillsPath}");
+            Log.LogWarning("Skills file not found: {Path}", skillsPath);
             return new Dictionary<int, SkillMetadata>();
         }
 
@@ -364,13 +367,13 @@ internal static class ContentLoader
         }
         catch (Exception exception)
         {
-            Console.WriteLine($"Failed to load skills: {exception.Message}");
+            Log.LogError(exception, "Failed to load skills: {Error}", exception.Message);
             return new Dictionary<int, SkillMetadata>();
         }
 
         if (file?.Skills is null || file.Skills.Count == 0)
         {
-            Console.WriteLine("Skills file is empty or invalid");
+            Log.LogWarning("Skills file is empty or invalid");
             return new Dictionary<int, SkillMetadata>();
         }
 
@@ -445,16 +448,18 @@ internal static class ContentLoader
             skills[skill.Id] = metadata;
         }
 
-        Console.WriteLine($"Loaded {skills.Count} skill definitions from {skillsPath}");
+        Log.LogInformation("Loaded {Count} skill definitions from {Path}", skills.Count, skillsPath);
         return skills;
     }
 
-    public static IReadOnlyDictionary<int, SpellMetadata> LoadSpells(string contentRoot)
+    /// <param name="log">Where problems with the file go (default: the server's log)</param>
+    public static IReadOnlyDictionary<int, SpellMetadata> LoadSpells(string contentRoot, ILogger? log = null)
     {
+        log ??= Log;
         var spellsPath = Path.Combine(contentRoot, "spells", "spells.json");
         if (!File.Exists(spellsPath))
         {
-            Console.WriteLine($"Spells file not found: {spellsPath}");
+            log.LogWarning("Spells file not found: {Path}", spellsPath);
             return new Dictionary<int, SpellMetadata>();
         }
 
@@ -466,13 +471,13 @@ internal static class ContentLoader
         }
         catch (Exception exception)
         {
-            Console.WriteLine($"Failed to load spells: {exception.Message}");
+            log.LogError(exception, "Failed to load spells: {Error}", exception.Message);
             return new Dictionary<int, SpellMetadata>();
         }
 
         if (file?.Spells is null || file.Spells.Count == 0)
         {
-            Console.WriteLine("Spells file is empty or invalid");
+            log.LogWarning("Spells file is empty or invalid");
             return new Dictionary<int, SpellMetadata>();
         }
 
@@ -516,8 +521,9 @@ internal static class ContentLoader
                 position => string.Equals(position.ToString(), spell.MinimumPosition, StringComparison.OrdinalIgnoreCase));
             if (minimumPosition is null)
             {
-                Console.WriteLine(
-                    $"Spell '{spell.Name}' has no valid minimumPosition ('{spell.MinimumPosition}'); using Standing.");
+                log.LogWarning(
+                    "Spell '{Spell}' has no valid minimumPosition ('{MinimumPosition}'); using Standing.",
+                    spell.Name, spell.MinimumPosition ?? string.Empty);
             }
 
             var metadata = new SpellMetadata(
@@ -538,7 +544,7 @@ internal static class ContentLoader
             spells[spell.Id] = metadata;
         }
 
-        Console.WriteLine($"Loaded {spells.Count} spell definitions from {spellsPath}");
+        log.LogInformation("Loaded {Count} spell definitions from {Path}", spells.Count, spellsPath);
         return spells;
     }
 
@@ -546,18 +552,18 @@ internal static class ContentLoader
     {
         if (!Directory.Exists(zonesDirectory))
         {
-            Console.WriteLine($"Zone directory not found: {zonesDirectory}");
+            Log.LogWarning("Zone directory not found: {Path}", zonesDirectory);
             return (null, Array.Empty<MobDefinition>(), Array.Empty<ObjectDefinition>(), Array.Empty<ZoneDefinition>());
         }
 
         var zoneFiles = Directory.GetFiles(zonesDirectory, "zone_*.json");
         if (zoneFiles.Length == 0)
         {
-            Console.WriteLine($"No zone files found in: {zonesDirectory}");
+            Log.LogWarning("No zone files found in: {Path}", zonesDirectory);
             return (null, Array.Empty<MobDefinition>(), Array.Empty<ObjectDefinition>(), Array.Empty<ZoneDefinition>());
         }
 
-        Console.WriteLine($"Loading {zoneFiles.Length} zone files...");
+        Log.LogInformation("Loading {Count} zone files...", zoneFiles.Length);
 
         var allRooms = new Dictionary<int, RoomDefinition>();
         var allMobs = new Dictionary<int, MobDefinition>();
@@ -573,14 +579,14 @@ internal static class ContentLoader
 
                 if (zoneData is null)
                 {
-                    Console.WriteLine($"  Skipped (null): {Path.GetFileName(zoneFile)}");
+                    Log.LogWarning("  Skipped (null): {File}", Path.GetFileName(zoneFile));
                     continue;
                 }
 
                 // Zones the original game didn't load are kept but inactive (see content/meta/legacy-import.json)
                 if (zoneData.Zone?.Active == false)
                 {
-                    Console.WriteLine($"  Skipped (inactive): {Path.GetFileName(zoneFile)}");
+                    Log.LogInformation("  Skipped (inactive): {File}", Path.GetFileName(zoneFile));
                     continue;
                 }
 
@@ -666,11 +672,14 @@ internal static class ContentLoader
                     allZones.Add(zoneDef);
                 }
 
-                Console.WriteLine($"  Loaded: {Path.GetFileName(zoneFile)} ({zoneData.Rooms?.Count ?? 0} rooms, {zoneData.Mobs?.Count ?? 0} mobs, {zoneData.Objects?.Count ?? 0} objects)");
+                Log.LogInformation(
+                    "  Loaded: {File} ({Rooms} rooms, {Mobs} mobs, {Objects} objects)",
+                    Path.GetFileName(zoneFile), zoneData.Rooms?.Count ?? 0, zoneData.Mobs?.Count ?? 0,
+                    zoneData.Objects?.Count ?? 0);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"  Error loading {Path.GetFileName(zoneFile)}: {ex.Message}");
+                Log.LogError(ex, "  Error loading {File}: {Error}", Path.GetFileName(zoneFile), ex.Message);
             }
         }
 
@@ -700,16 +709,18 @@ internal static class ContentLoader
                             }
                         }
                     }
-                    Console.WriteLine($"Loaded {loadedCount} standalone objects from objects.json");
+                    Log.LogInformation("Loaded {Count} standalone objects from objects.json", loadedCount);
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error loading standalone objects.json: {ex.Message}");
+                Log.LogError(ex, "Error loading standalone objects.json: {Error}", ex.Message);
             }
         }
 
-        Console.WriteLine($"Total: {allRooms.Count} rooms, {allMobs.Count} mobs, {allObjects.Count} objects, {allZones.Count} zones");
+        Log.LogInformation(
+            "Total: {Rooms} rooms, {Mobs} mobs, {Objects} objects, {Zones} zones",
+            allRooms.Count, allMobs.Count, allObjects.Count, allZones.Count);
 
         var world = allRooms.Count > 0 ? new WorldDefinition(allRooms) : null;
         return (world, allMobs.Values.ToList(), allObjects.Values.ToList(), allZones);

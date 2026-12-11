@@ -1,4 +1,5 @@
 using EliteMud.Game;
+using Microsoft.Extensions.Logging;
 
 namespace EliteMud.Application.Progression;
 
@@ -10,11 +11,13 @@ public sealed class PlayerProgression
 {
     private readonly ExperienceService _experience;
     private readonly RulesContent _rules;
+    private readonly ILogger<PlayerProgression> _log;
 
-    public PlayerProgression(ExperienceService experience, RulesContent rules)
+    public PlayerProgression(ExperienceService experience, RulesContent rules, ILogger<PlayerProgression> log)
     {
         _experience = experience;
         _rules = rules;
+        _log = log;
     }
 
     /// <summary>Add (or with a negative amount, remove) experience, levelling up when it crosses the threshold.</summary>
@@ -32,7 +35,7 @@ public sealed class PlayerProgression
         var levelUp = AdvanceOneLevel(player, characterClass, race);
 
         player.SaveRequested = true;
-        Console.WriteLine($"{player.Name} advanced to level {player.Level}");
+        _log.LogInformation("{Player} advanced to level {Level}", player.Name, player.Level);
         return new ProgressionResult(gain.Messages.Concat(levelUp.Messages).ToList(), true);
     }
 

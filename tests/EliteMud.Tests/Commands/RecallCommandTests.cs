@@ -9,6 +9,7 @@ using EliteMud.Server.Adapters.Commands.Look;
 using EliteMud.Server.Adapters.Commands.Shared;
 using EliteMud.Scripting;
 using EliteMud.Tests.Server;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace EliteMud.Tests.Commands;
 
@@ -185,7 +186,7 @@ public class RecallCommandTests : IDisposable
         
         // Create a real TCP connection for NetworkStream
         var (client, stream) = await CreateRealTcpConnection();
-        var session = new TelnetSession(stream);
+        var session = new TelnetSession(stream, NullLogger<TelnetSession>.Instance);
         
         var context = new ConnectionContext(1, session, player, characterId: 1, accountName: "test");
 

@@ -3,6 +3,7 @@ using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Server.Adapters.Commands.Shared;
+using Microsoft.Extensions.Logging;
 
 namespace EliteMud.Server.Adapters.Commands.Get;
 
@@ -12,13 +13,17 @@ internal sealed class GetCommandHandler : ICommandHandler
     private readonly IWorldState _worldState;
     private readonly GetHandler _getHandler;
     private readonly ActMessenger _act;
+    private readonly ILogger<GetCommandHandler> _log;
 
     public GetCommandHandler(
         IWorldState worldState,
-        ActMessenger act)
+        ActMessenger act,
+        ILogger<GetCommandHandler> log,
+        ILogger<GetHandler> getLog)
     {
         _worldState = worldState;
-        _getHandler = new GetHandler(worldState);
+        _log = log;
+        _getHandler = new GetHandler(worldState, getLog);
         _act = act;
     }
     public async ValueTask<CommandOutcome> HandleAsync(
@@ -193,7 +198,8 @@ internal sealed class GetCommandHandler : ICommandHandler
                 bool isPlayerCorpse = container.Definition.Values.Count > 3 && container.Definition.Values[3] == 2;
                 if (isPlayerCorpse && !container.Definition.ShortDescription.Contains(context.Player.Name, StringComparison.OrdinalIgnoreCase))
                 {
-                    Console.WriteLine($"[LOOT] {context.Player.Name} looting {container.Definition.ShortDescription}.");
+                    _log.LogInformation(
+                        "[LOOT] {Player} looting {Container}.", context.Player.Name, container.Definition.ShortDescription);
                 }
             }
         }

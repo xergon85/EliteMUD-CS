@@ -1,6 +1,7 @@
 using EliteMud.Application.Commands.Get;
 using EliteMud.Application.World;
 using EliteMud.Game;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace EliteMud.Tests.Commands;
 
@@ -17,7 +18,7 @@ public class GetHandlerIndexedTargetingTests
         corpse1.AddItem(sword);
         
         var (worldState, player) = CreateTestWorld(new List<ObjectInstance> { corpse1, corpse2 });
-        var handler = new GetHandler(worldState);
+        var handler = new GetHandler(worldState, NullLogger<GetHandler>.Instance);
 
         // Act - "get sword corpse" (should get from first corpse)
         var result = handler.Handle(player, "sword corpse");
@@ -42,7 +43,7 @@ public class GetHandlerIndexedTargetingTests
         corpse2.AddItem(sword);
         
         var (worldState, player) = CreateTestWorld(new List<ObjectInstance> { corpse1, corpse2 });
-        var handler = new GetHandler(worldState);
+        var handler = new GetHandler(worldState, NullLogger<GetHandler>.Instance);
 
         // Act - "get sword 2.corpse" (should get from second corpse)
         var result = handler.Handle(player, "sword 2.corpse");
@@ -68,7 +69,7 @@ public class GetHandlerIndexedTargetingTests
         corpse3.AddItem(helmet);
         
         var (worldState, player) = CreateTestWorld(new List<ObjectInstance> { corpse1, corpse2, corpse3 });
-        var handler = new GetHandler(worldState);
+        var handler = new GetHandler(worldState, NullLogger<GetHandler>.Instance);
 
         // Act - "get helmet 3.corpse"
         var result = handler.Handle(player, "helmet 3.corpse");
@@ -93,7 +94,7 @@ public class GetHandlerIndexedTargetingTests
         corpse2.AddItem(shield);
         
         var (worldState, player) = CreateTestWorld(new List<ObjectInstance> { corpse1, corpse2 });
-        var handler = new GetHandler(worldState);
+        var handler = new GetHandler(worldState, NullLogger<GetHandler>.Instance);
 
         // Act - "get all 2.corpse"
         var result = handler.Handle(player, "all 2.corpse");
@@ -113,7 +114,7 @@ public class GetHandlerIndexedTargetingTests
         var corpse = CreateCorpse(1, "corpse");
         
         var (worldState, player) = CreateTestWorld(new List<ObjectInstance> { corpse });
-        var handler = new GetHandler(worldState);
+        var handler = new GetHandler(worldState, NullLogger<GetHandler>.Instance);
 
         // Act - "get sword 5.corpse" (only 1 corpse exists)
         var result = handler.Handle(player, "sword 5.corpse");
@@ -130,7 +131,7 @@ public class GetHandlerIndexedTargetingTests
         var corpse = CreateCorpse(1, "corpse");
         
         var (worldState, player) = CreateTestWorld(new List<ObjectInstance> { corpse });
-        var handler = new GetHandler(worldState);
+        var handler = new GetHandler(worldState, NullLogger<GetHandler>.Instance);
 
         // Act - "get sword abc.corpse" (invalid number format)
         var result = handler.Handle(player, "sword abc.corpse");

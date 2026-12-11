@@ -1,5 +1,6 @@
 using EliteMud.Game;
 using EliteMud.Server;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace EliteMud.Tests.Server;
 
@@ -30,7 +31,7 @@ public class GameStateGateTests
         Task retry;
         using (await gate.EnterAsync(CancellationToken.None))
         {
-            retry = GameTickService.RetryIfFailedAsync(Task.FromResult(false), player, gate);
+            retry = GameTickService.RetryIfFailedAsync(Task.FromResult(false), player, gate, NullLogger.Instance);
             await Task.Delay(100);
             Assert.False(player.SaveRequested); // the save failed, but the game still holds the gate
         }
@@ -44,7 +45,7 @@ public class GameStateGateTests
     {
         var player = new PlayerState(1, "Tester", 3001);
 
-        await GameTickService.RetryIfFailedAsync(Task.FromResult(true), player, new GameStateGate());
+        await GameTickService.RetryIfFailedAsync(Task.FromResult(true), player, new GameStateGate(), NullLogger.Instance);
 
         Assert.False(player.SaveRequested);
     }

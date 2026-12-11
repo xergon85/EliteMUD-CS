@@ -2,6 +2,7 @@ using EliteMud.Application.Progression;
 using EliteMud.Data;
 using EliteMud.Data.Entities;
 using EliteMud.Game;
+using Microsoft.Extensions.Logging;
 
 namespace EliteMud.Application.Session.Authentication;
 
@@ -17,6 +18,7 @@ public class AuthenticationHandler
     private readonly IpBanService _ipBanService;
     private readonly PromptCatalog _prompts;
     private readonly RulesContent _rules;
+    private readonly ILogger<AuthenticationHandler> _log;
     private const int MaxCharactersPerAccount = 10;
     private const int MaxPasswordAttempts = 3;
 
@@ -26,9 +28,11 @@ public class AuthenticationHandler
         IPasswordService passwordService,
         IpBanService ipBanService,
         PromptCatalog prompts,
-        RulesContent rules)
+        RulesContent rules,
+        ILogger<AuthenticationHandler> log)
     {
         _rules = rules;
+        _log = log;
         _accountRepository = accountRepository;
         _characterRepository = characterRepository;
         _passwordService = passwordService;
@@ -296,7 +300,9 @@ public class AuthenticationHandler
             var unknown = UnknownRulesIds(selectedChar);
             if (unknown is not null)
             {
-                Console.WriteLine($"Character {selectedChar.CharacterId} ({selectedChar.Name}) can't be played: {unknown}");
+                _log.LogWarning(
+                    "Character {CharacterId} ({CharacterName}) can't be played: {Unknown}",
+                    selectedChar.CharacterId, selectedChar.Name, unknown);
                 return (ConnectionState.CharacterSelection,
                     $"{selectedChar.Name} can't be played right now ({unknown}). Please contact an immortal.\n" +
                     _prompts.GetCharacterSelectionMenu(session.Characters),

@@ -41,6 +41,9 @@ nc localhost 7500
 Follow the prompts to create an account and character. Stop the server with
 `Ctrl+C`.
 
+The server logs to the console and to `log/elitemud-YYYYMMDD.log` next to the
+database (one file a day, the last 14 kept).
+
 To use a different port, pass it as the first argument:
 
 ```bash

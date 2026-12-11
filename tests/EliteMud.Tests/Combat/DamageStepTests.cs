@@ -1,6 +1,6 @@
 using EliteMud.Application.Combat;
-using EliteMud.Application.Commands;
 using EliteMud.Application.Combat.DamageSteps;
+using EliteMud.Application.Commands;
 using EliteMud.Application.Progression;
 using EliteMud.Application.Skills;
 using EliteMud.Application.World;
@@ -8,6 +8,7 @@ using EliteMud.Game;
 using EliteMud.Scripting;
 using EliteMud.Server;
 using EliteMud.Tests.Server;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace EliteMud.Tests.Combat;
 
@@ -39,7 +40,7 @@ public class DamageStepTests
         var skills = new SkillMetadataRegistry(ContentLoader.LoadSkills(Content));
         _calculator = new CombatCalculator(new DodgeSkill(skills, formulas), new ParrySkill(skills, formulas));
         var experienceService = new ExperienceService(rules, formulas, new Random(1));
-        _progression = new PlayerProgression(experienceService, rules);
+        _progression = new PlayerProgression(experienceService, rules, NullLogger<PlayerProgression>.Instance);
         _experience = new CombatExperience(_progression, experienceService);
 
         // Level 5, alignment -1000, 400 XP: a neutral killer moves 62 towards good and takes 100
@@ -88,7 +89,8 @@ public class DamageStepTests
             _world,
             Array.Empty<ICombatListener>(),
             new FleeCommand(_world, _experience),
-            Stats);
+            Stats,
+            NullLogger<IgnoreCorpse>.Instance);
 
         Assert.Equal(
             new[]
@@ -115,7 +117,7 @@ public class DamageStepTests
         _victim.Position = Position.Dead;
         var context = Hit(_player, _victim, 50);
 
-        new IgnoreCorpse().Apply(context);
+        new IgnoreCorpse(NullLogger<IgnoreCorpse>.Instance).Apply(context);
 
         Assert.True(context.Stopped);
         Assert.Equal(0, context.Damage);
@@ -127,7 +129,7 @@ public class DamageStepTests
         _victim.Position = Position.MortallyWounded;
         var context = Hit(_player, _victim, 50);
 
-        new IgnoreCorpse().Apply(context);
+        new IgnoreCorpse(NullLogger<IgnoreCorpse>.Instance).Apply(context);
 
         Assert.False(context.Stopped);
         Assert.Equal(50, context.Damage);
