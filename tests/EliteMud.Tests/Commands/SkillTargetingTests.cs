@@ -21,8 +21,7 @@ public sealed class SkillTargetingTests : IDisposable
 
     private readonly WorldState _world;
     private readonly ConnectionRegistry _connections = new();
-    private readonly RecordingExecutor _kick = new(TargetingMode.CurrentFightTarget);
-    private readonly RecordingExecutor _backstab = new(TargetingMode.RequiredInRoom);
+    private readonly RecordingExecutor _rescue = new();
     private readonly TestConnection _actor;
     private readonly TestConnection _rival;
     private readonly TestConnection _elsewhere;
@@ -53,55 +52,23 @@ public sealed class SkillTargetingTests : IDisposable
         _elsewhere.Dispose();
     }
 
-    private PlayerState Actor => _actor.Context.Player;
-
-    [Theory]
-    [InlineData(TargetingMode.CurrentFightTarget)]
-    [InlineData(TargetingMode.RequiredInRoom)]
-    public async Task ANamedPlayerInTheRoom_IsTheVictim(TargetingMode mode)
+    [Fact]
+    public async Task ANamedPlayerInTheRoom_IsTheVictim()
     {
-        var executor = mode == TargetingMode.CurrentFightTarget ? _kick : _backstab;
+        await Use(_rescue, "riv");
 
-        await Use(executor, "riv");
-
-        Assert.Same(_rival.Context.Player, executor.Victim);
+        Assert.Same(_rival.Context.Player, _rescue.Victim);
     }
 
     [Theory]
-    [InlineData(TargetingMode.CurrentFightTarget, "Actor")]
-    [InlineData(TargetingMode.CurrentFightTarget, "Elsewhere")]
-    [InlineData(TargetingMode.RequiredInRoom, "Actor")]
-    [InlineData(TargetingMode.RequiredInRoom, "Elsewhere")]
-    public async Task YourselfOrAPlayerInAnotherRoom_IsNotFound(TargetingMode mode, string name)
+    [InlineData("Actor")]
+    [InlineData("Elsewhere")]
+    public async Task YourselfOrAPlayerInAnotherRoom_IsNotFound(string name)
     {
-        var executor = mode == TargetingMode.CurrentFightTarget ? _kick : _backstab;
+        await Use(_rescue, name);
 
-        await Use(executor, name);
-
-        Assert.False(executor.Ran);
+        Assert.False(_rescue.Ran);
         Assert.Equal(new[] { $"You don't see '{name}' here." }, _actor.Lines());
-    }
-
-    [Fact]
-    public async Task WithoutAName_TheOpponentInTheRoomIsTheVictim()
-    {
-        Actor.Fighting = _rival.Context.Player;
-
-        await Use(_kick, null);
-
-        Assert.Same(_rival.Context.Player, _kick.Victim);
-    }
-
-    [Fact]
-    public async Task AnOpponentWhoLeftTheGame_IsNotHere()
-    {
-        _world.Population.Leave(_rival.Context.Player);
-        Actor.Fighting = _rival.Context.Player; // a stale opponent: leaving would have stopped the fight
-
-        await Use(_kick, null);
-
-        Assert.False(_kick.Ran);
-        Assert.Equal(new[] { "They aren't here." }, _actor.Lines());
     }
 
     private Task Use(RecordingExecutor executor, string? argument)
@@ -125,11 +92,9 @@ public sealed class SkillTargetingTests : IDisposable
 
     private sealed class RecordingExecutor : ISkillExecutor
     {
-        public RecordingExecutor(TargetingMode targeting) => Targeting = targeting;
+        public SkillType SkillType => SkillType.Rescue;
 
-        public SkillType SkillType => SkillType.Kick;
-
-        public TargetingMode Targeting { get; }
+        public TargetingMode Targeting => TargetingMode.RequiredInRoom;
 
         public bool Ran { get; private set; }
 

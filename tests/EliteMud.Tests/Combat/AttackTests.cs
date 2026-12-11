@@ -28,6 +28,8 @@ public sealed class AttackTests
     [Theory]
     [InlineData("bash guard")]
     [InlineData("kick guard")]
+    [InlineData("kill guard")]
+    [InlineData("backstab guard")]
     public async Task ANewRule_StopsEverySkill(string line)
     {
         var rules = new AttackRules([.. AttackRules.Standard(_world).InOrder, new NotOnASunday()]);
@@ -36,7 +38,9 @@ public sealed class AttackTests
         var attacker = connection.Context.Player;
         attacker.SetSkill(SkillType.Bash, 100);
         attacker.SetSkill(SkillType.Kick, 100);
+        attacker.SetSkill(SkillType.Backstab, 100);
         attacker.Equip(Shield(), EquipmentSlot.Shield);
+        attacker.Equip(Dagger(), EquipmentSlot.Wield);
         var guard = Guard(Yard);
 
         await game.Type(connection, line);
@@ -99,6 +103,12 @@ public sealed class AttackTests
     private static ObjectInstance Shield() => new(1, new ObjectDefinition(
         1, "shield", "a shield", "A shield is here.", "Desc", "Armor",
         new List<string> { "Take", "Shield" }, new List<string>(), null, new List<int>(), 1, 10,
+        new List<ObjectAffect>()));
+
+    private static ObjectInstance Dagger() => new(2, new ObjectDefinition(
+        2, "dagger", "a dagger", "A dagger is here.", "Desc", "Weapon",
+        new List<string> { "Take", "Wield" }, new List<string>(),
+        new ObjectDetails { Weapon = new ObjectWeapon(1, 4, DamageType: 11, 10) }, new List<int>(), 1, 10,
         new List<ObjectAffect>()));
 
     private sealed class NotOnASunday : IAttackRule
