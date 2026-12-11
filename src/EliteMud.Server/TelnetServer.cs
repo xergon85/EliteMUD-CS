@@ -240,7 +240,6 @@ internal sealed class TelnetServer
             }
 
             // Main game loop
-            var dispatcher = new CommandParser();
             while (!cancellationToken.IsCancellationRequested)
             {
                 var gameLine = await context.Session.ReadLineAsync(cancellationToken);
@@ -249,11 +248,10 @@ internal sealed class TelnetServer
                     break;
                 }
 
-                var command = dispatcher.Parse(gameLine);
                 CommandOutcome outcome;
                 using (await _gate.EnterAsync(cancellationToken))
                 {
-                    outcome = await _commandRouter.HandleAsync(command, context, cancellationToken);
+                    outcome = await _commandRouter.HandleLineAsync(gameLine, context, cancellationToken);
                 }
 
                 if (outcome == CommandOutcome.Disconnect)

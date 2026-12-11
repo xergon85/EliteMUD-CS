@@ -17,8 +17,10 @@ public static class CharacterMapper
     /// <param name="character">The character entity from database</param>
     /// <param name="connectionId">The connection ID for this session</param>
     /// <param name="worldState">The world state to create object instances</param>
+    /// <param name="log">Where warnings about saved data that can't be read go (default: the console)</param>
     /// <returns>A PlayerState ready for gameplay</returns>
-    public static PlayerState ToPlayerState(Character character, int connectionId, IWorldState worldState)
+    public static PlayerState ToPlayerState(
+        Character character, int connectionId, IWorldState worldState, TextWriter? log = null)
     {
         ArgumentNullException.ThrowIfNull(character);
 
@@ -88,154 +90,98 @@ public static class CharacterMapper
             Experience = character.Experience
         };
 
-        // Load skills from JSON
-        if (!string.IsNullOrWhiteSpace(character.Skills))
+        var saved = new SavedJson(character, log ?? Console.Out);
+
+        foreach (var (skillName, proficiency) in
+                 saved.Read<Dictionary<string, byte>>(character.Skills, nameof(character.Skills)) ?? [])
         {
-            try
+            if (Enum.TryParse<SkillType>(skillName, out var skillType))
             {
-                var skillDict = JsonSerializer.Deserialize<Dictionary<string, byte>>(character.Skills);
-                if (skillDict != null)
-                {
-                    foreach (var (skillName, proficiency) in skillDict)
-                    {
-                        if (Enum.TryParse<SkillType>(skillName, out var skillType))
-                        {
-                            player.SetSkill(skillType, proficiency);
-                        }
-                    }
-                }
+                player.SetSkill(skillType, proficiency);
             }
-            catch (JsonException)
+            else
             {
-                // If skills JSON is invalid, just skip it
+                saved.Warn($"{nameof(character.Skills)} has no skill '{skillName}'; skipped");
             }
         }
-        
-        // Load skillgain cooldown times from JSON
-        if (!string.IsNullOrWhiteSpace(character.LastSkillgainTimes))
+
+        foreach (var (skillName, timestamp) in saved.Read<Dictionary<string, DateTime>>(
+                     character.LastSkillgainTimes, nameof(character.LastSkillgainTimes)) ?? [])
         {
-            try
+            if (Enum.TryParse<SkillType>(skillName, out var skillType))
             {
-                var skillgainDict = JsonSerializer.Deserialize<Dictionary<string, DateTime>>(character.LastSkillgainTimes);
-                if (skillgainDict != null)
-                {
-                    foreach (var (skillName, timestamp) in skillgainDict)
-                    {
-                        if (Enum.TryParse<SkillType>(skillName, out var skillType))
-                        {
-                            player.SetSkillgainTime(skillType, timestamp);
-                        }
-                    }
-                }
+                player.SetSkillgainTime(skillType, timestamp);
             }
-            catch (JsonException)
+            else
             {
-                // If JSON is invalid, just skip it (no cooldowns loaded)
+                saved.Warn($"{nameof(character.LastSkillgainTimes)} has no skill '{skillName}'; skipped");
             }
         }
-        
-        // Load spells from JSON
-        if (!string.IsNullOrWhiteSpace(character.Spells))
+
+        foreach (var (spellName, proficiency) in
+                 saved.Read<Dictionary<string, byte>>(character.Spells, nameof(character.Spells)) ?? [])
         {
-            try
+            if (TryReadSpell(spellName, out var spellType))
             {
-                var spellDict = JsonSerializer.Deserialize<Dictionary<string, byte>>(character.Spells);
-                if (spellDict != null)
-                {
-                    foreach (var (spellName, proficiency) in spellDict)
-                    {
-                        if (TryReadSpell(spellName, out var spellType))
-                        {
-                            player.SetSpell(spellType, proficiency);
-                        }
-                    }
-                }
+                player.SetSpell(spellType, proficiency);
             }
-            catch (JsonException)
+            else
             {
-                // If spells JSON is invalid, just skip it
+                saved.Warn($"{nameof(character.Spells)} has no spell '{spellName}'; skipped");
             }
         }
-        
-        // Load spellgain cooldown times from JSON
-        if (!string.IsNullOrWhiteSpace(character.LastSpellgainTimes))
+
+        foreach (var (spellName, timestamp) in saved.Read<Dictionary<string, DateTime>>(
+                     character.LastSpellgainTimes, nameof(character.LastSpellgainTimes)) ?? [])
         {
-            try
+            if (TryReadSpell(spellName, out var spellType))
             {
-                var spellgainDict = JsonSerializer.Deserialize<Dictionary<string, DateTime>>(character.LastSpellgainTimes);
-                if (spellgainDict != null)
-                {
-                    foreach (var (spellName, timestamp) in spellgainDict)
-                    {
-                        if (TryReadSpell(spellName, out var spellType))
-                        {
-                            player.SetSpellgainTime(spellType, timestamp);
-                        }
-                    }
-                }
+                player.SetSpellgainTime(spellType, timestamp);
             }
-            catch (JsonException)
+            else
             {
-                // If JSON is invalid, just skip it (no cooldowns loaded)
+                saved.Warn($"{nameof(character.LastSpellgainTimes)} has no spell '{spellName}'; skipped");
             }
         }
-        
-        // Load affects from JSON
-        if (!string.IsNullOrWhiteSpace(character.Affects))
+
+        // Only affects that haven't expired yet
+        foreach (var dto in saved.Read<List<AffectDto>>(character.Affects, nameof(character.Affects)) ?? [])
         {
-            try
+            if (dto.DurationHours > 0)
             {
-                var affectsList = JsonSerializer.Deserialize<List<AffectDto>>(character.Affects);
-                if (affectsList != null)
+                player.AddAffect(new Affect
                 {
-                    foreach (var dto in affectsList)
-                    {
-                        // Only load affects that haven't expired yet
-                        if (dto.DurationHours > 0)
-                        {
-                            var affect = new Affect
-                            {
-                                Type = dto.Type,
-                                Location = dto.Location,
-                                Modifier = dto.Modifier,
-                                DurationHours = dto.DurationHours,
-                                Source = dto.Source,
-                                ToCharMessage = dto.ToCharMessage,
-                                ToRoomMessage = dto.ToRoomMessage,
-                                WearOffMessage = dto.WearOffMessage
-                            };
-                            player.AddAffect(affect);
-                        }
-                    }
-                }
-            }
-            catch (JsonException)
-            {
-                // If affects JSON is invalid, just skip it
+                    Type = dto.Type,
+                    Location = dto.Location,
+                    Modifier = dto.Modifier,
+                    DurationHours = dto.DurationHours,
+                    Source = dto.Source,
+                    ToCharMessage = dto.ToCharMessage,
+                    ToRoomMessage = dto.ToRoomMessage,
+                    WearOffMessage = dto.WearOffMessage
+                });
             }
         }
-        
-        // Load inventory from JSON
-        if (!string.IsNullOrWhiteSpace(character.InventoryJson))
+
+        foreach (var alias in saved.Read<List<Alias?>>(character.Aliases, nameof(character.Aliases)) ?? [])
         {
-            try
+            if (alias is not { Name: not null, Text: not null })
             {
-                var inventoryItems = JsonSerializer.Deserialize<List<InventoryItemDto>>(character.InventoryJson);
-                if (inventoryItems != null)
-                {
-                    foreach (var itemDto in inventoryItems)
-                    {
-                        var objectInstance = LoadInventoryItemRecursive(itemDto, worldState);
-                        if (objectInstance != null)
-                        {
-                            player.AddToInventory(objectInstance);
-                        }
-                    }
-                }
+                saved.Warn($"{nameof(character.Aliases)} has an alias without a name or text; skipped");
             }
-            catch (JsonException)
+            else if (player.Aliases.Set(alias.Name, alias.Text) is { } why)
             {
-                // If inventory JSON is invalid, just skip it (empty inventory)
+                saved.Warn($"{nameof(character.Aliases)} has '{alias.Name}': {why}; skipped");
+            }
+        }
+
+        foreach (var itemDto in
+                 saved.Read<List<InventoryItemDto>>(character.InventoryJson, nameof(character.InventoryJson)) ?? [])
+        {
+            var objectInstance = LoadInventoryItemRecursive(itemDto, worldState);
+            if (objectInstance != null)
+            {
+                player.AddToInventory(objectInstance);
             }
         }
 
@@ -248,20 +194,10 @@ public static class CharacterMapper
                 ObjectInstance? objectInstance = null;
                 
                 // Try to load from ItemData JSON first (includes container contents and state)
-                if (!string.IsNullOrWhiteSpace(eqItem.ItemData))
+                var itemDto = saved.Read<InventoryItemDto>(eqItem.ItemData, $"Equipment {eqItem.Slot}", "new");
+                if (itemDto != null)
                 {
-                    try
-                    {
-                        var itemDto = JsonSerializer.Deserialize<InventoryItemDto>(eqItem.ItemData);
-                        if (itemDto != null)
-                        {
-                            objectInstance = LoadInventoryItemRecursive(itemDto, worldState);
-                        }
-                    }
-                    catch (JsonException)
-                    {
-                        // If JSON is invalid, fall back to creating from definition
-                    }
+                    objectInstance = LoadInventoryItemRecursive(itemDto, worldState);
                 }
                 
                 // Fallback: Create fresh instance from definition (for old data or JSON errors)
@@ -416,6 +352,10 @@ public static class CharacterMapper
         {
             character.Affects = null;
         }
+
+        character.Aliases = playerState.Aliases.All.Count > 0
+            ? JsonSerializer.Serialize(playerState.Aliases.All)
+            : null;
 
         // Location & Resources
         character.RoomId = playerState.RoomId;

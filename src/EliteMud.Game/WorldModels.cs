@@ -425,6 +425,8 @@ public sealed class PlayerState : ICombatant
     public void UseMana(int amount) => Mana -= (short)amount;
     
     // ===== Communication State =====
+
+    public AliasList Aliases { get; } = new();
     
     /// <summary>
     /// The last player who sent this character a tell, whom 'reply' answers. They may have left the game since.

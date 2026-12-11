@@ -100,6 +100,9 @@ public interface ICombatant
     /// wait with.
     /// </summary>
     void Wait(int rounds);
+
+    /// <summary>The combatant's own aliases (legacy ch->specials.aliases). A mob has none, as in legacy.</summary>
+    AliasList? Aliases { get; }
     
     // ===== Affects (Buffs/Debuffs) =====
     

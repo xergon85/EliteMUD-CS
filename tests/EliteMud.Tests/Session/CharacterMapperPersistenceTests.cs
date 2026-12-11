@@ -95,6 +95,153 @@ public class CharacterMapperPersistenceTests : IDisposable
     }
 
     [Fact]
+    public void Aliases_AreSavedWithTheCharacter_InTheOrderTheyWereMade()
+    {
+        var account = CreateAccount("testuser");
+        _dbContext.Accounts.Add(account);
+        _dbContext.SaveChanges();
+        var caster = CreateCharacter("Caster", account.AccountId);
+        _dbContext.Characters.AddRange(caster, CreateCharacter("Other", account.AccountId));
+
+        var player = CharacterMapper.ToPlayerState(caster, 1, _worldState);
+        player.Aliases.Set("mm", "cast 'magic missile'");
+        player.Aliases.Set("a", "cast 'armor'");
+        player.Aliases.Set("b", "bash");
+        player.Aliases.Remove("mm");
+        player.Aliases.Set("mm", "cast 32");
+        CharacterMapper.UpdateCharacterFromPlayerState(caster, player);
+        _dbContext.SaveChanges();
+        _dbContext.ChangeTracker.Clear();
+
+        Assert.Equal([new Alias("a", "cast 'armor'"), new Alias("b", "bash"), new Alias("mm", "cast 32")], Load("Caster"));
+        Assert.Empty(Load("Other"));
+
+        IReadOnlyList<Alias> Load(string name) => CharacterMapper.ToPlayerState(
+            _dbContext.Characters.Single(saved => saved.Name == name), 1, _worldState).Aliases.All;
+    }
+
+    [Fact]
+    public void Aliases_ThatAreAllRemoved_AreGoneAfterSaving()
+    {
+        var character = CreateCharacter("TestPlayer", accountId: 1);
+        character.Aliases = """[{"Name":"mm","Text":"cast 32"}]""";
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState);
+
+        player.Aliases.Clear();
+        CharacterMapper.UpdateCharacterFromPlayerState(character, player);
+
+        Assert.Null(character.Aliases);
+    }
+
+    /// <summary>Null is a character saved before there were aliases.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("null")]
+    [InlineData("[{\"Name\":\"mm\",")]
+    [InlineData("{\"mm\":\"cast 32\"}")]
+    [InlineData("[null,{\"Name\":\"mm\"},{\"Text\":\"cast 32\"}]")]
+    public void Load_WithoutReadableAliases_HasNone_AndKeepsTheRest(string? saved)
+    {
+        var character = CreateCharacter("TestPlayer", accountId: 1);
+        character.Aliases = saved;
+        character.Spells = """{"CureLightWounds":80}""";
+
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState);
+
+        Assert.Empty(player.Aliases.All);
+        Assert.Equal(80, player.GetSpell(SpellType.CureLightWounds));
+        Assert.Equal(100, player.HitPoints);
+    }
+
+    [Theory]
+    [InlineData(nameof(Character.Skills))]
+    [InlineData(nameof(Character.LastSkillgainTimes))]
+    [InlineData(nameof(Character.Spells))]
+    [InlineData(nameof(Character.LastSpellgainTimes))]
+    [InlineData(nameof(Character.Affects))]
+    [InlineData(nameof(Character.Aliases))]
+    [InlineData(nameof(Character.InventoryJson))]
+    public void Load_AFieldThatCantBeRead_IsReported_AndLoadsAsNone(string field)
+    {
+        var character = CreateCharacter("TestPlayer", accountId: 1);
+        character.CharacterId = 7;
+        typeof(Character).GetProperty(field)!.SetValue(character, "[{broken");
+        var log = new StringWriter();
+
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, log);
+
+        Assert.StartsWith($"[Load] Character 7 'TestPlayer': {field} can't be read (", log.ToString());
+        Assert.EndsWith("); loaded as none" + Environment.NewLine, log.ToString());
+        Assert.Single(Lines(log));
+        Assert.Equal(100, player.HitPoints);
+    }
+
+    [Fact]
+    public void Load_AnEquippedItemThatCantBeRead_IsReported_AndLoadsAsNew()
+    {
+        var character = CreateCharacter("TestPlayer", accountId: 1);
+        character.CharacterId = 7;
+        character.Equipment.Add(new CharacterEquipmentItem
+        {
+            Slot = nameof(EquipmentSlot.Wield), ObjectDefinitionId = 3, ItemData = "{broken"
+        });
+        var log = new StringWriter();
+
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, log);
+
+        Assert.Equal(3, player.Equipment[EquipmentSlot.Wield].Definition.Id);
+        Assert.Matches(@"^\[Load\] Character 7 'TestPlayer': Equipment Wield can't be read \(.+\); loaded as new$",
+            Assert.Single(Lines(log)));
+    }
+
+    [Fact]
+    public void Load_WhatIsSkippedInAReadableField_IsReported()
+    {
+        var character = CreateCharacter("TestPlayer", accountId: 1);
+        character.CharacterId = 7;
+        character.Skills = """{"Kick":50,"Juggle":10}""";
+        character.LastSkillgainTimes = """{"Juggle":"2026-01-23T12:34:56Z"}""";
+        character.Spells = """{"MagicMissile":75,"Fireball":40}""";
+        character.LastSpellgainTimes = """{"Fireball":"2026-01-23T12:34:56Z"}""";
+        character.Aliases = """[{"Name":"mm"},{"Name":"toolongname","Text":"say hi"},{"Name":"k","Text":"kill"}]""";
+        var log = new StringWriter();
+
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, log);
+
+        Assert.Equal(50, player.GetSkill(SkillType.Kick));
+        Assert.Equal(75, player.GetSpell(SpellType.MagicMissile));
+        Assert.Equal([new Alias("k", "kill")], player.Aliases.All);
+        Assert.Equal(
+            [
+                "[Load] Character 7 'TestPlayer': Skills has no skill 'Juggle'; skipped",
+                "[Load] Character 7 'TestPlayer': LastSkillgainTimes has no skill 'Juggle'; skipped",
+                "[Load] Character 7 'TestPlayer': Spells has no spell 'Fireball'; skipped",
+                "[Load] Character 7 'TestPlayer': LastSpellgainTimes has no spell 'Fireball'; skipped",
+                "[Load] Character 7 'TestPlayer': Aliases has an alias without a name or text; skipped",
+                "[Load] Character 7 'TestPlayer': Aliases has 'toolongname': Alias too long.; skipped"
+            ],
+            Lines(log));
+    }
+
+    [Fact]
+    public void Load_ReadableData_ReportsNothing()
+    {
+        var character = CreateCharacter("TestPlayer", accountId: 1);
+        character.Skills = """{"Kick":50}""";
+        character.Spells = "null";
+        character.Aliases = """[{"Name":"k","Text":"kill"}]""";
+        var log = new StringWriter();
+
+        CharacterMapper.ToPlayerState(character, 1, _worldState, log);
+
+        Assert.Empty(log.ToString());
+    }
+
+    private static string[] Lines(StringWriter log) =>
+        log.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+
+    [Fact]
     public void SaveAndLoad_SimpleContainerContents_PersistsCorrectly()
     {
         // Arrange - Create account first (required by foreign key)

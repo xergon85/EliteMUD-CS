@@ -9,6 +9,7 @@ internal sealed class CommandRouter
     private readonly HashSet<string> _adminVerbs = new(StringComparer.OrdinalIgnoreCase);
     private readonly ICommandHandler? _emptyCommandHandler;
     private readonly AdminPolicy _adminPolicy;
+    private readonly CommandParser _parser = new();
 
     public CommandRouter(IEnumerable<ICommandHandler> handlers, AdminPolicy adminPolicy)
     {
@@ -41,6 +42,25 @@ internal sealed class CommandRouter
                 _adminVerbs.UnionWith(attribute.Aliases);
             }
         }
+    }
+
+    /// <summary>
+    /// Handles what a player typed. Their aliases are translated here, before the command is looked up, so no command
+    /// knows about them.
+    /// </summary>
+    public async ValueTask<CommandOutcome> HandleLineAsync(
+        string typed,
+        ConnectionContext context,
+        CancellationToken cancellationToken)
+    {
+        var line = context.Player.Aliases.Expand(typed);
+        if (line == null)
+        {
+            await context.Session.SendLineAsync(
+                "***Command line too long - alias not replaced.", cancellationToken);
+        }
+
+        return await HandleAsync(_parser.Parse(line ?? typed), context, cancellationToken);
     }
 
     public async ValueTask<CommandOutcome> HandleAsync(
