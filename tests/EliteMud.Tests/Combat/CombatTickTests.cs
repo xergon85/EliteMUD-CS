@@ -1,5 +1,6 @@
 using EliteMud.Application.Ai;
 using EliteMud.Application.Combat;
+using EliteMud.Application.Combat.DamageSteps;
 using EliteMud.Application.Commands;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Progression;
@@ -13,6 +14,9 @@ using EliteMud.Server.Adapters.Commands.Shared;
 using EliteMud.Tests.Ai;
 using EliteMud.Tests.Server;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging.Testing;
 
 namespace EliteMud.Tests.Combat;
 
@@ -48,6 +52,9 @@ public sealed class CombatTickTests : IDisposable
     private readonly TestConnection _victim;
     private readonly TestConnection _observer;
     private readonly GameTickService _tick;
+    private readonly CombatRound _round;
+    private readonly FakeLogger<CombatRound> _combatLog = new();
+    private readonly FakeLogger<GameTickService> _tickLog = new();
     private readonly SettableRandom _dice = new(20);
 
     public CombatTickTests()
@@ -58,7 +65,7 @@ public sealed class CombatTickTests : IDisposable
         var calculator = new CombatCalculator(
             new DodgeSkill(skills, formulas), new ParrySkill(skills, formulas), _dice);
         var experienceService = new ExperienceService(rules, formulas, new Random(1));
-        var progression = new PlayerProgression(experienceService, rules);
+        var progression = new PlayerProgression(experienceService, rules, NullLogger<PlayerProgression>.Instance);
 
         // Level 5, alignment -1000, 400 XP (a 100 kill share); one attack of 2d4 + 1 (9 with fixed dice)
         var mobDefinition = new MobDefinition(
@@ -131,22 +138,26 @@ public sealed class CombatTickTests : IDisposable
             _world,
             new ICombatListener[] { new MobMemory() },
             new FleeCommand(_world, new CombatExperience(progression, experienceService)),
-            stats);
+            stats,
+            NullLogger<IgnoreCorpse>.Instance);
+        _round = new CombatRound(
+            _world,
+            attackRules,
+            new MeleeHit(new MeleeRoll(calculator, stats), calculator, damage, stats),
+            calculator,
+            _combatLog);
         _tick = new GameTickService(
             connections,
             new SessionCharacterOutput(connections),
             services,
             _world,
-            new CombatRound(
-                _world,
-                attackRules,
-                new MeleeHit(new MeleeRoll(calculator, stats), calculator, damage, stats),
-                calculator),
+            _round,
             stats,
             new SkillMessageSender(TestActMessenger.For(_world, connections), connections, look),
-            new CharacterSaveQueue(services, gate),
+            new CharacterSaveQueue(services, gate, NullLogger<CharacterSaveQueue>.Instance),
             new MobAiService(new MockScriptEngine(), new PathfindingService(), attackRules),
-            gate);
+            gate,
+            _tickLog);
     }
 
     public void Dispose()
@@ -525,6 +536,36 @@ public sealed class CombatTickTests : IDisposable
         Assert.Equal(
             new[] { "Fighter hits Victim extremely hard.", "Victim is dead!  R.I.P." },
             _observer.Lines());
+    }
+
+    /// <summary>A turn that fails is logged as an error, with the exception, and the round goes on.</summary>
+    [Fact]
+    public async Task ATurnThatFails_IsLoggedAsAnError_AndTheRoundGoesOn()
+    {
+        Fight(Fighter, _mob);
+        Fight(_mob, Fighter);
+        var failure = new InvalidOperationException("broken");
+
+        await _round.RunAsync((_, actor) => ReferenceEquals(actor, Fighter) ? throw failure : Task.CompletedTask);
+
+        var error = Assert.Single(_combatLog.Collector.GetSnapshot());
+        Assert.Equal(LogLevel.Error, error.Level);
+        Assert.Equal("[Combat] Error processing combat for Fighter", error.Message);
+        Assert.Same(failure, error.Exception);
+        Assert.Equal(91, Fighter.HitPoints); // the mob's turn still came
+    }
+
+    /// <summary>The line every regeneration tick writes is Debug, which the server doesn't show.</summary>
+    [Fact]
+    public void TheRegenerationTickLine_IsDebug()
+    {
+        Fighter.HitPoints = 50;
+
+        _tick.ProcessRegeneration();
+
+        var line = Assert.Single(_tickLog.Collector.GetSnapshot());
+        Assert.Equal(LogLevel.Debug, line.Level);
+        Assert.StartsWith("[Regen] Tick #", line.Message);
     }
 
     /// <summary>The attacker fights the victim; the victim only fights back when the test says so.</summary>

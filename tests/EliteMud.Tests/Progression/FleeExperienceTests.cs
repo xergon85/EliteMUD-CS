@@ -6,6 +6,7 @@ using EliteMud.Game;
 using EliteMud.Scripting;
 using EliteMud.Server;
 using EliteMud.Tests.Server;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace EliteMud.Tests.Progression;
 
@@ -37,7 +38,7 @@ public class FleeExperienceTests
             new List<ZoneDefinition>());
         var experience = new ExperienceService(rules, formulas);
         _flee = new FleeCommand(
-            _world, new CombatExperience(new PlayerProgression(experience, rules), experience));
+            _world, new CombatExperience(new PlayerProgression(experience, rules, NullLogger<PlayerProgression>.Instance), experience));
     }
 
     /// <summary>

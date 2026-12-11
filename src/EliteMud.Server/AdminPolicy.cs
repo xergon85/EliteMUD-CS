@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.Extensions.Logging;
 
 namespace EliteMud.Server;
 
@@ -16,6 +17,8 @@ internal sealed class AdminPolicy
         ReadCommentHandling = JsonCommentHandling.Skip,
         AllowTrailingCommas = true
     };
+
+    private static ILogger Log => ServerLogging.Factory.CreateLogger<AdminPolicy>();
 
     private readonly HashSet<string> _adminAccounts;
 
@@ -45,7 +48,7 @@ internal sealed class AdminPolicy
         }
         catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
         {
-            Console.WriteLine($"No {ConfigFileName} found; admin commands are disabled for everyone.");
+            Log.LogInformation("No {ConfigFile} found; admin commands are disabled for everyone.", ConfigFileName);
             return new AdminPolicy(Array.Empty<string>());
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -67,9 +70,16 @@ internal sealed class AdminPolicy
             .Select(name => name.Trim())
             .Where(name => name.Length > 0)
             .ToList();
-        Console.WriteLine(accounts.Count == 0
-            ? $"{ConfigFileName}: no admin accounts listed; admin commands are disabled for everyone."
-            : $"{ConfigFileName}: admin accounts: {string.Join(", ", accounts)}");
+        if (accounts.Count == 0)
+        {
+            Log.LogInformation(
+                "{ConfigFile}: no admin accounts listed; admin commands are disabled for everyone.", ConfigFileName);
+        }
+        else
+        {
+            Log.LogInformation("{ConfigFile}: admin accounts: {AdminAccounts}", ConfigFileName, string.Join(", ", accounts));
+        }
+
         return new AdminPolicy(accounts);
     }
 

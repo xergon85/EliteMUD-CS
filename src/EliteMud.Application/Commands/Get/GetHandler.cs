@@ -1,6 +1,7 @@
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.World;
 using EliteMud.Game;
+using Microsoft.Extensions.Logging;
 
 namespace EliteMud.Application.Commands.Get;
 
@@ -9,10 +10,12 @@ public sealed record GetResult(bool Success, string Message, ObjectDefinition? O
 public sealed class GetHandler
 {
     private readonly IWorldState _worldState;
+    private readonly ILogger<GetHandler> _log;
 
-    public GetHandler(IWorldState worldState)
+    public GetHandler(IWorldState worldState, ILogger<GetHandler> log)
     {
         _worldState = worldState;
+        _log = log;
     }
 
     /// <summary>
@@ -312,7 +315,8 @@ public sealed class GetHandler
         if (isPlayerCorpse && !container.Definition.ShortDescription.Contains(player.Name, StringComparison.OrdinalIgnoreCase))
         {
             // Log looting (legacy: fight.c:672-673)
-            Console.WriteLine($"[LOOT] {player.Name} looting {container.Definition.ShortDescription}.");
+            _log.LogInformation(
+                "[LOOT] {Player} looting {Container}.", player.Name, container.Definition.ShortDescription);
         }
 
         // Create summary message for multiple items

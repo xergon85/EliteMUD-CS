@@ -3,6 +3,7 @@ using EliteMud.Application.Session;
 using EliteMud.Data;
 using EliteMud.Game;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace EliteMud.Server;
 
@@ -17,9 +18,11 @@ internal sealed class CharacterSaveQueue : IDisposable
     private readonly Task _processingTask;
     private readonly CancellationTokenSource _cts;
     private readonly GameStateGate _gate;
+    private readonly ILogger<CharacterSaveQueue> _log;
 
-    public CharacterSaveQueue(IServiceProvider serviceProvider, GameStateGate gate)
+    public CharacterSaveQueue(IServiceProvider serviceProvider, GameStateGate gate, ILogger<CharacterSaveQueue> log)
     {
+        _log = log;
         _gate = gate;
         _serviceProvider = serviceProvider;
         _channel = Channel.CreateUnbounded<SaveRequest>(new UnboundedChannelOptions
@@ -66,7 +69,9 @@ internal sealed class CharacterSaveQueue : IDisposable
                 // already stored everything the request wanted. Anything older could miss changes, so save again.
                 if (lastSaveStart.TryGetValue(request.CharacterId, out var lastStart) && lastStart >= request.RequestTime)
                 {
-                    Console.WriteLine($"[SaveQueue] Skipping save for character {request.CharacterId}: a later save already covered it");
+                    _log.LogDebug(
+                        "[SaveQueue] Skipping save for character {CharacterId}: a later save already covered it",
+                        request.CharacterId);
                     request.Complete(true);
                     continue;
                 }
@@ -96,13 +101,13 @@ internal sealed class CharacterSaveQueue : IDisposable
                     }
                     else
                     {
-                        Console.WriteLine($"[SaveQueue] Character {request.CharacterId} not found in database");
+                        _log.LogWarning("[SaveQueue] Character {CharacterId} not found in database", request.CharacterId);
                         request.Complete(false);
                     }
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"[SaveQueue] Error saving character {request.CharacterId}: {ex.Message}");
+                    _log.LogError(ex, "[SaveQueue] Saving character {CharacterId} failed", request.CharacterId);
                     request.Complete(false);
                 }
             }

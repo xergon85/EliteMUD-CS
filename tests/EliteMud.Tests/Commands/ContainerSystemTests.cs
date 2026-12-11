@@ -2,6 +2,7 @@ using EliteMud.Application.Commands.Put;
 using EliteMud.Application.Commands.Get;
 using EliteMud.Application.World;
 using EliteMud.Game;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace EliteMud.Tests.Commands;
@@ -201,7 +202,7 @@ public class ContainerSystemTests
         player.RemoveFromInventory(sword);
         bag.AddItem(sword);
         
-        var handler = new GetHandler(worldState);
+        var handler = new GetHandler(worldState, NullLogger<GetHandler>.Instance);
 
         // Act
         var result = handler.Handle(player, "sword bag");
@@ -225,7 +226,7 @@ public class ContainerSystemTests
         player.RemoveFromInventory(sword);
         bag.AddItem(sword);
         
-        var handler = new GetHandler(worldState);
+        var handler = new GetHandler(worldState, NullLogger<GetHandler>.Instance);
 
         // Act
         var result = handler.Handle(player, "sword bag");
@@ -254,7 +255,7 @@ public class ContainerSystemTests
         worldState.DropObject(player, corpse.InstanceId); // Won't work since corpse not in inventory
         // Actually, corpse is still in room, never moved it
         
-        var handler = new GetHandler(worldState);
+        var handler = new GetHandler(worldState, NullLogger<GetHandler>.Instance);
 
         // Act
         var result = handler.Handle(player, "sword corpse");

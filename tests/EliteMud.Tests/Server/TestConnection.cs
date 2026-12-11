@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using EliteMud.Game;
 using EliteMud.Server;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace EliteMud.Tests.Server;
 
@@ -25,7 +26,7 @@ internal sealed partial class TestConnection : IDisposable
         _client = new TcpClient();
         _client.Connect((IPEndPoint)_listener.LocalEndpoint);
         _server = _listener.AcceptTcpClient();
-        Context = new ConnectionContext(id, new TelnetSession(_server.GetStream()), player, characterId: id, "test");
+        Context = new ConnectionContext(id, new TelnetSession(_server.GetStream(), NullLogger<TelnetSession>.Instance), player, characterId: id, "test");
     }
 
     public ConnectionContext Context { get; }

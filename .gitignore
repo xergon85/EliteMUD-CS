@@ -26,3 +26,6 @@ output/
 
 # Local server config (admin accounts); see elitemud.config.example.json
 elitemud.config.json
+
+# Server log files (see ServerLogging)
+/log/

@@ -1,3 +1,4 @@
+using EliteMud.Application.Combat.DamageSteps;
 using EliteMud.Application.Combat;
 using EliteMud.Application.Commands;
 using EliteMud.Application.Progression;
@@ -7,6 +8,7 @@ using EliteMud.Game;
 using EliteMud.Scripting;
 using EliteMud.Server;
 using EliteMud.Tests.Server;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace EliteMud.Tests.Progression;
 
@@ -50,7 +52,7 @@ public class KillExperienceIntegrationTests
             new List<ZoneDefinition>());
 
         var experience = new ExperienceService(rules, formulas, new Random(1));
-        var progression = new PlayerProgression(experience, rules);
+        var progression = new PlayerProgression(experience, rules, NullLogger<PlayerProgression>.Instance);
         var combatExperience = new CombatExperience(progression, experience);
         var executor = new KickSkillExecutor(
             new SkillRegistry(metadata, formulas),
@@ -60,7 +62,8 @@ public class KillExperienceIntegrationTests
                 world,
                 Array.Empty<ICombatListener>(),
                 new FleeCommand(world, combatExperience),
-                new EffectiveStats(rules)));
+                new EffectiveStats(rules),
+                NullLogger<IgnoreCorpse>.Instance));
 
         var player = new PlayerState(1, "Tester", 3001, level: 1, "warrior", "human", sex: 1)
         {

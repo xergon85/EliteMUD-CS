@@ -16,6 +16,7 @@ using EliteMud.Server.Adapters;
 using EliteMud.Server.Adapters.Commands.Shared;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using MobInstance = EliteMud.Application.World.MobInstance;
 
 namespace EliteMud.Server;
@@ -23,6 +24,11 @@ namespace EliteMud.Server;
 internal static class ServerBootstrap
 {
     public const int DefaultPort = 7500;
+
+    private static ILogger Log => ServerLogging.Factory.CreateLogger(typeof(ServerBootstrap));
+
+    /// <summary>The log folder, next to the database.</summary>
+    public static string LogFolder => Path.GetFullPath(Path.Combine(ResolveContentRoot(), "..", "log"));
 
     public static (TelnetServer Server, GameTickService TickService) CreateServer(int port)
     {
@@ -37,7 +43,7 @@ internal static class ServerBootstrap
         var zonesDirectory = Path.Combine(contentRoot, "..", "zones");
         if (Directory.Exists(zonesDirectory))
         {
-            Console.WriteLine($"Found zone-grouped content in {zonesDirectory}");
+            Log.LogInformation("Found zone-grouped content in {Path}", zonesDirectory);
             (world, mobs, objects, zones) = ContentLoader.LoadFromZoneFiles(zonesDirectory);
 
             if (world is not null)
@@ -48,23 +54,24 @@ internal static class ServerBootstrap
         }
 
         // Fall back to old monolithic format
-        Console.WriteLine($"Loading from monolithic content in {contentRoot}");
+        Log.LogInformation("Loading from monolithic content in {Path}", contentRoot);
         world = ContentLoader.LoadWorld(contentRoot);
         if (world is null)
         {
-            Console.WriteLine($"Content not found under {contentRoot}; using bootstrap world.");
+            Log.LogWarning("Content not found under {Path}; using bootstrap world.", contentRoot);
             world = BuildBootstrapWorld();
         }
         else
         {
-            Console.WriteLine($"Loaded {world.Rooms.Count} rooms from {contentRoot}.");
+            Log.LogInformation("Loaded {Count} rooms from {Path}.", world.Rooms.Count, contentRoot);
         }
 
         mobs = ContentLoader.LoadMobs(contentRoot);
         objects = ContentLoader.LoadObjects(contentRoot);
         zones = ContentLoader.LoadZones(contentRoot);
-        Console.WriteLine(
-            $"Loaded {mobs.Count} mobs, {objects.Count} objects, {zones.Count} zones from {contentRoot}.");
+        Log.LogInformation(
+            "Loaded {Mobs} mobs, {Objects} objects, {Zones} zones from {Path}.",
+            mobs.Count, objects.Count, zones.Count, contentRoot);
 
         return CreateServerFromContent(port, world, mobs, objects, zones, contentRoot);
     }
@@ -80,7 +87,7 @@ internal static class ServerBootstrap
         var scripts = ContentLoader.LoadScripts(contentRoot);
         if (scripts.Count == 0)
         {
-            Console.WriteLine($"No scripts found; using bootstrap scripts.");
+            Log.LogInformation("No scripts found; using bootstrap scripts.");
             scripts = BuildBootstrapScriptDefinitions();
         }
 
@@ -99,9 +106,10 @@ internal static class ServerBootstrap
                 $"{rulesErrors.Count} problem(s) in class/race/progression content:\n  " + string.Join("\n  ", rulesErrors));
         }
 
-        Console.WriteLine(
-            $"Rules content: {rulesContent.Classes.Count} classes, {rulesContent.Races.Count} races, " +
-            $"{rulesContent.XpCurves.Count} XP curves, {rulesContent.LevelUpProfiles.Count} level-up profiles.");
+        Log.LogInformation(
+            "Rules content: {Classes} classes, {Races} races, {XpCurves} XP curves, {LevelUpProfiles} level-up profiles.",
+            rulesContent.Classes.Count, rulesContent.Races.Count, rulesContent.XpCurves.Count,
+            rulesContent.LevelUpProfiles.Count);
 
         var formulaErrors = CheckFormulas(formulaEvaluator, skillRegistry, spellRegistry, rulesContent);
         if (formulaErrors.Count > 0)
@@ -120,6 +128,10 @@ internal static class ServerBootstrap
         var adminPolicy = AdminPolicy.Load(Path.Combine(contentRoot, "..", AdminPolicy.ConfigFileName));
 
         var services = new ServiceCollection()
+            // Logging: Serilog, set up in ServerLogging
+            .AddSingleton(ServerLogging.Factory)
+            .AddLogging()
+
             // Who may use admin commands
             .AddSingleton(adminPolicy)
 
@@ -169,7 +181,7 @@ internal static class ServerBootstrap
         {
             var db = scope.ServiceProvider.GetRequiredService<EliteMudDbContext>();
             db.Database.Migrate();
-            Console.WriteLine($"Database initialized at {dbPath}");
+            Log.LogInformation("Database initialized at {Path}", dbPath);
         }
 
         var commandRouter = services.GetRequiredService<CommandRouter>();
@@ -182,7 +194,8 @@ internal static class ServerBootstrap
         var saveQueue = services.GetRequiredService<CharacterSaveQueue>();
 
         var server = new TelnetServer(IPAddress.Any, port, catalog, promptCatalog, commandRouter, connectionRegistry,
-            authHandler, services, ipBanService, worldState, saveQueue, services.GetRequiredService<GameStateGate>());
+            authHandler, services, ipBanService, worldState, saveQueue, services.GetRequiredService<GameStateGate>(),
+            services.GetRequiredService<ILogger<TelnetServer>>(), services.GetRequiredService<ILogger<TelnetSession>>());
         return (server, tickService);
     }
 
@@ -388,14 +401,14 @@ internal static class ServerBootstrap
         var findings = Validate(world, mobs, objects, zones);
         if (findings.Count == 0)
         {
-            Console.WriteLine("Content check: no problems found.");
+            Log.LogInformation("Content check: no problems found.");
             return;
         }
 
-        Console.WriteLine("Content check (run with --validate for details):");
+        Log.LogInformation("Content check (run with --validate for details):");
         foreach (var line in ContentValidationReport.Summarize(findings))
         {
-            Console.WriteLine($"  {line}");
+            Log.LogInformation("  {Line}", line);
         }
     }
 

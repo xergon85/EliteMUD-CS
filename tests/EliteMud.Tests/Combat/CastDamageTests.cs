@@ -1,4 +1,5 @@
 using EliteMud.Application.Combat;
+using EliteMud.Application.Combat.DamageSteps;
 using EliteMud.Application.Commands;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Progression;
@@ -12,6 +13,7 @@ using EliteMud.Server.Adapters.Commands.Look;
 using EliteMud.Server.Adapters.Commands.Shared;
 using EliteMud.Tests.Ai;
 using EliteMud.Tests.Server;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace EliteMud.Tests.Combat;
 
@@ -106,7 +108,7 @@ public sealed class CastDamageTests : IDisposable
         {
             _world.Population.Enter(connection.Player, connection.Player.RoomId);
         }
-        var progression = new PlayerProgression(experience, rules);
+        var progression = new PlayerProgression(experience, rules, NullLogger<PlayerProgression>.Instance);
         var stats = new EffectiveStats(rules);
 
         var damage = new CombatDamage(
@@ -115,7 +117,8 @@ public sealed class CastDamageTests : IDisposable
             _world,
             Array.Empty<ICombatListener>(),
             new FleeCommand(_world, new CombatExperience(progression, experience)),
-            stats);
+            stats,
+            NullLogger<IgnoreCorpse>.Instance);
 
         _cast = new CommandRunner(
             new CastCommand(

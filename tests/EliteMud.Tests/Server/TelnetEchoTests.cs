@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using EliteMud.Application.Session;
 using EliteMud.Server;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace EliteMud.Tests.Server;
 
@@ -57,7 +58,7 @@ public class TelnetEchoTests : IDisposable
         _listener.Start();
         await _client.ConnectAsync(IPAddress.Loopback, ((IPEndPoint)_listener.LocalEndpoint).Port);
         _server = await _listener.AcceptTcpClientAsync();
-        return (new TelnetSession(_server.GetStream()), _client.GetStream());
+        return (new TelnetSession(_server.GetStream(), NullLogger<TelnetSession>.Instance), _client.GetStream());
     }
 
     public void Dispose()

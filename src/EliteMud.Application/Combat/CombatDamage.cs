@@ -3,6 +3,7 @@ using EliteMud.Application.Commands;
 using EliteMud.Application.Progression;
 using EliteMud.Application.World;
 using EliteMud.Game;
+using Microsoft.Extensions.Logging;
 
 namespace EliteMud.Application.Combat;
 
@@ -19,7 +20,8 @@ public sealed class CombatDamage
         IWorldState worldState,
         IEnumerable<ICombatListener> listeners,
         FleeCommand flee,
-        EffectiveStats stats)
+        EffectiveStats stats,
+        ILogger<IgnoreCorpse> corpseLog)
     {
         var listenerList = listeners.ToList();
 
@@ -27,7 +29,7 @@ public sealed class CombatDamage
         // death penalty
         Steps = new IDamageStep[]
         {
-            new IgnoreCorpse(),
+            new IgnoreCorpse(corpseLog),
             new StartFighting(combatCalculator),
             new NotifyHurt(listenerList),
             new CapDamage(),

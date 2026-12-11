@@ -4,6 +4,7 @@ using EliteMud.Game;
 using EliteMud.Scripting;
 using EliteMud.Server;
 using EliteMud.Tests.Server;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace EliteMud.Tests.Progression;
 
@@ -22,7 +23,7 @@ public class CombatExperienceTests
     {
         var random = new Random(1);
         _experience = new ExperienceService(Rules, new FormulaEvaluator(random), random);
-        _combat = new CombatExperience(new PlayerProgression(_experience, Rules), _experience);
+        _combat = new CombatExperience(new PlayerProgression(_experience, Rules, NullLogger<PlayerProgression>.Instance), _experience);
     }
 
     [Fact]

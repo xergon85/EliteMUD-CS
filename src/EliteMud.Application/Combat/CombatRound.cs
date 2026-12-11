@@ -1,6 +1,7 @@
 using EliteMud.Application.Skills;
 using EliteMud.Application.World;
 using EliteMud.Game;
+using Microsoft.Extensions.Logging;
 
 namespace EliteMud.Application.Combat;
 
@@ -15,7 +16,8 @@ public sealed class CombatRound(
     IWorldState world,
     AttackRules rules,
     MeleeHit meleeHit,
-    CombatCalculator combatCalculator)
+    CombatCalculator combatCalculator,
+    ILogger<CombatRound> log)
 {
     private const int MaxAttacks = 5;
 
@@ -38,7 +40,7 @@ public sealed class CombatRound(
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[Combat] Error processing combat for {player.Name}: {ex.Message}");
+                log.LogError(ex, "[Combat] Error processing combat for {Player}", player.Name);
             }
         }
 
@@ -55,7 +57,7 @@ public sealed class CombatRound(
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[Combat] Error processing mob attack: {ex.Message}");
+                log.LogError(ex, "[Combat] Error processing the attack of {Mob}", mob.Name);
             }
         }
     }

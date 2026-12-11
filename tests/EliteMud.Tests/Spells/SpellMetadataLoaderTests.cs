@@ -1,5 +1,6 @@
 using EliteMud.Game;
 using EliteMud.Server;
+using Microsoft.Extensions.Logging.Testing;
 
 namespace EliteMud.Tests.Spells;
 
@@ -44,16 +45,8 @@ public sealed class SpellMetadataLoaderTests : IDisposable
             Path.Combine(_contentRoot, "spells", "spells.json"),
             $$"""{"version": 1, "spells": [{"id": 1, "name": "test spell", "minimumPosition": {{minimumPosition}}}]}""");
 
-        var console = Console.Out;
-        using var output = new StringWriter();
-        Console.SetOut(output);
-        try
-        {
-            return (Assert.Single(ContentLoader.LoadSpells(_contentRoot)).Value, output.ToString());
-        }
-        finally
-        {
-            Console.SetOut(console);
-        }
+        var log = new FakeLogger();
+        var spell = Assert.Single(ContentLoader.LoadSpells(_contentRoot, log)).Value;
+        return (spell, string.Join(Environment.NewLine, log.Collector.GetSnapshot().Select(record => record.Message)));
     }
 }

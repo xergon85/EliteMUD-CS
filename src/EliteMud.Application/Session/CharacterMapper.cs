@@ -3,6 +3,7 @@ using EliteMud.Application.Progression;
 using EliteMud.Application.World;
 using EliteMud.Data.Entities;
 using EliteMud.Game;
+using Microsoft.Extensions.Logging;
 
 namespace EliteMud.Application.Session;
 
@@ -17,10 +18,10 @@ public static class CharacterMapper
     /// <param name="character">The character entity from database</param>
     /// <param name="connectionId">The connection ID for this session</param>
     /// <param name="worldState">The world state to create object instances</param>
-    /// <param name="log">Where warnings about saved data that can't be read go (default: the console)</param>
+    /// <param name="log">Where warnings about saved data that can't be read go</param>
     /// <returns>A PlayerState ready for gameplay</returns>
     public static PlayerState ToPlayerState(
-        Character character, int connectionId, IWorldState worldState, TextWriter? log = null)
+        Character character, int connectionId, IWorldState worldState, ILogger log)
     {
         ArgumentNullException.ThrowIfNull(character);
 
@@ -90,7 +91,7 @@ public static class CharacterMapper
             Experience = character.Experience
         };
 
-        var saved = new SavedJson(character, log ?? Console.Out);
+        var saved = new SavedJson(character, log);
 
         foreach (var (skillName, proficiency) in
                  saved.Read<Dictionary<string, byte>>(character.Skills, nameof(character.Skills)) ?? [])

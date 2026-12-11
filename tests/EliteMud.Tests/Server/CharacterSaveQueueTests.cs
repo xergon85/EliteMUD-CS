@@ -9,6 +9,8 @@ using EliteMud.Server.Adapters.Commands.Save;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
 
 namespace EliteMud.Tests.Server;
 
@@ -21,6 +23,7 @@ public sealed class CharacterSaveQueueTests : IDisposable
     private readonly ServiceProvider _services;
     private readonly CharacterSaveQueue _queue;
     private readonly GameStateGate _gate = new();
+    private readonly FakeLogger<CharacterSaveQueue> _log = new();
     private readonly int _characterId;
 
     public CharacterSaveQueueTests()
@@ -54,7 +57,7 @@ public sealed class CharacterSaveQueueTests : IDisposable
             new Dictionary<int, List<MobInstance>>(),
             new Dictionary<int, List<ObjectInstance>>(),
             new List<ZoneDefinition>());
-        _queue = new CharacterSaveQueue(_services, _gate);
+        _queue = new CharacterSaveQueue(_services, _gate, _log);
     }
 
     public void Dispose()
@@ -62,6 +65,22 @@ public sealed class CharacterSaveQueueTests : IDisposable
         _queue.Dispose();
         _services.Dispose();
         _connection.Dispose();
+    }
+
+    /// <summary>A save that fails is logged as an error, with the exception, and the queue goes on.</summary>
+    [Fact]
+    public async Task ASaveThatFails_IsLoggedAsAnError_AndTheNextIsStillSaved()
+    {
+        Assert.False(await _queue.QueueSaveAndWaitAsync(_characterId, null!));
+
+        var error = Assert.Single(_log.Collector.GetSnapshot());
+        Assert.Equal(LogLevel.Error, error.Level);
+        Assert.Equal($"[SaveQueue] Saving character {_characterId} failed", error.Message);
+        Assert.NotNull(error.Exception);
+
+        var player = new PlayerState(_characterId, "Tester", 3001, level: 2, "warrior", "human", sex: 1);
+        Assert.True(await _queue.QueueSaveAndWaitAsync(_characterId, player));
+        Assert.Equal(2, StoredLevel());
     }
 
     [Fact]

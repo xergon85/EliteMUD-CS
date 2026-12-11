@@ -7,6 +7,7 @@ using EliteMud.Data.Repositories;
 using EliteMud.Game;
 using EliteMud.Server.Adapters.Commands.Shared;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace EliteMud.Server;
 
@@ -27,6 +28,7 @@ internal sealed class GameTickService
     private readonly SkillMessageSender _messageSender;
     private readonly CharacterSaveQueue _saveQueue;
     private readonly MobAiService _mobAiService;
+    private readonly ILogger<GameTickService> _log;
     
     private readonly TimeSpan _combatInterval = TimeSpan.FromSeconds(2); // PULSE_VIOLENCE
     private readonly TimeSpan _gainInterval = TimeSpan.FromSeconds(6); // PULSE_GAIN - increment gain_count based on position (legacy: 6 seconds)
@@ -49,9 +51,11 @@ internal sealed class GameTickService
         SkillMessageSender messageSender,
         CharacterSaveQueue saveQueue,
         MobAiService mobAiService,
-        GameStateGate gate)
+        GameStateGate gate,
+        ILogger<GameTickService> log)
     {
         _gate = gate;
+        _log = log;
         _connectionRegistry = connectionRegistry;
         _output = output;
         _serviceProvider = serviceProvider;
@@ -65,7 +69,10 @@ internal sealed class GameTickService
 
     public async Task RunAsync(CancellationToken stoppingToken)
     {
-        Console.WriteLine($"[GameTick] Service started. Combat: {_combatInterval.TotalSeconds}s, Gain: {_gainInterval.TotalSeconds}s, Regen: {_regenInterval.TotalSeconds}s, Auto-save: {_autoSaveInterval.TotalMinutes}min");
+        _log.LogInformation(
+            "[GameTick] Service started. Combat: {Combat}s, Gain: {Gain}s, Regen: {Regen}s, Auto-save: {AutoSave}min",
+            _combatInterval.TotalSeconds, _gainInterval.TotalSeconds, _regenInterval.TotalSeconds,
+            _autoSaveInterval.TotalMinutes);
         
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -110,7 +117,7 @@ internal sealed class GameTickService
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[GameTick] Error during tick: {ex.Message}");
+                _log.LogError(ex, "[GameTick] Error during tick");
             }
         }
     }
@@ -133,7 +140,7 @@ internal sealed class GameTickService
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[Gain] Error incrementing gain for player {player.Name}: {ex.Message}");
+                _log.LogError(ex, "[Gain] Error incrementing gain for player {Player}", player.Name);
             }
         }
     }
@@ -178,13 +185,15 @@ internal sealed class GameTickService
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[Regen] Error regenerating player {player.Name}: {ex.Message}");
+                _log.LogError(ex, "[Regen] Error regenerating player {Player}", player.Name);
             }
         }
         
         if (playersRegenerated > 0)
         {
-            Console.WriteLine($"[Regen] Tick #{_tickCount}: {playersRegenerated}/{players.Count} players regenerated");
+            _log.LogDebug(
+                "[Regen] Tick #{Tick}: {Regenerated}/{Players} players regenerated",
+                _tickCount, playersRegenerated, players.Count);
         }
     }
 
@@ -219,7 +228,7 @@ internal sealed class GameTickService
             var saved = _saveQueue.QueueSaveAndWaitAsync(connection.CharacterId, player, cancellationToken);
 
             // Don't block the tick on the database (the save worker needs the gate this tick holds)
-            _ = RetryIfFailedAsync(saved, player, _gate);
+            _ = RetryIfFailedAsync(saved, player, _gate, _log);
         }
     }
 
@@ -227,7 +236,7 @@ internal sealed class GameTickService
     /// If a requested save fails, ask again so a later tick retries. The flag is part of the player, so it is set
     /// under the game state gate like any other change (#61).
     /// </summary>
-    internal static async Task RetryIfFailedAsync(Task<bool> saved, PlayerState player, GameStateGate gate)
+    internal static async Task RetryIfFailedAsync(Task<bool> saved, PlayerState player, GameStateGate gate, ILogger log)
     {
         bool succeeded;
         try
@@ -236,7 +245,7 @@ internal sealed class GameTickService
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[Save] Requested save of {player.Name} threw: {ex.Message}");
+            log.LogError(ex, "[Save] Requested save of {Player} threw", player.Name);
             succeeded = false;
         }
 
@@ -245,7 +254,7 @@ internal sealed class GameTickService
             return;
         }
 
-        Console.WriteLine($"[Save] Requested save of {player.Name} failed; retrying next tick");
+        log.LogWarning("[Save] Requested save of {Player} failed; retrying next tick", player.Name);
         using (await gate.EnterAsync(CancellationToken.None))
         {
             player.SaveRequested = true;
@@ -261,7 +270,7 @@ internal sealed class GameTickService
             return; // No players to save
         }
 
-        Console.WriteLine($"[AutoSave] Queueing {connections.Count} player(s) for save...");
+        _log.LogDebug("[AutoSave] Queueing {Count} player(s) for save...", connections.Count);
         
         // Queue all saves (fire-and-forget)
         // The save queue handles deduplication automatically
@@ -270,7 +279,7 @@ internal sealed class GameTickService
             await _saveQueue.QueueSaveAsync(connection.CharacterId, connection.Player, cancellationToken);
         }
         
-        Console.WriteLine($"[AutoSave] All saves queued");
+        _log.LogDebug("[AutoSave] All saves queued");
     }
 
     /// <summary>
@@ -293,7 +302,7 @@ internal sealed class GameTickService
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"[MobAI] Error processing mob {mob.InstanceId} in room {room.Id}: {ex.Message}");
+                    _log.LogError(ex, "[MobAI] Error processing mob {MobId} in room {RoomId}", mob.InstanceId, room.Id);
                 }
             }
         }
