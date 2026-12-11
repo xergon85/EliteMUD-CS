@@ -49,10 +49,11 @@ uses the new roll. Bless keeps both affects: one cast adds all its affects, repl
 1. **A save halves the damage.** Magic missile at a mob whose magic save is 100 always does half (rounded down, as legacy's
    `>>= 1`); at one whose save is 0, full. Burning hands and lightning bolt use the physical save instead.
    - Tests: `ResistanceTests.ASave_HalvesTheDamage`
-2. **Magic resistance stops the spell.** A target with magic resistance 100 (from an item or an affect) is never touched by a
-   damage spell: the caster sees "Your magic fails to affect $N.", the target "$n's magic fails to affect you.", the room
-   "$n's spell fails to affect $N." No damage, and no fight starts. The caster still pays the mana and waits. Magic resistance
-   counts at most 85: at 85 or more, 15 casts in 100 still get through (a test with a fixed roll).
+2. **Magic resistance stops the spell.** A damage spell stopped by magic resistance (from an item or an affect): the caster
+   sees "Your magic fails to affect $N.", the target "$n's magic fails to affect you.", the room "$n's spell fails to affect
+   $N." No damage, and no fight starts. The caster still pays the mana and waits. The roll is 1-100 and stops the spell below
+   MIN(85, magic resistance), so even at magic resistance 100 it stops 84 casts in 100 and 16 get through: a roll of 84 is
+   stopped, 85 gets through (a test with fixed rolls).
    - Tests: `ResistanceTests.MagicResistance_StopsTheSpell_WithoutAFight_ButTheCasterStillPays`,
      `ResistanceTests.MagicResistance_CountsAtMost85`
 3. **Mobs resist as legacy's defaults.** A level 20 mob has 10 in each of the four saves and 0 magic resistance; a player has

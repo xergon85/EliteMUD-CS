@@ -43,7 +43,7 @@ public sealed class EffectiveStats
 
     /// <summary>
     /// Whether the victim's magic resistance stops a spell (legacy magic_resist, spell_parser.c:372). It counts at most
-    /// 85, so 15 casts in 100 get through whatever it is.
+    /// 85, so at least 16 casts in 100 get through (rolls of 85 to 100), whatever it is.
     /// </summary>
     public bool MagicResists(ICombatant victim) =>
         _random.Next(1, 101) < Math.Min(MagicResistanceMax, Get(victim, AffectLocation.MagicResistance));

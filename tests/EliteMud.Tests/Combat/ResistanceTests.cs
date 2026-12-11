@@ -84,7 +84,10 @@ public sealed class ResistanceTests : IDisposable
         Assert.Equal(1, caster.Context.Player.WaitState);
     }
 
-    /// <summary>Legacy number(1, 100) &lt; MIN(85, resistance): a roll of 85 or more always gets through.</summary>
+    /// <summary>
+    /// Legacy number(1, 100) &lt; MIN(85, resistance): at 100, rolls of 1 to 84 stop the spell and 85 or more (16 in
+    /// 100) get through.
+    /// </summary>
     [Theory]
     [InlineData(84, false)]
     [InlineData(85, true)]
