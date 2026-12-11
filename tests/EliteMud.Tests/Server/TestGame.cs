@@ -25,10 +25,11 @@ internal sealed class TestGame : IDisposable
     private readonly WorldState _world;
 
     /// <param name="random">Dice for skill rolls and the commands' own (default: real ones)</param>
-    public TestGame(WorldState world, Random? random = null)
+    /// <param name="attackRules">What every attack must pass (default: the server's own rules)</param>
+    public TestGame(WorldState world, Random? random = null, AttackRules? attackRules = null)
     {
         _world = world;
-        _services = BuildServices(world, random ?? Random.Shared);
+        _services = BuildServices(world, random ?? Random.Shared, attackRules);
     }
 
     public void Dispose() => _services.Dispose();
@@ -55,12 +56,12 @@ internal sealed class TestGame : IDisposable
             _services.GetRequiredService<TCommand>(), actor, argument, _services.GetRequiredService<ActMessenger>());
 
     // What ServerBootstrap registers, without the database and the network
-    private static ServiceProvider BuildServices(WorldState world, Random random)
+    private static ServiceProvider BuildServices(WorldState world, Random random, AttackRules? attackRules)
     {
         var skills = new SkillMetadataRegistry(ContentLoader.LoadSkills(Content));
         var spells = new SpellMetadataRegistry(ContentLoader.LoadSpells(Content));
         var formulas = new FormulaEvaluator(random);
-        return new ServiceCollection()
+        var services = new ServiceCollection()
             .AddSingleton(random)
             .AddSingleton(new AdminPolicy(Array.Empty<string>()))
             .AddSingleton<IWorldState>(world)
@@ -84,7 +85,12 @@ internal sealed class TestGame : IDisposable
             .AddSingleton<MobAiService>()
             .AddSingleton<GameStateGate>()
             .AddSingleton<CharacterSaveQueue>()
-            .AddCommandHandlers()
-            .BuildServiceProvider();
+            .AddCommandHandlers();
+        if (attackRules != null)
+        {
+            services.AddSingleton(attackRules); // the last registration wins
+        }
+
+        return services.BuildServiceProvider();
     }
 }

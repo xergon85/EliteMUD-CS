@@ -69,7 +69,8 @@ public class KillExperienceIntegrationTests
         };
         player.SetSkill(SkillType.Kick, 100);
 
-        var result = executor.Execute(new SkillContext(player, mob, null));
+        var attempt = Attack.Start(player, mob, AttackRules.Standard(world));
+        var result = executor.Execute(Assert.IsType<AttackAttempt.Allowed>(attempt).Attack);
 
         Assert.True(result.Success);
         Assert.Equal(Position.Dead, mob.Position);

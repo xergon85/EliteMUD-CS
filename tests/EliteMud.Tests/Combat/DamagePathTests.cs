@@ -29,7 +29,7 @@ public class DamagePathTests
     {
         var fixture = new Fixture();
 
-        var result = fixture.Kick().Execute(fixture.AgainstMob());
+        var result = fixture.Kick(fixture.Attacker, fixture.Mob);
 
         fixture.AssertMobKilled();
         Assert.Equal(
@@ -51,7 +51,7 @@ public class DamagePathTests
         var fixture = new Fixture();
         fixture.Attacker.Equip(Shield(), EquipmentSlot.Shield);
 
-        var result = fixture.Bash().Execute(fixture.Attacker, fixture.Mob);
+        var result = fixture.Bash(fixture.Attacker, fixture.Mob);
 
         fixture.AssertMobKilled();
         Assert.Equal(
@@ -78,7 +78,7 @@ public class DamagePathTests
                      (fixture.Attacker, fixture.Mob), (fixture.Mob, fixture.Attacker)
                  })
         {
-            var result = fixture.Bash().Execute(attacker, victim);
+            var result = fixture.Bash(attacker, victim);
 
             Assert.False(result.Success);
             Assert.Equal(new[] { "A:You need to have a shield, to bash something." }, Lines(result));
@@ -92,7 +92,7 @@ public class DamagePathTests
         var fixture = new Fixture(skillsHit: false);
         fixture.Mob.Equip(Shield(), EquipmentSlot.Shield);
 
-        var result = fixture.Bash().Execute(fixture.Mob, fixture.Attacker);
+        var result = fixture.Bash(fixture.Mob, fixture.Attacker);
 
         Assert.Contains("V:$n tries to bash you but fails.", Lines(result));
         Assert.Equal(Position.Sitting, fixture.Mob.Position);
@@ -107,7 +107,7 @@ public class DamagePathTests
         fixture.Attacker.Equip(Shield(), EquipmentSlot.Shield);
         fixture.World.Population.Leave(fixture.Mob);
 
-        var result = fixture.Bash().Execute(fixture.Attacker, fixture.Mob);
+        var result = fixture.Bash(fixture.Attacker, fixture.Mob);
 
         Assert.Equal(new[] { "A:They aren't here." }, Lines(result));
         Assert.Null(fixture.Attacker.Fighting);
@@ -155,7 +155,7 @@ public class DamagePathTests
         var victim = fixture.VictimPlayer;
         var killerExperience = fixture.Attacker.Experience;
 
-        var result = fixture.Kick().Execute(fixture.AgainstPlayer());
+        var result = fixture.Kick(fixture.Attacker, fixture.VictimPlayer);
 
         Assert.Contains(fixture.World.GetObjectsInRoom(Room), obj => obj.Definition.Name.Contains("corpse"));
         Assert.Equal(Temple, victim.RoomId);
@@ -335,7 +335,7 @@ public class DamagePathTests
         fixture.VictimPlayer.WimpyLevel = 20;
         fixture.VictimPlayer.HitPoints = 10;
 
-        var result = fixture.Kick().Execute(fixture.AgainstPlayer());
+        var result = fixture.Kick(fixture.Attacker, fixture.VictimPlayer);
 
         Assert.Equal(
             new[]
@@ -356,8 +356,9 @@ public class DamagePathTests
         var fixture = new Fixture();
         var definition = fixture.Mob.Definition with { ParsedFlags = MobFlags.Memory };
         var mob = new MobInstance(2, definition) { HitPoints = 1000 };
+        fixture.World.Population.Enter(mob, Room);
 
-        fixture.Kick().Execute(new SkillContext(fixture.Attacker, mob, null));
+        fixture.Kick(fixture.Attacker, mob);
 
         Assert.Contains(fixture.Attacker.Id, mob.Memory);
     }
@@ -469,7 +470,7 @@ public class DamagePathTests
                 new WorldDefinition(new Dictionary<int, RoomDefinition>
                 {
                     [Temple] = new(Temple, "Temple", "Desc", new List<ExitDefinition>()),
-                    [Room] = new(Room, "Arena", "Desc", new List<ExitDefinition>())
+                    [Room] = new(Room, "Arena", "Desc", new List<ExitDefinition>(), RoomFlags.PkOk)
                 }),
                 new Dictionary<int, MobDefinition> { [100] = mobDefinition },
                 new Dictionary<int, ObjectDefinition>(),
@@ -514,8 +515,20 @@ public class DamagePathTests
             new FleeCommand(World, _experience),
             Stats);
 
-        public KickSkillExecutor Kick() => new(_skills, Damage());
-        public BashSkillExecutor Bash() => new(_skills, Damage(), World);
+        public SkillResult Kick(ICombatant attacker, ICombatant victim) =>
+            Run(attacker, victim, new KickSkillExecutor(_skills, Damage()).Execute);
+
+        public SkillResult Bash(ICombatant attacker, ICombatant victim) =>
+            Run(attacker, victim, new BashSkillExecutor(_skills, Damage()).Execute);
+
+        private SkillResult Run(ICombatant attacker, ICombatant victim, Func<Attack, SkillResult> skill) =>
+            Attack.Start(attacker, victim, AttackRules.Standard(World)) switch
+            {
+                AttackAttempt.Allowed(var attack) => skill(attack),
+                AttackAttempt.Refused(var why) => SkillResult.Failed(why),
+                var other => throw new InvalidOperationException($"Unknown attempt: {other}")
+            };
+
         public BackstabSkillExecutor Backstab() => new(_skills, new MeleeRoll(_calculator, Stats), Damage());
 
         public MeleeAttackExecutor Kill() => new(
