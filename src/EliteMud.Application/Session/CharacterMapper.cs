@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using EliteMud.Application.Progression;
 using EliteMud.Application.World;
@@ -93,57 +95,14 @@ public static class CharacterMapper
 
         var saved = new SavedJson(character, log);
 
-        foreach (var (skillName, proficiency) in
-                 saved.Read<Dictionary<string, byte>>(character.Skills, nameof(character.Skills)) ?? [])
-        {
-            if (Enum.TryParse<SkillType>(skillName, out var skillType))
-            {
-                player.SetSkill(skillType, proficiency);
-            }
-            else
-            {
-                saved.Warn($"{nameof(character.Skills)} has no skill '{skillName}'; skipped");
-            }
-        }
-
-        foreach (var (skillName, timestamp) in saved.Read<Dictionary<string, DateTime>>(
-                     character.LastSkillgainTimes, nameof(character.LastSkillgainTimes)) ?? [])
-        {
-            if (Enum.TryParse<SkillType>(skillName, out var skillType))
-            {
-                player.SetSkillgainTime(skillType, timestamp);
-            }
-            else
-            {
-                saved.Warn($"{nameof(character.LastSkillgainTimes)} has no skill '{skillName}'; skipped");
-            }
-        }
-
-        foreach (var (spellName, proficiency) in
-                 saved.Read<Dictionary<string, byte>>(character.Spells, nameof(character.Spells)) ?? [])
-        {
-            if (TryReadSpell(spellName, out var spellType))
-            {
-                player.SetSpell(spellType, proficiency);
-            }
-            else
-            {
-                saved.Warn($"{nameof(character.Spells)} has no spell '{spellName}'; skipped");
-            }
-        }
-
-        foreach (var (spellName, timestamp) in saved.Read<Dictionary<string, DateTime>>(
-                     character.LastSpellgainTimes, nameof(character.LastSpellgainTimes)) ?? [])
-        {
-            if (TryReadSpell(spellName, out var spellType))
-            {
-                player.SetSpellgainTime(spellType, timestamp);
-            }
-            else
-            {
-                saved.Warn($"{nameof(character.LastSpellgainTimes)} has no spell '{spellName}'; skipped");
-            }
-        }
+        LoadByNumber<SkillType, byte>(saved, character.Skills, nameof(character.Skills), "skill", ReadSkill,
+            player.SetSkill);
+        LoadByNumber<SkillType, DateTime>(saved, character.LastSkillgainTimes, nameof(character.LastSkillgainTimes),
+            "skill", ReadSkill, player.SetSkillgainTime);
+        LoadByNumber<SpellType, byte>(saved, character.Spells, nameof(character.Spells), "spell", ReadSpell,
+            player.SetSpell);
+        LoadByNumber<SpellType, DateTime>(saved, character.LastSpellgainTimes, nameof(character.LastSpellgainTimes),
+            "spell", ReadSpell, player.SetSpellgainTime);
 
         // Only affects that haven't expired yet
         foreach (var dto in saved.Read<List<AffectDto>>(character.Affects, nameof(character.Affects)) ?? [])
@@ -272,66 +231,13 @@ public static class CharacterMapper
         character.Position = playerState.Position.ToString();
         character.GainCount = playerState.GainCount;
 
-        // Skills - serialize to JSON
-        var allSkills = playerState.GetAllSkills();
-        if (allSkills.Count > 0)
-        {
-            var skillDict = allSkills.ToDictionary(
-                kvp => kvp.Key.ToString(), 
-                kvp => kvp.Value
-            );
-            character.Skills = JsonSerializer.Serialize(skillDict);
-        }
-        else
-        {
-            character.Skills = null;
-        }
-        
-        // Skillgain cooldown times - serialize to JSON
-        var allSkillgainTimes = playerState.GetAllSkillgainTimes();
-        if (allSkillgainTimes.Count > 0)
-        {
-            var skillgainDict = allSkillgainTimes.ToDictionary(
-                kvp => kvp.Key.ToString(),
-                kvp => kvp.Value
-            );
-            character.LastSkillgainTimes = JsonSerializer.Serialize(skillgainDict);
-        }
-        else
-        {
-            character.LastSkillgainTimes = null;
-        }
-        
-        // Spells - serialize to JSON
-        var allSpells = playerState.GetAllSpells();
-        if (allSpells.Count > 0)
-        {
-            var spellDict = allSpells.ToDictionary(
-                kvp => kvp.Key.ToString(),
-                kvp => kvp.Value
-            );
-            character.Spells = JsonSerializer.Serialize(spellDict);
-        }
-        else
-        {
-            character.Spells = null;
-        }
-        
-        // Spellgain cooldown times - serialize to JSON
-        var allSpellgainTimes = playerState.GetAllSpellgainTimes();
-        if (allSpellgainTimes.Count > 0)
-        {
-            var spellgainDict = allSpellgainTimes.ToDictionary(
-                kvp => kvp.Key.ToString(),
-                kvp => kvp.Value
-            );
-            character.LastSpellgainTimes = JsonSerializer.Serialize(spellgainDict);
-        }
-        else
-        {
-            character.LastSpellgainTimes = null;
-        }
-        
+        character.Skills = SaveByNumber(playerState.GetAllSkills(), character.Skills, ReadSkill);
+        character.LastSkillgainTimes =
+            SaveByNumber(playerState.GetAllSkillgainTimes(), character.LastSkillgainTimes, ReadSkill);
+        character.Spells = SaveByNumber(playerState.GetAllSpells(), character.Spells, ReadSpell);
+        character.LastSpellgainTimes =
+            SaveByNumber(playerState.GetAllSpellgainTimes(), character.LastSpellgainTimes, ReadSpell);
+
         // Affects - serialize to JSON
         var affects = playerState.Affects;
         if (affects.Count > 0)
@@ -395,9 +301,95 @@ public static class CharacterMapper
         }
     }
 
-    /// <summary>The spell by the name it was saved under. Cure critic used to be called cure serious wounds.</summary>
-    private static bool TryReadSpell(string savedName, out SpellType spellType) =>
-        Enum.TryParse(savedName == "CureSeriousWounds" ? nameof(SpellType.CureCritic) : savedName, out spellType);
+    /// <summary>
+    /// Loads a field of skills or spells. What isn't one the game knows is reported, and <see cref="SaveByNumber"/>
+    /// writes it back.
+    /// </summary>
+    private static void LoadByNumber<TKey, TValue>(SavedJson saved, string? json, string field, string what,
+        Func<string, TKey?> read, Action<TKey, TValue> set) where TKey : struct
+    {
+        foreach (var (key, value) in saved.Read<Dictionary<string, TValue>>(json, field) ?? [])
+        {
+            if (read(key) is { } known)
+            {
+                set(known, value);
+            }
+            else
+            {
+                saved.Warn($"{field} has no {what} '{key}'; kept as it was");
+            }
+        }
+    }
+
+    /// <summary>
+    /// The known skills or spells by their number, and what the stored field holds that isn't one the game knows, as it
+    /// was. Null if there is nothing.
+    /// </summary>
+    private static string? SaveByNumber<TKey, TValue>(
+        IReadOnlyDictionary<TKey, TValue> known, string? stored, Func<string, TKey?> read) where TKey : struct, Enum
+    {
+        var saved = known.ToDictionary(
+            entry => Number(entry.Key), entry => JsonSerializer.SerializeToElement(entry.Value));
+        foreach (var (key, value) in ReadableEntries<TValue>(stored))
+        {
+            if (read(key) is null)
+            {
+                saved.Add(key, value);
+            }
+        }
+
+        return saved.Count > 0 ? JsonSerializer.Serialize(saved, KeepsTheText) : null;
+    }
+
+    /// <summary>Writes what was kept without escaping more than JSON needs, so that a date such as
+    /// <c>2025-12-24T18:00:00+01:00</c> isn't written back as <c>2025-12-24T18:00:00\u002B01:00</c>.</summary>
+    private static readonly JsonSerializerOptions KeepsTheText =
+        new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    /// <summary>The stored field's entries as they are, if loading could read it; none if it couldn't.</summary>
+    private static Dictionary<string, JsonElement> ReadableEntries<TValue>(string? stored)
+    {
+        if (string.IsNullOrWhiteSpace(stored))
+        {
+            return [];
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<Dictionary<string, TValue>>(stored) is null
+                ? []
+                : JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(stored)!;
+        }
+        catch (JsonException)
+        {
+            return [];
+        }
+    }
+
+    private static SkillType? ReadSkill(string key) => ReadKey<SkillType>(key);
+
+    /// <summary>Cure critic used to be called cure serious wounds.</summary>
+    private static SpellType? ReadSpell(string key) =>
+        ReadKey<SpellType>(key == "CureSeriousWounds" ? nameof(SpellType.CureCritic) : key);
+
+    /// <summary>
+    /// The value saved under its number, or under its name in saves from before they were saved by number.
+    /// </summary>
+    private static T? ReadKey<T>(string key) where T : struct, Enum
+    {
+        foreach (var value in Enum.GetValues<T>())
+        {
+            if (key == Number(value) || key == value.ToString())
+            {
+                return value;
+            }
+        }
+
+        return null;
+    }
+
+    private static string Number<T>(T value) where T : struct, Enum =>
+        Convert.ToInt32(value).ToString(CultureInfo.InvariantCulture);
 
     /// <summary>
     /// Recursively loads an inventory item and its container contents from JSON.

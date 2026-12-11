@@ -82,19 +82,143 @@ public class CharacterMapperPersistenceTests : IDisposable
         Assert.Null(player.Fighting);
     }
 
-    /// <summary>Cure critic used to be called cure serious wounds.</summary>
+    private static readonly DateTime Time = new(2026, 1, 23, 12, 34, 56, DateTimeKind.Utc);
+
     [Fact]
-    public void Load_CureSeriousWounds_IsCureCritic_AndIsSavedAsThat()
+    public void Save_KnownSkillsAndSpells_ByTheirNumber()
     {
         var character = CreateCharacter("TestPlayer", accountId: 1);
-        character.Spells = """{"CureSeriousWounds":65,"CureLightWounds":80}""";
-        character.LastSpellgainTimes = """{"CureSeriousWounds":"2026-01-23T12:34:56Z"}""";
-
         var player = CharacterMapper.ToPlayerState(character, 1, _worldState, NullLogger.Instance);
+        player.SetSkill(SkillType.Kick, 40);
+        player.SetSkill(SkillType.SecondAttack, 85);
+        player.SetSpell(SpellType.MagicMissile, 70);
+        player.SetSkillgainTime(SkillType.Kick, Time);
+        player.SetSpellgainTime(SpellType.MagicMissile, Time);
+
         CharacterMapper.UpdateCharacterFromPlayerState(character, player);
 
-        Assert.Equal("""{"CureCritic":65,"CureLightWounds":80}""", character.Spells);
-        Assert.Equal("""{"CureCritic":"2026-01-23T12:34:56Z"}""", character.LastSpellgainTimes);
+        Assert.Equal("""{"323":40,"326":85}""", character.Skills);
+        Assert.Equal("""{"32":70}""", character.Spells);
+        Assert.Equal("""{"323":"2026-01-23T12:34:56Z"}""", character.LastSkillgainTimes);
+        Assert.Equal("""{"32":"2026-01-23T12:34:56Z"}""", character.LastSpellgainTimes);
+    }
+
+    /// <summary>Cure critic used to be called cure serious wounds.</summary>
+    [Fact]
+    public void Load_ASaveByName_LoadsAsBefore_AndIsSavedByNumber()
+    {
+        var character = CreateCharacter("TestPlayer", accountId: 1);
+        character.Skills = """{"Kick":40}""";
+        character.LastSkillgainTimes = """{"Kick":"2026-01-23T12:34:56Z"}""";
+        character.Spells = """{"CureSeriousWounds":65,"CureLightWounds":80}""";
+        character.LastSpellgainTimes = """{"CureSeriousWounds":"2026-01-23T12:34:56Z"}""";
+        var log = new FakeLogger();
+
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, log);
+
+        Assert.Empty(log.Collector.GetSnapshot());
+        Assert.Equal(40, player.GetSkill(SkillType.Kick));
+        Assert.Equal(65, player.GetSpell(SpellType.CureCritic));
+        Assert.Equal(80, player.GetSpell(SpellType.CureLightWounds));
+        Assert.Equal(Time, player.GetAllSkillgainTimes()[SkillType.Kick]);
+        Assert.Equal(Time, player.GetAllSpellgainTimes()[SpellType.CureCritic]);
+
+        CharacterMapper.UpdateCharacterFromPlayerState(character, player);
+
+        Assert.Equal("""{"323":40}""", character.Skills);
+        Assert.Equal("""{"323":"2026-01-23T12:34:56Z"}""", character.LastSkillgainTimes);
+        Assert.Equal("""{"15":65,"16":80}""", character.Spells);
+        Assert.Equal("""{"15":"2026-01-23T12:34:56Z"}""", character.LastSpellgainTimes);
+    }
+
+    /// <summary>
+    /// The save reads the stored row fresh, as the save queue does, and writes back what the game didn't know.
+    /// </summary>
+    [Fact]
+    public void WhatTheGameDoesntKnow_IsWarnedAbout_AndSavedBackAsItWas()
+    {
+        var account = CreateAccount("testuser");
+        _dbContext.Accounts.Add(account);
+        _dbContext.SaveChanges();
+        var stored = CreateCharacter("TestPlayer", account.AccountId);
+        stored.Skills = """{"Kick":40,"999":50,"FireBreath":20}""";
+        stored.LastSkillgainTimes = """{"323":"2026-01-23T12:34:56Z","999":"2025-12-24T18:00:00Z"}""";
+        stored.Spells = """{"32":70,"Fireball":40}""";
+        stored.LastSpellgainTimes =
+            """{"Fireball":"2025-12-24T18:00:00+01:00","MagicMissile":"2026-01-23T12:34:56Z"}""";
+        _dbContext.Characters.Add(stored);
+        _dbContext.SaveChanges();
+        _dbContext.ChangeTracker.Clear();
+        var log = new FakeLogger();
+
+        var player = CharacterMapper.ToPlayerState(Stored(), 1, _worldState, log);
+        player.SetSkill(SkillType.Kick, 41);
+        var character = Stored();
+        CharacterMapper.UpdateCharacterFromPlayerState(character, player);
+        _dbContext.SaveChanges();
+        _dbContext.ChangeTracker.Clear();
+        character = Stored();
+
+        Assert.Equal(41, player.GetSkill(SkillType.Kick));
+        Assert.Equal(70, player.GetSpell(SpellType.MagicMissile));
+        var who = $"[Load] Character {stored.CharacterId} 'TestPlayer':";
+        Assert.Equal(
+            [
+                $"{who} Skills has no skill '999'; kept as it was",
+                $"{who} Skills has no skill 'FireBreath'; kept as it was",
+                $"{who} LastSkillgainTimes has no skill '999'; kept as it was",
+                $"{who} Spells has no spell 'Fireball'; kept as it was",
+                $"{who} LastSpellgainTimes has no spell 'Fireball'; kept as it was"
+            ],
+            Warnings(log));
+        Assert.Equal("""{"323":41,"999":50,"FireBreath":20}""", character.Skills);
+        Assert.Equal("""{"323":"2026-01-23T12:34:56Z","999":"2025-12-24T18:00:00Z"}""", character.LastSkillgainTimes);
+        Assert.Equal("""{"32":70,"Fireball":40}""", character.Spells);
+        Assert.Equal("""{"32":"2026-01-23T12:34:56Z","Fireball":"2025-12-24T18:00:00+01:00"}""",
+            character.LastSpellgainTimes);
+
+        Character Stored() => _dbContext.Characters.Single(saved => saved.Name == "TestPlayer");
+    }
+
+    [Fact]
+    public void Skills_ThatCantBeRead_AreInTheWarning_AndTheNextSaveWritesWhatTheCharacterKnows()
+    {
+        var character = CreateCharacter("TestPlayer", accountId: 1);
+        character.CharacterId = 7;
+        character.Skills = """{"Kick":4""";
+        var log = new FakeLogger();
+
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, log);
+        player.SetSkill(SkillType.Bash, 10);
+        CharacterMapper.UpdateCharacterFromPlayerState(character, player);
+
+        Assert.Matches(
+            """^\[Load\] Character 7 'TestPlayer': Skills can't be read \(.+\); loaded as none; it held: \{"Kick":4$""",
+            Assert.Single(Warnings(log)));
+        Assert.Equal("""{"324":10}""", character.Skills);
+    }
+
+    [Fact]
+    public void SaveThenLoad_GivesTheSameSkillsAndSpells()
+    {
+        var character = CreateCharacter("TestPlayer", accountId: 1);
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, NullLogger.Instance);
+        player.SetSkill(SkillType.Kick, 40);
+        player.SetSkill(SkillType.Dodge, 90);
+        player.SetSpell(SpellType.CureCritic, 65);
+        player.SetSpell(SpellType.Armor, 12);
+        player.SetSkillgainTime(SkillType.Dodge, Time);
+        player.SetSpellgainTime(SpellType.CureCritic, Time.AddMinutes(1));
+        var log = new FakeLogger();
+
+        CharacterMapper.UpdateCharacterFromPlayerState(character, player);
+        var loaded = CharacterMapper.ToPlayerState(character, 1, _worldState, log);
+
+        Assert.Empty(log.Collector.GetSnapshot());
+        Assert.Equal(player.GetAllSkills(), loaded.GetAllSkills());
+        Assert.Equal(player.GetAllSpells(), loaded.GetAllSpells());
+        Assert.Equal(player.GetAllSkillgainTimes(), loaded.GetAllSkillgainTimes());
+        Assert.Equal(player.GetAllSpellgainTimes(), loaded.GetAllSpellgainTimes());
     }
 
     [Fact]
@@ -176,7 +300,7 @@ public class CharacterMapperPersistenceTests : IDisposable
 
         var warning = Assert.Single(Warnings(log));
         Assert.StartsWith($"[Load] Character 7 'TestPlayer': {field} can't be read (", warning);
-        Assert.EndsWith("); loaded as none", warning);
+        Assert.EndsWith("); loaded as none; it held: [{broken", warning);
         Assert.Equal(100, player.HitPoints);
     }
 
@@ -194,7 +318,8 @@ public class CharacterMapperPersistenceTests : IDisposable
         var player = CharacterMapper.ToPlayerState(character, 1, _worldState, log);
 
         Assert.Equal(3, player.Equipment[EquipmentSlot.Wield].Definition.Id);
-        Assert.Matches(@"^\[Load\] Character 7 'TestPlayer': Equipment Wield can't be read \(.+\); loaded as new$",
+        Assert.Matches(
+            @"^\[Load\] Character 7 'TestPlayer': Equipment Wield can't be read \(.+\); loaded as new; it held: \{broken$",
             Assert.Single(Warnings(log)));
     }
 
@@ -203,24 +328,14 @@ public class CharacterMapperPersistenceTests : IDisposable
     {
         var character = CreateCharacter("TestPlayer", accountId: 1);
         character.CharacterId = 7;
-        character.Skills = """{"Kick":50,"Juggle":10}""";
-        character.LastSkillgainTimes = """{"Juggle":"2026-01-23T12:34:56Z"}""";
-        character.Spells = """{"MagicMissile":75,"Fireball":40}""";
-        character.LastSpellgainTimes = """{"Fireball":"2026-01-23T12:34:56Z"}""";
         character.Aliases = """[{"Name":"mm"},{"Name":"toolongname","Text":"say hi"},{"Name":"k","Text":"kill"}]""";
         var log = new FakeLogger();
 
         var player = CharacterMapper.ToPlayerState(character, 1, _worldState, log);
 
-        Assert.Equal(50, player.GetSkill(SkillType.Kick));
-        Assert.Equal(75, player.GetSpell(SpellType.MagicMissile));
         Assert.Equal([new Alias("k", "kill")], player.Aliases.All);
         Assert.Equal(
             [
-                "[Load] Character 7 'TestPlayer': Skills has no skill 'Juggle'; skipped",
-                "[Load] Character 7 'TestPlayer': LastSkillgainTimes has no skill 'Juggle'; skipped",
-                "[Load] Character 7 'TestPlayer': Spells has no spell 'Fireball'; skipped",
-                "[Load] Character 7 'TestPlayer': LastSpellgainTimes has no spell 'Fireball'; skipped",
                 "[Load] Character 7 'TestPlayer': Aliases has an alias without a name or text; skipped",
                 "[Load] Character 7 'TestPlayer': Aliases has 'toolongname': Alias too long.; skipped"
             ],
