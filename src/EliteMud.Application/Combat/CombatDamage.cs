@@ -45,15 +45,19 @@ public sealed class CombatDamage
     /// <summary>The steps of one hit, in the order they run.</summary>
     public IReadOnlyList<IDamageStep> Steps { get; }
 
-    /// <summary>Deal an attack's damage. A miss is damage 0: it still starts the fight.</summary>
+    /// <summary>
+    /// Deal an attack's damage. A miss is damage 0: it still starts the fight. The messages cover what follows the
+    /// source's own hit message (death, kill experience), in order.
+    /// </summary>
     public DamageOutcome Apply(Attack attack, int damage) => Apply(attack.Attacker, attack.Victim, damage);
 
     /// <summary>
-    /// Deal damage from a player or mob to a player or mob. A miss is damage 0: it still starts the fight.
-    /// The messages cover what follows the source's own hit message (death, kill experience), in order.
-    /// Nothing has checked the attack rules here: new code passes an <see cref="Attack"/> instead.
+    /// Damage someone does to themselves, such as poison (legacy damage(ch, ch, ...)). It is no attack: no rules and no
+    /// fight, and nobody is rewarded if they die.
     /// </summary>
-    public DamageOutcome Apply(ICombatant attacker, ICombatant victim, int damage)
+    public DamageOutcome HurtSelf(ICombatant who, int damage) => Apply(who, who, damage);
+
+    private DamageOutcome Apply(ICombatant attacker, ICombatant victim, int damage)
     {
         var context = new DamageContext(attacker, victim, damage);
         foreach (var step in Steps)

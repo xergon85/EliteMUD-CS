@@ -8,7 +8,6 @@ using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Scripting;
 using EliteMud.Server;
-using EliteMud.Server.Adapters.Commands.Cast;
 using EliteMud.Server.Adapters.Commands.Look;
 using EliteMud.Server.Adapters.Commands.Shared;
 using EliteMud.Tests.Ai;
@@ -33,7 +32,7 @@ public sealed class CastDamageTests : IDisposable
     private readonly TestConnection _caster;
     private readonly TestConnection _victim;
     private readonly TestConnection _observer;
-    private readonly CastCommandHandler _cast;
+    private readonly CommandRunner _cast;
     private readonly CombatCalculator _calculator;
 
     public CastDamageTests()
@@ -73,7 +72,7 @@ public sealed class CastDamageTests : IDisposable
             new WorldDefinition(new Dictionary<int, RoomDefinition>
             {
                 [Temple] = new(Temple, "Temple", "Desc", new List<ExitDefinition>()),
-                [Room] = new(Room, "Arena", "Desc", new List<ExitDefinition>())
+                [Room] = new(Room, "Arena", "Desc", new List<ExitDefinition>(), RoomFlags.PkOk)
             }),
             new Dictionary<int, MobDefinition> { [100] = mobDefinition },
             new Dictionary<int, ObjectDefinition>(),
@@ -109,24 +108,25 @@ public sealed class CastDamageTests : IDisposable
         var progression = new PlayerProgression(experience, rules);
         var stats = new EffectiveStats(rules);
 
-        _cast = new CastCommandHandler(
-            new SpellRegistry(spellMetadata, formulas),
-            spellMetadata,
+        var damage = new CombatDamage(
+            _calculator,
+            new CombatExperience(progression, experience),
             _world,
-            new SessionCharacterOutput(connections),
-            TestActMessenger.For(_world, connections),
-            new CombatDamage(
-                _calculator,
-                new CombatExperience(progression, experience),
-                _world,
-                Array.Empty<ICombatListener>(),
-                new FleeCommand(_world, new CombatExperience(progression, experience)),
-                stats),
-            new SkillMessageSender(
-                TestActMessenger.For(_world, connections),
-                connections,
-                new LookCommandHandler(_world, new MockScriptEngine(), RulesContent.Empty)),
+            Array.Empty<ICombatListener>(),
+            new FleeCommand(_world, new CombatExperience(progression, experience)),
             stats);
+
+        _cast = new CommandRunner(
+            new CastCommand(
+                new SpellRegistry(spellMetadata, formulas),
+                spellMetadata,
+                new TargetFinder(_world),
+                new Attacks(AttackRules.Standard(_world)),
+                new SpellCasting(damage, stats)),
+            TestActMessenger.For(_world, connections),
+            new SessionCharacterOutput(connections),
+            connections,
+            new LookCommandHandler(_world, new MockScriptEngine(), RulesContent.Empty));
     }
 
     public void Dispose()
