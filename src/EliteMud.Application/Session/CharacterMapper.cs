@@ -145,24 +145,21 @@ public static class CharacterMapper
             }
         }
 
-        // Only affects that haven't expired yet
-        foreach (var dto in saved.Read<List<AffectDto>>(character.Affects, nameof(character.Affects)) ?? [])
-        {
-            if (dto.DurationHours > 0)
+        // Only affects that haven't expired yet, all at once: a spell may have several (bless)
+        player.AddAffects((saved.Read<List<AffectDto>>(character.Affects, nameof(character.Affects)) ?? [])
+            .Where(dto => dto.DurationHours > 0)
+            .Select(dto => new Affect
             {
-                player.AddAffect(new Affect
-                {
-                    Type = dto.Type,
-                    Location = dto.Location,
-                    Modifier = dto.Modifier,
-                    DurationHours = dto.DurationHours,
-                    Source = dto.Source,
-                    ToCharMessage = dto.ToCharMessage,
-                    ToRoomMessage = dto.ToRoomMessage,
-                    WearOffMessage = dto.WearOffMessage
-                });
-            }
-        }
+                Type = dto.Type,
+                Location = dto.Location,
+                Modifier = dto.Modifier,
+                DurationHours = dto.DurationHours,
+                Source = dto.Source,
+                ToCharMessage = dto.ToCharMessage,
+                ToRoomMessage = dto.ToRoomMessage,
+                WearOffMessage = dto.WearOffMessage
+            })
+            .ToList());
 
         foreach (var alias in saved.Read<List<Alias?>>(character.Aliases, nameof(character.Aliases)) ?? [])
         {

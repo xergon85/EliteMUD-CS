@@ -20,6 +20,8 @@ public sealed class MagicMissileSpell : ISpellHandler, IFormulaSource
 
     public SpellMetadata Metadata { get; }
 
+    public AffectLocation? DamageSave => AffectLocation.SavingMagic;
+
     public int? CalculateDamage(ICombatant caster, ICombatant target)
     {
         if (Metadata.Mechanics?.DamageFormula == null)

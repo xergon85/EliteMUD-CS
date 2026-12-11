@@ -304,10 +304,11 @@ public sealed class AliasCommandTests : IDisposable
         return _player.Lines();
     }
 
+    /// <summary>Level 1, so it never saves against a spell (legacy level / 2).</summary>
     private MobInstance Mob(string name)
     {
         var mob = new MobInstance(++_ids, new MobDefinition(
-            100, name, $"a {name}", "Someone is here.", "Desc", 5, "Human", "None",
+            100, name, $"a {name}", "Someone is here.", "Desc", 1, "Human", "None",
             new List<string>(), new StatBlock(10, 10, 10, 10, 10, 10),
             new List<string>(), new List<string>(), 10, 1000, 0, new List<MobAttack>(), null));
         _world.Population.Enter(mob, Yard);

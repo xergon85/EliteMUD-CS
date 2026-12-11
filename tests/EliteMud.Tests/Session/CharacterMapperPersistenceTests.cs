@@ -97,6 +97,26 @@ public class CharacterMapperPersistenceTests : IDisposable
         Assert.Equal("""{"CureCritic":"2026-01-23T12:34:56Z"}""", character.LastSpellgainTimes);
     }
 
+    /// <summary>Bless has two affects of the same type, and a blessed player keeps both after logging in again.</summary>
+    [Fact]
+    public void Load_KeepsEveryAffectOfASpell()
+    {
+        var character = CreateCharacter("Blessed", 1);
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, NullLogger.Instance);
+        player.AddAffects(
+        [
+            new Affect { Type = AffectType.Bless, Location = AffectLocation.Hitroll, Modifier = 2, DurationHours = 6 },
+            new Affect { Type = AffectType.Bless, Location = AffectLocation.SavingMagic, Modifier = 5, DurationHours = 6 }
+        ]);
+        CharacterMapper.UpdateCharacterFromPlayerState(character, player);
+
+        var loaded = CharacterMapper.ToPlayerState(character, 1, _worldState, NullLogger.Instance);
+
+        Assert.Equal(
+            [AffectLocation.Hitroll, AffectLocation.SavingMagic],
+            loaded.Affects.Select(affect => affect.Location));
+    }
+
     [Fact]
     public void Aliases_AreSavedWithTheCharacter_InTheOrderTheyWereMade()
     {

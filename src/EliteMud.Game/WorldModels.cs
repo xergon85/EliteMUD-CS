@@ -678,11 +678,13 @@ public sealed class PlayerState : ICombatant
     /// Add an affect to the character.
     /// If an affect of the same type already exists, it will be replaced (refreshed).
     /// </summary>
-    public void AddAffect(Affect affect)
+    public void AddAffect(Affect affect) => AddAffects([affect]);
+
+    /// <summary>Add one cast's affects together, replacing any earlier ones of the same types (no stacking).</summary>
+    public void AddAffects(IReadOnlyCollection<Affect> affects)
     {
-        // Remove existing affect of same type (no stacking)
-        _affects.RemoveAll(a => a.Type == affect.Type);
-        _affects.Add(affect);
+        _affects.RemoveAll(a => affects.Any(added => added.Type == a.Type));
+        _affects.AddRange(affects);
     }
     
     /// <summary>

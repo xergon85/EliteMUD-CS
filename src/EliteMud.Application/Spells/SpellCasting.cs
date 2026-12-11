@@ -94,8 +94,25 @@ public sealed class SpellCasting(
         return SkillResult.Succeeded(messages.ToArray());
     }
 
+    /// <summary>
+    /// Legacy mag_damage (magic.c:125): magic resistance stops the spell, with no damage and no fight; a save halves
+    /// the damage.
+    /// </summary>
     private IEnumerable<SkillMessage> Damage(ISpellHandler spell, Attack attack, int damage)
     {
+        if (stats.MagicResists(attack.Victim))
+        {
+            return attack.Messages(
+                toAttacker: "Your magic fails to affect $N.",
+                toVictim: "$n's magic fails to affect you.",
+                toOthers: "$n's spell fails to affect $N.");
+        }
+
+        if (spell.DamageSave is { } save && stats.Saves(attack.Victim, save))
+        {
+            damage /= 2;
+        }
+
         var outcome = combatDamage.Apply(attack, damage);
         return attack.Messages(
             toAttacker: $"Your {spell.Name} hits $N! [{outcome.Damage}]",
@@ -129,14 +146,11 @@ public sealed class SpellCasting(
 
     private static IEnumerable<SkillMessage> GiveAffect(ISpellHandler spell, ICombatant caster, ICombatant target)
     {
-        // One affect per spell for now (#59): a second of the same type would replace the first
-        var affect = spell.CreateAffects(caster, target).FirstOrDefault();
-        if (affect != null)
-        {
-            target.AddAffect(affect);
-        }
+        var affects = spell.CreateAffects(caster, target);
+        target.AddAffects(affects);
 
-        // An affect without a text of its own is told as a cast
+        // An affect without a text of its own is told as a cast; a spell with several tells its first one's
+        var affect = affects.FirstOrDefault();
         var (felt, seen) = (affect?.ToCharMessage, affect?.ToRoomMessage);
         if (target == caster)
         {
