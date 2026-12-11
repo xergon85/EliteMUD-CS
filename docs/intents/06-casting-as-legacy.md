@@ -93,8 +93,8 @@ The tests are in `CastCommandTests` unless another class is named.
 7. **The numbers match legacy's.** `cast 1` is armor and `cast 32` is magic missile, as the scrolls in our world already expect.
    - Tests: `ASpell_HasLegacysNumber`,
      `Cast_ADamageSpell_HurtsTheGuard_AndStartsTheFight` (`cast 32 guard`)
-8. **A spell is typed as in legacy**: `cast 'magic missile' guard` or `cast 32 guard`. The start of the name is enough, as in
-   `cast 'mag' guard`; if several fit, the lowest number wins (legacy `search_block`, interpreter.c). `cast mm guard` and
+8. **A spell is typed as in legacy**: `cast 'magic missile' guard` or `cast 32 guard`. As an extra, the start of the name works
+   too (`cast 'mag' guard`); if several fit, the lowest number wins (legacy `search_block`, interpreter.c). `cast mm guard` and
    `cast armor` answer "Magic must always be enclosed by the holy magic symbols: '", and so does a missing last quote. `cast`
    alone answers "Cast which what where?". Cure light wounds is called cure light, as in legacy. `setspell` finds spells by the
    same names and numbers, and its list is right.
@@ -121,7 +121,8 @@ What must stay the same: attack rules come first and a refusal costs nothing; a 
   longer depend on the player, so they left `player-only-types.json`.
 - `spells.json` has legacy's numbers, names, dice, mana and wait, and a new field, `minimumPosition`. `aliases` and
   `successFormula` are gone.
-- `SpellMetadataRegistry.Find` is the one lookup, for `cast` and `setspell`: a number, or the start of a name.
+- `SpellMetadataRegistry.Find` is the one lookup, for `cast` and `setspell`: a number or a name.
+- The start of a name works too, as in legacy, though legacy's help never mentions it.
 - `CharacterMapper` reads the saved name `CureSeriousWounds` as cure critic, and saves it as `CureCritic`. The database is
   unchanged.
 

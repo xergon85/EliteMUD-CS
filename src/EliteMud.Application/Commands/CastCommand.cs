@@ -5,8 +5,8 @@ using EliteMud.Game;
 namespace EliteMud.Application.Commands;
 
 /// <summary>
-/// Cast a spell at someone (legacy do_cast, spell_parser.c:656): cast 'magic missile' guard, cast 'mag' guard or
-/// cast 32 guard. Without a name, a harmful spell goes to whoever you're fighting and any other to yourself. The magic
+/// Cast a spell at someone (legacy do_cast, spell_parser.c:656): cast 'magic missile' guard or cast 32 guard.
+/// Without a name, a harmful spell goes to whoever you're fighting and any other to yourself. The magic
 /// itself is <see cref="SpellCasting"/>.
 /// </summary>
 [Command("cast", Aliases = new[] { "c", "ca" })]

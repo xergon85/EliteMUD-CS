@@ -40,8 +40,8 @@ public sealed class SpellMetadataRegistry
     }
 
     /// <summary>
-    /// The spell someone typed, by its number or the start of its name. If several names fit, the lowest number wins
-    /// (legacy search_block, interpreter.c:671).
+    /// The spell someone typed, by its number or its name. The start of a name works too; if several fit, the lowest
+    /// number wins (legacy search_block, interpreter.c:671).
     /// </summary>
     public SpellMetadata? Find(string typed)
     {

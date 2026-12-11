@@ -425,8 +425,8 @@ Each skill has an array of 20 class restriction entries (one per class):
 
 - `id` - the spell's legacy number (spells.h), which must match `SpellType`. Players can type it (`cast 16`), and scrolls,
   wands and potions refer to it.
-- `name` - legacy's name (`spells[]`, spellconst.c). The start of it is enough when casting; if several spells fit, the
-  lowest `id` wins. There are no aliases.
+- `name` - legacy's name (`spells[]`, spellconst.c), which players type between quotes (`cast 'cure light'`). The start of
+  it works too; if several spells fit, the lowest `id` wins. There are no aliases.
 - `minimumLevel` - for learning the spell. Casting it only takes knowing it.
 - `manaCost` - what a cast costs. Losing concentration costs half, rounded down.
 - `waitStateRounds` - combat rounds the caster waits, whether or not the spell works.
