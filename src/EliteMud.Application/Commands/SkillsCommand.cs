@@ -6,7 +6,7 @@ namespace EliteMud.Application.Commands;
 /// <summary>
 /// The skills you know and how well, by number (legacy do_practice, act.other.c:476, SCMD_SKILLS).
 /// </summary>
-[Command("skills", Aliases = ["skill"])]
+[Command("skills", Aliases = ["skill"], DuringWait = true)]
 public sealed class SkillsCommand(SkillMetadataRegistry skills) : ICommand
 {
     public void Run(CommandContext context)

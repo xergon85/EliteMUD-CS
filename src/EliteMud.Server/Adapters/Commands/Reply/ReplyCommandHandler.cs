@@ -6,7 +6,7 @@ using EliteMud.Server.Adapters.Commands.Shared;
 
 namespace EliteMud.Server.Adapters.Commands.Reply;
 
-[Command("reply")]
+[Command("reply", DuringWait = true)]
 internal sealed class ReplyCommandHandler : ICommandHandler
 {
     private readonly IWorldState _worldState;

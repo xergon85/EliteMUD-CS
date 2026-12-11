@@ -6,7 +6,7 @@ namespace EliteMud.Application.Commands;
 /// <summary>
 /// The spells you know and how well, by number (legacy do_practice, act.other.c:476, SCMD_SPELLS).
 /// </summary>
-[Command("spells")]
+[Command("spells", DuringWait = true)]
 public sealed class SpellsCommand(SpellMetadataRegistry spells) : ICommand
 {
     public void Run(CommandContext context)

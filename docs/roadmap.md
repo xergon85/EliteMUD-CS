@@ -99,7 +99,8 @@ The suggested order, aiming at a **playable loop from level 1 upwards**.
 ### Server & Connections
 - ✅ Telnet server with multiple concurrent sessions
 - ✅ Attribute-based command routing with aliases
-- ✅ A player's own aliases, as in legacy: `alias`. One command each for now; several need a queue (#117, #153)
+- ✅ A player's own aliases, as in legacy: `alias`. One command each for now; `&` and `;` are next
+- ✅ What is typed during a wait runs when it is over, as in legacy; looking and talking don't wait
 - ✅ Indexed and "all" targeting everywhere it matters: `get 2.sword`, `get all.wheat all.corpse`, `drop all`
 - ✅ Legacy color codes (`#b`, `#Y`, …)
 - ✅ Graceful shutdown on Ctrl+C (saves all players)
@@ -286,7 +287,6 @@ Grouped by area. Checkboxes make this usable as a working list.
 
 Small UX changes noted during play-testing.
 
-- **Wait-state message:** the "you're busy" message feels technical and annoying. Compare it with the legacy wording. (`src/EliteMud.Application/Skills/`)
 - **Stat display:** `Dex: [13 (11+2)]` repeats itself. Consider `Dex: [11+2]` or `Dex: [13]` with a separate breakdown. (`StatCommand.FormatStatWithModifier`)
 - **Racial speech** on gossip/shout (grunt, hiss, …) as in legacy.
 

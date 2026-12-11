@@ -40,9 +40,10 @@ internal static class Program
 
         TelnetServer server;
         GameTickService tickService;
+        InputPulse inputPulse;
         try
         {
-            (server, tickService) = ServerBootstrap.CreateServer(port);
+            (server, tickService, inputPulse) = ServerBootstrap.CreateServer(port);
         }
         catch (ContentConfigurationException ex)
         {
@@ -55,12 +56,14 @@ internal static class Program
 
         // Start the game tick service in background
         var tickTask = Task.Run(() => tickService.RunAsync(cancellationTokenSource.Token), cancellationTokenSource.Token);
+        var inputTask = Task.Run(() => inputPulse.RunAsync(cancellationTokenSource.Token), cancellationTokenSource.Token);
 
         // Run the server (blocks until cancellation)
         await server.RunAsync(cancellationTokenSource.Token);
 
-        // Wait for tick service to complete
+        // Wait for the tick service and the input pulse to complete
         await tickTask;
+        await inputTask;
         return 0;
     }
 }

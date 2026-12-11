@@ -26,7 +26,13 @@ public sealed class CommandAttribute : Attribute
     /// reply, as if the command didn't exist (legacy "Huh?!" for commands above your level).
     /// </summary>
     public bool Admin { get; init; }
-    
+
+    /// <summary>
+    /// Looking and talking: runs as soon as it is typed, also while the player has to wait, ahead of what waits. Legacy
+    /// has no such commands: there everything typed during a wait runs when it is over.
+    /// </summary>
+    public bool DuringWait { get; init; }
+
     public CommandAttribute(string name)
     {
         if (string.IsNullOrWhiteSpace(name))

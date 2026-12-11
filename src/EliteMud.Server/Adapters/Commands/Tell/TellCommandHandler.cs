@@ -6,7 +6,7 @@ using EliteMud.Server.Adapters.Commands.Shared;
 
 namespace EliteMud.Server.Adapters.Commands.Tell;
 
-[Command("tell")]
+[Command("tell", DuringWait = true)]
 internal sealed class TellCommandHandler : ICommandHandler
 {
     private readonly IWorldState _worldState;

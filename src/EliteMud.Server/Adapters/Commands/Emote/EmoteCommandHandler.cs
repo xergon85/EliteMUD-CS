@@ -4,7 +4,7 @@ using EliteMud.Server.Adapters.Commands.Shared;
 
 namespace EliteMud.Server.Adapters.Commands.Emote;
 
-[Command("emote", Aliases = new[] { "me" })]
+[Command("emote", Aliases = new[] { "me" }, DuringWait = true)]
 internal sealed class EmoteCommandHandler : ICommandHandler
 {
     private readonly ActMessenger _act;

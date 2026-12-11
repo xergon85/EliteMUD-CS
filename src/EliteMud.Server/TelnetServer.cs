@@ -16,7 +16,6 @@ namespace EliteMud.Server;
 internal sealed class TelnetServer
 {
     private readonly TcpListener _listener;
-    private readonly CommandCatalog _catalog;
     private readonly PromptCatalog _promptCatalog;
     private readonly CommandRouter _commandRouter;
     private readonly GameStateGate _gate;
@@ -33,7 +32,6 @@ internal sealed class TelnetServer
     public TelnetServer(
         IPAddress address,
         int port,
-        CommandCatalog catalog,
         PromptCatalog promptCatalog,
         CommandRouter commandRouter,
         ConnectionRegistry connectionRegistry,
@@ -50,7 +48,6 @@ internal sealed class TelnetServer
         _sessionLog = sessionLog;
         _gate = gate;
         _listener = new TcpListener(address, port);
-        _catalog = catalog;
         _promptCatalog = promptCatalog;
         _commandRouter = commandRouter;
         _connectionRegistry = connectionRegistry;
@@ -246,31 +243,22 @@ internal sealed class TelnetServer
                 await _commandRouter.HandleAsync(entryCommand, context, cancellationToken);
             }
 
-            // Main game loop
-            while (!cancellationToken.IsCancellationRequested)
+            // What the player types is run by the InputPulse, until they quit or disconnect
+            using var reading = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, context.Ended);
+            while (!reading.IsCancellationRequested)
             {
-                var gameLine = await context.Session.ReadLineAsync(cancellationToken);
+                var gameLine = await context.Session.ReadLineAsync(reading.Token);
                 if (gameLine is null)
                 {
                     break;
                 }
 
-                CommandOutcome outcome;
-                using (await _gate.EnterAsync(cancellationToken))
-                {
-                    outcome = await _commandRouter.HandleLineAsync(gameLine, context, cancellationToken);
-                }
-
-                if (outcome == CommandOutcome.Disconnect)
-                {
-                    return;
-                }
-
-                if (outcome == CommandOutcome.Unknown)
-                {
-                    await context.Session.SendLineAsync(_catalog.GetUnknownCommandMessage(), cancellationToken);
-                }
+                context.Typed(gameLine);
             }
+        }
+        catch (OperationCanceledException) when (context?.Ended.IsCancellationRequested == true)
+        {
+            // The player quit
         }
         catch (Exception ex)
         {

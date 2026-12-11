@@ -6,7 +6,7 @@ using EliteMud.Server.Adapters.Commands.Shared;
 
 namespace EliteMud.Server.Adapters.Commands.Gossip;
 
-[Command("gossip", Aliases = new[] { "gos" })]
+[Command("gossip", Aliases = new[] { "gos" }, DuringWait = true)]
 internal sealed class GossipCommandHandler : ICommandHandler
 {
     private readonly IWorldState _worldState;

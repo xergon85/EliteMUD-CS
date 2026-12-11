@@ -16,7 +16,7 @@ namespace EliteMud.Application.Commands;
 /// ...
 /// X visible characters displayed.
 /// </summary>
-[Command("who")]
+[Command("who", DuringWait = true)]
 public sealed class WhoCommand(IWorldState worldState, RulesContent rules) : ICommand
 {
     public void Run(CommandContext context)

@@ -30,7 +30,7 @@ internal static class ServerBootstrap
     /// <summary>The log folder, next to the database.</summary>
     public static string LogFolder => Path.GetFullPath(Path.Combine(ResolveContentRoot(), "..", "log"));
 
-    public static (TelnetServer Server, GameTickService TickService) CreateServer(int port)
+    public static (TelnetServer Server, GameTickService TickService, InputPulse InputPulse) CreateServer(int port)
     {
         var contentRoot = ResolveContentRoot();
 
@@ -76,7 +76,7 @@ internal static class ServerBootstrap
         return CreateServerFromContent(port, world, mobs, objects, zones, contentRoot);
     }
 
-    private static (TelnetServer Server, GameTickService TickService) CreateServerFromContent(
+    private static (TelnetServer Server, GameTickService TickService, InputPulse InputPulse) CreateServerFromContent(
         int port,
         WorldDefinition world,
         IReadOnlyList<MobDefinition> mobs,
@@ -185,7 +185,6 @@ internal static class ServerBootstrap
         }
 
         var commandRouter = services.GetRequiredService<CommandRouter>();
-        var catalog = services.GetRequiredService<CommandCatalog>();
         var promptCatalog = services.GetRequiredService<PromptCatalog>();
         var connectionRegistry = services.GetRequiredService<ConnectionRegistry>();
         var authHandler = services.GetRequiredService<AuthenticationHandler>();
@@ -193,10 +192,10 @@ internal static class ServerBootstrap
         var tickService = services.GetRequiredService<GameTickService>();
         var saveQueue = services.GetRequiredService<CharacterSaveQueue>();
 
-        var server = new TelnetServer(IPAddress.Any, port, catalog, promptCatalog, commandRouter, connectionRegistry,
+        var server = new TelnetServer(IPAddress.Any, port, promptCatalog, commandRouter, connectionRegistry,
             authHandler, services, ipBanService, worldState, saveQueue, services.GetRequiredService<GameStateGate>(),
             services.GetRequiredService<ILogger<TelnetServer>>(), services.GetRequiredService<ILogger<TelnetSession>>());
-        return (server, tickService);
+        return (server, tickService, services.GetRequiredService<InputPulse>());
     }
 
     public static int? TryParsePort(string[] args)
