@@ -85,8 +85,7 @@
       "EliteMud.Server.Adapters.Commands.Examine.ExamineCommandHandler",
       "EliteMud.Server.Adapters.Commands.Emote.EmoteCommandHandler",
       "EliteMud.Server.Adapters.Commands.Drop.DropCommandHandler",
-      "EliteMud.Server.Adapters.Commands.Close.CloseCommandHandler",
-      "EliteMud.Server.Adapters.Commands.Cast.CastCommandHandler"
+      "EliteMud.Server.Adapters.Commands.Close.CloseCommandHandler"
     ]
   }
 ]

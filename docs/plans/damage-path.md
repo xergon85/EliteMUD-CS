@@ -32,8 +32,9 @@ hit or miss and how much, then calls `damage(ch, victim, dam, type)`, which owns
 
 ## Where it stands
 
-`CombatDamage.Apply(attacker, victim, amount)` (Application/Combat) is the shared `damage()`. Kick, bash, backstab,
-damage spells, `kill`'s first hit and every hit of the combat tick use it; the attacker can be a player or a mob.
+`CombatDamage.Apply(attack, amount)` (Application/Combat) is the shared `damage()`; `HurtSelf` is for damage to
+yourself. Kick, bash, backstab, damage spells, `kill`'s first hit and every hit of the combat tick use `Apply`; the
+attacker can be a player or a mob.
 It runs a fixed list of `IDamageStep`s (Combat/DamageSteps) over a `DamageContext`, in `CombatDamage.Steps`; a step
 can stop the hit, and steps don't call each other. In order:
 

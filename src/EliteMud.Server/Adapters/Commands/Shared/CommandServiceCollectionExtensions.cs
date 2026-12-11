@@ -2,6 +2,7 @@ using EliteMud.Application.Combat;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Session;
 using EliteMud.Application.Skills;
+using EliteMud.Application.Spells;
 using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Server.Adapters.Commands.Skills;
@@ -32,6 +33,7 @@ internal static class CommandServiceCollectionExtensions
             .AddSingleton<KickSkillExecutor>()
             .AddSingleton<MeleeAttackExecutor>()
             .AddSingleton<BackstabSkillExecutor>()
+            .AddSingleton<SpellCasting>()
             
             // Infrastructure
             .AddSingleton<CommandCatalog>()

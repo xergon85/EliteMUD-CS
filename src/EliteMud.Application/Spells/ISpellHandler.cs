@@ -61,6 +61,12 @@ public interface ISpellHandler
     /// Target type for this spell (self, single enemy, single ally, etc.)
     /// </summary>
     SpellTargetType TargetType { get; }
+
+    /// <summary>
+    /// Whether casting it at someone takes an <see cref="EliteMud.Application.Combat.Attack"/> (legacy
+    /// spell_info.offensive).
+    /// </summary>
+    bool IsHarmful => TargetType == SpellTargetType.SingleEnemy;
     
     /// <summary>
     /// Check if the caster can cast this spell right now.

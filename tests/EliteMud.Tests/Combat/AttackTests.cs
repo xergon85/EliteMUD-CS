@@ -30,6 +30,7 @@ public sealed class AttackTests
     [InlineData("kick guard")]
     [InlineData("kill guard")]
     [InlineData("backstab guard")]
+    [InlineData("cast 'magic missile' guard")]
     public async Task ANewRule_StopsEverySkill(string line)
     {
         var rules = new AttackRules([.. AttackRules.Standard(_world).InOrder, new NotOnASunday()]);
@@ -39,6 +40,7 @@ public sealed class AttackTests
         attacker.SetSkill(SkillType.Bash, 100);
         attacker.SetSkill(SkillType.Kick, 100);
         attacker.SetSkill(SkillType.Backstab, 100);
+        attacker.SetSpell(SpellType.MagicMissile, 100);
         attacker.Equip(Shield(), EquipmentSlot.Shield);
         attacker.Equip(Dagger(), EquipmentSlot.Wield);
         var guard = Guard(Yard);
@@ -51,6 +53,7 @@ public sealed class AttackTests
         Assert.Null(guard.Fighting);
         Assert.Null(attacker.Fighting);
         Assert.Equal(0, attacker.WaitState);
+        Assert.Equal(attacker.MaxMana, attacker.Mana);
     }
 
     [Fact]

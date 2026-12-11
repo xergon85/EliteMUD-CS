@@ -26,10 +26,14 @@ internal sealed class TestGame : IDisposable
 
     /// <param name="random">Dice for skill rolls, melee and the commands' own (default: real ones)</param>
     /// <param name="attackRules">What every attack must pass (default: the server's own rules)</param>
-    public TestGame(WorldState world, Random? random = null, AttackRules? attackRules = null)
+    /// <param name="spells">The spells there are, by id (default: the content's)</param>
+    public TestGame(
+        WorldState world, Random? random = null, AttackRules? attackRules = null,
+        IReadOnlyDictionary<int, SpellMetadata>? spells = null)
     {
         _world = world;
-        _services = BuildServices(world, random ?? Random.Shared, attackRules);
+        _services = BuildServices(
+            world, random ?? Random.Shared, attackRules, spells ?? ContentLoader.LoadSpells(Content));
     }
 
     public void Dispose() => _services.Dispose();
@@ -64,10 +68,11 @@ internal sealed class TestGame : IDisposable
             _services.GetRequiredService<TCommand>(), actor, argument, _services.GetRequiredService<ActMessenger>());
 
     // What ServerBootstrap registers, without the database and the network
-    private static ServiceProvider BuildServices(WorldState world, Random random, AttackRules? attackRules)
+    private static ServiceProvider BuildServices(
+        WorldState world, Random random, AttackRules? attackRules, IReadOnlyDictionary<int, SpellMetadata> spellsById)
     {
         var skills = new SkillMetadataRegistry(ContentLoader.LoadSkills(Content));
-        var spells = new SpellMetadataRegistry(ContentLoader.LoadSpells(Content));
+        var spells = new SpellMetadataRegistry(spellsById);
         var formulas = new FormulaEvaluator(random);
         var services = new ServiceCollection()
             .AddSingleton(random)

@@ -196,7 +196,7 @@ public class DamagePathTests
         player.HitPoints = 5;
         player.Experience = 100_000;
 
-        var outcome = fixture.Damage().Apply(player, player, 50);
+        var outcome = fixture.Damage().HurtSelf(player, 50);
 
         Assert.True(outcome.VictimDied);
         Assert.Equal(Temple, player.RoomId);
@@ -221,7 +221,7 @@ public class DamagePathTests
         var mob = fixture.Mob;
         var victim = fixture.VictimPlayer;
 
-        var outcome = fixture.Damage().Apply(mob, victim, 50);
+        var outcome = fixture.Hit(mob, victim, 50);
 
         Assert.True(outcome.VictimDied);
         Assert.Contains(fixture.World.GetObjectsInRoom(Room), obj => obj.Definition.Name.Contains("corpse"));
@@ -378,7 +378,7 @@ public class DamagePathTests
         victim.Position = Position.Dead;
         var killerExperience = fixture.Attacker.Experience;
 
-        var outcome = fixture.Damage().Apply(fixture.Attacker, victim, 50);
+        var outcome = fixture.Hit(fixture.Attacker, victim, 50);
 
         Assert.False(outcome.VictimDied);
         Assert.Equal(0, outcome.Damage);
@@ -398,7 +398,7 @@ public class DamagePathTests
         fixture.Mob.HitPoints = 0; // e.g. left behind by the first hit of kill
         var experience = fixture.Attacker.Experience;
 
-        var outcome = fixture.Damage().Apply(fixture.Attacker, fixture.Mob, 0);
+        var outcome = fixture.Hit(fixture.Attacker, fixture.Mob, 0);
 
         Assert.False(outcome.VictimDied);
         Assert.Empty(outcome.Messages);
@@ -520,6 +520,12 @@ public class DamagePathTests
             new[] { new MobMemory() },
             new FleeCommand(World, _experience),
             Stats);
+
+        public DamageOutcome Hit(ICombatant attacker, ICombatant victim, int damage)
+        {
+            var attempt = Attack.Start(attacker, victim, AttackRules.Standard(World));
+            return Damage().Apply(Assert.IsType<AttackAttempt.Allowed>(attempt).Attack, damage);
+        }
 
         public SkillResult Kick(ICombatant attacker, ICombatant victim) =>
             Run(attacker, victim, new KickSkillExecutor(_skills, Damage()).Execute);

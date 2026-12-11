@@ -130,6 +130,12 @@ public sealed class MobInstance : ICombatant
 
     public bool TryImproveSkill(SkillType skillType) => false;
 
+    public bool TryImproveSpell(SpellType spellType) => false;
+
+    public void UseMana(int amount)
+    {
+    }
+
     public void Wait(int rounds)
     {
     }
