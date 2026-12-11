@@ -501,7 +501,6 @@ internal static class ContentLoader
                 {
                     DamageFormula = spell.Mechanics.DamageFormula,
                     HealingFormula = spell.Mechanics.HealingFormula,
-                    SuccessFormula = spell.Mechanics.SuccessFormula,
                     DurationFormula = spell.Mechanics.DurationFormula,
                     ArmorClassBonusFormula = spell.Mechanics.ArmorClassBonusFormula,
                     HitrollBonusFormula = spell.Mechanics.HitrollBonusFormula,
@@ -512,10 +511,18 @@ internal static class ContentLoader
                 };
             }
 
+            // Names only: Enum.TryParse would also accept numbers ("999" = undefined)
+            var minimumPosition = new Position?[] { Position.Fighting, Position.Standing }.FirstOrDefault(
+                position => string.Equals(position.ToString(), spell.MinimumPosition, StringComparison.OrdinalIgnoreCase));
+            if (minimumPosition is null)
+            {
+                Console.WriteLine(
+                    $"Spell '{spell.Name}' has no valid minimumPosition ('{spell.MinimumPosition}'); using Standing.");
+            }
+
             var metadata = new SpellMetadata(
                 spell.Id,
                 spell.Name ?? string.Empty,
-                spell.Aliases ?? new List<string>(),
                 spell.Description ?? string.Empty,
                 spell.Type ?? string.Empty,
                 spell.School ?? string.Empty,
@@ -524,6 +531,7 @@ internal static class ContentLoader
                 spell.CastTimeRounds,
                 spell.WaitStateRounds,
                 spell.TargetType ?? "Self",
+                minimumPosition ?? Position.Standing,
                 classRestrictions,
                 mechanics);
 
@@ -1410,7 +1418,6 @@ internal static class ContentLoader
     {
         public int Id { get; set; }
         public string? Name { get; set; }
-        public List<string>? Aliases { get; set; }
         public string? Description { get; set; }
         public string? Type { get; set; }
         public string? School { get; set; }
@@ -1419,6 +1426,7 @@ internal static class ContentLoader
         public int CastTimeRounds { get; set; }
         public int WaitStateRounds { get; set; }
         public string? TargetType { get; set; }
+        public string? MinimumPosition { get; set; }
         public List<ClassRestrictionContent>? ClassRestrictions { get; set; }
         public SpellMechanicsContent? Mechanics { get; set; }
     }
@@ -1427,7 +1435,6 @@ internal static class ContentLoader
     {
         public string? DamageFormula { get; set; }
         public string? HealingFormula { get; set; }
-        public string? SuccessFormula { get; set; }
         public string? DurationFormula { get; set; }
         public string? ArmorClassBonusFormula { get; set; }
         public string? HitrollBonusFormula { get; set; }

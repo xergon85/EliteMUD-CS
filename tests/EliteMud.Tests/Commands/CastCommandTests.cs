@@ -1,15 +1,17 @@
 using EliteMud.Application.Commands;
+using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Server;
+using EliteMud.Server.Adapters.Commands.SetSpell;
 using EliteMud.Tests.Ai;
 using EliteMud.Tests.Server;
 
 namespace EliteMud.Tests.Commands;
 
 /// <summary>
-/// What a player and the room see when someone types "cast" (legacy do_cast, spell_parser.c:656). Magic missile always
-/// hits, for 1 + level/2 (6 at level 10). What a hit leads to, such as a death, is in
+/// What a player and the room see when someone types "cast" (legacy do_cast, spell_parser.c:656). Every die shows 1
+/// unless a test says otherwise, so magic missile does 24 at level 10. What a hit leads to, such as a death, is in
 /// <see cref="EliteMud.Tests.Combat.CastDamageTests"/>.
 /// </summary>
 public sealed class CastCommandTests : IDisposable
@@ -17,7 +19,9 @@ public sealed class CastCommandTests : IDisposable
     private const int Yard = 1;
     private const int Temple = 2;
     private const int Pit = 3;
+    private const int DeadZone = 4;
 
+    private const string Unquoted = "Magic must always be enclosed by the holy magic symbols: '";
     private const string Lawful = "No.  You can't bring yourself to hurt someone here, in this place.";
 
     private readonly List<IDisposable> _disposables = new();
@@ -30,7 +34,8 @@ public sealed class CastCommandTests : IDisposable
         {
             new RoomDefinition(Yard, "Yard", "Gravel.", new List<ExitDefinition>()),
             new RoomDefinition(Temple, "Temple", "Incense.", new List<ExitDefinition>(), RoomFlags.Lawful),
-            new RoomDefinition(Pit, "Pit", "Blood.", new List<ExitDefinition>(), RoomFlags.PkOk)
+            new RoomDefinition(Pit, "Pit", "Blood.", new List<ExitDefinition>(), RoomFlags.PkOk),
+            new RoomDefinition(DeadZone, "Dead zone", "Silence.", new List<ExitDefinition>(), RoomFlags.NoMagic)
         };
         _world = new WorldState(
             new WorldDefinition(rooms.ToDictionary(room => room.Id)),
@@ -46,8 +51,8 @@ public sealed class CastCommandTests : IDisposable
     [Theory]
     [InlineData("cast 'magic missile' guard")]
     [InlineData("c 'Magic Missile' guard")]
-    [InlineData("ca mm guard")]
-    [InlineData("cast 1 guard")]
+    [InlineData("ca 'mag' guard")]
+    [InlineData("cast 32 guard")]
     public async Task Cast_ADamageSpell_HurtsTheGuard_AndStartsTheFight(string line)
     {
         var game = Game();
@@ -57,9 +62,9 @@ public sealed class CastCommandTests : IDisposable
 
         await game.Type(caster, line);
 
-        Assert.Equal(new[] { "Your magic missile hits a guard! [6]" }, caster.Lines());
-        Assert.Equal(new[] { "Caster casts magic missile at a guard! [6]" }, onlooker.Lines());
-        Assert.Equal(guard.MaxHitPoints - 6, guard.HitPoints);
+        Assert.Equal(new[] { "Your magic missile hits a guard! [24]" }, caster.Lines());
+        Assert.Equal(new[] { "Caster casts magic missile at a guard! [24]" }, onlooker.Lines());
+        Assert.Equal(guard.MaxHitPoints - 24, guard.HitPoints);
         Assert.Same(guard, caster.Context.Player.Fighting);
         Assert.Same(caster.Context.Player, guard.Fighting);
         AssertPaidFor(caster, SpellType.MagicMissile);
@@ -76,7 +81,7 @@ public sealed class CastCommandTests : IDisposable
 
         await game.Type(caster, "cast 'magic missile'");
 
-        Assert.Equal(new[] { "Your magic missile hits a guard! [6]" }, caster.Lines());
+        Assert.Equal(new[] { "Your magic missile hits a guard! [24]" }, caster.Lines());
         Assert.Null(orc.Fighting);
     }
 
@@ -89,7 +94,7 @@ public sealed class CastCommandTests : IDisposable
 
         await game.Type(caster, "cast 'magic missile'");
 
-        Assert.Equal(new[] { "Cast this spell on whom?" }, caster.Lines());
+        Assert.Equal(new[] { "Who should the spell be cast upon?" }, caster.Lines());
         AssertNothingSpent(caster);
     }
 
@@ -104,7 +109,7 @@ public sealed class CastCommandTests : IDisposable
 
         await game.Type(caster, "cast 'magic missile' nobody");
 
-        Assert.Equal(new[] { "You don't see 'nobody' here." }, caster.Lines());
+        Assert.Equal(new[] { "Nobody here by that name." }, caster.Lines());
         Assert.Equal(guard.MaxHitPoints, guard.HitPoints);
         AssertNothingSpent(caster);
     }
@@ -160,7 +165,7 @@ public sealed class CastCommandTests : IDisposable
         var onlooker = Player(game, "Onlooker");
         var guard = Mob("guard");
 
-        await game.Type(caster, "cast curse guard");
+        await game.Type(caster, "cast 'curse' guard");
 
         Assert.Equal(new[] { "You cast curse on a guard." }, caster.Lines());
         Assert.Equal(AffectLocation.ArmorClass, Assert.Single(guard.Affects).Location);
@@ -177,17 +182,17 @@ public sealed class CastCommandTests : IDisposable
         var caster = Caster(game, Temple);
         var guard = Mob("guard", Temple);
 
-        await game.Type(caster, "cast curse guard");
+        await game.Type(caster, "cast 'curse' guard");
 
         Assert.Equal(new[] { Lawful }, caster.Lines());
         Assert.Empty(guard.Affects);
         AssertNothingSpent(caster);
     }
 
-    /// <summary>Cure light heals 1d8 + level/2: 6 with these dice.</summary>
+    /// <summary>Cure light heals 1d8 + 1 + level/16: 2 with these dice.</summary>
     [Theory]
-    [InlineData("cast 'cure light wounds'", Yard)]
-    [InlineData("cast clw caster", Temple)]
+    [InlineData("cast 'cure light'", Yard)]
+    [InlineData("cast 16 caster", Temple)]
     public async Task Cast_AHealingSpell_OnYourself_Heals(string line, int room)
     {
         var game = Game();
@@ -197,15 +202,15 @@ public sealed class CastCommandTests : IDisposable
 
         await game.Type(caster, line);
 
-        Assert.Equal(new[] { "You cast cure light wounds and heal yourself for 6 hit points." }, caster.Lines());
-        Assert.Equal(new[] { "Caster casts cure light wounds on himself." }, onlooker.Lines());
-        Assert.Equal(56, caster.Context.Player.HitPoints);
+        Assert.Equal(new[] { "You cast cure light and heal yourself for 2 hit points." }, caster.Lines());
+        Assert.Equal(new[] { "Caster casts cure light on himself." }, onlooker.Lines());
+        Assert.Equal(52, caster.Context.Player.HitPoints);
         AssertPaidFor(caster, SpellType.CureLightWounds);
     }
 
     [Theory]
-    [InlineData(Yard, 50, 6)]
-    [InlineData(Temple, 97, 3)]
+    [InlineData(Yard, 50, 2)]
+    [InlineData(Temple, 99, 1)]
     public async Task Cast_AHealingSpell_OnAPlayer_HealsThem_UpToTheirMaximum(int room, int hitPoints, int healed)
     {
         var game = Game();
@@ -214,20 +219,20 @@ public sealed class CastCommandTests : IDisposable
         var onlooker = Player(game, "Onlooker", room);
         rival.Context.Player.HitPoints = (short)hitPoints;
 
-        await game.Type(caster, "cast 'cure light wounds' rival");
+        await game.Type(caster, "cast 'cure light' rival");
 
         Assert.Equal(
-            new[] { $"You cast cure light wounds on Rival, healing them for {healed} hit points." }, caster.Lines());
+            new[] { $"You cast cure light on Rival, healing them for {healed} hit points." }, caster.Lines());
         Assert.Equal(
-            new[] { $"Caster casts cure light wounds on you, healing you for {healed} hit points." }, rival.Lines());
-        Assert.Equal(new[] { "Caster casts cure light wounds on Rival." }, onlooker.Lines());
+            new[] { $"Caster casts cure light on you, healing you for {healed} hit points." }, rival.Lines());
+        Assert.Equal(new[] { "Caster casts cure light on Rival." }, onlooker.Lines());
         Assert.Equal(hitPoints + healed, rival.Context.Player.HitPoints);
         Assert.Null(caster.Context.Player.Fighting);
     }
 
     [Theory]
-    [InlineData(100, 50, 6)]
-    [InlineData(100, 97, 3)]
+    [InlineData(100, 50, 2)]
+    [InlineData(100, 99, 1)]
     [InlineData(50_000, short.MaxValue, 0)] // more than hit points can count to
     public async Task Cast_AHealingSpell_OnAMob_HealsIt_UpToItsMaximum(int maximum, int hitPoints, int healed)
     {
@@ -237,11 +242,11 @@ public sealed class CastCommandTests : IDisposable
         var guard = Mob("guard", Temple, maximum);
         guard.HitPoints = (short)hitPoints;
 
-        await game.Type(caster, "cast 'cure light wounds' guard");
+        await game.Type(caster, "cast 'cure light' guard");
 
         Assert.Equal(
-            new[] { $"You cast cure light wounds on a guard, healing them for {healed} hit points." }, caster.Lines());
-        Assert.Equal(new[] { "Caster casts cure light wounds on a guard." }, onlooker.Lines());
+            new[] { $"You cast cure light on a guard, healing them for {healed} hit points." }, caster.Lines());
+        Assert.Equal(new[] { "Caster casts cure light on a guard." }, onlooker.Lines());
         Assert.Equal(hitPoints + healed, guard.HitPoints);
         AssertPaidFor(caster, SpellType.CureLightWounds);
     }
@@ -256,12 +261,12 @@ public sealed class CastCommandTests : IDisposable
         var rival = Player(game, "Rival", room);
         var onlooker = Player(game, "Onlooker", room);
 
-        await game.Type(caster, "cast armor");
+        await game.Type(caster, "cast 'armor'");
         Assert.Equal(new[] { "You feel someone protecting you." }, caster.Lines());
         AssertPaidFor(caster, SpellType.Armor);
 
         caster.Context.Player.WaitState = 0;
-        await game.Type(caster, "cast armor rival");
+        await game.Type(caster, "cast 'armor' rival");
         Assert.Equal(new[] { "You cast armor on Rival." }, caster.Lines());
         Assert.Equal(new[] { "You feel someone protecting you." }, rival.Lines());
 
@@ -284,7 +289,7 @@ public sealed class CastCommandTests : IDisposable
 
         await game.Type(caster, $"cast 'magic missile' {typed}");
 
-        Assert.Equal(new[] { $"Your magic missile hits {found}! [6]" }, caster.Lines());
+        Assert.Equal(new[] { $"Your magic missile hits {found}! [24]" }, caster.Lines());
     }
 
     [Fact]
@@ -296,7 +301,7 @@ public sealed class CastCommandTests : IDisposable
 
         await game.Type(caster, "cast 'magic missile' gua");
 
-        Assert.Equal(new[] { "You don't see 'gua' here." }, caster.Lines());
+        Assert.Equal(new[] { "Nobody here by that name." }, caster.Lines());
     }
 
     /// <summary>Nothing makes a mob cast yet, but the magic works for any character.</summary>
@@ -309,28 +314,305 @@ public sealed class CastCommandTests : IDisposable
 
         game.Run<CastCommand>(guard, "'magic missile' rival");
 
-        Assert.Equal(new[] { "A guard casts magic missile at you! [3]" }, rival.Lines());
+        Assert.Equal(new[] { "A guard casts magic missile at you! [14]" }, rival.Lines());
         Assert.Same(guard, rival.Context.Player.Fighting);
     }
 
-    [Fact]
-    public async Task Cast_AndFailing_CostsTheSame_AndStartsNoFight()
+    /// <summary>Knowing it at 100 isn't enough when the roll is 101.</summary>
+    [Theory]
+    [InlineData(50, 51)]
+    [InlineData(1, 2)] // would almost surely improve
+    [InlineData(100, 101)]
+    public async Task Cast_RollingAboveWhatYouKnow_LosesConcentration_ForHalfTheMana(int known, int roll)
     {
-        var spells = Spells();
-        spells[(int)SpellType.MagicMissile] = spells[(int)SpellType.MagicMissile] with
-        {
-            Mechanics = new SpellMechanics { DamageFormula = "return 6", SuccessFormula = "return false" }
-        };
-        var game = Game(spells);
+        var game = Game(roll: roll);
         var caster = Caster(game, Pit);
         var rival = Player(game, "Rival", Pit);
+        Know(caster, "magic missile", known);
 
         await game.Type(caster, "cast 'magic missile' rival");
 
-        Assert.Equal(new[] { "You try to cast magic missile, but fail!" }, caster.Lines());
-        Assert.Equal(new[] { "Caster tries to cast a spell, but fails!" }, rival.Lines());
+        Assert.Equal(new[] { "You lost your concentration!" }, caster.Lines());
+        Assert.Empty(rival.Lines());
+        Assert.Equal(100, rival.Context.Player.HitPoints);
+        Assert.Null(caster.Context.Player.Fighting);
         Assert.Null(rival.Context.Player.Fighting);
-        AssertPaidFor(caster, SpellType.MagicMissile);
+        Assert.Equal(97, caster.Context.Player.Mana);
+        Assert.Equal(1, caster.Context.Player.WaitState);
+        Assert.Equal(known, caster.Context.Player.GetSpell(SpellType.MagicMissile));
+    }
+
+    [Fact]
+    public async Task Cast_RollingExactlyWhatYouKnow_Works()
+    {
+        var game = Game(roll: 50);
+        var caster = Caster(game);
+        var guard = Mob("guard");
+        Know(caster, "magic missile", 50);
+
+        await game.Type(caster, "cast 'magic missile' guard");
+
+        Assert.Same(caster.Context.Player, guard.Fighting);
+    }
+
+    /// <summary>Half of 25 is 12.</summary>
+    [Fact]
+    public async Task Cast_AHealingSpell_LosingConcentration_HealsNobody_AndRoundsTheManaDown()
+    {
+        var game = Game(roll: 51);
+        var caster = Caster(game);
+        caster.Context.Player.HitPoints = 50;
+        Know(caster, "cure critic", 50);
+
+        await game.Type(caster, "cast 'cure critic'");
+
+        Assert.Equal(new[] { "You lost your concentration!" }, caster.Lines());
+        Assert.Equal(50, caster.Context.Player.HitPoints);
+        Assert.Equal(100 - 12, caster.Context.Player.Mana);
+        Assert.Equal(1, caster.Context.Player.WaitState);
+    }
+
+    /// <summary>Every die shows 2, so a single roll from the lowest to the highest sum would give another number.</summary>
+    [Theory]
+    [InlineData("magic missile", 1, 10, 6)]
+    [InlineData("magic missile", 15, 38, 6)]
+    [InlineData("magic missile", 100, 38, 6)]
+    [InlineData("burning hands", 1, 9, 12)]
+    [InlineData("burning hands", 100, 9, 12)]
+    [InlineData("lightning bolt", 3, 0, 22)]
+    [InlineData("lightning bolt", 4, 8, 22)]
+    [InlineData("lightning bolt", 59, 112, 22)]
+    [InlineData("lightning bolt", 60, 120, 22)]
+    [InlineData("lightning bolt", 100, 120, 22)]
+    public async Task Cast_ADamageSpell_DoesLegacysDamage_AndStartsTheFight(string spell, int level, int damage, int mana)
+    {
+        var game = Game(roll: 2);
+        var caster = Caster(game);
+        caster.Context.Player.Level = (byte)level;
+        Know(caster, spell, 100);
+        var guard = Mob("guard", hitPoints: 1000);
+
+        await game.Type(caster, $"cast '{spell}' guard");
+
+        Assert.Equal(new[] { $"Your {spell} hits a guard! [{damage}]" }, caster.Lines());
+        Assert.Equal(1000 - damage, guard.HitPoints);
+        Assert.Same(guard, caster.Context.Player.Fighting);
+        Assert.Same(caster.Context.Player, guard.Fighting);
+        Assert.Equal(100 - mana, caster.Context.Player.Mana);
+        Assert.Equal(1, caster.Context.Player.WaitState);
+    }
+
+    [Theory]
+    [InlineData("cure light", 1, 3, 8)]
+    [InlineData("cure light", 15, 3, 8)]
+    [InlineData("cure light", 16, 4, 8)]
+    [InlineData("cure light", 100, 9, 8)]
+    [InlineData("cure critic", 1, 9, 25)]
+    [InlineData("cure critic", 100, 9, 25)]
+    public async Task Cast_AHealingSpell_HealsAsMuchAsLegacy(string spell, int level, int healed, int mana)
+    {
+        var game = Game(roll: 2);
+        var caster = Caster(game);
+        caster.Context.Player.Level = (byte)level;
+        caster.Context.Player.HitPoints = 50;
+        Know(caster, spell, 100);
+
+        await game.Type(caster, $"cast '{spell}'");
+
+        Assert.Equal(50 + healed, caster.Context.Player.HitPoints);
+        Assert.Equal(100 - mana, caster.Context.Player.Mana);
+        Assert.Equal(1, caster.Context.Player.WaitState);
+    }
+
+    [Theory]
+    [InlineData("armor", 1, AffectLocation.ArmorClass, -20, 24, 12)]
+    [InlineData("armor", 100, AffectLocation.ArmorClass, -20, 24, 12)]
+    [InlineData("bless", 1, AffectLocation.Hitroll, 2, 6, 8)]
+    [InlineData("bless", 100, AffectLocation.Hitroll, 2, 6, 8)]
+    public async Task Cast_AProtectiveSpell_LastsAsLongAsLegacy(
+        string spell, int level, AffectLocation location, int modifier, int hours, int mana)
+    {
+        var game = Game();
+        var caster = Caster(game);
+        caster.Context.Player.Level = (byte)level;
+        Know(caster, spell, 100);
+
+        await game.Type(caster, $"cast '{spell}'");
+
+        var affect = Assert.Single(caster.Context.Player.Affects);
+        Assert.Equal((location, modifier, hours), (affect.Location, affect.Modifier, affect.DurationHours));
+        Assert.Equal(100 - mana, caster.Context.Player.Mana);
+        Assert.Equal(1, caster.Context.Player.WaitState);
+    }
+
+    /// <summary>The position comes first, whether or not you know the spell.</summary>
+    [Theory]
+    [InlineData(Position.Stunned, "It seems like you're in a pretty bad shape!")]
+    [InlineData(Position.Sleeping, "You dream about great magical powers.")]
+    [InlineData(Position.Resting, "You can't concentrate enough while resting.")]
+    [InlineData(Position.Sitting, "You can't do this sitting!")]
+    public async Task Cast_WhenNotOnYourFeet_SaysWhyNot(Position position, string why)
+    {
+        var game = Game();
+        var caster = Caster(game);
+        var guard = Mob("guard");
+        caster.Context.Player.Position = position;
+
+        await game.Type(caster, "cast 'magic missile' guard");
+        await game.Type(caster, "cast 'bless'");
+
+        Assert.Equal(new[] { why, why }, caster.Lines());
+        Assert.Null(guard.Fighting);
+        AssertNothingSpent(caster);
+    }
+
+    [Theory]
+    [InlineData("armor")]
+    [InlineData("bless")]
+    public async Task Cast_AProtectiveSpell_InAFight_IsImpossible(string spell)
+    {
+        var game = Game();
+        var caster = Caster(game);
+        Know(caster, spell, 100);
+        Fight(caster, Mob("guard"));
+
+        await game.Type(caster, $"cast '{spell}'");
+
+        Assert.Equal(new[] { "Impossible!  You can't concentrate enough!" }, caster.Lines());
+        Assert.Empty(caster.Context.Player.Affects);
+        AssertNothingSpent(caster);
+    }
+
+    [Theory]
+    [InlineData("magic missile")]
+    [InlineData("burning hands")]
+    [InlineData("lightning bolt")]
+    [InlineData("cure light")]
+    [InlineData("cure critic")]
+    public async Task Cast_TheOtherSpells_WorkInAFight(string spell)
+    {
+        var game = Game();
+        var caster = Caster(game);
+        Know(caster, spell, 100);
+        Fight(caster, Mob("guard"));
+
+        await game.Type(caster, $"cast '{spell}'");
+
+        Assert.NotEqual(100, caster.Context.Player.Mana);
+    }
+
+    [Theory]
+    [InlineData(5, "You can't summon enough energy to cast the spell.", 5)]
+    [InlineData(6, "Your magic missile hits a guard! [24]", 0)]
+    public async Task Cast_TakesEnoughMana(int mana, string told, int left)
+    {
+        var game = Game();
+        var caster = Caster(game);
+        Mob("guard");
+        caster.Context.Player.Mana = (short)mana;
+
+        await game.Type(caster, "cast 'magic missile' guard");
+
+        Assert.Equal(new[] { told }, caster.Lines());
+        Assert.Equal(left, caster.Context.Player.Mana);
+    }
+
+    [Fact]
+    public async Task Cast_BelowTheLevelToLearnIt_WorksIfYouKnowIt()
+    {
+        var game = Game();
+        var caster = Caster(game);
+        caster.Context.Player.Level = 1;
+        Know(caster, "lightning bolt", 100);
+        var guard = Mob("guard");
+
+        await game.Type(caster, "cast 'lightning bolt' guard");
+
+        Assert.Same(guard, caster.Context.Player.Fighting);
+    }
+
+    [Theory]
+    [InlineData("cast 'magic missile' guard")]
+    [InlineData("cast 'cure light'")]
+    [InlineData("cast 'armor' guard")]
+    public async Task Cast_InARoomWithoutMagic_Fizzles_AndCostsNoMana(string line)
+    {
+        var game = Game();
+        var caster = Caster(game, DeadZone);
+        var onlooker = Player(game, "Onlooker", DeadZone);
+        var guard = Mob("guard", DeadZone);
+        caster.Context.Player.HitPoints = 50;
+
+        await game.Type(caster, line);
+
+        Assert.Equal(new[] { "Your magic fizzles out and dies." }, caster.Lines());
+        Assert.Equal(new[] { "Caster's magic fizzles out and dies." }, onlooker.Lines());
+        Assert.Equal(guard.MaxHitPoints, guard.HitPoints);
+        Assert.Null(guard.Fighting);
+        Assert.Empty(guard.Affects);
+        Assert.Equal(50, caster.Context.Player.HitPoints);
+        Assert.Equal(100, caster.Context.Player.Mana);
+        Assert.Equal(1, caster.Context.Player.WaitState);
+    }
+
+    /// <summary>The concentration comes before the room.</summary>
+    [Fact]
+    public async Task Cast_InARoomWithoutMagic_CanStillLoseConcentration()
+    {
+        var game = Game(roll: 101);
+        var caster = Caster(game, DeadZone);
+
+        await game.Type(caster, "cast 'cure light'");
+
+        Assert.Equal(new[] { "You lost your concentration!" }, caster.Lines());
+        Assert.Equal(96, caster.Context.Player.Mana);
+    }
+
+    /// <summary>Cure light comes after cure critic, so "cure" is critic.</summary>
+    [Fact]
+    public async Task Cast_BySeveralNamesThatFit_TakesTheLowestNumber()
+    {
+        var game = Game();
+        var caster = Caster(game);
+        Know(caster, "cure critic", 100);
+        caster.Context.Player.HitPoints = 50;
+
+        await game.Type(caster, "cast 'cure'");
+
+        Assert.Equal(new[] { "You cast cure critic and heal yourself for 6 hit points." }, caster.Lines());
+    }
+
+    [Theory]
+    [InlineData(1, "armor")]
+    [InlineData(3, "bless")]
+    [InlineData(5, "burning hands")]
+    [InlineData(15, "cure critic")]
+    [InlineData(16, "cure light")]
+    [InlineData(30, "lightning bolt")]
+    [InlineData(32, "magic missile")]
+    public void ASpell_HasLegacysNumber(int number, string name) => Assert.Equal(name, Spells()[number].Name);
+
+    [Fact]
+    public async Task SetSpell_TakesTheSameNamesAndNumbers_AndListsWhatThereIs()
+    {
+        const string list = "Available spells: armor (1), bless (3), burning hands (5), cure critic (15), " +
+                            "cure light (16), lightning bolt (30), magic missile (32)";
+        var player = Player(Game(), "Admin");
+        var setSpell = new SetSpellCommandHandler(new SpellMetadataRegistry(Spells()));
+
+        async Task<List<string>> Set(string? argument)
+        {
+            await setSpell.HandleAsync(
+                new CommandRequest("setspell", argument, null), player.Context, CancellationToken.None);
+            return player.Lines().ToList();
+        }
+
+        Assert.Equal(new[] { "You set your 'magic missile' spell to 75%." }, await Set("'magic missile' 75"));
+        Assert.Equal(new[] { "You set your 'magic missile' spell to 76%." }, await Set("mag 76"));
+        Assert.Equal(new[] { "You set your 'magic missile' spell to 77%." }, await Set("32 77"));
+        Assert.Equal(77, player.Context.Player.GetSpell(SpellType.MagicMissile));
+        Assert.Equal(new[] { "Unknown spell: mm", list }, await Set("mm 75"));
+        Assert.Contains(list, await Set(null));
     }
 
     [Fact]
@@ -346,18 +628,24 @@ public sealed class CastCommandTests : IDisposable
         {
             player.Mana = player.MaxMana;
             player.WaitState = 0;
-            await game.Type(caster, "cast 'cure light wounds'");
+            await game.Type(caster, "cast 'cure light'");
         }
 
         Assert.Equal(2, player.GetSpell(SpellType.CureLightWounds));
-        Assert.Equal("Your proficiency in cure light wounds has improved!", caster.Lines()[^1]);
+        Assert.Equal("Your proficiency in cure light has improved!", caster.Lines()[^1]);
     }
 
     [Theory]
-    [InlineData("cast", "Cast which spell? (usage: cast 'spell name' or cast #id)")]
-    [InlineData("cast 'magic missile", "Cast which spell? (usage: cast 'spell name' or cast #id)")]
-    [InlineData("cast 'sim sala bim' guard", "You don't know a spell called 'sim sala bim'.")]
-    [InlineData("cast bless", "You don't know that spell!")]
+    [InlineData("cast", "Cast which what where?")]
+    [InlineData("cast 'magic missile", Unquoted)]
+    [InlineData("cast mm guard", Unquoted)]
+    [InlineData("cast armor", Unquoted)]
+    [InlineData("cast 'mm' guard", "Sim Sala Bim Bam Bom???")]
+    [InlineData("cast '' guard", "Sim Sala Bim Bam Bom???")]
+    [InlineData("cast 'missile' guard", "Sim Sala Bim Bam Bom???")]
+    [InlineData("cast 2 guard", "Sim Sala Bim Bam Bom???")]
+    [InlineData("cast 99999999999 guard", "Sim Sala Bim Bam Bom???")]
+    [InlineData("cast 'bless'", "Sorry, you can't do that.")]
     public async Task Cast_WithoutASpellYouKnow_SaysSo(string line, string why)
     {
         var game = Game();
@@ -397,9 +685,14 @@ public sealed class CastCommandTests : IDisposable
         Assert.Equal(0, caster.Context.Player.WaitState);
     }
 
-    private TestGame Game(IReadOnlyDictionary<int, SpellMetadata>? spells = null)
+    private static void Know(TestConnection caster, string spell, int proficiency) =>
+        caster.Context.Player.SetSpell(
+            (SpellType)Spells().Values.Single(known => known.Name == spell).Id, (byte)proficiency);
+
+    /// <param name="roll">What every roll gives, or the nearest number it can</param>
+    private TestGame Game(IReadOnlyDictionary<int, SpellMetadata>? spells = null, int roll = 1)
     {
-        var game = new TestGame(_world, new FixedRandom(1), spells: spells);
+        var game = new TestGame(_world, new FixedRandom(roll), spells: spells);
         _disposables.Add(game);
         return game;
     }

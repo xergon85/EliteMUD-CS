@@ -5,8 +5,8 @@ using EliteMud.Game;
 namespace EliteMud.Application.Commands;
 
 /// <summary>
-/// Cast a spell at someone (legacy do_cast, spell_parser.c:656): cast 'magic missile' guard, cast mm guard or
-/// cast 1 guard. Without a name, a harmful spell goes to whoever you're fighting and any other to yourself. The magic
+/// Cast a spell at someone (legacy do_cast, spell_parser.c:656): cast 'magic missile' guard or cast 32 guard.
+/// Without a name, a harmful spell goes to whoever you're fighting and any other to yourself. The magic
 /// itself is <see cref="SpellCasting"/>.
 /// </summary>
 [Command("cast", Aliases = new[] { "c", "ca" })]
@@ -17,31 +17,34 @@ public sealed class CastCommand(
     public void Run(CommandContext context)
     {
         var actor = context.Actor;
-        var (spellName, targetName) = Parse(context.Argument.Trim());
-        if (spellName.Length == 0)
+        var typed = context.Argument.Trim();
+        if (typed.Length == 0)
         {
-            context.Reply("Cast which spell? (usage: cast 'spell name' or cast #id)");
+            context.Reply("Cast which what where?");
             return;
         }
 
-        var known = int.TryParse(spellName, out var id)
-            ? spellNames.GetById(id)
-            : spellNames.GetByNameOrAlias(spellName);
-        if (known == null)
+        if (Parse(typed) is not var (spellName, targetName))
         {
-            context.Reply($"You don't know a spell called '{spellName}'.");
+            context.Reply("Magic must always be enclosed by the holy magic symbols: '");
             return;
         }
 
-        if (!spells.TryGetSpell((SpellType)known.Id, out var spell) || spell == null)
+        if (spellNames.Find(spellName) is not { } named)
         {
-            context.Reply($"The spell '{known.Name}' is not implemented yet.");
+            context.Reply("Sim Sala Bim Bam Bom???");
             return;
         }
 
-        if (!spell.CanCast(actor))
+        if (!spells.TryGetSpell((SpellType)named.Id, out var spell) || spell == null)
         {
-            context.Reply(spell.GetCannotCastMessage(actor));
+            context.Reply($"The spell '{named.Name}' is not implemented yet.");
+            return;
+        }
+
+        if (SpellCasting.WhyNot(spell, actor) is { } why)
+        {
+            context.Reply(why);
             return;
         }
 
@@ -60,19 +63,19 @@ public sealed class CastCommand(
         }
     }
 
-    /// <summary>The spell, between quotes or a single word, and what follows it. Empty if it isn't there.</summary>
-    private static (string Spell, string Target) Parse(string argument)
+    /// <summary>The spell, a name between quotes or a number, and what follows it. Null if a quote is missing.</summary>
+    private static (string Spell, string Target)? Parse(string argument)
     {
-        if (!argument.StartsWith('\''))
+        if (char.IsAsciiDigit(argument[0]))
         {
             var words = argument.Split(' ', 2, StringSplitOptions.TrimEntries);
             return (words[0], words.ElementAtOrDefault(1) ?? string.Empty);
         }
 
-        var closingQuote = argument.IndexOf('\'', 1);
+        var closingQuote = argument[0] == '\'' ? argument.IndexOf('\'', 1) : -1;
         return closingQuote < 0
-            ? (string.Empty, string.Empty)
-            : (argument[1..closingQuote].Trim(), argument[(closingQuote + 1)..].Trim());
+            ? null
+            : (argument[1..closingQuote], argument[(closingQuote + 1)..].Trim());
     }
 
     /// <summary>Whom the spell is for, or null after telling the actor why there is nobody.</summary>
@@ -90,7 +93,7 @@ public sealed class CastCommand(
                     return named;
                 }
 
-                context.Reply($"You don't see '{name}' here.");
+                context.Reply("Nobody here by that name.");
                 return null;
 
             case SpellTargetType.SingleAlly:
@@ -99,7 +102,7 @@ public sealed class CastCommand(
             case SpellTargetType.SingleEnemy:
                 if (actor.Fighting == null)
                 {
-                    context.Reply("Cast this spell on whom?");
+                    context.Reply("Who should the spell be cast upon?");
                 }
 
                 return actor.Fighting;

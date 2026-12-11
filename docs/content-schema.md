@@ -289,7 +289,7 @@ Objects of type `Portal` use their `values` as: `[0]` destination room, `[1]` fl
 ## Skills and Spells
 **File:** `content/skills/skills.json`
 
-This file defines metadata for all skills and spells in the game, including mechanics, class restrictions, and formulas.
+This file defines metadata for all skills in the game (spells have their own file, see below), including mechanics, class restrictions, and formulas.
 
 ```json
 {
@@ -397,6 +397,49 @@ Each skill has an array of 20 class restriction entries (one per class):
 - Legacy skill IDs from EliteMUD constants.c are preserved (Spells: 0-299, Skills: 300-399)
 - Skills without implemented mechanics (e.g., Tumble) have `"NOT_YET_IMPLEMENTED"` placeholders
 
+### Spells
+**File:** `content/spells/spells.json`
+
+```json
+{
+  "id": 16,
+  "name": "cure light",
+  "description": "Channels healing energy to restore minor wounds",
+  "type": "Healing",
+  "school": "Healing",
+  "minimumLevel": 1,
+  "manaCost": 8,
+  "castTimeRounds": 1,
+  "waitStateRounds": 1,
+  "targetType": "SingleAlly",
+  "minimumPosition": "Fighting",
+  "classRestrictions": [
+    { "class": "cleric", "minLevel": 1, "maxProficiency": 95, "difficulty": 5 }
+  ],
+  "mechanics": {
+    "healingFormula": "return random(1, 8) + 1 + div(level, 16)",
+    "note": "Cure Light heals 1d8 + 1 + level/16 HP"
+  }
+}
+```
+
+- `id` - the spell's legacy number (spells.h), which must match `SpellType`. Players can type it (`cast 16`), and scrolls,
+  wands and potions refer to it.
+- `name` - legacy's name (`spells[]`, spellconst.c), which players type between quotes (`cast 'cure light'`). The start of
+  it works too; if several spells fit, the lowest `id` wins. There are no aliases.
+- `minimumLevel` - for learning the spell. Casting it only takes knowing it.
+- `manaCost` - what a cast costs. Losing concentration costs half, rounded down.
+- `waitStateRounds` - combat rounds the caster waits, whether or not the spell works.
+- `castTimeRounds` - not used yet.
+- `targetType` - `SingleEnemy` is a harmful spell, which the attack rules must allow. `SingleAlly` is for yourself if
+  no one is named.
+- `minimumPosition` - the lowest position to cast it in: `Fighting` or `Standing` (so not in a fight). Missing or
+  misspelled: a warning, and `Standing`.
+- `mechanics` - the formulas for what the spell does: `damageFormula`, `healingFormula`, or `durationFormula` with the
+  bonuses of an affect. Whether a cast fails is no formula: it is the same roll for every spell (`SpellCasting`).
+
+Roll dice separately: 3d8 is `random(1, 8) + random(1, 8) + random(1, 8)`, not `random(3, 24)`.
+
 ### Formulas
 - Formulas are Lua and must `return` a value: a number, or true/false for checks (e.g. `hitFormula`).
 - **Variables:** each formula slot gets a fixed set of variables, in camelCase, from its input record
@@ -406,7 +449,6 @@ Each skill has an array of 20 class restriction entries (one per class):
   |---|---|---|
   | `LevelInputs` | `level` | damage, healing, duration and bonus formulas |
   | `SkillCheckInputs` | `skillPercent` | skill hit checks |
-  | `SpellCheckInputs` | `level`, `spellPercent` | spell success checks |
   | `DefenseCheckInputs` | `damage`, `skillPercent` | dodge/parry activation |
   | `DefenseEffectInputs` | `damage`, `level` | dodge/parry effect |
   | `KickSkill.HitInputs` | `victimAC`, `skillPercent` | kick hit check |

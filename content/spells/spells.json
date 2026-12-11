@@ -4,104 +4,16 @@
   "spells": [
     {
       "id": 1,
-      "name": "magic missile",
-      "aliases": ["mm"],
-      "description": "A bolt of magical energy that unerringly strikes its target",
-      "type": "Damage",
-      "school": "Evocation",
-      "minimumLevel": 1,
-      "manaCost": 10,
-      "castTimeRounds": 1,
-      "waitStateRounds": 2,
-      "targetType": "SingleEnemy",
-      "classRestrictions": [
-        {
-          "class": "magic-user",
-          "minLevel": 1,
-          "maxProficiency": 95,
-          "difficulty": 5
-        },
-        {
-          "class": "wizard",
-          "minLevel": 1,
-          "maxProficiency": 95,
-          "difficulty": 5
-        },
-        {
-          "class": "cleric",
-          "minLevel": null,
-          "maxProficiency": 0,
-          "difficulty": 0
-        },
-        {
-          "class": "warrior",
-          "minLevel": null,
-          "maxProficiency": 0,
-          "difficulty": 0
-        }
-      ],
-      "mechanics": {
-        "damageFormula": "return math.floor(1 + (level / 2))",
-        "successFormula": "return true",
-        "note": "Magic Missile always hits and deals 1 + level/2 damage (level 1 = 1 dmg, level 10 = 6 dmg, level 20 = 11 dmg)"
-      }
-    },
-    {
-      "id": 28,
-      "name": "cure light wounds",
-      "aliases": ["clw", "cure light"],
-      "description": "Channels healing energy to restore minor wounds",
-      "type": "Healing",
-      "school": "Healing",
-      "minimumLevel": 1,
-      "manaCost": 15,
-      "castTimeRounds": 1,
-      "waitStateRounds": 2,
-      "targetType": "SingleAlly",
-      "classRestrictions": [
-        {
-          "class": "cleric",
-          "minLevel": 1,
-          "maxProficiency": 95,
-          "difficulty": 5
-        },
-        {
-          "class": "druid",
-          "minLevel": 1,
-          "maxProficiency": 95,
-          "difficulty": 5
-        },
-        {
-          "class": "magic-user",
-          "minLevel": null,
-          "maxProficiency": 0,
-          "difficulty": 0
-        },
-        {
-          "class": "warrior",
-          "minLevel": null,
-          "maxProficiency": 0,
-          "difficulty": 0
-        }
-      ],
-      "mechanics": {
-        "healingFormula": "return random(1, 8) + math.floor(level / 2)",
-        "successFormula": "return true",
-        "note": "Cure Light Wounds heals 1d8 + level/2 HP (average 4.5 + level/2)"
-      }
-    },
-    {
-      "id": 15,
       "name": "armor",
-      "aliases": [],
       "description": "Surrounds the target with a protective magical barrier",
       "type": "Buff",
       "school": "Abjuration",
       "minimumLevel": 1,
-      "manaCost": 20,
+      "manaCost": 12,
       "castTimeRounds": 1,
-      "waitStateRounds": 2,
+      "waitStateRounds": 1,
       "targetType": "SingleAlly",
+      "minimumPosition": "Standing",
       "classRestrictions": [
         {
           "class": "magic-user",
@@ -129,138 +41,23 @@
         }
       ],
       "mechanics": {
-        "durationFormula": "return 24 + level",
+        "durationFormula": "return 24",
         "armorClassBonusFormula": "return -20",
-        "successFormula": "return true",
-        "note": "Armor spell grants -20 AC (better armor) for 24 + level hours"
+        "note": "Armor grants -20 AC (better armor) for 24 hours"
       }
     },
     {
-      "id": 7,
-      "name": "burning hands",
-      "aliases": ["burn"],
-      "description": "A cone of searing flames erupts from your hands",
-      "type": "Damage",
-      "school": "Evocation",
-      "minimumLevel": 5,
-      "manaCost": 15,
-      "castTimeRounds": 1,
-      "waitStateRounds": 2,
-      "targetType": "SingleEnemy",
-      "classRestrictions": [
-        {
-          "class": "magic-user",
-          "minLevel": 5,
-          "maxProficiency": 95,
-          "difficulty": 8
-        },
-        {
-          "class": "wizard",
-          "minLevel": 5,
-          "maxProficiency": 95,
-          "difficulty": 8
-        },
-        {
-          "class": "warrior",
-          "minLevel": null,
-          "maxProficiency": 0,
-          "difficulty": 0
-        }
-      ],
-      "mechanics": {
-        "damageFormula": "return random(1, 6) + random(1, 6) + level",
-        "successFormula": "return true",
-        "note": "Burning Hands deals 2d6 + level fire damage"
-      }
-    },
-    {
-      "id": 26,
-      "name": "lightning bolt",
-      "aliases": ["bolt", "lightning"],
-      "description": "A powerful stroke of lightning arcs toward your enemy",
-      "type": "Damage",
-      "school": "Evocation",
-      "minimumLevel": 10,
-      "manaCost": 25,
-      "castTimeRounds": 1,
-      "waitStateRounds": 2,
-      "targetType": "SingleEnemy",
-      "classRestrictions": [
-        {
-          "class": "magic-user",
-          "minLevel": 10,
-          "maxProficiency": 95,
-          "difficulty": 10
-        },
-        {
-          "class": "wizard",
-          "minLevel": 10,
-          "maxProficiency": 95,
-          "difficulty": 10
-        },
-        {
-          "class": "warrior",
-          "minLevel": null,
-          "maxProficiency": 0,
-          "difficulty": 0
-        }
-      ],
-      "mechanics": {
-        "damageFormula": "return random(level, level * 6)",
-        "successFormula": "return true",
-        "note": "Lightning Bolt deals level to level*6 damage (level 10 = 10-60, level 20 = 20-120)"
-      }
-    },
-    {
-      "id": 29,
-      "name": "cure serious wounds",
-      "aliases": ["csw", "cure serious"],
-      "description": "Channels greater healing energy to restore moderate wounds",
-      "type": "Healing",
-      "school": "Healing",
-      "minimumLevel": 8,
-      "manaCost": 25,
-      "castTimeRounds": 1,
-      "waitStateRounds": 2,
-      "targetType": "SingleAlly",
-      "classRestrictions": [
-        {
-          "class": "cleric",
-          "minLevel": 8,
-          "maxProficiency": 95,
-          "difficulty": 8
-        },
-        {
-          "class": "druid",
-          "minLevel": 8,
-          "maxProficiency": 95,
-          "difficulty": 8
-        },
-        {
-          "class": "warrior",
-          "minLevel": null,
-          "maxProficiency": 0,
-          "difficulty": 0
-        }
-      ],
-      "mechanics": {
-        "healingFormula": "return random(2, 16) + level",
-        "successFormula": "return true",
-        "note": "Cure Serious Wounds heals 2d8 + level HP (average 9 + level)"
-      }
-    },
-    {
-      "id": 16,
+      "id": 3,
       "name": "bless",
-      "aliases": [],
       "description": "Invokes divine favor to enhance combat prowess",
       "type": "Buff",
       "school": "Enchantment",
       "minimumLevel": 3,
-      "manaCost": 15,
+      "manaCost": 8,
       "castTimeRounds": 1,
-      "waitStateRounds": 2,
+      "waitStateRounds": 1,
       "targetType": "SingleAlly",
+      "minimumPosition": "Standing",
       "classRestrictions": [
         {
           "class": "cleric",
@@ -282,11 +79,207 @@
         }
       ],
       "mechanics": {
-        "durationFormula": "return 6 + level",
+        "durationFormula": "return 6",
         "hitrollBonusFormula": "return 2",
         "savingMagicBonusFormula": "return 5",
-        "successFormula": "return true",
-        "note": "Bless grants +2 hitroll and +5 saving vs magic for 6 + level hours"
+        "note": "Bless grants +2 hitroll and +5 saving vs magic for 6 hours"
+      }
+    },
+    {
+      "id": 5,
+      "name": "burning hands",
+      "description": "A cone of searing flames erupts from your hands",
+      "type": "Damage",
+      "school": "Evocation",
+      "minimumLevel": 5,
+      "manaCost": 12,
+      "castTimeRounds": 1,
+      "waitStateRounds": 1,
+      "targetType": "SingleEnemy",
+      "minimumPosition": "Fighting",
+      "classRestrictions": [
+        {
+          "class": "magic-user",
+          "minLevel": 5,
+          "maxProficiency": 95,
+          "difficulty": 8
+        },
+        {
+          "class": "wizard",
+          "minLevel": 5,
+          "maxProficiency": 95,
+          "difficulty": 8
+        },
+        {
+          "class": "warrior",
+          "minLevel": null,
+          "maxProficiency": 0,
+          "difficulty": 0
+        }
+      ],
+      "mechanics": {
+        "damageFormula": "return random(1, 8) + random(1, 8) + random(1, 8) + 3",
+        "note": "Burning Hands deals 3d8 + 3 fire damage, at any level"
+      }
+    },
+    {
+      "id": 15,
+      "name": "cure critic",
+      "description": "Channels greater healing energy to restore critical wounds",
+      "type": "Healing",
+      "school": "Healing",
+      "minimumLevel": 8,
+      "manaCost": 25,
+      "castTimeRounds": 1,
+      "waitStateRounds": 1,
+      "targetType": "SingleAlly",
+      "minimumPosition": "Fighting",
+      "classRestrictions": [
+        {
+          "class": "cleric",
+          "minLevel": 8,
+          "maxProficiency": 95,
+          "difficulty": 8
+        },
+        {
+          "class": "druid",
+          "minLevel": 8,
+          "maxProficiency": 95,
+          "difficulty": 8
+        },
+        {
+          "class": "warrior",
+          "minLevel": null,
+          "maxProficiency": 0,
+          "difficulty": 0
+        }
+      ],
+      "mechanics": {
+        "healingFormula": "return random(1, 8) + random(1, 8) + random(1, 8) + 3",
+        "note": "Cure Critic heals 3d8 + 3 HP, at any level"
+      }
+    },
+    {
+      "id": 16,
+      "name": "cure light",
+      "description": "Channels healing energy to restore minor wounds",
+      "type": "Healing",
+      "school": "Healing",
+      "minimumLevel": 1,
+      "manaCost": 8,
+      "castTimeRounds": 1,
+      "waitStateRounds": 1,
+      "targetType": "SingleAlly",
+      "minimumPosition": "Fighting",
+      "classRestrictions": [
+        {
+          "class": "cleric",
+          "minLevel": 1,
+          "maxProficiency": 95,
+          "difficulty": 5
+        },
+        {
+          "class": "druid",
+          "minLevel": 1,
+          "maxProficiency": 95,
+          "difficulty": 5
+        },
+        {
+          "class": "magic-user",
+          "minLevel": null,
+          "maxProficiency": 0,
+          "difficulty": 0
+        },
+        {
+          "class": "warrior",
+          "minLevel": null,
+          "maxProficiency": 0,
+          "difficulty": 0
+        }
+      ],
+      "mechanics": {
+        "healingFormula": "return random(1, 8) + 1 + div(level, 16)",
+        "note": "Cure Light heals 1d8 + 1 + level/16 HP"
+      }
+    },
+    {
+      "id": 30,
+      "name": "lightning bolt",
+      "description": "A powerful stroke of lightning arcs toward your enemy",
+      "type": "Damage",
+      "school": "Evocation",
+      "minimumLevel": 10,
+      "manaCost": 22,
+      "castTimeRounds": 1,
+      "waitStateRounds": 1,
+      "targetType": "SingleEnemy",
+      "minimumPosition": "Fighting",
+      "classRestrictions": [
+        {
+          "class": "magic-user",
+          "minLevel": 10,
+          "maxProficiency": 95,
+          "difficulty": 10
+        },
+        {
+          "class": "wizard",
+          "minLevel": 10,
+          "maxProficiency": 95,
+          "difficulty": 10
+        },
+        {
+          "class": "warrior",
+          "minLevel": null,
+          "maxProficiency": 0,
+          "difficulty": 0
+        }
+      ],
+      "mechanics": {
+        "damageFormula": "return (random(1, 8) + random(1, 8) + 4) * div(math.min(level, 60), 4)",
+        "note": "Lightning Bolt deals (2d8 + 4) x (level / 4) damage, with level at most 60; nothing below level 4"
+      }
+    },
+    {
+      "id": 32,
+      "name": "magic missile",
+      "description": "A bolt of magical energy that unerringly strikes its target",
+      "type": "Damage",
+      "school": "Evocation",
+      "minimumLevel": 1,
+      "manaCost": 6,
+      "castTimeRounds": 1,
+      "waitStateRounds": 1,
+      "targetType": "SingleEnemy",
+      "minimumPosition": "Fighting",
+      "classRestrictions": [
+        {
+          "class": "magic-user",
+          "minLevel": 1,
+          "maxProficiency": 95,
+          "difficulty": 5
+        },
+        {
+          "class": "wizard",
+          "minLevel": 1,
+          "maxProficiency": 95,
+          "difficulty": 5
+        },
+        {
+          "class": "cleric",
+          "minLevel": null,
+          "maxProficiency": 0,
+          "difficulty": 0
+        },
+        {
+          "class": "warrior",
+          "minLevel": null,
+          "maxProficiency": 0,
+          "difficulty": 0
+        }
+      ],
+      "mechanics": {
+        "damageFormula": "return random(1, 6) + random(1, 6) + random(1, 6) + random(1, 6) + 2 * math.min(level, 15)",
+        "note": "Magic Missile deals 4d6 + 2 x level damage, with level at most 15"
       }
     }
   ]

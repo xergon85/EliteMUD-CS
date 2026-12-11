@@ -2,7 +2,7 @@ namespace EliteMud.Game;
 
 /// <summary>
 /// Registry for spell metadata loaded from content/spells/spells.json
-/// Provides fast lookups by spell ID, name, or alias.
+/// Provides fast lookups by spell number or name.
 /// 
 /// NOTE: Spell metadata is loaded once at server startup. To reload spell formulas
 /// after editing spells.json, restart the server with: dotnet run --project src/EliteMud.Server
@@ -17,35 +17,14 @@ namespace EliteMud.Game;
 public sealed class SpellMetadataRegistry
 {
     private readonly IReadOnlyDictionary<int, SpellMetadata> _byId;
-    private readonly IReadOnlyDictionary<string, SpellMetadata> _byName;
-    private readonly IReadOnlyDictionary<string, SpellMetadata> _byAlias;
 
     public SpellMetadataRegistry(IReadOnlyDictionary<int, SpellMetadata> spellsById)
     {
         _byId = spellsById;
-
-        // Build name index (lowercase for case-insensitive lookup)
-        var byName = new Dictionary<string, SpellMetadata>(StringComparer.OrdinalIgnoreCase);
-        foreach (var spell in spellsById.Values)
-        {
-            byName[spell.Name] = spell;
-        }
-        _byName = byName;
-
-        // Build alias index (lowercase for case-insensitive lookup)
-        var byAlias = new Dictionary<string, SpellMetadata>(StringComparer.OrdinalIgnoreCase);
-        foreach (var spell in spellsById.Values)
-        {
-            foreach (var alias in spell.Aliases)
-            {
-                byAlias[alias] = spell;
-            }
-        }
-        _byAlias = byAlias;
     }
 
     /// <summary>
-    /// Get spell metadata by SpellType ID (e.g., 1 for Magic Missile)
+    /// Get spell metadata by SpellType ID (e.g., 32 for Magic Missile)
     /// </summary>
     public SpellMetadata? GetById(int spellId)
     {
@@ -61,46 +40,27 @@ public sealed class SpellMetadataRegistry
     }
 
     /// <summary>
-    /// Get spell metadata by name (case-insensitive)
+    /// The spell someone typed, by its number or its name. The start of a name works too; if several fit, the lowest
+    /// number wins (legacy search_block, interpreter.c:671).
     /// </summary>
-    public SpellMetadata? GetByName(string name)
+    public SpellMetadata? Find(string typed)
     {
-        return _byName.TryGetValue(name, out var metadata) ? metadata : null;
+        if (int.TryParse(typed, out var number))
+        {
+            return GetById(number);
+        }
+
+        return typed.Length == 0
+            ? null
+            : GetAll().FirstOrDefault(spell => spell.Name.StartsWith(typed, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>
-    /// Get spell metadata by alias (case-insensitive)
-    /// E.g., "mm" → magic missile, "clw" → cure light wounds
-    /// </summary>
-    public SpellMetadata? GetByAlias(string alias)
-    {
-        return _byAlias.TryGetValue(alias, out var metadata) ? metadata : null;
-    }
-
-    /// <summary>
-    /// Get spell metadata by name or alias (case-insensitive)
-    /// Checks name first, then aliases.
-    /// </summary>
-    public SpellMetadata? GetByNameOrAlias(string nameOrAlias)
-    {
-        return GetByName(nameOrAlias) ?? GetByAlias(nameOrAlias);
-    }
-
-    /// <summary>
-    /// Try to get spell metadata by name or alias
-    /// </summary>
-    public bool TryGet(string nameOrAlias, out SpellMetadata? metadata)
-    {
-        metadata = GetByNameOrAlias(nameOrAlias);
-        return metadata is not null;
-    }
-
-    /// <summary>
-    /// Get all spell metadata
+    /// Get all spell metadata, by number
     /// </summary>
     public IEnumerable<SpellMetadata> GetAll()
     {
-        return _byId.Values;
+        return _byId.Values.OrderBy(spell => spell.Id);
     }
 
     /// <summary>

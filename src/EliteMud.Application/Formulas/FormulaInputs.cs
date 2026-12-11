@@ -10,9 +10,6 @@ public sealed record LevelInputs(int Level);
 /// <summary>For skill success rolls, e.g. "return random(1,101) &lt;= skillPercent".</summary>
 public sealed record SkillCheckInputs(int SkillPercent);
 
-/// <summary>For spell success rolls.</summary>
-public sealed record SpellCheckInputs(int Level, int SpellPercent);
-
 /// <summary>For passive defenses (dodge, parry) deciding whether they trigger.</summary>
 public sealed record DefenseCheckInputs(int Damage, int SkillPercent);
 

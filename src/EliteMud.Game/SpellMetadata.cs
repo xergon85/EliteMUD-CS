@@ -7,7 +7,6 @@ namespace EliteMud.Game;
 public sealed record SpellMetadata(
     int Id,
     string Name,
-    IReadOnlyList<string> Aliases,
     string Description,
     string Type,
     string School,
@@ -16,6 +15,7 @@ public sealed record SpellMetadata(
     int CastTimeRounds,
     int WaitStateRounds,
     string TargetType,
+    Position MinimumPosition,
     IReadOnlyDictionary<string, ClassSpellRestriction> ClassRestrictions,
     SpellMechanics? Mechanics);
 
@@ -35,7 +35,6 @@ public sealed class SpellMechanics
 {
     public string? DamageFormula { get; init; }
     public string? HealingFormula { get; init; }
-    public string? SuccessFormula { get; init; }
     public string? DurationFormula { get; init; }
     public string? ArmorClassBonusFormula { get; init; }
     public string? HitrollBonusFormula { get; init; }
