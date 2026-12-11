@@ -79,6 +79,21 @@ public class CharacterMapperPersistenceTests : IDisposable
         Assert.Null(player.Fighting);
     }
 
+    /// <summary>Cure critic used to be called cure serious wounds.</summary>
+    [Fact]
+    public void Load_CureSeriousWounds_IsCureCritic_AndIsSavedAsThat()
+    {
+        var character = CreateCharacter("TestPlayer", accountId: 1);
+        character.Spells = """{"CureSeriousWounds":65,"CureLightWounds":80}""";
+        character.LastSpellgainTimes = """{"CureSeriousWounds":"2026-01-23T12:34:56Z"}""";
+
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState);
+        CharacterMapper.UpdateCharacterFromPlayerState(character, player);
+
+        Assert.Equal("""{"CureCritic":65,"CureLightWounds":80}""", character.Spells);
+        Assert.Equal("""{"CureCritic":"2026-01-23T12:34:56Z"}""", character.LastSpellgainTimes);
+    }
+
     [Fact]
     public void SaveAndLoad_SimpleContainerContents_PersistsCorrectly()
     {

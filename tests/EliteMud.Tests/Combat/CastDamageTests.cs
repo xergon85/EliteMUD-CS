@@ -16,8 +16,8 @@ using EliteMud.Tests.Server;
 namespace EliteMud.Tests.Combat;
 
 /// <summary>
-/// What a damage spell does when it hits and kills (#42), as each player in the room sees it. Magic missile
-/// always hits, for 1 + level/2 (6 at level 10).
+/// What a damage spell does when it hits and kills (#42), as each player in the room sees it. Every die
+/// shows 1, so magic missile does 24 at level 10.
 /// </summary>
 public sealed class CastDamageTests : IDisposable
 {
@@ -38,7 +38,8 @@ public sealed class CastDamageTests : IDisposable
     public CastDamageTests()
     {
         var rules = RulesContentLoader.Load(Content).Rules;
-        var formulas = new FormulaEvaluator(new Random(1));
+        var dice = new FixedRandom(1);
+        var formulas = new FormulaEvaluator(dice);
         var spellMetadata = new SpellMetadataRegistry(ContentLoader.LoadSpells(Content));
         // Dodge and parry always activate here, so a test can tell whether a hit goes through them
         var skills = ContentLoader.LoadSkills(Content).ToDictionary(pair => pair.Key, pair => pair.Value);
@@ -122,7 +123,7 @@ public sealed class CastDamageTests : IDisposable
                 spellMetadata,
                 new TargetFinder(_world),
                 new Attacks(AttackRules.Standard(_world)),
-                new SpellCasting(damage, stats)),
+                new SpellCasting(damage, stats, _world, dice)),
             TestActMessenger.For(_world, connections),
             new SessionCharacterOutput(connections),
             connections,
@@ -150,10 +151,10 @@ public sealed class CastDamageTests : IDisposable
         Assert.Null(Caster.Fighting);
         Assert.Equal(62, Caster.Alignment);
         Assert.Equal(
-            new[] { "Your magic missile hits a rat! [6]", "A rat is DEAD!!", "You receive 100 experience points." },
+            new[] { "Your magic missile hits a rat! [24]", "A rat is DEAD!!", "You receive 100 experience points." },
             CasterLines());
         Assert.Equal(
-            new[] { "Caster casts magic missile at a rat! [6]", "A rat is dead!  R.I.P." },
+            new[] { "Caster casts magic missile at a rat! [24]", "A rat is dead!  R.I.P." },
             _observer.Lines());
     }
 
@@ -162,12 +163,12 @@ public sealed class CastDamageTests : IDisposable
     {
         await Cast("'magic missile' victim");
 
-        Assert.Equal(94, Victim.HitPoints);
+        Assert.Equal(76, Victim.HitPoints);
         Assert.Same(Victim, Caster.Fighting);
         Assert.Same(Caster, Victim.Fighting);
-        Assert.Equal(new[] { "Your magic missile hits Victim! [6]" }, CasterLines());
-        Assert.Equal(new[] { "Caster casts magic missile at you! [6]" }, _victim.Lines());
-        Assert.Equal(new[] { "Caster casts magic missile at Victim! [6]" }, _observer.Lines());
+        Assert.Equal(new[] { "Your magic missile hits Victim! [24]" }, CasterLines());
+        Assert.Equal(new[] { "Caster casts magic missile at you! [24]", "That Really did HURT!" }, _victim.Lines());
+        Assert.Equal(new[] { "Caster casts magic missile at Victim! [24]" }, _observer.Lines());
     }
 
     /// <summary>
@@ -191,8 +192,8 @@ public sealed class CastDamageTests : IDisposable
 
         await Cast("'magic missile' victim");
 
-        Assert.Equal(94, Victim.HitPoints);
-        Assert.Equal(new[] { "Caster casts magic missile at you! [6]" }, _victim.Lines());
+        Assert.Equal(76, Victim.HitPoints);
+        Assert.Equal(new[] { "Caster casts magic missile at you! [24]", "That Really did HURT!" }, _victim.Lines());
     }
 
     /// <summary>
@@ -209,8 +210,8 @@ public sealed class CastDamageTests : IDisposable
 
         await Cast("'magic missile' victim");
 
-        Assert.Equal(94, Victim.HitPoints);
-        Assert.Equal(new[] { "Caster casts magic missile at you! [6]" }, _victim.Lines());
+        Assert.Equal(76, Victim.HitPoints);
+        Assert.Equal(new[] { "Caster casts magic missile at you! [24]", "That Really did HURT!" }, _victim.Lines());
     }
 
     /// <summary>
@@ -219,13 +220,13 @@ public sealed class CastDamageTests : IDisposable
     /// the room how they are (fight.c:953–979).
     /// </summary>
     [Theory]
-    [InlineData(6, 0, Position.Stunned,
+    [InlineData(24, 0, Position.Stunned,
         "Victim is stunned, but will probably regain consciousness again.",
         "You're stunned, but will probably regain consciousness again.")]
-    [InlineData(3, -3, Position.Incapacitated,
+    [InlineData(21, -3, Position.Incapacitated,
         "Victim is incapacitated and will slowly die, if not aided.",
         "You are incapacitated and will slowly die, if not aided.")]
-    [InlineData(0, -6, Position.MortallyWounded,
+    [InlineData(18, -6, Position.MortallyWounded,
         "Victim is mortally wounded, and will die soon, if not aided.",
         "You are mortally wounded, and will die soon, if not aided.")]
     public async Task HittingAPlayerToZeroOrBelow_FollowsLegacyPositions(
@@ -237,9 +238,9 @@ public sealed class CastDamageTests : IDisposable
 
         Assert.Equal(left, Victim.HitPoints);
         Assert.Equal(position, Victim.Position);
-        Assert.Equal(new[] { "Your magic missile hits Victim! [6]", toRoom }, CasterLines());
-        Assert.Equal(new[] { "Caster casts magic missile at you! [6]", toVictim }, _victim.Lines());
-        Assert.Equal(new[] { "Caster casts magic missile at Victim! [6]", toRoom }, _observer.Lines());
+        Assert.Equal(new[] { "Your magic missile hits Victim! [24]", toRoom }, CasterLines());
+        Assert.Equal(new[] { "Caster casts magic missile at you! [24]", toVictim }, _victim.Lines());
+        Assert.Equal(new[] { "Caster casts magic missile at Victim! [24]", toRoom }, _observer.Lines());
     }
 
     /// <summary>
@@ -249,15 +250,15 @@ public sealed class CastDamageTests : IDisposable
     [Fact]
     public async Task AHeavyHitThatLeavesThemLow_HurtsAndBleeds()
     {
-        Victim.MaxHitPoints = 25;
-        Victim.HitPoints = 10; // 6 is more than a fifth of 25, and leaves 4, less than a fifth
+        Victim.MaxHitPoints = 100;
+        Victim.HitPoints = 28; // 24 is more than a fifth of 100, and leaves 4, less than a fifth
 
         await Cast("'magic missile' victim");
 
         Assert.Equal(
             new[]
             {
-                "Caster casts magic missile at you! [6]",
+                "Caster casts magic missile at you! [24]",
                 "That Really did HURT!",
                 "You wish that your wounds would stop BLEEDING so much!"
             },
@@ -271,7 +272,7 @@ public sealed class CastDamageTests : IDisposable
     [Fact]
     public async Task KillingAPlayer_LeavesACorpse_AndRespawnsThemAtTheTemple()
     {
-        Caster.Level = 30; // 16 damage: 3 hp - 16 is below -10, dead rather than incapacitated
+        Caster.Level = 30; // 34 damage: 3 hp - 34 is below -10, dead rather than incapacitated
         Victim.HitPoints = 3;
 
         await Cast("'magic missile' victim");
@@ -282,19 +283,19 @@ public sealed class CastDamageTests : IDisposable
         Assert.Equal(Position.Standing, Victim.Position);
         Assert.Equal(5000 - 3333, Victim.Experience);
         Assert.Equal(
-            new[] { "Your magic missile hits Victim! [16]", "Victim is DEAD!!", "You receive 1250 experience points." },
+            new[] { "Your magic missile hits Victim! [34]", "Victim is DEAD!!", "You receive 1250 experience points." },
             CasterLines());
         Assert.Equal(
             new[]
             {
-                "Caster casts magic missile at you! [16]",
+                "Caster casts magic missile at you! [34]",
                 "You are dead!  Sorry...",
                 "You lose 3333 experience points.",
                 "You have been resurrected..."
             },
             _victim.Lines());
         Assert.Equal(
-            new[] { "Caster casts magic missile at Victim! [16]", "Victim is dead!  R.I.P." },
+            new[] { "Caster casts magic missile at Victim! [34]", "Victim is dead!  R.I.P." },
             _observer.Lines());
     }
 

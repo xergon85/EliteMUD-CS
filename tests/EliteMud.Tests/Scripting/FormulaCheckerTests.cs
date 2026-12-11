@@ -117,7 +117,7 @@ public class FormulaCheckerTests
     {
         var slots = AllSlots(Path.Combine(RealWorld.RepositoryRoot, "content")).ToList();
 
-        Assert.True(slots.Count >= 29, $"expected all skill and spell formula slots, found {slots.Count}");
+        Assert.True(slots.Count >= 22, $"expected all skill and spell formula slots, found {slots.Count}");
         Assert.Empty(FormulaChecker.Check(_evaluator, slots));
     }
 

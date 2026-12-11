@@ -25,8 +25,8 @@ internal sealed class SetSpellCommandHandler : ICommandHandler
         if (string.IsNullOrWhiteSpace(command.Argument))
         {
             await context.Session.SendLineAsync("Usage: setspell <spell_name_or_id> <proficiency>", cancellationToken);
-            await context.Session.SendLineAsync("Examples: setspell 'magic missile' 75  OR  setspell 1 75", cancellationToken);
-            await context.Session.SendLineAsync("Available spells: magic missile (1), burning hands (7), armor (15), bless (16), lightning bolt (26), cure light wounds (28), cure serious wounds (29)", cancellationToken);
+            await context.Session.SendLineAsync("Examples: setspell 'magic missile' 75  OR  setspell 32 75", cancellationToken);
+            await context.Session.SendLineAsync(AvailableSpells(), cancellationToken);
             await context.Session.SendLineAsync("Proficiency: 0-100", cancellationToken);
             return CommandOutcome.Continue;
         }
@@ -48,22 +48,11 @@ internal sealed class SetSpellCommandHandler : ICommandHandler
         // Parse spell name or ID (everything except last argument)
         var spellIdentifier = string.Join(' ', parts[..^1]).Trim('\'');
 
-        // Try parsing as ID first
-        SpellMetadata? metadata = null;
-        if (int.TryParse(spellIdentifier, out var spellId))
-        {
-            metadata = _metadataRegistry.GetById(spellId);
-        }
-        else
-        {
-            // Try name/alias lookup
-            metadata = _metadataRegistry.GetByName(spellIdentifier) ?? _metadataRegistry.GetByAlias(spellIdentifier);
-        }
-
+        var metadata = _metadataRegistry.Find(spellIdentifier);
         if (metadata == null)
         {
             await context.Session.SendLineAsync($"Unknown spell: {spellIdentifier}", cancellationToken);
-            await context.Session.SendLineAsync("Available spells: magic missile (1), burning hands (7), armor (15), bless (16), lightning bolt (26), cure light wounds (28), cure serious wounds (29)", cancellationToken);
+            await context.Session.SendLineAsync(AvailableSpells(), cancellationToken);
             return CommandOutcome.Continue;
         }
 
@@ -72,4 +61,7 @@ internal sealed class SetSpellCommandHandler : ICommandHandler
         await context.Session.SendLineAsync($"You set your '{metadata.Name}' spell to {proficiency}%.", cancellationToken);
         return CommandOutcome.Continue;
     }
+
+    private string AvailableSpells() =>
+        "Available spells: " + string.Join(", ", _metadataRegistry.GetAll().Select(spell => $"{spell.Name} ({spell.Id})"));
 }

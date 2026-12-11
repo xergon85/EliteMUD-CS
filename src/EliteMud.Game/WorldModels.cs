@@ -420,6 +420,8 @@ public sealed class PlayerState : ICombatant
 
     public void Wait(int rounds) => WaitState = rounds;
 
+    public bool HasMana(int amount) => Mana >= amount;
+
     public void UseMana(int amount) => Mana -= (short)amount;
     
     // ===== Communication State =====

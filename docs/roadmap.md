@@ -151,7 +151,8 @@ The suggested order, aiming at a **playable loop from level 1 upwards**.
 - ✅ Proficiency 0–100%, improvement on use with a 60-second cooldown, saved to the DB
 - ✅ Action delays (WAIT_STATE)
 - ✅ **Skills (11):** kick, bash, backstab, rescue, track, dodge, parry, second/third/fourth attack, dual-wield
-- ✅ **Spells (7):** magic missile, lightning bolt, burning hands, cure light, cure serious, armor, bless
+- ✅ **Spells (7):** magic missile, lightning bolt, burning hands, cure light, cure critic, armor, bless. Cast as
+  in legacy, except that nobody resists them and the magic words aren't heard
 - ✅ Timed affects with expiry
 - ✅ Test helpers: `setskill`, `setspell`, `setlevel`, `skills`
 

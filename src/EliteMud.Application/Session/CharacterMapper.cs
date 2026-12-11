@@ -144,7 +144,7 @@ public static class CharacterMapper
                 {
                     foreach (var (spellName, proficiency) in spellDict)
                     {
-                        if (Enum.TryParse<SpellType>(spellName, out var spellType))
+                        if (TryReadSpell(spellName, out var spellType))
                         {
                             player.SetSpell(spellType, proficiency);
                         }
@@ -167,7 +167,7 @@ public static class CharacterMapper
                 {
                     foreach (var (spellName, timestamp) in spellgainDict)
                     {
-                        if (Enum.TryParse<SpellType>(spellName, out var spellType))
+                        if (TryReadSpell(spellName, out var spellType))
                         {
                             player.SetSpellgainTime(spellType, timestamp);
                         }
@@ -453,6 +453,10 @@ public static class CharacterMapper
             });
         }
     }
+
+    /// <summary>The spell by the name it was saved under. Cure critic used to be called cure serious wounds.</summary>
+    private static bool TryReadSpell(string savedName, out SpellType spellType) =>
+        Enum.TryParse(savedName == "CureSeriousWounds" ? nameof(SpellType.CureCritic) : savedName, out spellType);
 
     /// <summary>
     /// Recursively loads an inventory item and its container contents from JSON.

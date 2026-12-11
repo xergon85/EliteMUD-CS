@@ -2,13 +2,6 @@
   {
     "ArchRuleDescription": "Types that reside in namespace with full name matching \"^EliteMud\\.(Application\\.(Commands|Skills|Spells)|Server\\.Adapters\\.Commands)(\\.|$)\" should not depend on any \"EliteMud.Game.PlayerState\" or \"EliteMud.Server.ConnectionContext\" because commands, skills and spells work for any character: take an ICombatant instead",
     "Violations": [
-      "EliteMud.Application.Spells.ArmorSpell",
-      "EliteMud.Application.Spells.BlessSpell",
-      "EliteMud.Application.Spells.BurningHandsSpell",
-      "EliteMud.Application.Spells.CureLightWoundsSpell",
-      "EliteMud.Application.Spells.CureSeriousWoundsSpell",
-      "EliteMud.Application.Spells.LightningBoltSpell",
-      "EliteMud.Application.Spells.MagicMissileSpell",
       "EliteMud.Application.Skills.SkillContext",
       "EliteMud.Application.Skills.RescueSkillExecutor",
       "EliteMud.Application.Skills.TrackSkillExecutor",

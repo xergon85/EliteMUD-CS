@@ -86,6 +86,12 @@ public interface ICombatant
     /// <summary>A chance to get better at a spell by casting it. True if it improved. Players only, as in legacy.</summary>
     bool TryImproveSpell(SpellType spellType);
 
+    /// <summary>How well the combatant knows a spell (0-100). A mob knows every spell at 100.</summary>
+    byte GetSpell(SpellType spellType);
+
+    /// <summary>Enough mana to spend this much. Always true for a mob.</summary>
+    bool HasMana(int amount);
+
     /// <summary>Spend mana on a spell. Mobs have none to spend, as in legacy (mob_cast_spell).</summary>
     void UseMana(int amount);
 

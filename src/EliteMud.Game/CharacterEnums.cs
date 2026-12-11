@@ -30,23 +30,17 @@ public enum Position
 }
 
 /// <summary>
-/// Spell enumeration.
-/// Based on legacy system - spells use IDs 0-299
+/// The spells, by their legacy numbers (spells.h). Spells use 0-299.
 /// </summary>
 public enum SpellType
 {
-    // === DAMAGE SPELLS ===
-    MagicMissile = 1,      // Low damage, always hits
-    BurningHands = 7,      // Fire damage cone
-    LightningBolt = 26,    // High single-target lightning damage
-    
-    // === HEALING SPELLS ===
-    CureLightWounds = 28,  // 1d8 + level/2 healing
-    CureSeriousWounds = 29, // 2d8 + level healing
-    
-    // === BUFF SPELLS ===
-    Armor = 15,            // -20 AC buff
-    Bless = 16,            // +2 hitroll buff
+    Armor = 1,
+    Bless = 3,
+    BurningHands = 5,
+    CureCritic = 15,
+    CureLightWounds = 16,
+    LightningBolt = 30,
+    MagicMissile = 32,
     
     // TODO: Add remaining spells as needed (0-299 range available)
 }

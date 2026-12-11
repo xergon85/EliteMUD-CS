@@ -6,16 +6,46 @@ using EliteMud.Game;
 namespace EliteMud.Application.Spells;
 
 /// <summary>
-/// The magic of a spell (legacy call_magic, spell_parser.c:401), whoever casts it. It doesn't know how the spell or the
-/// target was chosen; a player does that with <see cref="EliteMud.Application.Commands.CastCommand"/>.
+/// What every spell has in common (legacy do_cast and call_magic, spell_parser.c:656 and 401), whoever casts it. It
+/// doesn't know how the spell or the target was chosen; a player does that with
+/// <see cref="EliteMud.Application.Commands.CastCommand"/>.
 /// </summary>
-public sealed class SpellCasting(CombatDamage combatDamage, EffectiveStats stats)
+public sealed class SpellCasting(
+    CombatDamage combatDamage, EffectiveStats stats, IWorldState world, Random? random = null)
 {
+    private readonly Random _random = random ?? Random.Shared;
+
+    /// <summary>
+    /// Why the caster can't cast it now, or null. Ask before looking for a target: it costs nothing, while
+    /// <see cref="Harm"/> and <see cref="Help"/> always cost something.
+    /// </summary>
+    public static string? WhyNot(ISpellHandler spell, ICombatant caster)
+    {
+        if (caster.Position < spell.MinimumPosition)
+        {
+            return caster.Position switch
+            {
+                Position.Sleeping => "You dream about great magical powers.",
+                Position.Resting => "You can't concentrate enough while resting.",
+                Position.Sitting => "You can't do this sitting!",
+                Position.Fighting => "Impossible!  You can't concentrate enough!",
+                _ => "It seems like you're in a pretty bad shape!"
+            };
+        }
+
+        if (caster.GetSpell(spell.SpellType) == 0)
+        {
+            return "Sorry, you can't do that.";
+        }
+
+        return caster.HasMana(spell.ManaCost) ? null : "You can't summon enough energy to cast the spell.";
+    }
+
     /// <summary>A harmful spell, which takes an attack. Only damage starts a fight; an affect alone doesn't.</summary>
     public SkillResult Harm(ISpellHandler spell, Attack attack)
     {
         var (caster, victim) = (attack.Attacker, attack.Victim);
-        return Cast(spell, caster, victim, () => spell.CalculateDamage(caster, victim) is > 0 and var damage
+        return Cast(spell, caster, () => spell.CalculateDamage(caster, victim) is { } damage
             ? Damage(spell, attack, damage)
             : GiveAffect(spell, caster, victim));
     }
@@ -28,27 +58,32 @@ public sealed class SpellCasting(CombatDamage combatDamage, EffectiveStats stats
             throw new ArgumentException($"{spell.Name} is harmful: it takes an {nameof(Attack)}.", nameof(spell));
         }
 
-        return Cast(spell, caster, target, () => spell.CalculateHealing(caster, target) is > 0 and var healing
+        return Cast(spell, caster, () => spell.CalculateHealing(caster, target) is { } healing
             ? Heal(spell, caster, target, healing)
             : GiveAffect(spell, caster, target));
     }
 
-    /// <summary>What every spell has in common. A spell that fails costs as much as one that works.</summary>
-    private static SkillResult Cast(
-        ISpellHandler spell, ICombatant caster, ICombatant target, Func<IEnumerable<SkillMessage>> effect)
+    private SkillResult Cast(ISpellHandler spell, ICombatant caster, Func<IEnumerable<SkillMessage>> effect)
     {
-        caster.UseMana(spell.ManaCost);
         caster.Wait(spell.WaitStateRounds);
 
-        if (!spell.RollSuccess(caster, target))
+        // 101 always fails, however well they know it
+        if (_random.Next(1, 102) > caster.GetSpell(spell.SpellType))
+        {
+            caster.UseMana(spell.ManaCost / 2);
+            return SkillResult.Failed("You lost your concentration!");
+        }
+
+        if (world.World.GetRoom(caster.RoomId).Flags.HasFlag(RoomFlags.NoMagic))
         {
             return new SkillResult(Success: false,
             [
-                new SkillMessage(SkillMessageTarget.Actor, $"You try to cast {spell.Name}, but fail!"),
-                new SkillMessage(SkillMessageTarget.Others, "$n tries to cast a spell, but fails!")
+                new SkillMessage(SkillMessageTarget.Actor, "Your magic fizzles out and dies."),
+                new SkillMessage(SkillMessageTarget.Others, "$n's magic fizzles out and dies.")
             ]);
         }
 
+        caster.UseMana(spell.ManaCost);
         var messages = effect().ToList();
         if (caster.TryImproveSpell(spell.SpellType))
         {
