@@ -719,7 +719,7 @@ public sealed class PlayerState : ICombatant
     
     /// <summary>
     /// Decrement WaitState by one tick if it's greater than zero.
-    /// Called every combat tick (2 seconds) by GameTickService.
+    /// Called every combat round (2 seconds) by CombatRound.
     /// Legacy: Implicit in the wait_state decrement in game loop
     /// </summary>
     public void DecrementWaitState()

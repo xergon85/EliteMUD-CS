@@ -120,6 +120,7 @@ public sealed class CombatTickTests : IDisposable
             _world.Population.Enter(connection.Player, connection.Player.RoomId);
         }
 
+        var attackRules = AttackRules.Standard(_world);
         var services = new ServiceCollection().BuildServiceProvider();
         var gate = new GameStateGate();
         var stats = new EffectiveStats(rules);
@@ -136,13 +137,15 @@ public sealed class CombatTickTests : IDisposable
             new SessionCharacterOutput(connections),
             services,
             _world,
-            damage,
-            new MeleeRoll(calculator, stats),
+            new CombatRound(
+                _world,
+                attackRules,
+                new MeleeHit(new MeleeRoll(calculator, stats), calculator, damage, stats),
+                calculator),
             stats,
             new SkillMessageSender(TestActMessenger.For(_world, connections), connections, look),
-            calculator,
             new CharacterSaveQueue(services, gate),
-            new MobAiService(new MockScriptEngine(), new PathfindingService()),
+            new MobAiService(new MockScriptEngine(), new PathfindingService(), attackRules),
             gate);
     }
 

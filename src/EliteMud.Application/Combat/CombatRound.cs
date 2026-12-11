@@ -1,0 +1,195 @@
+using EliteMud.Application.Skills;
+using EliteMud.Application.World;
+using EliteMud.Game;
+
+namespace EliteMud.Application.Combat;
+
+/// <summary>Shows what someone did to whoever is meant to see it, wherever they all are at that moment.</summary>
+public delegate Task ShowMessages(IEnumerable<SkillMessage> messages, ICombatant actor);
+
+/// <summary>
+/// One round of every fight (legacy perform_violence(), fight.c:1665): the players' attacks, then the mobs'. Each swing
+/// is a new <see cref="Attack"/>, so a rule also counts in a fight that is already going on.
+/// </summary>
+public sealed class CombatRound(
+    IWorldState world,
+    AttackRules rules,
+    MeleeHit meleeHit,
+    CombatCalculator combatCalculator)
+{
+    private const int MaxAttacks = 5;
+
+    /// <param name="show">
+    /// Called after each thing that happens and not at the end, since a later hit can move someone to another room
+    /// </param>
+    public async Task RunAsync(ShowMessages show)
+    {
+        var players = world.Population.Players.ToList();
+        foreach (var player in players)
+        {
+            player.DecrementWaitState();
+        }
+
+        foreach (var player in players.Where(player => player.Fighting != null).ToList())
+        {
+            try
+            {
+                await PlayerTurnAsync(player, show);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Combat] Error processing combat for {player.Name}: {ex.Message}");
+            }
+        }
+
+        // Mob against mob doesn't attack yet
+        var fightingMobs = world.World.Rooms.Keys
+            .SelectMany(roomId => world.Population.MobsIn(roomId))
+            .Where(mob => mob.Fighting is PlayerState)
+            .ToList();
+        foreach (var mob in fightingMobs)
+        {
+            try
+            {
+                await MobTurnAsync(mob, show);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Combat] Error processing mob attack: {ex.Message}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// The first attack always happens, the second to fourth take a skill, and the fifth is the off hand's.
+    /// </summary>
+    private async Task PlayerTurnAsync(PlayerState player, ShowMessages show)
+    {
+        // A player knocked down in a fight gets up instead of their first attack (legacy perform_violence,
+        // fight.c:1701); the extra attacks still roll
+        var firstAttack = 1;
+        if (player.Position == Position.Sitting)
+        {
+            player.Position = Position.Fighting;
+            await show(
+                [
+                    new SkillMessage(SkillMessageTarget.Actor, "You regain your senses and scramble to your feet."),
+                    new SkillMessage(SkillMessageTarget.Others, "$n scrambles to $s feet!")
+                ],
+                player);
+            firstAttack = 2;
+        }
+        else if (player.Position < Position.Fighting)
+        {
+            // Can't fight (resting, sleeping, stunned or worse), but can still be attacked
+            return;
+        }
+
+        for (var attackNumber = firstAttack; attackNumber <= MaxAttacks; attackNumber++)
+        {
+            if (player.Fighting is not { } opponent)
+            {
+                return; // the fight ended, e.g. the opponent died or fled
+            }
+
+            if (attackNumber > 1 && !CanPerformExtraAttack(player, attackNumber))
+            {
+                continue;
+            }
+
+            // A mob that died or left is in another room or nowhere
+            if (opponent.RoomId != player.RoomId)
+            {
+                CombatCalculator.StopFighting(player);
+                await show([new SkillMessage(SkillMessageTarget.Actor, "Your opponent has left.")], player);
+                return;
+            }
+
+            await SwingAsync(player, opponent, show, offHand: attackNumber == MaxAttacks);
+        }
+    }
+
+    /// <summary>
+    /// A mob hits once, whether or not the player can fight back. A mob not yet in the fighting position gets into it
+    /// instead.
+    /// </summary>
+    private async Task MobTurnAsync(MobInstance mob, ShowMessages show)
+    {
+        if (mob.Fighting is not { } opponent)
+        {
+            return; // the fight ended earlier this round, e.g. the player fled
+        }
+
+        if (opponent.RoomId != mob.RoomId)
+        {
+            // Player left or disconnected
+            CombatCalculator.StopFighting(mob);
+            return;
+        }
+
+        // A mob joins a fight in whatever position it was in (legacy set_fighting); it spends its turn getting into the
+        // fighting position, scrambling up if it was down (legacy perform_violence, fight.c:1690)
+        if (mob.Position != Position.Fighting)
+        {
+            if (mob.Position < Position.Standing)
+            {
+                await show([new SkillMessage(SkillMessageTarget.Others, "$n scrambles to $s feet!")], mob);
+            }
+
+            mob.Position = Position.Fighting;
+            return;
+        }
+
+        await SwingAsync(mob, opponent, show);
+    }
+
+    private async Task SwingAsync(ICombatant attacker, ICombatant victim, ShowMessages show, bool offHand = false)
+    {
+        switch (Attack.Start(attacker, victim, rules))
+        {
+            case AttackAttempt.Allowed(var attack):
+                await show(meleeHit.Strike(attack, offHand).Messages, attacker);
+                break;
+
+            // The fight is over for both, and each is told once. Deliberately not legacy, where damage() (fight.c:800)
+            // repeats the reason at every swing and the fight goes on without damage.
+            case AttackAttempt.Refused(var why):
+                CombatCalculator.StopFighting(attacker);
+                if (victim.Fighting == attacker)
+                {
+                    CombatCalculator.StopFighting(victim);
+                }
+
+                await show(
+                    [
+                        new SkillMessage(SkillMessageTarget.Actor, why),
+                        new SkillMessage(SkillMessageTarget.Victim, "$n stops fighting you.", victim)
+                    ],
+                    attacker);
+                break;
+        }
+    }
+
+    /// <summary>
+    /// Whether a player gets an attack beyond the first (legacy perform_violence): number(1, difficulty) &lt; skill. The
+    /// fifth also takes something in the off hand.
+    /// </summary>
+    private bool CanPerformExtraAttack(PlayerState player, int attackNumber)
+    {
+        var (skill, difficulty) = attackNumber switch
+        {
+            2 => (SkillType.SecondAttack, 120),
+            3 => (SkillType.ThirdAttack, 140),
+            4 => (SkillType.FourthAttack, 160),
+            5 => (SkillType.DualWield, 160),
+            _ => throw new ArgumentOutOfRangeException(nameof(attackNumber))
+        };
+        if (skill == SkillType.DualWield && !player.Equipment.ContainsKey(EquipmentSlot.Hold))
+        {
+            return false;
+        }
+
+        var skillPercent = player.GetSkill(skill);
+        return skillPercent > 0 && combatCalculator.RollDice(1, difficulty) < skillPercent;
+    }
+}

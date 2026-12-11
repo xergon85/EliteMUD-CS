@@ -1,4 +1,5 @@
 using EliteMud.Application.Ai;
+using EliteMud.Application.Combat;
 using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Scripting;
@@ -175,6 +176,23 @@ public class MobAiServiceTests
         service.ProcessMobTick(mob, 100, worldState);
 
         Assert.Null(mob.Fighting);
+    }
+
+    /// <summary>It wanders first, and the attack rules want both in the same room.</summary>
+    [Fact]
+    public void Aggressive_HavingJustWanderedOff_LeavesThePlayerAlone()
+    {
+        var (service, worldState) = CreateTestEnvironment(roomsWithExits: true, random: new FixedRandom(0));
+        var mob = CreateMob(1, "wolf", flags: new[] { "AGGRESSIVE" });
+        var player = CreatePlayer(1, roomId: 100);
+        AddMobToWorld(worldState, mob, 100);
+        EnterGame(worldState, player);
+
+        service.ProcessMobTick(mob, 100, worldState);
+
+        Assert.Equal(101, mob.RoomId);
+        Assert.Null(mob.Fighting);
+        Assert.Null(player.Fighting);
     }
 
     // ===== Memory Behavior Tests =====
@@ -364,6 +382,25 @@ public class MobAiServiceTests
         Assert.NotNull(helper.Fighting);
         Assert.Same(player, helper.Fighting);
         Assert.Equal(Position.Fighting, helper.Position);
+    }
+
+    [Fact]
+    public void Helper_DoesNotAssistInLawfulRoom()
+    {
+        var (service, worldState) = CreateTestEnvironment(lawfulRoom: true);
+        var aggressor = CreateMob(1, "guard1");
+        var helper = CreateMob(2, "guard2", flags: new[] { "HELPER" });
+        var player = CreatePlayer(1, roomId: 100);
+        aggressor.Fighting = player;
+        AddMobToWorld(worldState, aggressor, 100);
+        AddMobToWorld(worldState, helper, 100);
+        EnterGame(worldState, player);
+
+        service.ProcessAssist(aggressor, 100, worldState);
+
+        Assert.Null(helper.Fighting);
+        Assert.Equal(Position.Standing, helper.Position);
+        Assert.Null(player.Fighting);
     }
 
     [Fact]
@@ -575,7 +612,6 @@ public class MobAiServiceTests
     {
         var scriptEngine = new MockScriptEngine();
         var pathfinding = new PathfindingService();
-        var service = new MobAiService(scriptEngine, pathfinding, random);
 
         var roomFlags = lawfulRoom ? RoomFlags.Lawful : RoomFlags.None;
         var targetRoomFlags = noMobTarget ? RoomFlags.NoMob : RoomFlags.None;
@@ -604,6 +640,7 @@ public class MobAiServiceTests
         var zones = new List<ZoneDefinition>();
 
         var worldState = new WorldState(worldDef, mobDefs, objDefs, roomMobs, roomObjs, zones);
+        var service = new MobAiService(scriptEngine, pathfinding, AttackRules.Standard(worldState), random);
 
         return (service, worldState);
     }

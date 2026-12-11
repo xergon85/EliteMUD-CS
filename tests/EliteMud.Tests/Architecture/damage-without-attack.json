@@ -1,4 +1,3 @@
 [
-  "EliteMud.Server.Adapters.Commands.Cast.CastCommandHandler.CastDamageSpellAsync",
-  "EliteMud.Server.GameTickService.HitAsync"
+  "EliteMud.Server.Adapters.Commands.Cast.CastCommandHandler.CastDamageSpellAsync"
 ]

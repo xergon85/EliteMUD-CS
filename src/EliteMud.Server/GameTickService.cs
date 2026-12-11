@@ -1,7 +1,6 @@
 using EliteMud.Application.Ai;
 using EliteMud.Application.Combat;
 using EliteMud.Application.Session;
-using EliteMud.Application.Skills;
 using EliteMud.Application.World;
 using EliteMud.Data;
 using EliteMud.Data.Repositories;
@@ -23,11 +22,9 @@ internal sealed class GameTickService
     private readonly ICharacterOutput _output;
     private readonly IServiceProvider _serviceProvider;
     private readonly IWorldState _worldState;
-    private readonly CombatDamage _combatDamage;
-    private readonly MeleeRoll _meleeRoll;
+    private readonly CombatRound _combatRound;
     private readonly EffectiveStats _stats;
     private readonly SkillMessageSender _messageSender;
-    private readonly CombatCalculator _combatCalculator;
     private readonly CharacterSaveQueue _saveQueue;
     private readonly MobAiService _mobAiService;
     
@@ -47,11 +44,9 @@ internal sealed class GameTickService
         ICharacterOutput output,
         IServiceProvider serviceProvider,
         IWorldState worldState,
-        CombatDamage combatDamage,
-        MeleeRoll meleeRoll,
+        CombatRound combatRound,
         EffectiveStats stats,
         SkillMessageSender messageSender,
-        CombatCalculator combatCalculator,
         CharacterSaveQueue saveQueue,
         MobAiService mobAiService,
         GameStateGate gate)
@@ -61,11 +56,9 @@ internal sealed class GameTickService
         _output = output;
         _serviceProvider = serviceProvider;
         _worldState = worldState;
-        _combatDamage = combatDamage;
-        _meleeRoll = meleeRoll;
+        _combatRound = combatRound;
         _stats = stats;
         _messageSender = messageSender;
-        _combatCalculator = combatCalculator;
         _saveQueue = saveQueue;
         _mobAiService = mobAiService;
     }
@@ -122,206 +115,8 @@ internal sealed class GameTickService
         }
     }
 
-    /// <summary>
-    /// Process one round of combat for all fighting characters.
-    /// Legacy: perform_violence()
-    /// </summary>
-    internal async Task ProcessCombatRoundAsync(CancellationToken cancellationToken)
-    {
-        var players = _worldState.Population.Players.ToList();
-        
-        // Decrement wait states for all players (happens every combat tick)
-        foreach (var player in players)
-        {
-            player.DecrementWaitState();
-        }
-        
-        // Find all players in combat
-        var fightingPlayers = players.Where(p => p.Fighting != null).ToList();
-        
-        // Process player attacks
-        // Legacy: perform_violence() in fight.c:1664-1729
-        // Each combatant can perform up to 5 attacks per round:
-        // 1. Primary attack (always)
-        // 2. 2nd attack (requires SKILL_2ATTACK > random(1,120))
-        // 3. 3rd attack (requires SKILL_3ATTACK > random(1,140))
-        // 4. 4th attack (requires SKILL_4ATTACK > random(1,160))
-        // 5. Dual-wield attack (requires SKILL_DUAL > random(1,160) AND weapon in HOLD slot)
-        foreach (var attacker in fightingPlayers)
-        {
-            try
-            {
-                // A player knocked down in a fight gets up instead of their first attack (legacy
-                // perform_violence, fight.c:1701); the extra attacks still roll
-                var firstAttack = 1;
-                if (attacker.Position == Position.Sitting)
-                {
-                    attacker.Position = Position.Fighting;
-                    await _messageSender.SendAsync(
-                        new[]
-                        {
-                            new SkillMessage(
-                                SkillMessageTarget.Actor, "You regain your senses and scramble to your feet."),
-                            new SkillMessage(SkillMessageTarget.Others, "$n scrambles to $s feet!")
-                        },
-                        attacker,
-                        cancellationToken);
-                    firstAttack = 2;
-                }
-                else if (attacker.Position < Position.Fighting)
-                {
-                    // Can't fight (resting, sleeping, stunned or worse), but can still be attacked
-                    continue;
-                }
-
-                // Process up to 5 attacks per round
-                for (int attackNum = firstAttack; attackNum <= 5; attackNum++)
-                {
-                    // Check if target is still valid before each attack
-                    var opponent = attacker.Fighting;
-                    if (opponent == null)
-                    {
-                        break; // Combat ended (target died or fled)
-                    }
-
-                    // First attack always happens, subsequent attacks require skill checks
-                    if (attackNum > 1 && !CanPerformExtraAttack(attacker, attackNum))
-                    {
-                        continue; // Skip this attack, but continue loop to check remaining attacks
-                    }
-
-                    // The opponent must still be here: a mob that died or left is in another room or nowhere
-                    if (opponent.RoomId != attacker.RoomId)
-                    {
-                        CombatCalculator.StopFighting(attacker);
-                        _output.SendLine(attacker, "Your opponent has left.");
-                        break;
-                    }
-
-                    await HitAsync(attacker, opponent, cancellationToken, offHand: attackNum == 5);
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[Combat] Error processing combat for {attacker.Name}: {ex.Message}");
-            }
-        }
-        
-        // Process mob attacks
-        await ProcessMobAttacksAsync(cancellationToken);
-    }
-
-    /// <summary>
-    /// Every mob fighting a player hits it once, on its own turn (legacy perform_violence), whether or not the player
-    /// can fight back. A mob not yet in the fighting position gets into it instead.
-    /// </summary>
-    private async Task ProcessMobAttacksAsync(CancellationToken cancellationToken)
-    {
-        var fightingMobs = _worldState.World.Rooms.Keys
-            .SelectMany(roomId => _worldState.Population.MobsIn(roomId))
-            .Where(mob => mob.Fighting is PlayerState) // mob against mob doesn't attack yet
-            .ToList();
-
-        foreach (var mob in fightingMobs)
-        {
-            var opponent = mob.Fighting;
-            if (opponent == null)
-            {
-                continue; // the fight ended earlier this round, e.g. the player fled
-            }
-
-            if (opponent.RoomId != mob.RoomId)
-            {
-                // Player left or disconnected
-                CombatCalculator.StopFighting(mob);
-                continue;
-            }
-
-            // A mob joins a fight in whatever position it was in (legacy set_fighting); it spends its turn getting
-            // into the fighting position, scrambling up if it was down (legacy perform_violence, fight.c:1690)
-            if (mob.Position != Position.Fighting)
-            {
-                if (mob.Position < Position.Standing)
-                {
-                    await _messageSender.SendAsync(
-                        new[] { new SkillMessage(SkillMessageTarget.Others, "$n scrambles to $s feet!") },
-                        mob,
-                        cancellationToken);
-                }
-
-                mob.Position = Position.Fighting;
-                continue;
-            }
-
-            try
-            {
-                await HitAsync(mob, opponent, cancellationToken);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[Combat] Error processing mob attack: {ex.Message}");
-            }
-        }
-    }
-
-    /// <summary>
-    /// One melee hit (legacy hit(), then damage()): the attacker's damage roll, the victim's defense, then the
-    /// shared damage path. Everyone in the room sees the hit, then whatever followed it (position, wimpy, death).
-    /// </summary>
-    /// <param name="offHand">The dual-wield attack (the fifth), which swings the held weapon</param>
-    private async Task HitAsync(
-        ICombatant attacker,
-        ICombatant victim,
-        CancellationToken cancellationToken,
-        bool offHand = false)
-    {
-        if (_meleeRoll.Winded(attacker) is { } panting)
-        {
-            await _messageSender.SendAsync(panting, attacker, cancellationToken);
-            return;
-        }
-
-        var (damage, defense) = RollMelee(attacker, victim, offHand);
-        var hitPointsBefore = victim.HitPoints;
-        var victimMaxHp = _stats.Get(victim, AffectLocation.MaxHit); // before a death moves their gear into the corpse
-        var outcome = _combatDamage.Apply(attacker, victim, damage);
-
-        var messages = new List<SkillMessage>();
-        if (defense != null)
-        {
-            messages.Add(new SkillMessage(SkillMessageTarget.Victim, defense, victim));
-        }
-
-        // The hit as it landed, before any death or respawn changed the victim's hit points
-        var hitPointsAfterHit = hitPointsBefore - outcome.Damage;
-        var victimLine = CombatMessageFormatter.FormatCombatMessage(
-            attacker.Name, victim.Name, outcome.Damage, victimMaxHp, MessagePerspective.ToVict);
-        messages.Add(new SkillMessage(SkillMessageTarget.Actor, CombatMessageFormatter.FormatCombatMessage(
-            attacker.Name, victim.Name, outcome.Damage, victimMaxHp, MessagePerspective.ToChar)));
-        messages.Add(new SkillMessage(
-            SkillMessageTarget.Victim, $"{victimLine} [{hitPointsAfterHit}/{victimMaxHp} HP]", victim));
-        messages.Add(new SkillMessage(SkillMessageTarget.Others, CombatMessageFormatter.FormatCombatMessage(
-            attacker.Name, victim.Name, outcome.Damage, victimMaxHp, MessagePerspective.ToRoom), victim));
-        messages.AddRange(outcome.Messages);
-
-        await _messageSender.SendAsync(messages, attacker, cancellationToken);
-    }
-
-    /// <summary>
-    /// The damage of a melee hit after the victim's defense, and the victim's dodge or parry line if any; 0 for a
-    /// miss.
-    /// </summary>
-    private (int Damage, string? Defense) RollMelee(ICombatant attacker, ICombatant victim, bool offHand)
-    {
-        if (!_meleeRoll.Hits(attacker, victim, offHand))
-        {
-            return (0, null);
-        }
-
-        var defended = _combatCalculator.DefendAgainstMelee(victim, _meleeRoll.Damage(attacker, victim, offHand));
-        return (defended.Damage, defended.Message);
-    }
-
+    internal Task ProcessCombatRoundAsync(CancellationToken cancellationToken) =>
+        _combatRound.RunAsync((messages, actor) => _messageSender.SendAsync(messages, actor, cancellationToken));
 
     /// <summary>
     /// Increment gain_count for all players based on their position.
@@ -482,7 +277,7 @@ internal sealed class GameTickService
     /// Process mob AI for all mobs in the world.
     /// Legacy: mobile_activity() in mobact.c:347-386
     /// </summary>
-    private void ProcessMobAi()
+    internal void ProcessMobAi()
     {
         // Process each room's mobs
         foreach (var room in _worldState.World.Rooms.Values)
@@ -502,57 +297,5 @@ internal sealed class GameTickService
                 }
             }
         }
-    }
-    
-    /// <summary>
-    /// Check if a player can perform an extra attack beyond the primary attack.
-    /// Legacy: fight.c:1778-1803 (perform_violence multi-attack loop)
-    /// </summary>
-    /// <param name="player">The attacking player</param>
-    /// <param name="attackNumber">Which attack this is (2-5)</param>
-    /// <returns>True if the attack can proceed, false otherwise</returns>
-    private bool CanPerformExtraAttack(PlayerState player, int attackNumber)
-    {
-        SkillType requiredSkill;
-        int difficulty;
-        
-        switch (attackNumber)
-        {
-            case 2:
-                requiredSkill = SkillType.SecondAttack;
-                difficulty = 120;
-                break;
-            case 3:
-                requiredSkill = SkillType.ThirdAttack;
-                difficulty = 140;
-                break;
-            case 4:
-                requiredSkill = SkillType.FourthAttack;
-                difficulty = 160;
-                break;
-            case 5:
-                requiredSkill = SkillType.DualWield;
-                difficulty = 160;
-                // Dual-wield also requires a weapon in the HOLD slot
-                if (!player.Equipment.ContainsKey(EquipmentSlot.Hold))
-                {
-                    return false; // No offhand weapon
-                }
-                break;
-            default:
-                return false; // Invalid attack number
-        }
-        
-        // Check if player has this skill (0-100)
-        var skillPercent = player.GetSkill(requiredSkill);
-        if (skillPercent == 0)
-        {
-            return false; // Don't have this skill or it's at 0%
-        }
-        
-        // Legacy skill check: number(1, difficulty) < skill_percent
-        // Example: 95% skill vs difficulty 120 → random(1,120) < 95 → ~79% chance
-        int roll = _combatCalculator.RollDice(1, difficulty);
-        return roll < skillPercent;
     }
 }
