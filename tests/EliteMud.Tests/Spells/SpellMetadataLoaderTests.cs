@@ -1,0 +1,59 @@
+using EliteMud.Game;
+using EliteMud.Server;
+
+namespace EliteMud.Tests.Spells;
+
+public sealed class SpellMetadataLoaderTests : IDisposable
+{
+    private readonly string _contentRoot = Directory.CreateTempSubdirectory("elitemud-spells-").FullName;
+
+    public void Dispose() => Directory.Delete(_contentRoot, recursive: true);
+
+    [Theory]
+    [InlineData("Fighting", Position.Fighting)]
+    [InlineData("fighting", Position.Fighting)]
+    [InlineData("Standing", Position.Standing)]
+    public void MinimumPosition_TakesFightingOrStanding(string written, Position position)
+    {
+        var (spell, output) = Load($"\"{written}\"");
+
+        Assert.Equal(position, spell.MinimumPosition);
+        Assert.DoesNotContain("no valid minimumPosition", output);
+    }
+
+    [Theory]
+    [InlineData("999")] // no such position: nobody could ever cast it
+    [InlineData("8")] // Standing's own number
+    [InlineData("7")]
+    [InlineData("Sitting")]
+    [InlineData("Figthing")]
+    [InlineData("")]
+    [InlineData(null)]
+    public void MinimumPosition_AnythingElse_WarnsAndIsStanding(string? written)
+    {
+        var (spell, output) = Load(written == null ? "null" : $"\"{written}\"");
+
+        Assert.Equal(Position.Standing, spell.MinimumPosition);
+        Assert.Contains($"Spell 'test spell' has no valid minimumPosition ('{written}'); using Standing.", output);
+    }
+
+    private (SpellMetadata Spell, string Output) Load(string minimumPosition)
+    {
+        Directory.CreateDirectory(Path.Combine(_contentRoot, "spells"));
+        File.WriteAllText(
+            Path.Combine(_contentRoot, "spells", "spells.json"),
+            $$"""{"version": 1, "spells": [{"id": 1, "name": "test spell", "minimumPosition": {{minimumPosition}}}]}""");
+
+        var console = Console.Out;
+        using var output = new StringWriter();
+        Console.SetOut(output);
+        try
+        {
+            return (Assert.Single(ContentLoader.LoadSpells(_contentRoot)).Value, output.ToString());
+        }
+        finally
+        {
+            Console.SetOut(console);
+        }
+    }
+}

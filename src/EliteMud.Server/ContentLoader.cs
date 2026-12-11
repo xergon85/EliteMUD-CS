@@ -511,11 +511,13 @@ internal static class ContentLoader
                 };
             }
 
-            if (!Enum.TryParse<Position>(spell.MinimumPosition, ignoreCase: true, out var minimumPosition))
+            // Names only: Enum.TryParse would also accept numbers ("999" = undefined)
+            var minimumPosition = new Position?[] { Position.Fighting, Position.Standing }.FirstOrDefault(
+                position => string.Equals(position.ToString(), spell.MinimumPosition, StringComparison.OrdinalIgnoreCase));
+            if (minimumPosition is null)
             {
                 Console.WriteLine(
                     $"Spell '{spell.Name}' has no valid minimumPosition ('{spell.MinimumPosition}'); using Standing.");
-                minimumPosition = Position.Standing;
             }
 
             var metadata = new SpellMetadata(
@@ -529,7 +531,7 @@ internal static class ContentLoader
                 spell.CastTimeRounds,
                 spell.WaitStateRounds,
                 spell.TargetType ?? "Self",
-                minimumPosition,
+                minimumPosition ?? Position.Standing,
                 classRestrictions,
                 mechanics);
 
