@@ -155,7 +155,9 @@ The suggested order, aiming at a **playable loop from level 1 upwards**.
 - ✅ **Spells (7):** magic missile, lightning bolt, burning hands, cure light, cure critic, armor, bless. Cast as
   in legacy, except that nobody resists them and the magic words aren't heard
 - ✅ Timed affects with expiry
-- ✅ Test helpers: `setskill`, `setspell`, `setlevel`, `skills`
+- ✅ Test helpers: `setskill`, `setspell`, `setlevel`
+- ✅ `skills` and `spells` list what you know, as in legacy, with the number next to the word. Practice sessions, the
+  `*` and `skills i` / `spells i` wait for the class tables (#27)
 
 ### Mob AI
 - ✅ Aggressive (plus evil/good/neutral variants and wimpy)
@@ -259,7 +261,7 @@ Grouped by area. Checkboxes make this usable as a working list.
 - [ ] Special zones/procedures. Legacy: `castle.c` and other spec procs
 
 ### Player Utilities
-- [ ] `help`, `commands`, `spells`, `areas`, `where`, `scan`
+- [ ] `help`, `commands`, `areas`, `where`, `scan`
 - [ ] `title`, `prompt`, `brief`/`compact`, `color`, `afk`, `visible`, `clear`
 - [ ] `config`
 

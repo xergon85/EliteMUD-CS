@@ -39,7 +39,6 @@
       "EliteMud.Server.Adapters.Commands.Stand.StandCommandHandler",
       "EliteMud.Server.Adapters.Commands.Sleep.SleepCommandHandler",
       "EliteMud.Server.Adapters.Commands.Skills.SkillCommandHandler",
-      "EliteMud.Server.Adapters.Commands.Skills.SkillsCommandHandler",
       "EliteMud.Server.Adapters.Commands.Sit.SitCommandHandler",
       "EliteMud.Server.Adapters.Commands.Shout.ShoutCommandHandler",
       "EliteMud.Server.Adapters.Commands.Shared.ActMessageExtensions",
