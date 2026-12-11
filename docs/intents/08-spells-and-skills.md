@@ -41,6 +41,7 @@ The tests are in `SpellsAndSkillsCommandTests`.
    know:" and, in two columns in the order of their numbers,
    `  1 armor                 (excellent)  95% |  32 magic missile            (Superb) 100%`. The colours are legacy's.
    - Tests: `Spells_AreListedInTwoColumns_ByNumber_WithTheWordAndTheNumber`,
+     `Spells_AreInTheOrderOfTheirNumbers_WhateverTheOrderOfTheData`,
      `Spells_InLegacysColours`,
      `Spells_AnOddOneOut_EndsTheLastLine`
 2. **You see all your skills.** `skills` lists every skill you know, track, backstab, rescue and the extra attacks too, in the

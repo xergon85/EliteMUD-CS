@@ -18,6 +18,7 @@ public sealed class SpellsCommand(SpellMetadataRegistry spells) : ICommand
         }
 
         var known = spells.GetAll()
+            .OrderBy(spell => spell.Id)
             .Select(spell => (spell.Id, spell.Name, Percent: context.Actor.GetSpell((SpellType)spell.Id)))
             .Where(spell => spell.Percent > 0)
             .Select(spell => $"#y{spell.Id,3} #r{spell.Name,-20} {PracticeList.HowGood(spell.Percent, 12)}")

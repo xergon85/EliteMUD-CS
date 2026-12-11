@@ -1,5 +1,6 @@
 using EliteMud.Application.World;
 using EliteMud.Game;
+using EliteMud.Server;
 using EliteMud.Tests.Ai;
 using EliteMud.Tests.Server;
 
@@ -59,6 +60,32 @@ public sealed class SpellsAndSkillsCommandTests : IDisposable
                 "  1 armor                 (excellent)  95% |  32 magic missile            (Superb) 100%"
             ],
             await Type("spells"));
+    }
+
+    [Fact]
+    public async Task Spells_AreInTheOrderOfTheirNumbers_WhateverTheOrderOfTheData()
+    {
+        // The content's spells, the highest number first
+        var outOfOrder = ContentLoader.LoadSpells(Path.Combine(RealWorld.RepositoryRoot, "content"))
+            .OrderByDescending(spell => spell.Key)
+            .ToDictionary();
+
+        using var game = new TestGame(_world, new FixedRandom(1), spells: outOfOrder);
+        using var caster = game.Connect(new PlayerState(2, "Other", Yard, level: 10, "magic-user", "human", sex: 1));
+        foreach (var spell in new[] { SpellType.MagicMissile, SpellType.CureLightWounds, SpellType.Armor })
+        {
+            caster.Context.Player.SetSpell(spell, 50);
+        }
+
+        await game.Type(caster, "spells");
+
+        Assert.Equal(
+            [
+                "These are the spells you know:",
+                "  1 armor                   (average)  50% |  16 cure light              (average)  50%",
+                " 32 magic missile           (average)  50%"
+            ],
+            caster.Lines());
     }
 
     [Fact]
