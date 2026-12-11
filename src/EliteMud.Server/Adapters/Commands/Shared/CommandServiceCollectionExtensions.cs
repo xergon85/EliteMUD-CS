@@ -26,6 +26,8 @@ internal static class CommandServiceCollectionExtensions
             })
             .AddSkillExecutors()
             .AddSingleton(provider => AttackRules.Standard(provider.GetRequiredService<IWorldState>()))
+            .AddSingleton<MeleeHit>()
+            .AddSingleton<CombatRound>()
             .AddSingleton<BashSkillExecutor>()
             .AddSingleton<KickSkillExecutor>()
             .AddSingleton<MeleeAttackExecutor>()

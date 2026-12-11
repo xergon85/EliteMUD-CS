@@ -533,12 +533,9 @@ public class DamagePathTests
 
         public SkillResult Kill(ICombatant attacker, ICombatant victim) =>
             Run(attacker, victim, new MeleeAttackExecutor(
-                _calculator,
                 World,
-                new MobAiService(new MockScriptEngine(), new PathfindingService()),
-                Damage(),
-                new MeleeRoll(_calculator, Stats),
-                Stats).Execute);
+                new MobAiService(new MockScriptEngine(), new PathfindingService(), AttackRules.Standard(World)),
+                new MeleeHit(new MeleeRoll(_calculator, Stats), _calculator, Damage(), Stats)).Execute);
 
         private SkillResult Run(ICombatant attacker, ICombatant victim, Func<Attack, SkillResult> skill) =>
             Attack.Start(attacker, victim, AttackRules.Standard(World)) switch

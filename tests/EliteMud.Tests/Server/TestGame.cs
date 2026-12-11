@@ -47,6 +47,14 @@ internal sealed class TestGame : IDisposable
         _services.GetRequiredService<CommandRouter>()
             .HandleAsync(new CommandParser().Parse(line), player.Context, CancellationToken.None);
 
+    /// <summary>What the game tick does to fights: a round of each, then the mobs decide whom to attack.</summary>
+    public async Task Tick()
+    {
+        var tick = _services.GetRequiredService<GameTickService>();
+        await tick.ProcessCombatRoundAsync(CancellationToken.None);
+        tick.ProcessMobAi();
+    }
+
     /// <summary>
     /// A character without a connection, such as a mob, carries out a command. Returns what it would have been told;
     /// players in the room see the rest on their own connections.
@@ -83,6 +91,7 @@ internal sealed class TestGame : IDisposable
             .AddSingleton<ActMessenger>()
             .AddSingleton<PathfindingService>()
             .AddSingleton<MobAiService>()
+            .AddSingleton<GameTickService>()
             .AddSingleton<GameStateGate>()
             .AddSingleton<CharacterSaveQueue>()
             .AddCommandHandlers()

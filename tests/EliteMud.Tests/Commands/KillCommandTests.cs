@@ -176,8 +176,8 @@ public sealed class KillCommandTests : IDisposable
     }
 
     [Theory]
-    [InlineData(Hit, "You hit Rival hard.", "Killer hits you hard.", "Killer hits Rival hard.")]
-    [InlineData(Miss, "You miss Rival with your hit.", "Killer misses you with their hit.",
+    [InlineData(Hit, "You hit Rival hard.", "Killer hits you hard. [97/100 HP]", "Killer hits Rival hard.")]
+    [InlineData(Miss, "You miss Rival with your hit.", "Killer misses you with their hit. [100/100 HP]",
         "Killer misses Rival with their hit.")]
     public async Task Kill_APlayer_IsSeenByTheVictimToo(int roll, string toKiller, string toVictim, string toOthers)
     {
@@ -208,7 +208,7 @@ public sealed class KillCommandTests : IDisposable
         Assert.Equal(3, lines.Count);
         Assert.Equal("Killer attacks you!", lines[0]);
         Assert.Contains("dodge", lines[1]);
-        Assert.Equal("Killer misses you with their hit.", lines[2]);
+        Assert.Equal("Killer misses you with their hit. [100/100 HP]", lines[2]);
     }
 
     [Theory]

@@ -71,7 +71,7 @@ public class FormulaCheckerTests
     // Content formulas nothing reads yet; each entry points to the issue that wires it up.
     private static readonly HashSet<string> KnownUnusedFormulas = new(StringComparer.OrdinalIgnoreCase)
     {
-        // #33: multi-attack is hard-coded in GameTickService (difficulty 120/140/160)
+        // #33: multi-attack is hard-coded in CombatRound (difficulty 120/140/160)
         "second attack.activationFormula",
         "third attack.activationFormula",
         "fourth attack.activationFormula",

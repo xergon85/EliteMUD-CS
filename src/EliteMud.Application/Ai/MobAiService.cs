@@ -1,3 +1,4 @@
+using EliteMud.Application.Combat;
 using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Scripting;
@@ -23,13 +24,16 @@ public class MobAiService
 {
     private readonly IScriptEngine _scriptEngine;
     private readonly PathfindingService _pathfinding;
+    private readonly AttackRules _rules;
     private readonly Random _random;
 
     /// <param name="random">Random source; tests can pass a fixed one. Defaults to a new Random.</param>
-    public MobAiService(IScriptEngine scriptEngine, PathfindingService pathfinding, Random? random = null)
+    public MobAiService(
+        IScriptEngine scriptEngine, PathfindingService pathfinding, AttackRules rules, Random? random = null)
     {
         _scriptEngine = scriptEngine;
         _pathfinding = pathfinding;
+        _rules = rules;
         _random = random ?? new Random();
     }
 
@@ -146,9 +150,9 @@ public class MobAiService
             if (alignmentDifference <= 750)
             {
                 // Helper should attack the aggressor's target, player or mob
-                if (aggressor.Fighting != null)
+                if (aggressor.Fighting is { } opponent && MayAttack(helper, opponent))
                 {
-                    helper.Fighting = aggressor.Fighting;
+                    helper.Fighting = opponent;
                     helper.Position = Position.Fighting;
                     // TODO: Send message to room about helper joining combat
                 }
@@ -157,6 +161,32 @@ public class MobAiService
     }
 
     // ===== Private Helper Methods =====
+
+    /// <summary>The same rules as for a player's attack. A mob that is refused does nothing, and nobody is told.</summary>
+    private bool MayAttack(MobInstance mob, ICombatant victim) =>
+        Attack.Start(mob, victim, _rules) is AttackAttempt.Allowed;
+
+    /// <summary>
+    /// A mob starts a fight with a player, who fights back (legacy hit(), which sets both fighting). False if the rules
+    /// are against it.
+    /// </summary>
+    private bool TryStartFight(MobInstance mob, PlayerState player)
+    {
+        if (!MayAttack(mob, player))
+        {
+            return false;
+        }
+
+        mob.Fighting = player;
+        mob.Position = Position.Fighting;
+        player.Fighting = mob;
+        if (player.Position > Position.Fighting)
+        {
+            player.Position = Position.Fighting;
+        }
+
+        return true;
+    }
 
     private bool IsAwake(MobInstance mob)
     {
@@ -418,21 +448,9 @@ public class MobAiService
 
             if (shouldAttack)
             {
-                // Attack this player - initiate combat
-                // Legacy: hit(ch, tmp_ch, 0) -> set_fighting(ch, victim) + set_fighting(victim, ch)
-                // Set mob to fight player
-                mob.Fighting = player;
-                mob.Position = Position.Fighting;
-                
-                // Set player to fight mob (victim fights back automatically)
-                player.Fighting = mob;
-                if (player.Position > Position.Fighting)
-                {
-                    player.Position = Position.Fighting;
-                }
-                
                 // TODO: Send act() message about mob attacking
-                
+                TryStartFight(mob, player);
+
                 // Found a target, stop searching
                 return;
             }
@@ -464,34 +482,15 @@ public class MobAiService
             // If victim is in same room, attack or follow
             if (victim.RoomId == roomId)
             {
-                // Check if room has LAWFUL flag
-                // Legacy: mobact.c:256 - if (!IS_SET(world[ch->in_room]->room_flags, LAWFULL))
-                var currentRoom = worldState.World.Rooms[roomId];
-                bool isLawfulRoom = currentRoom.Flags.HasFlag(RoomFlags.Lawful);
-
-                if (!isLawfulRoom)
+                // Attack the remembered enemy
+                // TODO: Send act() message: "'Hey! You're the fiend that attacked me!!!', exclaims $n."
+                if (TryStartFight(mob, victim))
                 {
-                    // Attack the remembered enemy
-                    // Legacy: hit(ch, vict, 0) -> set_fighting(ch, victim) + set_fighting(victim, ch)
-                    // TODO: Send act() message: "'Hey! You're the fiend that attacked me!!!', exclaims $n."
-                    // Set mob to fight player
-                    mob.Fighting = victim;
-                    mob.Position = Position.Fighting;
-                    
-                    // Set player to fight mob
-                    victim.Fighting = mob;
-                    if (victim.Position > Position.Fighting)
-                    {
-                        victim.Position = Position.Fighting;
-                    }
-                    
                     return;
                 }
-                else
-                {
-                    // In lawful room, just follow instead of attacking
-                    // TODO: Call do_follow(ch, GET_NAME(vict), 0, 0)
-                }
+
+                // Refused, e.g. in a lawful room (legacy mobact.c:256): just follow instead of attacking
+                // TODO: Call do_follow(ch, GET_NAME(vict), 0, 0)
             }
         }
 

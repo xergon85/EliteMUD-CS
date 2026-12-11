@@ -59,10 +59,11 @@ multiplies that; the tick and `kill` go on to `CombatCalculator.DefendAgainstMel
 `CombatDamage`. Messages are `SkillMessage`s (act templates), sent by `SkillMessageSender` from any actor,
 player or mob, in its room.
 
-The combat tick (`GameTickService.ProcessCombatRoundAsync`): each fighting player hits their target (up to 5
-attacks), then each mob fighting a player hits once; one `HitAsync` for all of them. An opponent who left ends the
-fight. A fighter not in the fighting position spends its turn getting there (a mob drawn into a fight, a bashed mob,
-a player sitting after a failed bash), as legacy. `CombatTickTests` cover each path.
+The combat round (`CombatRound`, run by the tick): each fighting player hits their target (up to 5 attacks), then
+each mob fighting a player hits once; one `MeleeHit` for all of them, and for the first hit of `kill`. Every swing
+asks the attack rules, and a refusal ends the fight. An opponent who left ends it too. A fighter not in the fighting
+position spends its turn getting there (a mob drawn into a fight, a bashed mob, a player sitting after a failed bash),
+as legacy. `CombatTickTests` and `CombatRoundRuleTests` cover each path.
 
 Around it: game state is changed one thing at a time under `GameStateGate` (#61, see AGENTS.md); output is queued
 per session; fights end when a player flees, quits or disconnects; quit refuses during a fight; characters enter
