@@ -95,6 +95,66 @@ public class CharacterMapperPersistenceTests : IDisposable
     }
 
     [Fact]
+    public void Aliases_AreSavedWithTheCharacter_InTheOrderTheyWereMade()
+    {
+        var account = CreateAccount("testuser");
+        _dbContext.Accounts.Add(account);
+        _dbContext.SaveChanges();
+        var caster = CreateCharacter("Caster", account.AccountId);
+        _dbContext.Characters.AddRange(caster, CreateCharacter("Other", account.AccountId));
+
+        var player = CharacterMapper.ToPlayerState(caster, 1, _worldState);
+        player.Aliases.Set("mm", "cast 'magic missile'");
+        player.Aliases.Set("a", "cast 'armor'");
+        player.Aliases.Set("b", "bash");
+        player.Aliases.Remove("mm");
+        player.Aliases.Set("mm", "cast 32");
+        CharacterMapper.UpdateCharacterFromPlayerState(caster, player);
+        _dbContext.SaveChanges();
+        _dbContext.ChangeTracker.Clear();
+
+        Assert.Equal([new Alias("a", "cast 'armor'"), new Alias("b", "bash"), new Alias("mm", "cast 32")], Load("Caster"));
+        Assert.Empty(Load("Other"));
+
+        IReadOnlyList<Alias> Load(string name) => CharacterMapper.ToPlayerState(
+            _dbContext.Characters.Single(saved => saved.Name == name), 1, _worldState).Aliases.All;
+    }
+
+    [Fact]
+    public void Aliases_ThatAreAllRemoved_AreGoneAfterSaving()
+    {
+        var character = CreateCharacter("TestPlayer", accountId: 1);
+        character.Aliases = """[{"Name":"mm","Text":"cast 32"}]""";
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState);
+
+        player.Aliases.Clear();
+        CharacterMapper.UpdateCharacterFromPlayerState(character, player);
+
+        Assert.Null(character.Aliases);
+    }
+
+    /// <summary>Null is a character saved before there were aliases.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("null")]
+    [InlineData("[{\"Name\":\"mm\",")]
+    [InlineData("{\"mm\":\"cast 32\"}")]
+    [InlineData("[null,{\"Name\":\"mm\"},{\"Text\":\"cast 32\"}]")]
+    public void Load_WithoutReadableAliases_HasNone_AndKeepsTheRest(string? saved)
+    {
+        var character = CreateCharacter("TestPlayer", accountId: 1);
+        character.Aliases = saved;
+        character.Spells = """{"CureLightWounds":80}""";
+
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState);
+
+        Assert.Empty(player.Aliases.All);
+        Assert.Equal(80, player.GetSpell(SpellType.CureLightWounds));
+        Assert.Equal(100, player.HitPoints);
+    }
+
+    [Fact]
     public void SaveAndLoad_SimpleContainerContents_PersistsCorrectly()
     {
         // Arrange - Create account first (required by foreign key)

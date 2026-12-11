@@ -143,6 +143,8 @@ public sealed class MobInstance : ICombatant
     public void Wait(int rounds)
     {
     }
+
+    public AliasList? Aliases => null;
     
     // ===== Affects (Buffs/Debuffs) =====
     

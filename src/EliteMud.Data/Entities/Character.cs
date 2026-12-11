@@ -54,6 +54,9 @@ public class Character
     
     // Affects (buffs/debuffs) - stored as JSON string: [{"Type":"Armor","Location":"ArmorClass","Modifier":-20,"DurationHours":25}]
     public string? Affects { get; set; }
+
+    // The character's own aliases, in the order they were made - stored as JSON string: [{"Name":"k","Text":"kill"}]
+    public string? Aliases { get; set; }
     
     // Inventory - stored as JSON tree structure: [{"ObjectDefinitionId":3010,"Quantity":1,"State":{"IsClosed":false},"Contents":[...]}]
     public string? InventoryJson { get; set; }

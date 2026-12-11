@@ -66,6 +66,9 @@ namespace EliteMud.Data.Migrations
                     b.Property<string>("Affects")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Aliases")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("Alignment")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER")

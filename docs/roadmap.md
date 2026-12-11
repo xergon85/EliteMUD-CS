@@ -99,6 +99,7 @@ The suggested order, aiming at a **playable loop from level 1 upwards**.
 ### Server & Connections
 - ✅ Telnet server with multiple concurrent sessions
 - ✅ Attribute-based command routing with aliases
+- ✅ A player's own aliases, as in legacy: `alias`. One command each for now; several need a queue (#117, #153)
 - ✅ Indexed and "all" targeting everywhere it matters: `get 2.sword`, `get all.wheat all.corpse`, `drop all`
 - ✅ Legacy color codes (`#b`, `#Y`, …)
 - ✅ Graceful shutdown on Ctrl+C (saves all players)
@@ -260,7 +261,7 @@ Grouped by area. Checkboxes make this usable as a working list.
 ### Player Utilities
 - [ ] `help`, `commands`, `spells`, `areas`, `where`, `scan`
 - [ ] `title`, `prompt`, `brief`/`compact`, `color`, `afk`, `visible`, `clear`
-- [ ] `alias`, `config`
+- [ ] `config`
 
 ### Admin & Building
 - [ ] Permission / immortal levels

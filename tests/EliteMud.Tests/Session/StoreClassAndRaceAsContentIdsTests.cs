@@ -29,7 +29,6 @@ public sealed class StoreClassAndRaceAsContentIdsTests : IDisposable
         AddCharacter(account, "Mage", "HalfElf", "MagicUser");
         AddCharacter(account, "Ninja", "Lizardman", "Ninja");
         AddCharacter(account, "Odd", "Human", "Necromancer"); // not an enum name: left alone
-        _db.SaveChanges();
     }
 
     public void Dispose()
@@ -61,13 +60,23 @@ public sealed class StoreClassAndRaceAsContentIdsTests : IDisposable
         Assert.Equal(("Human", "Necromancer"), Stored("Odd"));
     }
 
+    // Not through the model, which has the columns that later migrations add
     private void AddCharacter(Account account, string name, string race, string characterClass) =>
-        _db.Characters.Add(new Character { AccountId = account.AccountId, Name = name, Race = race, CharacterClass = characterClass });
+        _db.Database.ExecuteSql($"""
+            INSERT INTO Characters (
+                AccountId, Name, Race, CharacterClass, CreatedAt, RoomId,
+                Strength, Intelligence, Wisdom, Dexterity, Constitution, Charisma,
+                HitPoints, MaxHitPoints, Mana, MaxMana, Movement, MaxMovement, ArmorClass, Hitroll, Damroll)
+            VALUES (
+                {account.AccountId}, {name}, {race}, {characterClass}, '2026-01-25 12:00:00', 0,
+                0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, 0, 0, 0)
+            """);
 
     private (string Race, string CharacterClass) Stored(string name)
     {
         _db.ChangeTracker.Clear();
-        var character = _db.Characters.AsNoTracking().Single(c => c.Name == name);
+        var character = _db.Characters.Where(c => c.Name == name).Select(c => new { c.Race, c.CharacterClass }).Single();
         return (character.Race, character.CharacterClass);
     }
 }

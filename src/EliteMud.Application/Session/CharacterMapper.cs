@@ -215,6 +215,25 @@ public static class CharacterMapper
             }
         }
         
+        // Load aliases from JSON
+        if (!string.IsNullOrWhiteSpace(character.Aliases))
+        {
+            try
+            {
+                foreach (var alias in JsonSerializer.Deserialize<List<Alias?>>(character.Aliases) ?? [])
+                {
+                    if (alias is { Name: not null, Text: not null })
+                    {
+                        player.Aliases.Set(alias.Name, alias.Text);
+                    }
+                }
+            }
+            catch (JsonException)
+            {
+                // If aliases JSON is invalid, just skip it
+            }
+        }
+
         // Load inventory from JSON
         if (!string.IsNullOrWhiteSpace(character.InventoryJson))
         {
@@ -416,6 +435,10 @@ public static class CharacterMapper
         {
             character.Affects = null;
         }
+
+        character.Aliases = playerState.Aliases.All.Count > 0
+            ? JsonSerializer.Serialize(playerState.Aliases.All)
+            : null;
 
         // Location & Resources
         character.RoomId = playerState.RoomId;

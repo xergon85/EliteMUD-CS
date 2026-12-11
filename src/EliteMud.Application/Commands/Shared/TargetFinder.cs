@@ -43,12 +43,12 @@ public sealed class TargetFinder(IWorldState worldState)
 
     /// <summary>
     /// The character in the room by that name, e.g. "guard" or "2.guard": a whole word of their name, or the start of a
-    /// player's. Legacy: get_char_room_vis() in handler.c:1481
+    /// player's. It can be one of the actor's aliases. Legacy: get_char_room_vis() in handler.c:1481
     /// </summary>
     private Target FindCharacter(ICombatant actor, string typed)
     {
         var nobody = new Target.NotFound("No-one by that name here.");
-        var (number, name) = TargetParser.ParseTarget(typed);
+        var (number, name) = TargetParser.ParseTarget(actor.Aliases?.Expand(typed) ?? typed);
         if (number < 1 || name.Length == 0)
         {
             return nobody;

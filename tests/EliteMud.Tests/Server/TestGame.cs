@@ -14,7 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace EliteMud.Tests.Server;
 
 /// <summary>
-/// A game where players type lines and read what they see. Lines go through the real parser and router with the
+/// A game where players type lines and read what they see. Lines go through the real router, aliases and all, with the
 /// server's own command registration, so a test doesn't depend on how a command is built.
 /// </summary>
 internal sealed class TestGame : IDisposable
@@ -49,7 +49,7 @@ internal sealed class TestGame : IDisposable
 
     public ValueTask<CommandOutcome> Type(TestConnection player, string line) =>
         _services.GetRequiredService<CommandRouter>()
-            .HandleAsync(new CommandParser().Parse(line), player.Context, CancellationToken.None);
+            .HandleLineAsync(line, player.Context, CancellationToken.None);
 
     /// <summary>What the game tick does to fights: a round of each, then the mobs decide whom to attack.</summary>
     public async Task Tick()
