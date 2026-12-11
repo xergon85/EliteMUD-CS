@@ -28,6 +28,8 @@ internal static class CommandServiceCollectionExtensions
             .AddSingleton(provider => AttackRules.Standard(provider.GetRequiredService<IWorldState>()))
             .AddSingleton<BashSkillExecutor>()
             .AddSingleton<KickSkillExecutor>()
+            .AddSingleton<MeleeAttackExecutor>()
+            .AddSingleton<BackstabSkillExecutor>()
             
             // Infrastructure
             .AddSingleton<CommandCatalog>()
@@ -36,6 +38,7 @@ internal static class CommandServiceCollectionExtensions
             .AddSingleton<ICharacterOutput, SessionCharacterOutput>()
             .AddSingleton<SkillMessageSender>()
             .AddSingleton<TargetFinder>()
+            .AddSingleton<Attacks>()
             
             // Auto-discover all command handlers with [Command] attribute
             .AddCommandHandlersViaReflection()

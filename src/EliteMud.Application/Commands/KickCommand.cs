@@ -1,4 +1,3 @@
-using EliteMud.Application.Combat;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Skills;
 
@@ -9,7 +8,7 @@ namespace EliteMud.Application.Commands;
 /// Attacking is <see cref="KickSkillExecutor"/>.
 /// </summary>
 [Command("kick")]
-public sealed class KickCommand(TargetFinder targets, AttackRules rules, KickSkillExecutor kick) : ICommand
+public sealed class KickCommand(TargetFinder targets, Attacks attacks, KickSkillExecutor kick) : ICommand
 {
     public void Run(CommandContext context)
     {
@@ -23,14 +22,6 @@ public sealed class KickCommand(TargetFinder targets, AttackRules rules, KickSki
             return;
         }
 
-        switch (Attack.Start(actor, victim, rules))
-        {
-            case AttackAttempt.Allowed(var attack):
-                context.Show(kick.Execute(attack).Messages);
-                break;
-            case AttackAttempt.Refused(var why):
-                context.Reply(why);
-                break;
-        }
+        attacks.Start(context, victim, kick.Execute);
     }
 }

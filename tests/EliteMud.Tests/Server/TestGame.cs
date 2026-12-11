@@ -24,7 +24,7 @@ internal sealed class TestGame : IDisposable
     private readonly ServiceProvider _services;
     private readonly WorldState _world;
 
-    /// <param name="random">Dice for skill rolls and the commands' own (default: real ones)</param>
+    /// <param name="random">Dice for skill rolls, melee and the commands' own (default: real ones)</param>
     /// <param name="attackRules">What every attack must pass (default: the server's own rules)</param>
     public TestGame(WorldState world, Random? random = null, AttackRules? attackRules = null)
     {
@@ -85,7 +85,14 @@ internal sealed class TestGame : IDisposable
             .AddSingleton<MobAiService>()
             .AddSingleton<GameStateGate>()
             .AddSingleton<CharacterSaveQueue>()
-            .AddCommandHandlers();
+            .AddCommandHandlers()
+            // The server's own rolls melee hits with real dice; the last registration wins
+            .AddSingleton(provider =>
+            {
+                var registry = provider.GetRequiredService<Application.Skills.SkillRegistry>();
+                return new CombatCalculator(
+                    registry.GetPassiveSkill(SkillType.Dodge), registry.GetPassiveSkill(SkillType.Parry), random);
+            });
         if (attackRules != null)
         {
             services.AddSingleton(attackRules); // the last registration wins

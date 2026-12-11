@@ -10,7 +10,7 @@ Dead players were attacking in the next combat tick after dying from kick.
 2. Open two telnet sessions:
    - Session A: Create character "PlayerA"
    - Session B: Create character "PlayerB"
-3. Both players should be in the same player killing room, such as 2102 (`goto 2102`): `kick` is refused elsewhere
+3. Both players should be in the same player killing room, such as 2102 (`goto 2102`): starting a fight with another player is refused elsewhere
 
 ### Test Steps
 1. **Session A**: `setlevel 10` (attacker)

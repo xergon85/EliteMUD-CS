@@ -1,7 +1,4 @@
 [
-  "EliteMud.Application.Skills.BackstabSkillExecutor.Execute",
-  "EliteMud.Application.Skills.MeleeAttackExecutor.AttackMob",
-  "EliteMud.Application.Skills.MeleeAttackExecutor.AttackPlayer",
   "EliteMud.Server.Adapters.Commands.Cast.CastCommandHandler.CastDamageSpellAsync",
   "EliteMud.Server.GameTickService.HitAsync"
 ]

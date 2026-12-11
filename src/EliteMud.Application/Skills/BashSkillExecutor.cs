@@ -25,21 +25,10 @@ public sealed class BashSkillExecutor
     /// </summary>
     public string? WhyNot(ICombatant attacker)
     {
-        // Legacy checks the position before any command (interpreter.c:935)
-        switch (attacker.Position)
+        // Legacy checks the position before any command
+        if (PositionCheck.WhyNot(attacker, Position.Fighting) is { } offTheirFeet)
         {
-            case Position.Dead:
-                return "Lie still; you are DEAD!!! :-(";
-            case Position.MortallyWounded or Position.Incapacitated:
-                return "You are in a pretty bad shape, unable to do anything!";
-            case Position.Stunned:
-                return "All you can do right now is think about the stars!";
-            case Position.Sleeping:
-                return "In your dreams, or what?";
-            case Position.Resting:
-                return "Nah... You feel too relaxed to do that..";
-            case Position.Sitting:
-                return "Maybe you should get on your feet first?";
+            return offTheirFeet;
         }
 
         if (!attacker.Equipment.ContainsKey(EquipmentSlot.Shield))

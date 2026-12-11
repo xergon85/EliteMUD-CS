@@ -117,9 +117,10 @@ public class DamagePathTests
     public void BackstabKillingASleepingMob_EndsTheFight_MovesAlignment_LeavesACorpse_GivesKillExperience()
     {
         var fixture = new Fixture();
+        fixture.Attacker.Equip(Dagger(), EquipmentSlot.Wield);
         fixture.Mob.Position = Position.Sleeping; // a sleeping victim is always hit
 
-        var result = fixture.Backstab().Execute(fixture.AgainstMob());
+        var result = fixture.Backstab(fixture.Attacker, fixture.Mob);
 
         fixture.AssertMobKilled();
         var lines = Lines(result);
@@ -135,11 +136,12 @@ public class DamagePathTests
     [Fact]
     public void BackstabbingASleepingMob_DoublesTheRollBeforeItsMultiplier()
     {
-        var fixture = new Fixture(new FixedRandom(1)); // bare hands roll 0
+        var fixture = new Fixture(new FixedRandom(1));
+        fixture.Attacker.Equip(Dagger(), EquipmentSlot.Wield);
         fixture.Mob.Position = Position.Sleeping;
         var roll = StrengthApply.ToDamage(fixture.Attacker.Strength) + fixture.Attacker.Damroll;
 
-        var result = fixture.Backstab().Execute(fixture.AgainstMob());
+        var result = fixture.Backstab(fixture.Attacker, fixture.Mob);
 
         Assert.Equal($"A:you backstab $N! [{roll * 2 * 2}]", Lines(result)[0]);
     }
@@ -246,7 +248,7 @@ public class DamagePathTests
     {
         var fixture = new Fixture(new FixedRandom(20));
 
-        var result = fixture.Kill().Execute(fixture.AgainstMob());
+        var result = fixture.Kill(fixture.Attacker, fixture.Mob);
 
         fixture.AssertMobKilled();
         Assert.Equal(
@@ -266,7 +268,7 @@ public class DamagePathTests
         fixture.Attacker.Movement = 100;
         var killerExperience = fixture.Attacker.Experience;
 
-        var result = fixture.Kill().Execute(fixture.AgainstPlayer());
+        var result = fixture.Kill(fixture.Attacker, fixture.VictimPlayer);
 
         Assert.Contains(fixture.World.GetObjectsInRoom(Room), obj => obj.Definition.Name.Contains("corpse"));
         Assert.Equal(Temple, victim.RoomId);
@@ -300,7 +302,7 @@ public class DamagePathTests
         var fixture = new Fixture(new FixedRandom(2)); // not the 1 in 4 that pants
         fixture.Attacker.Movement = 0;
 
-        var result = fixture.Kill().Execute(fixture.AgainstMob());
+        var result = fixture.Kill(fixture.Attacker, fixture.Mob);
 
         Assert.Empty(result.Messages);
         Assert.Null(fixture.Attacker.Fighting);
@@ -314,14 +316,14 @@ public class DamagePathTests
     {
         var fixture = new Fixture(new FixedRandom(1)); // a natural 1 misses anyone awake
 
-        var result = fixture.Kill().Execute(fixture.AgainstMob());
+        var result = fixture.Kill(fixture.Attacker, fixture.Mob);
 
         Assert.Equal(10, fixture.Mob.HitPoints);
         Assert.Same(fixture.Mob, fixture.Attacker.Fighting);
         Assert.Same(fixture.Attacker, fixture.Mob.Fighting);
         Assert.Equal(
             new[] { "A:#gYou miss a rat with your hit.#N", "O:Tester misses a rat with their hit." },
-            Lines(result)[2..]);
+            Lines(result).Where(line => !line.StartsWith("V:")).Skip(2)); // nobody reads what the mob is told
     }
 
     /// <summary>
@@ -409,6 +411,13 @@ public class DamagePathTests
     private static ObjectInstance Shield() => new(900, new ObjectDefinition(
         900, "shield", "a shield", "A shield is here.", "Desc", "Armor",
         new List<string> { "Take", "Shield" }, new List<string>(), null, new List<int>(), 1, 10,
+        new List<ObjectAffect>()));
+
+    /// <summary>Without dice, so it adds nothing to the damage.</summary>
+    private static ObjectInstance Dagger() => new(901, new ObjectDefinition(
+        901, "dagger", "a dagger", "A dagger is here.", "Desc", "Weapon",
+        new List<string> { "Take", "Wield" }, new List<string>(),
+        new ObjectDetails { Weapon = new ObjectWeapon(0, 0, DamageType: 11, 10) }, new List<int>(), 1, 10,
         new List<ObjectAffect>()));
 
     private static List<string> Lines(SkillResult result) =>
@@ -504,9 +513,6 @@ public class DamagePathTests
         public PlayerState Attacker { get; }
         public PlayerState VictimPlayer { get; }
 
-        public SkillContext AgainstMob() => new(Attacker, Mob, null);
-        public SkillContext AgainstPlayer() => new(Attacker, VictimPlayer, null);
-
         public CombatDamage Damage() => new(
             _calculator,
             _experience,
@@ -521,6 +527,19 @@ public class DamagePathTests
         public SkillResult Bash(ICombatant attacker, ICombatant victim) =>
             Run(attacker, victim, new BashSkillExecutor(_skills, Damage()).Execute);
 
+        public SkillResult Backstab(ICombatant attacker, ICombatant victim) =>
+            Run(attacker, victim,
+                new BackstabSkillExecutor(_skills, new MeleeRoll(_calculator, Stats), Damage()).Execute);
+
+        public SkillResult Kill(ICombatant attacker, ICombatant victim) =>
+            Run(attacker, victim, new MeleeAttackExecutor(
+                _calculator,
+                World,
+                new MobAiService(new MockScriptEngine(), new PathfindingService()),
+                Damage(),
+                new MeleeRoll(_calculator, Stats),
+                Stats).Execute);
+
         private SkillResult Run(ICombatant attacker, ICombatant victim, Func<Attack, SkillResult> skill) =>
             Attack.Start(attacker, victim, AttackRules.Standard(World)) switch
             {
@@ -528,16 +547,6 @@ public class DamagePathTests
                 AttackAttempt.Refused(var why) => SkillResult.Failed(why),
                 var other => throw new InvalidOperationException($"Unknown attempt: {other}")
             };
-
-        public BackstabSkillExecutor Backstab() => new(_skills, new MeleeRoll(_calculator, Stats), Damage());
-
-        public MeleeAttackExecutor Kill() => new(
-            _calculator,
-            World,
-            new MobAiService(new MockScriptEngine(), new PathfindingService()),
-            Damage(),
-            new MeleeRoll(_calculator, Stats),
-            Stats);
 
         public void AssertMobKilled()
         {

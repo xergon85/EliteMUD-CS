@@ -1,4 +1,3 @@
-using EliteMud.Application.Combat;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Skills;
 using EliteMud.Application.World;
@@ -13,7 +12,7 @@ namespace EliteMud.Application.Commands;
 /// </summary>
 [Command("bash")]
 public sealed class BashCommand(
-    IWorldState worldState, TargetFinder targets, AttackRules rules, BashSkillExecutor bash, EffectiveStats stats,
+    IWorldState worldState, TargetFinder targets, Attacks attacks, BashSkillExecutor bash, EffectiveStats stats,
     Random? random = null)
     : ICommand
 {
@@ -46,25 +45,12 @@ public sealed class BashCommand(
         switch (target)
         {
             case Target.Character(var victim):
-                BashCharacter(context, victim);
+                attacks.Start(context, victim, bash.Execute);
                 break;
             case Target.Exit(var exit):
                 BashDoor(context, exit);
                 break;
             case Target.NotFound(var why):
-                context.Reply(why);
-                break;
-        }
-    }
-
-    private void BashCharacter(CommandContext context, ICombatant victim)
-    {
-        switch (Attack.Start(context.Actor, victim, rules))
-        {
-            case AttackAttempt.Allowed(var attack):
-                context.Show(bash.Execute(attack).Messages);
-                break;
-            case AttackAttempt.Refused(var why):
                 context.Reply(why);
                 break;
         }

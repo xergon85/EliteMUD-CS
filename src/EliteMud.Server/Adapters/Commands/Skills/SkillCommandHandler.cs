@@ -83,9 +83,6 @@ internal sealed class SkillCommandHandler : ICommandHandler
     {
         return mode switch
         {
-            TargetingMode.CurrentFightTarget =>
-                await ResolveCurrentOrNamedTargetAsync(argument, context, cancellationToken),
-
             TargetingMode.RequiredInRoom =>
                 await ResolveRequiredTargetAsync(argument, context, cancellationToken),
 
@@ -102,83 +99,10 @@ internal sealed class SkillCommandHandler : ICommandHandler
         };
     }
 
-    /// <summary>
-    /// Resolve target for CurrentFightTarget mode.
-    /// If no target specified: use current fighting opponent.
-    /// If target specified: find in room (can start combat or kick current target by name).
-    /// </summary>
-    private async Task<SkillContext?> ResolveCurrentOrNamedTargetAsync(
-        string? targetName,
-        ConnectionContext context,
-        CancellationToken cancellationToken)
-    {
-        var player = context.Player;
-
-        // Case 1: No target specified - use current fighting target
-        if (string.IsNullOrWhiteSpace(targetName))
-        {
-            if (player.Fighting == null)
-            {
-                await context.Session.SendLineAsync("You aren't fighting anyone!", cancellationToken);
-                return null;
-            }
-
-            if (!IsHere(player.Fighting, player))
-            {
-                await context.Session.SendLineAsync("They aren't here.", cancellationToken);
-                return null;
-            }
-
-            return new SkillContext(player, player.Fighting, null);
-        }
-
-        // Case 2: Target specified
-
-        // If already fighting, the name has to be the current opponent
-        if (player.Fighting != null)
-        {
-            if (IsHere(player.Fighting, player)
-                && player.Fighting.Name.Contains(targetName, StringComparison.OrdinalIgnoreCase))
-            {
-                return new SkillContext(player, player.Fighting, targetName);
-            }
-
-            // Trying to switch targets mid-combat
-            await context.Session.SendLineAsync("You're already fighting someone else!", cancellationToken);
-            return null;
-        }
-
-        // Not fighting - find target in room
-        if (OtherPlayerHere(player, targetName) is { } targetPlayer)
-        {
-            return new SkillContext(player, targetPlayer, targetName);
-        }
-
-        var targetMob = _worldState.Population.MobsIn(player.RoomId)
-            .FirstOrDefault(m =>
-                m.Definition.ShortDescription.Contains(targetName, StringComparison.OrdinalIgnoreCase));
-
-        if (targetMob != null)
-        {
-            return new SkillContext(player, targetMob, targetName);
-        }
-
-        await context.Session.SendLineAsync($"You don't see '{targetName}' here.", cancellationToken);
-        return null;
-    }
-
     /// <summary>Another player in the room whose name contains the given text.</summary>
     private PlayerState? OtherPlayerHere(PlayerState player, string name) =>
         _worldState.Population.PlayersIn(player.RoomId)
             .FirstOrDefault(other => other != player && other.Name.Contains(name, StringComparison.OrdinalIgnoreCase));
-
-    /// <summary>An opponent the player can still reach: in the game and in the same room.</summary>
-    private bool IsHere(ICombatant opponent, PlayerState player) => opponent switch
-    {
-        PlayerState other => _worldState.Population.PlayersIn(player.RoomId).Contains(other),
-        MobInstance mob => _worldState.Population.MobsIn(player.RoomId).Contains(mob),
-        _ => false
-    };
 
     /// <summary>
     /// Resolve target for RequiredInRoom mode.

@@ -14,15 +14,8 @@ public enum TargetingMode
     None,
     
     /// <summary>
-    /// Auto-target current fighting opponent if no target specified.
-    /// Can also specify target by name to start combat or hit current target.
-    /// Used by: circle, etc.
-    /// </summary>
-    CurrentFightTarget,
-    
-    /// <summary>
     /// Must specify target in room (cannot auto-target fighting opponent).
-    /// Used by: backstab, steal, etc.
+    /// Used by: rescue
     /// </summary>
     RequiredInRoom,
     
