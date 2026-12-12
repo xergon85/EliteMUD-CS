@@ -2,7 +2,7 @@
 
 _Last reviewed: Oct 10, 2026 (against code at commit `3433792`)_
 
-This is a ground-up rewrite of the legacy EliteMUD C codebase in C# / .NET 10.
+This is a ground-up rewrite of the legacy EliteMUD C codebase in C# / .NET 11.
 This page answers three questions: **where are we, what's next, and what's left.**
 Detailed history lives in `git log`; design notes live in the other files under `docs/`.
 
@@ -13,7 +13,7 @@ Detailed history lives in `git log`; design notes live in the other files under 
 ## Goals
 
 1. **Gameplay parity** with the legacy C codebase. When in doubt, match the original.
-2. **Modern runtime:** .NET 10 on Linux, classic Telnet clients still work.
+2. **Modern runtime:** .NET 11 on Linux, classic Telnet clients still work.
 3. **Lua scripting** for safe, fast iteration on game logic and formulas.
 4. **World content as versioned JSON files** (rooms, mobs, objects, zones, scripts).
 5. **SQLite for runtime data only** (accounts, characters, mail, logs).
