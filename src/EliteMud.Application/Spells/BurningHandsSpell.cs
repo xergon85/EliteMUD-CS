@@ -20,6 +20,8 @@ public sealed class BurningHandsSpell : ISpellHandler, IFormulaSource
 
     public SpellMetadata Metadata { get; }
 
+    public AffectLocation? DamageSave => AffectLocation.SavingPhysical;
+
     public int? CalculateDamage(ICombatant caster, ICombatant target)
     {
         if (Metadata.Mechanics?.DamageFormula == null)

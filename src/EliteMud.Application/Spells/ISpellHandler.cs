@@ -44,6 +44,9 @@ public interface ISpellHandler
     /// <summary>The damage it does, or null if it isn't a damage spell. 0 is a hit that hurts nobody.</summary>
     int? CalculateDamage(ICombatant caster, ICombatant target) => null;
 
+    /// <summary>The save that halves its damage, if any (legacy mag_damage savetype).</summary>
+    AffectLocation? DamageSave => null;
+
     /// <summary>The hit points it heals, or null if it isn't a healing spell.</summary>
     int? CalculateHealing(ICombatant caster, ICombatant target) => null;
 

@@ -79,6 +79,12 @@ public sealed class MeleeRoll
         {
             damage += _calculator.RollDice(weaponDetails.DiceCount, weaponDetails.DiceSides);
             damage += _calculator.ApplyWeaponEffects(weapon.Definition.Flags, victim);
+            // Legacy fight.c:1466: the flames burn unless the victim makes a physical save
+            if (weapon.Definition.Flags.Contains("Flame") && !_stats.Saves(victim, AffectLocation.SavingPhysical))
+            {
+                damage += _calculator.RollDice(3, 6);
+            }
+
             if (attacker is MobInstance armedMob && armedMob.Definition.Attacks.Count > 0)
             {
                 damage += MobAttack(armedMob);

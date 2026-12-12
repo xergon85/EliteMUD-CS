@@ -310,7 +310,7 @@ public sealed class CastCommandTests : IDisposable
     {
         var game = Game();
         var rival = Player(game, "Rival");
-        var guard = Mob("guard");
+        var guard = Mob("guard", level: 5);
 
         game.Run<CastCommand>(guard, "'magic missile' rival");
 
@@ -439,7 +439,7 @@ public sealed class CastCommandTests : IDisposable
 
         await game.Type(caster, $"cast '{spell}'");
 
-        var affect = Assert.Single(caster.Context.Player.Affects);
+        var affect = caster.Context.Player.Affects[0]; // bless's save comes second: ResistanceTests
         Assert.Equal((location, modifier, hours), (affect.Location, affect.Modifier, affect.DurationHours));
         Assert.Equal(100 - mana, caster.Context.Player.Mana);
         Assert.Equal(1, caster.Context.Player.WaitState);
@@ -720,10 +720,11 @@ public sealed class CastCommandTests : IDisposable
         return connection;
     }
 
-    private MobInstance Mob(string name, int room = Yard, int hitPoints = 100)
+    /// <summary>Level 1 unless a test says otherwise, so it never saves against a spell (legacy level / 2).</summary>
+    private MobInstance Mob(string name, int room = Yard, int hitPoints = 100, int level = 1)
     {
         var mob = new MobInstance(++_ids, new MobDefinition(
-            100, name, name == "orc" ? "an orc" : $"a {name}", "Someone is here.", "Desc", 5, "Human", "None",
+            100, name, name == "orc" ? "an orc" : $"a {name}", "Someone is here.", "Desc", level, "Human", "None",
             new List<string>(), new StatBlock(10, 10, 10, 10, 10, 10),
             new List<string>(), new List<string>(), 10, hitPoints, 0, new List<MobAttack>(), null));
         _world.Population.Enter(mob, room);

@@ -172,15 +172,13 @@ internal sealed class GameTickService
                 }
                 
                 // Tick affects (decrement duration and remove expired)
-                var expiredAffects = player.TickAffects();
-                if (expiredAffects.Count > 0)
+                // One message per spell, though it may have several affects (bless)
+                foreach (var spell in player.TickAffects().GroupBy(affect => affect.Type))
                 {
-                    foreach (var affect in expiredAffects)
-                    {
-                        // Use custom wear-off message if available, otherwise use generic message
-                        var message = affect.WearOffMessage ?? $"The {affect.Type.ToString().ToLowerInvariant()} spell wears off.";
-                        _output.SendLine(player, message);
-                    }
+                    // Use custom wear-off message if available, otherwise use generic message
+                    var message = spell.Select(affect => affect.WearOffMessage).FirstOrDefault(text => text != null)
+                        ?? $"The {spell.Key.ToString().ToLowerInvariant()} spell wears off.";
+                    _output.SendLine(player, message);
                 }
             }
             catch (Exception ex)

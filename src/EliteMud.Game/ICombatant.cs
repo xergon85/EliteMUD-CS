@@ -116,6 +116,9 @@ public interface ICombatant
     /// If an affect of the same type already exists, it will be replaced (refreshed).
     /// </summary>
     void AddAffect(Affect affect);
+
+    /// <summary>Add one cast's affects together, replacing any earlier ones of the same types (no stacking).</summary>
+    void AddAffects(IReadOnlyCollection<Affect> affects);
     
     /// <summary>
     /// Remove an affect by type.

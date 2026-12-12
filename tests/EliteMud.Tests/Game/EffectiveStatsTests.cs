@@ -135,14 +135,30 @@ public class EffectiveStatsTests
         Assert.Equal(0, _stats.Get(_player, AffectLocation.MaxMana));
     }
 
-    /// <summary>Saving throws have no base value here: only affects and gear count.</summary>
+    /// <summary>A player's resistances start at 0 (legacy db.c:3191): only affects and gear count.</summary>
     [Fact]
-    public void ASavingThrow_IsAffectsPlusGear()
+    public void APlayersResistance_IsAffectsPlusGear()
     {
         Wear(Plate, EquipmentSlot.Body);
         _player.AddAffect(Affect(AffectLocation.SavingMagic, -1));
 
         Assert.Equal(-3, _stats.Get(_player, AffectLocation.SavingMagic));
+    }
+
+    /// <summary>A mob's four saves start at its level / 2, its magic resistance at 0 (legacy db.c:1669).</summary>
+    [Theory]
+    [InlineData(AffectLocation.SavingPhysical, 10)]
+    [InlineData(AffectLocation.SavingMental, 10)]
+    [InlineData(AffectLocation.SavingMagic, 10)]
+    [InlineData(AffectLocation.SavingPoison, 10)]
+    [InlineData(AffectLocation.MagicResistance, 0)]
+    public void AMobsResistance_StartsAtLegacysDefault(AffectLocation resistance, int value)
+    {
+        var mob = new MobInstance(2, _mob.Definition with { Level = 20 });
+
+        Assert.Equal(value, _stats.Get(mob, resistance));
+        mob.AddAffect(Affect(resistance, 5));
+        Assert.Equal(value + 5, _stats.Get(mob, resistance));
     }
 
     /// <summary>Legacy stat_check caps the 18/xx bonus at 100; mobs have none.</summary>

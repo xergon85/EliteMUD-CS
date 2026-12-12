@@ -25,6 +25,7 @@ public class MeleeRollTests
     private const int Dagger = 204;
     private const int Wand = 205;
     private const int Axe = 206;
+    private const int FlamingSword = 207;
 
     private static readonly string Content = Path.Combine(RealWorld.RepositoryRoot, "content");
     private static readonly RulesContent Rules = RulesContentLoader.Load(Content).Rules;
@@ -56,6 +57,7 @@ public class MeleeRollTests
                 [Sword] = Weapon(Sword, "sword", weight: 40, diceSides: 4),
                 [Dagger] = Weapon(Dagger, "dagger", weight: 16, diceSides: 6),
                 [Axe] = Weapon(Axe, "axe", weight: 64, diceSides: 8),
+                [FlamingSword] = Weapon(FlamingSword, "sword", weight: 40, diceSides: 4) with { Flags = ["Flame"] },
                 [Wand] = Worn(Wand, "wand", new ObjectAffect(AffectLocation.Hitroll, 0)) with
                 {
                     Type = "Wand", Weight = 12
@@ -337,6 +339,27 @@ public class MeleeRollTests
     }
 
     /// <summary>
+    /// A flaming weapon burns for 3d6 more unless the victim makes a physical save (legacy fight.c:1466). Every die
+    /// shows 4: the sword does 4, the flames 12.
+    /// </summary>
+    [Theory]
+    [InlineData(100, 4)]
+    [InlineData(0, 4 + 12)]
+    public void AFlamingWeapon_BurnsUnlessTheVictimSaves(int physicalSave, int damage)
+    {
+        Wear(_attacker, FlamingSword, EquipmentSlot.Wield);
+        _victim.AddAffect(new Affect
+        {
+            Type = AffectType.Bless,
+            Location = AffectLocation.SavingPhysical,
+            Modifier = physicalSave,
+            DurationHours = 10
+        });
+
+        Assert.Equal(damage, Roll(4).Damage(_attacker, _victim));
+    }
+
+    /// <summary>
     /// The dual-wield attack swings the held weapon (legacy hit(), fight.c:1244), for movement and dice.
     /// </summary>
     [Fact]
@@ -394,7 +417,7 @@ public class MeleeRollTests
         var formulas = new FormulaEvaluator(new Random(1));
         return new MeleeRoll(
             new CombatCalculator(new DodgeSkill(skills, formulas), new ParrySkill(skills, formulas), dice),
-            new EffectiveStats(Rules));
+            new EffectiveStats(Rules, dice));
     }
 
     private void Wear(PlayerState player, int objectId, EquipmentSlot slot)

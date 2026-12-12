@@ -80,6 +80,9 @@ internal sealed class TestGame : IDisposable
         tick.ProcessMobAi();
     }
 
+    /// <summary>What the game tick does every game hour: regeneration, and affects wearing off.</summary>
+    public void Regenerate() => _services.GetRequiredService<GameTickService>().ProcessRegeneration();
+
     /// <summary>
     /// A character without a connection, such as a mob, carries out a command. Returns what it would have been told;
     /// players in the room see the rest on their own connections.

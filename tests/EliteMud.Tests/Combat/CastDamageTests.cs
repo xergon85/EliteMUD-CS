@@ -109,7 +109,7 @@ public sealed class CastDamageTests : IDisposable
             _world.Population.Enter(connection.Player, connection.Player.RoomId);
         }
         var progression = new PlayerProgression(experience, rules, NullLogger<PlayerProgression>.Instance);
-        var stats = new EffectiveStats(rules);
+        var stats = new EffectiveStats(rules, new FixedRandom(100)); // nobody resists or saves
 
         var damage = new CombatDamage(
             _calculator,

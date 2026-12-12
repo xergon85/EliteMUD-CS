@@ -7,21 +7,25 @@ namespace EliteMud.Application.World;
 /// alike, kept within legacy's limits (stat_check, handler.c:219; #88). Ability scores stay between 0 and the race's
 /// maximum for a player, 0 and 25 for a mob (legacy row 0); max hit points are at least 1, max mana and movement at
 /// least 0. Armor class counts both the Armor and ArmorClass affect locations; lower is better.
+/// The resistances (four saves and magic resistance) are each a percent chance, higher is better, and are rolled here.
 /// </summary>
 public sealed class EffectiveStats
 {
     private const int MobAbilityMax = 25;
+    private const int MagicResistanceMax = 85;
 
     private readonly RulesContent _rules;
+    private readonly Random _random;
 
-    public EffectiveStats(RulesContent rules)
+    public EffectiveStats(RulesContent rules, Random? random = null)
     {
         _rules = rules;
+        _random = random ?? Random.Shared;
     }
 
     /// <summary>
-    /// The effective value of a stat: strength to charisma, hitroll, damroll, armor class, max hit points, mana or
-    /// movement. Locations without a base value (saving throws, magic resistance) count only affects and gear.
+    /// The effective value of a stat: strength to charisma, hitroll, damroll, armor class, max hit points, mana,
+    /// movement, a save or magic resistance.
     /// </summary>
     public int Get(ICombatant combatant, AffectLocation stat)
     {
@@ -36,6 +40,16 @@ public sealed class EffectiveStats
             _ => value
         };
     }
+
+    /// <summary>
+    /// Whether the victim's magic resistance stops a spell (legacy magic_resist, spell_parser.c:372). It counts at most
+    /// 85, so at least 16 casts in 100 get through (rolls of 85 to 100), whatever it is.
+    /// </summary>
+    public bool MagicResists(ICombatant victim) =>
+        _random.Next(1, 101) < Math.Min(MagicResistanceMax, Get(victim, AffectLocation.MagicResistance));
+
+    /// <summary>Whether the victim makes a save of that kind (legacy saves_spell, spell_parser.c:328).</summary>
+    public bool Saves(ICombatant victim, AffectLocation save) => _random.Next(1, 101) <= Get(victim, save);
 
     /// <summary>
     /// A player's exceptional strength (18/xx), at most 100 (legacy stat_check); it only counts at 18
@@ -97,6 +111,9 @@ public sealed class EffectiveStats
             AffectLocation.Damroll => mob.Definition.Combat?.Damroll ?? 0,
             AffectLocation.ArmorClass => mob.Definition.ArmorClass,
             AffectLocation.MaxHit => mob.Definition.MaxHitPoints,
+            // Legacy db.c:1669; magic resistance starts at 0
+            AffectLocation.SavingPhysical or AffectLocation.SavingMental or AffectLocation.SavingMagic
+                or AffectLocation.SavingPoison => mob.Level / 2,
             _ => 0
         },
         _ => 0
