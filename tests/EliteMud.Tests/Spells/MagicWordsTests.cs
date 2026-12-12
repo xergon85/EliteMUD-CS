@@ -57,13 +57,16 @@ public sealed class MagicWordsTests : IDisposable
         Assert.Equal(words, MagicWords.Words(spell, new FixedRandom(1)));
     }
 
-    /// <summary>Each scrambled letter rolls 0 (1 in 6), then the letter it becomes: here b, c, d and so on.</summary>
+    /// <summary>
+    /// Each scrambled character rolls 0 (1 in 6), then the letter it becomes: here b, c, d and so on. As legacy, the
+    /// space is a character like the others.
+    /// </summary>
     [Fact]
-    public void EveryLetterScrambled_IsARandomLetter_AndTheSpacesStay()
+    public void EveryCharacterScrambled_IsARandomLetter_TheSpaceToo()
     {
-        var dice = new SequenceRandom(Enumerable.Range(1, 12).SelectMany(letter => new[] { 0, letter }).ToArray());
+        var dice = new SequenceRandom(Enumerable.Range(1, 13).SelectMany(letter => new[] { 0, letter }).ToArray());
 
-        Assert.Equal("bcdef ghijklm", MagicWords.Words("magic missile", dice));
+        Assert.Equal("bcdefghijklmn", MagicWords.Words("magic missile", dice));
     }
 
     [Fact]

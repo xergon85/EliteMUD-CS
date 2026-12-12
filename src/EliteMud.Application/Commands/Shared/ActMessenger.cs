@@ -127,12 +127,13 @@ public sealed class ActMessenger
         _output.Send(viewer, _format.FormatMessage(Choose(message), viewer, actor, victim, obj, textArg));
 
     /// <summary>
-    /// Legacy act()'s random choice (comm.c:1535): "{utters^mumbles^recites}" becomes one of the three, picked for each
-    /// viewer, and a choice may hold another. Braces without a "^" in them, or never closed, stay as text.
+    /// Legacy act()'s random choice (comm.c:1535-1638): "{utters^mumbles^recites}" becomes one of the three, picked for
+    /// each viewer, and a choice may hold another. As in legacy, braces without a "^" are a choice of one, braces never
+    /// closed run to the end, a "^" outside braces cuts off the rest of the line, and a lone "}" is left out.
     /// </summary>
     private string Choose(string message)
     {
-        if (!message.Contains('{'))
+        if (message.IndexOfAny(['{', '^', '}']) < 0)
         {
             return message;
         }
@@ -141,25 +142,29 @@ public sealed class ActMessenger
         var at = 0;
         while (at < message.Length)
         {
-            if (message[at] == '{' && ChoicesAt(message, at) is { } choice)
+            switch (message[at])
             {
-                chosen.Append(Choose(choice.Choices[_random.Next(choice.Choices.Count)]));
-                at = choice.Close + 1;
-            }
-            else
-            {
-                chosen.Append(message[at++]);
+                case '{':
+                    at = ChoiceStart(message, at, _random.Next(ChoiceCount(message, at)));
+                    break;
+
+                case '^' or '}':
+                    at = AfterChoices(message, at);
+                    break;
+
+                default:
+                    chosen.Append(message[at++]);
+                    break;
             }
         }
 
         return chosen.ToString();
     }
 
-    /// <summary>The choices between the brace at <paramref name="open"/> and the one that closes it, or null.</summary>
-    private static (List<string> Choices, int Close)? ChoicesAt(string message, int open)
+    /// <summary>How many choices the braces at <paramref name="open"/> hold (legacy arss_counter).</summary>
+    private static int ChoiceCount(string message, int open)
     {
-        var choices = new List<string>();
-        var (depth, start) = (0, open + 1);
+        var (count, depth) = (1, 0);
         for (var at = open; at < message.Length; at++)
         {
             switch (message[at])
@@ -167,23 +172,67 @@ public sealed class ActMessenger
                 case '{':
                     depth++;
                     break;
-
                 case '^' when depth == 1:
-                    choices.Add(message[start..at]);
-                    start = at + 1;
+                    count++;
                     break;
-
                 case '}':
-                    if (--depth == 0)
-                    {
-                        choices.Add(message[start..at]);
-                        return choices.Count > 1 ? (choices, at) : null;
-                    }
-
+                    depth--;
                     break;
+            }
+
+            if (depth == 0)
+            {
+                break;
             }
         }
 
-        return null;
+        return count;
+    }
+
+    /// <summary>
+    /// Where choice <paramref name="choice"/>, counted from 0, of the braces at <paramref name="open"/> starts (legacy
+    /// arss_forward).
+    /// </summary>
+    private static int ChoiceStart(string message, int open, int choice)
+    {
+        var (left, depth, at) = (choice + 1, 0, open);
+        while (at < message.Length && left > 0)
+        {
+            switch (message[at])
+            {
+                case '{':
+                    if (++depth == 1)
+                    {
+                        left--;
+                    }
+
+                    break;
+                case '^' when depth == 1:
+                    left--;
+                    break;
+                case '}':
+                    depth--;
+                    break;
+            }
+
+            at++;
+        }
+
+        return at;
+    }
+
+    /// <summary>
+    /// Just past the "}" that closes the choice <paramref name="from"/> is in, or the end (legacy arss_findend).
+    /// </summary>
+    private static int AfterChoices(string message, int from)
+    {
+        var (depth, at) = (0, from);
+        while (at < message.Length && depth >= 0)
+        {
+            depth += message[at] switch { '{' => 1, '}' => -1, _ => 0 };
+            at++;
+        }
+
+        return at;
     }
 }

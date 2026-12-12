@@ -185,14 +185,28 @@ public sealed class ActMessengerTests : IDisposable
         Assert.Equal(new[] { "You smile." }, _actor.Lines());
     }
 
-    [Theory]
-    [InlineData("$n pokes $N.", "Actor pokes Victim.")]
-    [InlineData("$n bashes down the {door}.", "Actor bashes down the {door}.")]
-    [InlineData("$n bashes down the wolf^.", "Actor bashes down the wolf^.")]
-    [InlineData("$n {waves^nods", "Actor {waves^nods")]
-    public void TextWithoutAWholeChoice_StaysAsItIs(string message, string seen)
+    [Fact]
+    public void TextWithoutBraces_IsUnchanged()
     {
-        TestActMessenger.For(_world, _connections, new FixedRandom(1)).ToNotVict(Actor, message, Victim);
+        TestActMessenger.For(_world, _connections, new FixedRandom(1)).ToNotVict(Actor, "$n pokes $N.", Victim);
+
+        Assert.Equal(new[] { "Actor pokes Victim." }, _observer.Lines());
+    }
+
+    /// <summary>
+    /// As legacy act() (comm.c:1535-1638): braces without a "^" are one choice, a "^" outside braces cuts off the rest
+    /// of the line, a lone "}" is left out, and braces never closed run to the end of the line.
+    /// </summary>
+    [Theory]
+    [InlineData("$n bashes down the {door}.", 0, "Actor bashes down the door.")]
+    [InlineData("$n bashes down the wolf^ with ease.", 0, "Actor bashes down the wolf")]
+    [InlineData("$n bashes down the wolf} with ease.", 0, "Actor bashes down the wolf with ease.")]
+    [InlineData("$n {waves^nods", 0, "Actor waves")]
+    [InlineData("$n {waves^nods", 1, "Actor nods")]
+    [InlineData("$n {waves^nods} {^}.", 0, "Actor waves .")]
+    public void StrayBracesAndCarets_AreReadAsLegacyReadsThem(string message, int roll, string seen)
+    {
+        TestActMessenger.For(_world, _connections, new FixedRandom(roll)).ToNotVict(Actor, message, Victim);
 
         Assert.Equal(new[] { seen }, _observer.Lines());
     }

@@ -35,6 +35,10 @@ Spellcraft doesn't exist yet in our skills, so the roll reads 0 and only the cas
 - **The spellcraft rule without the skill.** Options were: A, the roll in the code, reading a spellcraft nobody has yet, so
   only your own class understands until it can be learned; B, add spellcraft as a skill too, which needs the class tables
   and practising (#27). The owner: "a, park spellcraft". Parked.
+- **Spaces and stray braces as legacy.** The scenarios first said spaces in the words never change and a brace without
+  `^` or a lone `^` stays as text, "as legacy"; that was wrong. Legacy scrambles spaces too, shows `{x}` as `x`, and a lone
+  `^` cuts the rest of the line (`arss_findend`). Options were: A, both as legacy; B, keep them as built; C, spaces as
+  legacy, braces as built. The owner: "a".
 
 ## Scenarios
 
@@ -43,9 +47,9 @@ scrambled and the line reads "mumbles the formula".
 
 1. **The words are legacy's.** With no letter scrambled, "magic missile", "armor", "bless", "cure light" and "burning hands"
    come out as legacy's table makes them: "waouq wuggurz", "abrazak", "fido", "judicandus dies" and "mosailla paieg",
-   worked out by hand from the table. With every letter scrambled, each is a random letter and spaces stay.
+   worked out by hand from the table. With every character scrambled, each is a random letter, the space too, as legacy.
    - Tests: `MagicWordsTests.TheWords_AreLegacys`,
-     `MagicWordsTests.EveryLetterScrambled_IsARandomLetter_AndTheSpacesStay`
+     `MagicWordsTests.EveryCharacterScrambled_IsARandomLetter_TheSpaceToo`
 2. **The room hears them.** When a magic-user casts magic missile at a guard, a warrior in the room gets "Caster mumbles the
    formula, 'waouq wuggurz'" (with one of utters/mumbles/recites and words/formula), another magic-user gets the same line
    with "magic missile", and the caster gets no such line. Then the hit messages as today. A mob's class is compared with a
@@ -62,12 +66,14 @@ scrambled and the line reads "mumbles the formula".
    value proves the rule: with a roll of 1 and a level 10 caster, 12 understands and 11 doesn't. Nobody has spellcraft yet.
    - Tests: `MagicWordsTests.Spellcraft_UnderstandsTheWords_AboveTheRoll`
 5. **`{a^b^c}` in any message** picks one of the choices, each possible, for each viewer on their own; a choice may hold
-   another, as legacy's own "Sim Sala Bim" line does (spell_parser.c:892). Text without braces is unchanged; braces without
-   `^`, braces never closed and a lone `^` stay as text.
+   another, as legacy's own "Sim Sala Bim" line does (spell_parser.c:892). Text without braces is unchanged. The rest is
+   read as legacy reads it: `{x}` shows as `x`, a `^` outside braces cuts off the rest of the line, a lone `}` is left out,
+   and braces never closed run to the end of the line.
    - Tests: `ActMessengerTests.AChoiceInBraces_PicksOne`,
      `ActMessengerTests.AChoiceInBraces_IsPickedForEachViewer`,
      `ActMessengerTests.AChoiceInsideAChoice_IsPickedToo`,
-     `ActMessengerTests.TextWithoutAWholeChoice_StaysAsItIs`
+     `ActMessengerTests.TextWithoutBraces_IsUnchanged`,
+     `ActMessengerTests.StrayBracesAndCarets_AreReadAsLegacyReadsThem`
 6. **Spells on yourself are heard too:** armor on yourself, cure light on yourself.
    - Tests: `MagicWordsTests.ASpellOnYourself_IsHeardToo`
 
@@ -79,25 +85,23 @@ What players notice: casting is heard in the room; your own class knows which sp
 
 - `MagicWords` (Application/Spells) holds legacy's syllable table, in its order, and says a spell to the room: one line to
   each other character, through `ActMessenger.ToVict`, so only players read it. As in legacy, a syllable match doesn't start
-  the table over: the scan goes on down the table from where the match ended. Then 1 letter in 6 becomes any letter.
+  the table over: the scan goes on down the table from where the match ended. Then 1 character in 6, a space too, becomes
+  any letter.
 - `SpellCasting.Cast` calls `MagicWords.Say` first, before the wait and the concentration roll, so the words come before
   any other message of the cast, failed or not. `SpellCasting` is shared, so a mob that casts is heard too.
 - `ICombatant.CharacterClass` is the class by content id. A player's is what it was; a mob's legacy classes 1-4 (`MagicUser`,
   `Cleric`, `Thief`, `Warrior` in the content) become `magic-user`, `cleric`, `thief` and `warrior`, since legacy numbers
   them as the player classes (structs.h:232, constants.c:2282) and compares the numbers.
-- `ActMessenger` picks `{a^b^c}` choices for every act message, anew for each viewer as legacy's `perform_act` does. It picks
-  in the message before `$n`, `$p` and the rest are filled in, so a name with a `{` or `^` in it is never read as a choice.
-  It takes an optional `Random`, as `SpellCasting` does. No message today has a choice in it.
+- `ActMessenger` reads `{`, `^` and `}` in every act message as legacy's `arss_counter`, `arss_forward` and
+  `arss_findend` do, picking anew for each viewer as legacy's `perform_act` does. It picks in the message before `$n`,
+  `$p` and the rest are filled in, so a name with a `{` or `^` in it is never read as a choice. It takes an optional
+  `Random`, as `SpellCasting` does. No message today has a `{`, `^` or `}` in it.
 - The spellcraft a listener has is a function `MagicWords` is given, 0 for everyone unless a test gives another.
 - Tests that list every line a player in the room sees now start with the magic words: `CastCommandTests`,
   `CastDamageTests` and one in `ResistanceTests`.
 
 ## Different on purpose
 
-- **Braces without a `^`, and a lone `^`, stay as text.** In legacy `{door}` shows as "door" and a lone `^` drops the rest of
-  the line (`arss_findend`). Scenario 5 keeps them as text, so a stray `^` can never eat the end of a message. No message
-  today has one.
-- **Spaces in the magic words stay.** Legacy's scramble can turn a space into a letter too; scenario 1 keeps the spaces.
 - **A cast the attack rules refuse is not heard.** Legacy says the words before `pkok_check` (spell_parser.c:851 and 861),
   so a cast refused for a peaceful room is still spoken. Here the attack rules come before `SpellCasting`, as the shape puts
   the words in `SpellCasting.Cast`.

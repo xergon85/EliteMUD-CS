@@ -43,7 +43,9 @@ public sealed class MagicWords(
         }
     }
 
-    /// <summary>The spell's name in syllables from legacy's table, with 1 letter in 6 changed to any letter.</summary>
+    /// <summary>
+    /// The spell's name in syllables from legacy's table, with 1 character in 6, spaces too, changed to any letter.
+    /// </summary>
     public static string Words(string spell, Random random)
     {
         var words = new StringBuilder();
@@ -69,11 +71,11 @@ public sealed class MagicWords(
             }
         }
 
-        for (var letter = 0; letter < words.Length; letter++)
+        for (var character = 0; character < words.Length; character++)
         {
-            if (words[letter] != ' ' && random.Next(0, 6) == 0)
+            if (random.Next(0, 6) == 0)
             {
-                words[letter] = (char)('a' + random.Next(0, 26));
+                words[character] = (char)('a' + random.Next(0, 26));
             }
         }
 
