@@ -6,8 +6,9 @@ namespace EliteMud.Tests.Server;
 
 /// <summary>
 /// Several commands on one line, with ;, and in an alias, with &amp; (docs/intents/13-chained-commands.md; legacy
-/// process_multi_commands, interpreter.c:767, and the game loop, comm.c:405). The first part runs at once, the rest 3
-/// pulses later, once the wait is over; a newly typed line runs first and throws the rest away.
+/// process_multi_commands, interpreter.c:767, and the game loop, comm.c:405). The first part runs at once, the second at
+/// the next pulse and the others 3 pulses apart, once the wait is over; a newly typed line runs first and throws the rest
+/// away.
 /// </summary>
 public sealed class ChainedCommandsTests : IDisposable
 {
@@ -60,17 +61,20 @@ public sealed class ChainedCommandsTests : IDisposable
     // ===== 1. Several commands on one line =====
 
     [Fact]
-    public async Task SeveralCommands_OnOneLine_RunOneAfterTheOther_3PulsesApart()
+    public async Task SeveralCommands_OnOneLine_TheSecondAtTheNextPulse_TheOthers3PulsesApart()
     {
-        await _game.Type(_player, "north;look");
+        await _game.Type(_player, "north;look;score");
         Assert.Equal(Hall, Player.RoomId);
         _player.Lines();
+
+        await _game.Pulse();
+        Assert.Contains("Stone.", _player.Lines());
 
         await Pulses(2);
         Assert.Empty(_player.Lines());
 
         await _game.Pulse();
-        Assert.Contains("Stone.", _player.Lines());
+        Assert.Contains(_player.Lines(), line => line.StartsWith("You have scored"));
     }
 
     [Fact]

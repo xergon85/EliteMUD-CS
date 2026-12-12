@@ -96,7 +96,7 @@ internal sealed class InputPulse(
     {
         if (connection.Input.TakeFirst() is { } typed)
         {
-            connection.Chain.Stop();
+            connection.Chain.Typed();
             return typed;
         }
 

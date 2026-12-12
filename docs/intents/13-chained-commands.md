@@ -16,7 +16,8 @@ How legacy does it (`interpreter.c:767` `process_multi_commands`, `comm.c:405`, 
 
 - The alias is expanded first, then the line is cut at the first `;` (several `;` in a row count as one). The first part runs
   now; the rest goes into one slot on the connection (`mult_input`).
-- The rest runs 3 pulses later, and waits for lag as anything does. It goes through the interpreter again, so its first
+- The rest runs on the next pulse after a typed line, and 3 pulses after a part of a chain (the wait is set to 1 after a
+  typed line and to 3 after a part, comm.c:411, 416), and waits for lag as anything does. It goes through the interpreter again, so its first
   word can be an alias and it is cut again.
 - A newly typed line runs before the rest and throws it away (`command_interpreter` clears `mult_input` each time).
 - Rest over 79 characters: "***Multi-command-line too long or too complex."; the first part still runs, the rest is dropped.
@@ -32,7 +33,7 @@ CommandRouter.HandleLineAsync(line):
 
 InputPulse, a player who can act:
     a typed line?  -> run it; the rest of a chain is thrown away
-    else a rest?   -> run it, 3 pulses after the last part
+    else a rest?   -> run it, 1 pulse after a typed line, 3 after a part of a chain
 ```
 
 `AliasList.Set` turns `&` into `;` and no longer refuses either.
@@ -48,15 +49,19 @@ InputPulse, a player who can act:
   0.3 s until the player types anything; B, refuse an alias one of whose parts starts with its own name. A lets a player spam
   a room while away. The owner chose B. It catches only the direct case: `x` calling `y` calling `x` still loops until the
   player types, as in legacy. The message is legacy's own for a recursive alias: "Recursive aliases are not allowed!"
+- **The same pulses as legacy.** Legacy sets the wait to 1 pulse after a typed line and to 3 after a part of a chain
+  (comm.c:411, 416), so the second command runs on the next pulse and only the later ones are 3 apart. The shape first said
+  3 for all; the owner: "same pulses as legacy".
 
 ## Scenarios
 
 The tests are in `ChainedCommandsTests` unless another class is named. They drive the pulse with `TestGame.Queue` and
 `TestGame.Pulse`, as `TypedDuringWaitTests` does, and a round of a wait passes with `PlayerState.DecrementWaitState`.
 
-1. **Several commands on one line.** `north;look` moves you, then looks 3 pulses later. `;;` counts as one, and a `;` at the
+1. **Several commands on one line.** `north;look;score` moves you, looks at the next pulse, and shows the score 3 pulses
+   after that. `;;` counts as one, and a `;` at the
    end adds nothing.
-   - Tests: `SeveralCommands_OnOneLine_RunOneAfterTheOther_3PulsesApart`,
+   - Tests: `SeveralCommands_OnOneLine_TheSecondAtTheNextPulse_TheOthers3PulsesApart`,
      `SemicolonsInARow_CountAsOne_AndOneAtTheEnd_AddsNothing`
 2. **`&` in an alias.** `alias kb kick guard&bash guard` answers "Ok - kb = kick guard;bash guard", and `alias` lists it with
    `;`. `kb` kicks, and the bash runs when the kick's wait is over. `%` still works: with `alias kb kick %&bash %`, `kb guard`
@@ -105,10 +110,10 @@ What players notice: they can chain commands on a line and put several in an ali
 - `CommandRouter.Waits`: a line of several commands waits, even when it starts with a `say`, so it runs when the wait is
   over and its rest takes the chain's place, as a typed line does. Run at once, its rest would have thrown the chain away
   during the wait.
-- `CommandChain` (new, on `ConnectionContext.Chain`) holds the rest (legacy `mult_input`) and counts 3 pulses from the part
-  that left it.
+- `CommandChain` (new, on `ConnectionContext.Chain`) holds the rest (legacy `mult_input`) and counts the pulses from the
+  line that ran last: 1 after a typed line, 3 after a part of the chain.
 - `InputPulse`: a player who can act gets a newly typed line, which throws the rest of the chain away; else the rest, once
-  its 3 pulses have passed. It goes through `HandleLineAsync` again, so it can be an alias and is cut again. During a wait
+  its pulses have passed. It goes through `HandleLineAsync` again, so it can be an alias and is cut again. During a wait
   nothing of the chain runs, and the lines that run during a wait leave it alone. The pulse counts on during the wait, so
   the rest runs at the first pulse the player can act.
 - `AliasList.Set` turns `&` into `;`, and refuses an alias that calls itself; `AliasList.Find` is new, so `alias` answers
@@ -119,13 +124,11 @@ What players notice: they can chain commands on a line and put several in an ali
 
 - **An alias that calls itself is refused** (the owner's choice above). Only a part after the first counts: the first part is
   translated once and never again, so it can't loop, and `alias say say %` (#164) still works.
-- **The rest's first part runs 3 pulses after the typed line**, as the Shape says. In legacy a typed line sets the wait to 1
-  pulse and a part from the chain to 3 (comm.c:411 and 416), so there the second command ran at the next pulse and only
-  the ones after it 3 apart.
 - **A line of several commands typed during a wait waits as a whole**, even when its first command is a `say`. Legacy has
   nothing that runs during a wait; #168 lets single lines through, and a chain from one would have replaced the one waiting.
-- **The 3 pulses and a wait don't add up.** Legacy has one counter for both, so the rest ran 3 pulses after a wait was
-  over; here a wait is counted in combat rounds, and the rest runs at the first pulse after it, once 3 pulses have passed.
+- **The pulses between parts and a wait don't add up.** Legacy has one counter for both, so the rest ran 1 or 3 pulses
+  after a wait was over; here a wait is counted in combat rounds, and the rest runs at the first pulse after it, once its
+  pulses have passed.
 
 ## Left for later
 
