@@ -5,7 +5,7 @@ namespace EliteMud.Application.World;
 public sealed class MobInstance : ICombatant
 {
     private readonly Dictionary<EquipmentSlot, ObjectInstance> _equipment = new();
-    private readonly List<Affect> _affects = new(); // Mobs can have affects too!
+    private readonly AffectList _affects = new();
     private readonly List<long> _memory = new(); // Player IDs this mob remembers (for MOB_MEMORY)
     private readonly List<ObjectInstance> _inventory = new();
 
@@ -147,56 +147,16 @@ public sealed class MobInstance : ICombatant
     public AliasList? Aliases => null;
     
     // ===== Affects (Buffs/Debuffs) =====
-    
-    /// <summary>
-    /// Get all active affects on this mob.
-    /// </summary>
-    public IReadOnlyList<Affect> Affects => _affects;
-    
-    /// <summary>
-    /// Add an affect to the mob.
-    /// If an affect of the same type already exists, it will be replaced (refreshed).
-    /// </summary>
-    public void AddAffect(Affect affect) => AddAffects([affect]);
 
-    /// <summary>Add one cast's affects together, replacing any earlier ones of the same types (no stacking).</summary>
-    public void AddAffects(IReadOnlyCollection<Affect> affects)
-    {
-        _affects.RemoveAll(a => affects.Any(added => added.Type == a.Type));
-        _affects.AddRange(affects);
-    }
-    
-    /// <summary>
-    /// Remove an affect by type.
-    /// Returns true if an affect was removed, false if none existed.
-    /// </summary>
-    public bool RemoveAffect(AffectType type)
-    {
-        return _affects.RemoveAll(a => a.Type == type) > 0;
-    }
-    
-    /// <summary>
-    /// Decrement all affect durations and remove expired ones.
-    /// Should be called every PULSE_REGEN (75 seconds).
-    /// Returns list of affects that expired.
-    /// </summary>
-    public List<Affect> TickAffects()
-    {
-        var expired = new List<Affect>();
-        
-        foreach (var affect in _affects.ToList()) // ToList to avoid modification during iteration
-        {
-            affect.DurationHours--;
-            
-            if (affect.DurationHours <= 0)
-            {
-                expired.Add(affect);
-                _affects.Remove(affect);
-            }
-        }
-        
-        return expired;
-    }
+    public IReadOnlyList<Affect> Affects => _affects.All;
+
+    public void AddAffect(Affect affect) => _affects.Add([affect]);
+
+    public void AddAffects(IReadOnlyCollection<Affect> affects) => _affects.Add(affects);
+
+    public bool RemoveAffect(AffectType type) => _affects.Remove(type);
+
+    public List<Affect> TickAffects() => _affects.Tick();
     
     
     

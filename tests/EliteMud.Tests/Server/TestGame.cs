@@ -10,6 +10,7 @@ using EliteMud.Server;
 using EliteMud.Server.Adapters.Commands.Shared;
 using EliteMud.Tests.Commands;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Testing;
 
 namespace EliteMud.Tests.Server;
 
@@ -80,8 +81,16 @@ internal sealed class TestGame : IDisposable
         tick.ProcessMobAi();
     }
 
-    /// <summary>What the game tick does every game hour: regeneration, and affects wearing off.</summary>
-    public void Regenerate() => _services.GetRequiredService<GameTickService>().ProcessRegeneration();
+    /// <summary>What the game tick does every game hour: affects wearing off, and regeneration.</summary>
+    public void Regenerate()
+    {
+        var tick = _services.GetRequiredService<GameTickService>();
+        tick.ProcessAffects();
+        tick.ProcessRegeneration();
+    }
+
+    /// <summary>What the game has logged.</summary>
+    public FakeLogCollector Log => _services.GetFakeLogCollector();
 
     /// <summary>
     /// A character without a connection, such as a mob, carries out a command. Returns what it would have been told;
@@ -99,7 +108,7 @@ internal sealed class TestGame : IDisposable
         var spells = new SpellMetadataRegistry(spellsById);
         var formulas = new FormulaEvaluator(random);
         var services = new ServiceCollection()
-            .AddLogging()
+            .AddFakeLogging()
             .AddSingleton(random)
             .AddSingleton(new AdminPolicy(Array.Empty<string>()))
             .AddSingleton<IWorldState>(world)
