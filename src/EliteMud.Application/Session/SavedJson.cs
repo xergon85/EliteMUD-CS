@@ -5,8 +5,8 @@ using Microsoft.Extensions.Logging;
 namespace EliteMud.Application.Session;
 
 /// <summary>
-/// Reads one character's saved JSON fields. What can't be read loads as nothing, and is reported: every warning goes
-/// through <see cref="Warn"/>.
+/// Reads one character's saved JSON fields. What can't be read loads as nothing, and is reported with the text it
+/// held, which the next save writes over: every warning goes through <see cref="Warn"/>.
 /// </summary>
 internal sealed class SavedJson(Character character, ILogger log)
 {
@@ -25,7 +25,7 @@ internal sealed class SavedJson(Character character, ILogger log)
         }
         catch (JsonException error)
         {
-            Warn($"{field} can't be read ({error.Message}); loaded as {instead}");
+            Warn($"{field} can't be read ({error.Message}); loaded as {instead}; it held: {json}");
             return null;
         }
     }

@@ -40,16 +40,16 @@ public class Character
     public string Position { get; set; } = "Standing";  // Position enum as string for DB
     public int GainCount { get; set; } = 0;  // Accumulator for position-based regen
 
-    // Skills - stored as JSON string: {"Kick":75,"Dodge":90}
+    // Skills - stored as JSON string by skill number: {"323":75,"360":90} (older saves by name: {"Kick":75})
     public string? Skills { get; set; }
     
-    // Skillgain cooldown - stored as JSON string: {"Kick":"2026-01-23T12:34:56Z","Dodge":"2026-01-23T12:35:10Z"}
+    // Skillgain cooldown - stored as JSON string by skill number: {"323":"2026-01-23T12:34:56Z"}
     public string? LastSkillgainTimes { get; set; }
     
-    // Spells - stored as JSON string: {"MagicMissile":75,"CureLightWounds":90}
+    // Spells - stored as JSON string by spell number: {"32":75,"16":90} (older saves by name: {"MagicMissile":75})
     public string? Spells { get; set; }
     
-    // Spellgain cooldown - stored as JSON string: {"MagicMissile":"2026-01-23T12:34:56Z","CureLightWounds":"2026-01-23T12:35:10Z"}
+    // Spellgain cooldown - stored as JSON string by spell number: {"32":"2026-01-23T12:34:56Z"}
     public string? LastSpellgainTimes { get; set; }
     
     // Affects (buffs/debuffs) - stored as JSON string: [{"Type":"Armor","Location":"ArmorClass","Modifier":-20,"DurationHours":25}]
