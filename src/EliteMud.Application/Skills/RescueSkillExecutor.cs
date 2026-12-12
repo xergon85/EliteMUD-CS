@@ -92,7 +92,8 @@ public sealed class RescueSkillExecutor : ISkillExecutor
         var attackingMob = allyPlayer.Fighting as MobInstance;
         if (attackingMob == null || !_worldState.Population.MobsIn(rescuer.RoomId).Contains(attackingMob))
         {
-            return SkillResult.Failed($"But nobody is fighting {ally.Name}!");
+            return SkillResult.Failed(
+                new SkillMessage(SkillMessageTarget.Actor, "But nobody is fighting $t!", Text: ally.Name));
         }
 
         // Roll for success

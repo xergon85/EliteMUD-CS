@@ -27,12 +27,15 @@ public sealed class Attack
             ? new AttackAttempt.Refused(why)
             : new AttackAttempt.Allowed(new Attack(attacker, victim));
 
-    /// <summary>What each of them sees of it, as act() templates: $n is the attacker, $N the victim.</summary>
-    public SkillMessage[] Messages(string toAttacker, string toVictim, string toOthers) =>
+    /// <summary>
+    /// What each of them sees of it, as act() templates: $n is the attacker, $N the victim, $t the
+    /// <paramref name="text"/>.
+    /// </summary>
+    public SkillMessage[] Messages(string toAttacker, string toVictim, string toOthers, string? text = null) =>
     [
-        new(SkillMessageTarget.Actor, toAttacker, Victim),
-        new(SkillMessageTarget.Victim, toVictim, Victim),
-        new(SkillMessageTarget.Others, toOthers, Victim)
+        new(SkillMessageTarget.Actor, toAttacker, Victim, text),
+        new(SkillMessageTarget.Victim, toVictim, Victim, text),
+        new(SkillMessageTarget.Others, toOthers, Victim, text)
     ];
 }
 

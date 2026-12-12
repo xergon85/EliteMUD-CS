@@ -66,12 +66,14 @@ public enum SkillMessageTarget
 
 /// <summary>
 /// A message to send as result of skill execution.
-/// Uses act() template format: $n (actor), $N (victim), $e/$m/$s (pronouns)
+/// Uses act() template format: $n (actor), $N (victim), $e/$m/$s (pronouns), $t (<see cref="Text"/>: a name from the
+/// content, filled in after the template's choices are picked)
 /// </summary>
 public sealed record SkillMessage(
     SkillMessageTarget Target,
     string Template,
-    object? Victim = null);
+    object? Victim = null,
+    string? Text = null);
 
 /// <summary>
 /// Result of skill execution.

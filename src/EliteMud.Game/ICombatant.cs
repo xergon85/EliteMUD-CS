@@ -52,6 +52,12 @@ public interface ICombatant
     IReadOnlyDictionary<EquipmentSlot, ObjectInstance> Equipment { get; }
 
     /// <summary>
+    /// The class, by its content id, such as "magic-user" (legacy GET_CLASS). A mob's class has the same id as the
+    /// player class legacy gives the same number.
+    /// </summary>
+    string CharacterClass { get; }
+
+    /// <summary>
     /// Level of the combatant. Affects skill availability and damage calculations.
     /// </summary>
     byte Level { get; }

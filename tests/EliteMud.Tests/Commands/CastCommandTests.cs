@@ -63,7 +63,8 @@ public sealed class CastCommandTests : IDisposable
         await game.Type(caster, line);
 
         Assert.Equal(new[] { "Your magic missile hits a guard! [24]" }, caster.Lines());
-        Assert.Equal(new[] { "Caster casts magic missile at a guard! [24]" }, onlooker.Lines());
+        Assert.Equal(
+            new[] { Heard("magic missile"), "Caster casts magic missile at a guard! [24]" }, onlooker.Lines());
         Assert.Equal(guard.MaxHitPoints - 24, guard.HitPoints);
         Assert.Same(guard, caster.Context.Player.Fighting);
         Assert.Same(caster.Context.Player, guard.Fighting);
@@ -203,7 +204,7 @@ public sealed class CastCommandTests : IDisposable
         await game.Type(caster, line);
 
         Assert.Equal(new[] { "You cast cure light and heal yourself for 2 hit points." }, caster.Lines());
-        Assert.Equal(new[] { "Caster casts cure light on himself." }, onlooker.Lines());
+        Assert.Equal(new[] { Heard("cure light"), "Caster casts cure light on himself." }, onlooker.Lines());
         Assert.Equal(52, caster.Context.Player.HitPoints);
         AssertPaidFor(caster, SpellType.CureLightWounds);
     }
@@ -224,8 +225,9 @@ public sealed class CastCommandTests : IDisposable
         Assert.Equal(
             new[] { $"You cast cure light on Rival, healing them for {healed} hit points." }, caster.Lines());
         Assert.Equal(
-            new[] { $"Caster casts cure light on you, healing you for {healed} hit points." }, rival.Lines());
-        Assert.Equal(new[] { "Caster casts cure light on Rival." }, onlooker.Lines());
+            new[] { Heard("cure light"), $"Caster casts cure light on you, healing you for {healed} hit points." },
+            rival.Lines());
+        Assert.Equal(new[] { Heard("cure light"), "Caster casts cure light on Rival." }, onlooker.Lines());
         Assert.Equal(hitPoints + healed, rival.Context.Player.HitPoints);
         Assert.Null(caster.Context.Player.Fighting);
     }
@@ -246,7 +248,7 @@ public sealed class CastCommandTests : IDisposable
 
         Assert.Equal(
             new[] { $"You cast cure light on a guard, healing them for {healed} hit points." }, caster.Lines());
-        Assert.Equal(new[] { "Caster casts cure light on a guard." }, onlooker.Lines());
+        Assert.Equal(new[] { Heard("cure light"), "Caster casts cure light on a guard." }, onlooker.Lines());
         Assert.Equal(hitPoints + healed, guard.HitPoints);
         AssertPaidFor(caster, SpellType.CureLightWounds);
     }
@@ -268,9 +270,9 @@ public sealed class CastCommandTests : IDisposable
         caster.Context.Player.WaitState = 0;
         await game.Type(caster, "cast 'armor' rival");
         Assert.Equal(new[] { "You cast armor on Rival." }, caster.Lines());
-        Assert.Equal(new[] { "You feel someone protecting you." }, rival.Lines());
+        Assert.Equal(new[] { Heard("armor"), Heard("armor"), "You feel someone protecting you." }, rival.Lines());
 
-        Assert.Empty(onlooker.Lines());
+        Assert.Equal(new[] { Heard("armor"), Heard("armor") }, onlooker.Lines());
         Assert.Equal(AffectType.Armor, Assert.Single(caster.Context.Player.Affects).Type);
         Assert.Equal(AffectType.Armor, Assert.Single(rival.Context.Player.Affects).Type);
     }
@@ -314,7 +316,9 @@ public sealed class CastCommandTests : IDisposable
 
         game.Run<CastCommand>(guard, "'magic missile' rival");
 
-        Assert.Equal(new[] { "A guard casts magic missile at you! [14]" }, rival.Lines());
+        Assert.Equal(
+            new[] { "A guard mumbles the formula, 'waouq wuggurz'", "A guard casts magic missile at you! [14]" },
+            rival.Lines());
         Assert.Same(guard, rival.Context.Player.Fighting);
     }
 
@@ -333,7 +337,7 @@ public sealed class CastCommandTests : IDisposable
         await game.Type(caster, "cast 'magic missile' rival");
 
         Assert.Equal(new[] { "You lost your concentration!" }, caster.Lines());
-        Assert.Empty(rival.Lines());
+        Assert.Equal(new[] { "Caster recites the formula, 'magic missile'" }, rival.Lines());
         Assert.Equal(100, rival.Context.Player.HitPoints);
         Assert.Null(caster.Context.Player.Fighting);
         Assert.Null(rival.Context.Player.Fighting);
@@ -546,7 +550,7 @@ public sealed class CastCommandTests : IDisposable
         await game.Type(caster, line);
 
         Assert.Equal(new[] { "Your magic fizzles out and dies." }, caster.Lines());
-        Assert.Equal(new[] { "Caster's magic fizzles out and dies." }, onlooker.Lines());
+        Assert.Equal(new[] { Heard(line.Split('\'')[1]), "Caster's magic fizzles out and dies." }, onlooker.Lines());
         Assert.Equal(guard.MaxHitPoints, guard.HitPoints);
         Assert.Null(guard.Fighting);
         Assert.Empty(guard.Affects);
@@ -696,6 +700,9 @@ public sealed class CastCommandTests : IDisposable
         _disposables.Add(game);
         return game;
     }
+
+    /// <summary>The magic words as another magic-user hears them, with every die showing 1.</summary>
+    private static string Heard(string spell) => $"Caster mumbles the formula, '{spell}'";
 
     /// <summary>Knows three spells so well that they can't improve.</summary>
     private TestConnection Caster(TestGame game, int room = Yard)

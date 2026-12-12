@@ -3,6 +3,8 @@ using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Server;
 using EliteMud.Server.Adapters.Commands.Shared;
+using EliteMud.Tests.Ai;
+using EliteMud.Tests.Combat;
 
 namespace EliteMud.Tests.Server;
 
@@ -20,6 +22,8 @@ public sealed class ActMessengerTests : IDisposable
     private readonly TestConnection _victim;
     private readonly TestConnection _observer;
     private readonly TestConnection _elsewhere;
+    private readonly WorldState _world;
+    private readonly ConnectionRegistry _connections = new();
     private readonly ActMessenger _act;
 
     public ActMessengerTests()
@@ -29,7 +33,7 @@ public sealed class ActMessengerTests : IDisposable
             new List<string>(), new StatBlock(10, 10, 10, 10, 10, 10),
             new List<string>(), 10, 10, 0, new List<MobAttack>(), null);
         _rat = new MobInstance(1, ratDefinition);
-        var world = new WorldState(
+        _world = new WorldState(
             new WorldDefinition(new Dictionary<int, RoomDefinition>
             {
                 [Arena] = new(Arena, "Arena", "Sand.", new List<ExitDefinition>()),
@@ -46,14 +50,13 @@ public sealed class ActMessengerTests : IDisposable
         _observer = new TestConnection(3, new PlayerState(3, "Observer", Arena, level: 5, "warrior", "human", sex: 1));
         _elsewhere = new TestConnection(4, new PlayerState(4, "Elsewhere", Alley, level: 5, "warrior", "human", sex: 1));
 
-        var connections = new ConnectionRegistry();
         foreach (var connection in new[] { _actor, _victim, _observer, _elsewhere })
         {
-            connections.Add(connection.Context);
-            world.Population.Enter(connection.Context.Player, connection.Context.Player.RoomId);
+            _connections.Add(connection.Context);
+            _world.Population.Enter(connection.Context.Player, connection.Context.Player.RoomId);
         }
 
-        _act = TestActMessenger.For(world, connections);
+        _act = TestActMessenger.For(_world, _connections);
     }
 
     public void Dispose()
@@ -147,6 +150,65 @@ public sealed class ActMessengerTests : IDisposable
         Assert.Equal(new[] { "Actor kicks a rat." }, _victim.Lines());
         Assert.Equal(new[] { "Actor kicks a rat." }, _observer.Lines());
         AssertNothingFor(_actor, _elsewhere);
+    }
+
+    /// <summary>Legacy act()'s random choice (comm.c:1535): the die picks the first, second or third.</summary>
+    [Theory]
+    [InlineData(0, "You wave.")]
+    [InlineData(1, "You nod.")]
+    [InlineData(2, "You smile.")]
+    public void AChoiceInBraces_PicksOne(int roll, string seen)
+    {
+        TestActMessenger.For(_world, _connections, new FixedRandom(roll)).ToChar(Actor, "You {wave^nod^smile}.");
+
+        Assert.Equal(new[] { seen }, _actor.Lines());
+    }
+
+    [Fact]
+    public void AChoiceInBraces_IsPickedForEachViewer()
+    {
+        var act = TestActMessenger.For(_world, _connections, new SequenceRandom(0, 1));
+
+        act.ToNotChar(Actor, "$n {waves^nods}.");
+
+        Assert.Equal(
+            new[] { "Actor nods.", "Actor waves." },
+            _victim.Lines().Concat(_observer.Lines()).Order());
+    }
+
+    /// <summary>As legacy's "{Sim Sala Bim Bam Bom???^{Olle^Gryffe^Bolle} ...}" (spell_parser.c:892).</summary>
+    [Fact]
+    public void AChoiceInsideAChoice_IsPickedToo()
+    {
+        TestActMessenger.For(_world, _connections, new FixedRandom(1)).ToChar(Actor, "You {wave^{nod^smile}}.");
+
+        Assert.Equal(new[] { "You smile." }, _actor.Lines());
+    }
+
+    [Fact]
+    public void TextWithoutBraces_IsUnchanged()
+    {
+        TestActMessenger.For(_world, _connections, new FixedRandom(1)).ToNotVict(Actor, "$n pokes $N.", Victim);
+
+        Assert.Equal(new[] { "Actor pokes Victim." }, _observer.Lines());
+    }
+
+    /// <summary>
+    /// As legacy act() (comm.c:1535-1638): braces without a "^" are one choice, a "^" outside braces cuts off the rest
+    /// of the line, a lone "}" is left out, and braces never closed run to the end of the line.
+    /// </summary>
+    [Theory]
+    [InlineData("$n bashes down the {door}.", 0, "Actor bashes down the door.")]
+    [InlineData("$n bashes down the wolf^ with ease.", 0, "Actor bashes down the wolf")]
+    [InlineData("$n bashes down the wolf} with ease.", 0, "Actor bashes down the wolf with ease.")]
+    [InlineData("$n {waves^nods", 0, "Actor waves")]
+    [InlineData("$n {waves^nods", 1, "Actor nods")]
+    [InlineData("$n {waves^nods} {^}.", 0, "Actor waves .")]
+    public void StrayBracesAndCarets_AreReadAsLegacyReadsThem(string message, int roll, string seen)
+    {
+        TestActMessenger.For(_world, _connections, new FixedRandom(roll)).ToNotVict(Actor, message, Victim);
+
+        Assert.Equal(new[] { seen }, _observer.Lines());
     }
 
     private static void AssertNothingFor(params TestConnection[] connections)

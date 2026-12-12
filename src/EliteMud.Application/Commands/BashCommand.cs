@@ -96,7 +96,7 @@ public sealed class BashCommand(
         }
 
         worldState.BreakDoor(actor.RoomId, exit.Direction);
-        context.Act.ToNotChar(actor, $"$n bashes down the {exit.Name ?? "door"}.");
+        context.Act.ToNotChar(actor, "$n bashes down the $t.", textArg: exit.Name ?? "door");
         context.Reply("*smash*");
 
         // The other side breaks too, if there is one that leads back here

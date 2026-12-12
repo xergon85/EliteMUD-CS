@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using EliteMud.Application.World;
 using EliteMud.Game;
 
@@ -109,8 +110,8 @@ public class ActMessageService
         // Text argument substitution
         if (textArg != null)
         {
-            result = result.Replace("$t", textArg);
-            result = result.Replace("$T", textArg);
+            // In one pass, so a "$T" in the text itself stays as it is
+            result = Regex.Replace(result, @"\$[tT]", _ => textArg);
         }
 
         // Capitalize first letter and add line ending

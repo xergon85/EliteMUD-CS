@@ -11,7 +11,7 @@ namespace EliteMud.Application.Spells;
 /// <see cref="EliteMud.Application.Commands.CastCommand"/>.
 /// </summary>
 public sealed class SpellCasting(
-    CombatDamage combatDamage, EffectiveStats stats, IWorldState world, Random? random = null)
+    CombatDamage combatDamage, EffectiveStats stats, IWorldState world, MagicWords magicWords, Random? random = null)
 {
     private readonly Random _random = random ?? Random.Shared;
 
@@ -65,6 +65,7 @@ public sealed class SpellCasting(
 
     private SkillResult Cast(ISpellHandler spell, ICombatant caster, Func<IEnumerable<SkillMessage>> effect)
     {
+        magicWords.Say(caster, spell.Name);
         caster.Wait(spell.WaitStateRounds);
 
         // 101 always fails, however well they know it
@@ -88,7 +89,7 @@ public sealed class SpellCasting(
         if (caster.TryImproveSpell(spell.SpellType))
         {
             messages.Add(new SkillMessage(
-                SkillMessageTarget.Actor, $"Your proficiency in {spell.Name} has improved!"));
+                SkillMessageTarget.Actor, "Your proficiency in $t has improved!", Text: spell.Name));
         }
 
         return SkillResult.Succeeded(messages.ToArray());
@@ -115,9 +116,10 @@ public sealed class SpellCasting(
 
         var outcome = combatDamage.Apply(attack, damage);
         return attack.Messages(
-            toAttacker: $"Your {spell.Name} hits $N! [{outcome.Damage}]",
-            toVictim: $"$n casts {spell.Name} at you! [{outcome.Damage}]",
-            toOthers: $"$n casts {spell.Name} at $N! [{outcome.Damage}]").Concat(outcome.Messages);
+            toAttacker: $"Your $t hits $N! [{outcome.Damage}]",
+            toVictim: $"$n casts $t at you! [{outcome.Damage}]",
+            toOthers: $"$n casts $t at $N! [{outcome.Damage}]",
+            spell.Name).Concat(outcome.Messages);
     }
 
     private IEnumerable<SkillMessage> Heal(ISpellHandler spell, ICombatant caster, ICombatant target, int healing)
@@ -131,16 +133,17 @@ public sealed class SpellCasting(
         return target == caster
             ?
             [
-                new(SkillMessageTarget.Actor, $"You cast {spell.Name} and heal yourself for {healed} hit points."),
-                new(SkillMessageTarget.Others, $"$n casts {spell.Name} on $mself.")
+                new(SkillMessageTarget.Actor,
+                    $"You cast $t and heal yourself for {healed} hit points.", Text: spell.Name),
+                new(SkillMessageTarget.Others, "$n casts $t on $mself.", Text: spell.Name)
             ]
             :
             [
                 new(SkillMessageTarget.Actor,
-                    $"You cast {spell.Name} on $N, healing them for {healed} hit points.", target),
+                    $"You cast $t on $N, healing them for {healed} hit points.", target, spell.Name),
                 new(SkillMessageTarget.Victim,
-                    $"$n casts {spell.Name} on you, healing you for {healed} hit points.", target),
-                new(SkillMessageTarget.Others, $"$n casts {spell.Name} on $N.", target)
+                    $"$n casts $t on you, healing you for {healed} hit points.", target, spell.Name),
+                new(SkillMessageTarget.Others, "$n casts $t on $N.", target, spell.Name)
             ];
     }
 
@@ -154,20 +157,20 @@ public sealed class SpellCasting(
         var (felt, seen) = (affect?.ToCharMessage, affect?.ToRoomMessage);
         if (target == caster)
         {
-            yield return new SkillMessage(SkillMessageTarget.Actor, felt ?? $"You cast {spell.Name} on yourself.");
-            seen ??= felt == null ? $"$n casts {spell.Name}." : null;
+            yield return new SkillMessage(
+                SkillMessageTarget.Actor, felt ?? "You cast $t on yourself.", Text: spell.Name);
+            seen ??= felt == null ? "$n casts $t." : null;
         }
         else
         {
-            yield return new SkillMessage(SkillMessageTarget.Actor, $"You cast {spell.Name} on $N.", target);
-            yield return new SkillMessage(
-                SkillMessageTarget.Victim, felt ?? $"$n casts {spell.Name} on you.", target);
-            seen ??= felt == null ? $"$n casts {spell.Name} on $N." : null;
+            yield return new SkillMessage(SkillMessageTarget.Actor, "You cast $t on $N.", target, spell.Name);
+            yield return new SkillMessage(SkillMessageTarget.Victim, felt ?? "$n casts $t on you.", target, spell.Name);
+            seen ??= felt == null ? "$n casts $t on $N." : null;
         }
 
         if (seen != null)
         {
-            yield return new SkillMessage(SkillMessageTarget.Others, seen, target);
+            yield return new SkillMessage(SkillMessageTarget.Others, seen, target, spell.Name);
         }
     }
 }

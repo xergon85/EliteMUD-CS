@@ -33,6 +33,7 @@ internal static class CommandServiceCollectionExtensions
             .AddSingleton<KickSkillExecutor>()
             .AddSingleton<MeleeAttackExecutor>()
             .AddSingleton<BackstabSkillExecutor>()
+            .AddSingleton<MagicWords>()
             .AddSingleton<SpellCasting>()
             
             // Infrastructure

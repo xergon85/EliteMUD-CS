@@ -27,6 +27,9 @@ public sealed class CastDamageTests : IDisposable
     private const int Temple = CharacterStart.StartRoom;
     private const string Improved = "has improved";
 
+    // The others in the room are warriors: they hear the magic words, not the spell
+    private const string Words = "Caster mumbles the formula, 'waouq wuggurz'";
+
     private static readonly string Content = Path.Combine(RealWorld.RepositoryRoot, "content");
 
     private readonly MobInstance _mob;
@@ -126,7 +129,12 @@ public sealed class CastDamageTests : IDisposable
                 spellMetadata,
                 new TargetFinder(_world),
                 new Attacks(AttackRules.Standard(_world)),
-                new SpellCasting(damage, stats, _world, dice)),
+                new SpellCasting(
+                    damage,
+                    stats,
+                    _world,
+                    new MagicWords(TestActMessenger.For(_world, connections, dice), _world, dice),
+                    dice)),
             TestActMessenger.For(_world, connections),
             new SessionCharacterOutput(connections),
             connections,
@@ -157,7 +165,7 @@ public sealed class CastDamageTests : IDisposable
             new[] { "Your magic missile hits a rat! [24]", "A rat is DEAD!!", "You receive 100 experience points." },
             CasterLines());
         Assert.Equal(
-            new[] { "Caster casts magic missile at a rat! [24]", "A rat is dead!  R.I.P." },
+            new[] { Words, "Caster casts magic missile at a rat! [24]", "A rat is dead!  R.I.P." },
             _observer.Lines());
     }
 
@@ -170,8 +178,9 @@ public sealed class CastDamageTests : IDisposable
         Assert.Same(Victim, Caster.Fighting);
         Assert.Same(Caster, Victim.Fighting);
         Assert.Equal(new[] { "Your magic missile hits Victim! [24]" }, CasterLines());
-        Assert.Equal(new[] { "Caster casts magic missile at you! [24]", "That Really did HURT!" }, _victim.Lines());
-        Assert.Equal(new[] { "Caster casts magic missile at Victim! [24]" }, _observer.Lines());
+        Assert.Equal(
+            new[] { Words, "Caster casts magic missile at you! [24]", "That Really did HURT!" }, _victim.Lines());
+        Assert.Equal(new[] { Words, "Caster casts magic missile at Victim! [24]" }, _observer.Lines());
     }
 
     /// <summary>
@@ -196,7 +205,8 @@ public sealed class CastDamageTests : IDisposable
         await Cast("'magic missile' victim");
 
         Assert.Equal(76, Victim.HitPoints);
-        Assert.Equal(new[] { "Caster casts magic missile at you! [24]", "That Really did HURT!" }, _victim.Lines());
+        Assert.Equal(
+            new[] { Words, "Caster casts magic missile at you! [24]", "That Really did HURT!" }, _victim.Lines());
     }
 
     /// <summary>
@@ -242,8 +252,8 @@ public sealed class CastDamageTests : IDisposable
         Assert.Equal(left, Victim.HitPoints);
         Assert.Equal(position, Victim.Position);
         Assert.Equal(new[] { "Your magic missile hits Victim! [24]", toRoom }, CasterLines());
-        Assert.Equal(new[] { "Caster casts magic missile at you! [24]", toVictim }, _victim.Lines());
-        Assert.Equal(new[] { "Caster casts magic missile at Victim! [24]", toRoom }, _observer.Lines());
+        Assert.Equal(new[] { Words, "Caster casts magic missile at you! [24]", toVictim }, _victim.Lines());
+        Assert.Equal(new[] { Words, "Caster casts magic missile at Victim! [24]", toRoom }, _observer.Lines());
     }
 
     /// <summary>
@@ -261,6 +271,7 @@ public sealed class CastDamageTests : IDisposable
         Assert.Equal(
             new[]
             {
+                Words,
                 "Caster casts magic missile at you! [24]",
                 "That Really did HURT!",
                 "You wish that your wounds would stop BLEEDING so much!"
@@ -291,6 +302,7 @@ public sealed class CastDamageTests : IDisposable
         Assert.Equal(
             new[]
             {
+                Words,
                 "Caster casts magic missile at you! [34]",
                 "You are dead!  Sorry...",
                 "You lose 3333 experience points.",
@@ -298,7 +310,7 @@ public sealed class CastDamageTests : IDisposable
             },
             _victim.Lines());
         Assert.Equal(
-            new[] { "Caster casts magic missile at Victim! [34]", "Victim is dead!  R.I.P." },
+            new[] { Words, "Caster casts magic missile at Victim! [34]", "Victim is dead!  R.I.P." },
             _observer.Lines());
     }
 

@@ -16,6 +16,9 @@ public sealed class ResistanceTests : IDisposable
     private const int Yard = 1;
     private const int Pit = 2;
 
+    // Everyone is a magic-user, and understands the magic words
+    private const string Heard = "Caster mumbles the formula, 'magic missile'";
+
     private readonly List<IDisposable> _disposables = new();
     private readonly WorldState _world;
     private int _ids;
@@ -75,8 +78,8 @@ public sealed class ResistanceTests : IDisposable
         await game.Type(caster, "cast 'magic missile' rival");
 
         Assert.Equal(new[] { "Your magic fails to affect Rival." }, caster.Lines());
-        Assert.Equal(new[] { "Caster's magic fails to affect you." }, rival.Lines());
-        Assert.Equal(new[] { "Caster's spell fails to affect Rival." }, onlooker.Lines());
+        Assert.Equal(new[] { Heard, "Caster's magic fails to affect you." }, rival.Lines());
+        Assert.Equal(new[] { Heard, "Caster's spell fails to affect Rival." }, onlooker.Lines());
         Assert.Equal(100, rival.Context.Player.HitPoints);
         Assert.Null(caster.Context.Player.Fighting);
         Assert.Null(rival.Context.Player.Fighting);
