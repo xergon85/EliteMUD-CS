@@ -232,6 +232,7 @@ public sealed class ChainedCommandsTests : IDisposable
     [InlineData("alias x say hi&look& X now")]
     [InlineData("alias x say hi&x%")]
     [InlineData("alias x say hi&%x")]
+    [InlineData("alias x say hi&% x")]
     public async Task AnAliasThatCallsItself_IsRefused(string line)
     {
         Assert.Equal(["Recursive aliases are not allowed!"], await Type(line));

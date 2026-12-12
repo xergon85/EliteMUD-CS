@@ -108,7 +108,7 @@ public sealed class AliasList
     /// </summary>
     private static bool CallsItself(string name, string text) =>
         text.Split(';').Skip(1).Any(command =>
-            command.Trim().Split(' ', 2)[0].Replace("%", "").Equals(name, StringComparison.OrdinalIgnoreCase));
+            command.Replace("%", "").Trim().Split(' ', 2)[0].Equals(name, StringComparison.OrdinalIgnoreCase));
 
     private int IndexOf(string name) =>
         _aliases.FindIndex(alias => alias.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
