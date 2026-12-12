@@ -162,7 +162,7 @@ public sealed class ResistanceTests : IDisposable
         caster.Lines();
         foreach (var affect in caster.Context.Player.Affects)
         {
-            affect.DurationHours = 1;
+            affect.DurationHours = 0; // the last hour
         }
 
         game.Regenerate();

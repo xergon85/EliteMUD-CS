@@ -101,8 +101,7 @@ public sealed class Affect
     
     /// <summary>
     /// Duration remaining in MUD hours (75 seconds each).
-    /// Decremented each PULSE_REGEN tick (every 75 seconds).
-    /// Affect expires when this reaches 0.
+    /// Decremented each game hour while it is 1 or more; 0 is the last hour (<see cref="AffectList.Tick"/>).
     /// </summary>
     public required int DurationHours { get; set; }
     
@@ -322,7 +321,7 @@ public sealed class PlayerState : ICombatant
     private readonly Dictionary<SkillType, DateTime> _lastSkillgainTime = new(); // skill -> last improvement time
     private readonly Dictionary<SpellType, byte> _spells = new(); // spell -> proficiency (0-100)
     private readonly Dictionary<SpellType, DateTime> _lastSpellgainTime = new(); // spell -> last improvement time
-    private readonly List<Affect> _affects = new(); // active affects/buffs/debuffs
+    private readonly AffectList _affects = new();
 
     public PlayerState(
         int id,
@@ -704,56 +703,16 @@ public sealed class PlayerState : ICombatant
     }
     
     // ===== Affects (Buffs/Debuffs) =====
-    
-    /// <summary>
-    /// Get all active affects on this character.
-    /// </summary>
-    public IReadOnlyList<Affect> Affects => _affects;
-    
-    /// <summary>
-    /// Add an affect to the character.
-    /// If an affect of the same type already exists, it will be replaced (refreshed).
-    /// </summary>
-    public void AddAffect(Affect affect) => AddAffects([affect]);
 
-    /// <summary>Add one cast's affects together, replacing any earlier ones of the same types (no stacking).</summary>
-    public void AddAffects(IReadOnlyCollection<Affect> affects)
-    {
-        _affects.RemoveAll(a => affects.Any(added => added.Type == a.Type));
-        _affects.AddRange(affects);
-    }
-    
-    /// <summary>
-    /// Remove an affect by type.
-    /// Returns true if an affect was removed, false if none existed.
-    /// </summary>
-    public bool RemoveAffect(AffectType type)
-    {
-        return _affects.RemoveAll(a => a.Type == type) > 0;
-    }
-    
-    /// <summary>
-    /// Decrement all affect durations and remove expired ones.
-    /// Should be called every PULSE_REGEN (75 seconds).
-    /// Returns list of affects that expired.
-    /// </summary>
-    public List<Affect> TickAffects()
-    {
-        var expired = new List<Affect>();
-        
-        foreach (var affect in _affects.ToList()) // ToList to avoid modification during iteration
-        {
-            affect.DurationHours--;
-            
-            if (affect.DurationHours <= 0)
-            {
-                expired.Add(affect);
-                _affects.Remove(affect);
-            }
-        }
-        
-        return expired;
-    }
+    public IReadOnlyList<Affect> Affects => _affects.All;
+
+    public void AddAffect(Affect affect) => _affects.Add([affect]);
+
+    public void AddAffects(IReadOnlyCollection<Affect> affects) => _affects.Add(affects);
+
+    public bool RemoveAffect(AffectType type) => _affects.Remove(type);
+
+    public List<Affect> TickAffects() => _affects.Tick();
     
     
     

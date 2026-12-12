@@ -241,6 +241,44 @@ public class CharacterMapperPersistenceTests : IDisposable
             loaded.Affects.Select(affect => affect.Location));
     }
 
+    /// <summary>
+    /// An affect at 0 hours is in its last hour (legacy affect_update removes it on the tick after it reached 0), so it
+    /// loads, and goes at the next tick. Below 0 it has already worn off.
+    /// </summary>
+    [Fact]
+    public void Load_AnAffectAtZeroHours_LastsUntilTheNextTick()
+    {
+        var character = CreateCharacter("Armored", 1);
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, NullLogger.Instance);
+        player.AddAffects(
+        [
+            new Affect { Type = AffectType.Armor, Location = AffectLocation.ArmorClass, Modifier = -20, DurationHours = 0 }
+        ]);
+        CharacterMapper.UpdateCharacterFromPlayerState(character, player);
+
+        var loaded = CharacterMapper.ToPlayerState(character, 1, _worldState, NullLogger.Instance);
+
+        Assert.Equal(AffectType.Armor, Assert.Single(loaded.Affects).Type);
+        Assert.Equal(AffectType.Armor, Assert.Single(loaded.TickAffects()).Type);
+        Assert.Empty(loaded.Affects);
+    }
+
+    [Fact]
+    public void Load_AnAffectBelowZeroHours_IsNotLoaded()
+    {
+        var character = CreateCharacter("Expired", 1);
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, NullLogger.Instance);
+        player.AddAffects(
+        [
+            new Affect { Type = AffectType.Armor, Location = AffectLocation.ArmorClass, Modifier = -20, DurationHours = -1 }
+        ]);
+        CharacterMapper.UpdateCharacterFromPlayerState(character, player);
+
+        var loaded = CharacterMapper.ToPlayerState(character, 1, _worldState, NullLogger.Instance);
+
+        Assert.Empty(loaded.Affects);
+    }
+
     [Fact]
     public void Aliases_AreSavedWithTheCharacter_InTheOrderTheyWereMade()
     {
