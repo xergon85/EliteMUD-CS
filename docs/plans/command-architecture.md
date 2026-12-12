@@ -286,8 +286,8 @@ worth more than configurability nobody needs. Specials (4.10) are the one extens
   player, an ordered mob and a forced player.
 - The seven position lines ("In your dreams, or what?", "Maybe you should get on your feet first?", ...) are
   written once. Commands lose their own position checks unless legacy has an extra one inside the function.
-- Aliases, speedwalk, repeat counts and `;` are steps of their own in front of the lookup; each is a later card
-  and has its place reserved.
+- Aliases, speedwalk, repeat counts and `;` are steps of their own in front of the lookup. Aliases and `;` are
+  done, in `CommandRouter.HandleLineAsync`; speedwalk and repeat counts are later cards with their place reserved.
 - **Wait state is not the interpreter's business.** The session queues what is typed; the input pulse (100 ms,
   `InputPulse`) takes a player's next line only when their wait has run out, one per pulse, as legacy does
   (comm.c:409). Commands marked `DuringWait` (today `[Command(..., DuringWait = true)]`) run at once, ahead of the
@@ -625,5 +625,5 @@ players did it.
   (`immcmd_info`, act.wizard.c:5156) is that card's.
 - The pulse loop: #119. The input pulse is the first piece it can absorb.
 - Sessions, takeover and saving: review F2, #118.
-- Aliases, speedwalk, repeat counts and `;`: each a small card after step 2.
+- Speedwalk and repeat counts: each a small card after step 2.
 - The script API and sandbox: review F7, #112.

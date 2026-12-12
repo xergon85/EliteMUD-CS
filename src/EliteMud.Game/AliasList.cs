@@ -32,9 +32,11 @@ public sealed class AliasList
             return "You can't use that name.";
         }
 
-        if (text.Contains('&') || text.Contains(';'))
+        // & stands for ; in an alias, so the line it is typed on isn't cut there (legacy process_alias_replace)
+        text = text.Replace('&', ';');
+        if (CallsItself(name, text))
         {
-            return "An alias can only hold one command for now.";
+            return "Recursive aliases are not allowed!";
         }
 
         var index = IndexOf(name);
@@ -51,6 +53,13 @@ public sealed class AliasList
 
         _aliases.Add(new Alias(name, text));
         return null;
+    }
+
+    /// <summary>The alias by that name, or null if there is none.</summary>
+    public Alias? Find(string name)
+    {
+        var index = IndexOf(name);
+        return index < 0 ? null : _aliases[index];
     }
 
     /// <summary>False if there is none by that name.</summary>
@@ -91,6 +100,14 @@ public sealed class AliasList
         var expanded = text.Contains('%') ? text.Replace("%", rest) : $"{text} {rest}".TrimEnd();
         return expanded.Length > MaxLineLength ? null : expanded;
     }
+
+    /// <summary>
+    /// Whether a command after its first starts with its own name, which would run it again and again; legacy lets it run
+    /// until the player types something. The first is translated only once, so "alias say say %" is fine.
+    /// </summary>
+    private static bool CallsItself(string name, string text) =>
+        text.Split(';').Skip(1).Any(command =>
+            command.Trim().Split(' ', 2)[0].Equals(name, StringComparison.OrdinalIgnoreCase));
 
     private int IndexOf(string name) =>
         _aliases.FindIndex(alias => alias.Name.Equals(name, StringComparison.OrdinalIgnoreCase));

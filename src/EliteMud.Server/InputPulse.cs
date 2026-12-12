@@ -7,7 +7,7 @@ namespace EliteMud.Server;
 /// <summary>
 /// Runs what players typed, ten times a second (legacy PULSE, comm.c:405). A player who waits gets nothing run but
 /// what doesn't wait (<see cref="CommandAttribute.DuringWait"/>), ahead of the rest; one who doesn't gets the next line,
-/// one per pulse.
+/// one per pulse, or else the rest of a line of several commands (<see cref="CommandChain"/>).
 /// </summary>
 internal sealed class InputPulse(
     ConnectionRegistry connections,
@@ -49,8 +49,9 @@ internal sealed class InputPulse(
     /// <summary>Runs what is due of one player's typed lines; returns the outcome of the last, or null if none ran.</summary>
     public async Task<CommandOutcome?> RunInputAsync(ConnectionContext connection, CancellationToken cancellationToken)
     {
+        connection.Chain.Pulse();
         IReadOnlyList<string> lines = connection.Player.CanAct()
-            ? connection.Input.TakeFirst() is { } next ? [next] : []
+            ? NextLine(connection) is { } next ? [next] : []
             : connection.Input.TakeAll(line => !router.Waits(line, connection));
 
         CommandOutcome? outcome = null;
@@ -86,5 +87,19 @@ internal sealed class InputPulse(
         }
 
         return outcome;
+    }
+
+    /// <summary>
+    /// A newly typed line, which throws away the rest of a chain, as in legacy; else the rest of the chain, if due.
+    /// </summary>
+    private static string? NextLine(ConnectionContext connection)
+    {
+        if (connection.Input.TakeFirst() is { } typed)
+        {
+            connection.Chain.Stop();
+            return typed;
+        }
+
+        return connection.Chain.TakeDue();
     }
 }
