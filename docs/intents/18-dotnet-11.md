@@ -62,6 +62,9 @@ What has gone since the issue: the API project, so the OpenApi update and the Ke
      `.config/dotnet-tools.json`; `dotnet ef --version` → `11.0.1` (the local tool is used before the global one).
    - `dotnet ef migrations has-pending-model-changes --project src/EliteMud.Data --startup-project src/EliteMud.Server`
      → "No changes have been made to the model since the last migration." No new migration.
+   - The same in a clean export of the branch (`git archive`): `dotnet tool restore`, then `dotnet build`, then the check.
+     Run before any restore, `dotnet ef` stops with "Unable to retrieve project metadata. Restore the project …", as it
+     always has.
 3. **Same behaviour.** The whole test suite passes as before: only `LegacyImporterTests.ImportAsync_WritesObjectData` fails.
    - Before (net10.0): `Failed: 1, Passed: 1234, Skipped: 0, Total: 1235`.
    - After (net11.0): `Failed: 1, Passed: 1234, Skipped: 0, Total: 1235`. The failure is the known one, with the same
@@ -84,17 +87,14 @@ What has gone since the issue: the API project, so the OpenApi update and the Ke
      |---|---|---|---|
      | Account 10 probeten | `'2026-12-12 18:59:53.443056'` (same) | `'2026-12-12 19:00:32.679571'` | `'2026-12-12 19:02:11.697004'` |
      | Character 10 Probeten | `'2026-12-12 19:00:13.254107'` (same) | `'2026-12-12 19:00:36.566596'` | `'2026-12-12 19:02:14.134184'` |
-     | Account 1 xergon | `'2026-01-23 13:12:00.921426'` (same) | `'2026-12-11 17:31:14.119589'` | same |
-     | Character 1 Xergon | `'2026-01-23 13:12:12.618645'` (same) | `'2026-12-11 17:38:16.182153'` | same |
-     | Character 4 asdf | `'2026-10-11 11:02:24.793024'` (same) | `'2026-10-11 23:47:57.587389'` | same |
-     | Character 5 Smokea | `'2026-10-15 09:44:57.498365'` (same) | `'2026-10-16 15:31:28.529173'` | same |
 
-   - Every other row of `Accounts` and `Characters` is the same, raw and through EF, as in the owner's file before
-     anything ran. Only `probeten`'s `LastLogin` and `Probeten`'s `LastPlayed` moved, to the time of the new login, in
-     UTC, stored in the same format as before (no offset, six decimals).
+   - The other twelve rows (the owner's six accounts and six characters) are the same, raw and through EF, as in the
+     owner's file before anything ran. They are not copied here, since the repository is public. Only `probeten`'s
+     `LastLogin` and `Probeten`'s `LastPlayed` moved, to the time of the new login, in UTC, stored in the same format as
+     before (no offset, six decimals).
    - Through EF, every value reads the same `Ticks` before and after, with `Kind=Unspecified` on both EF 9 and EF 11. For
-     example `Character 1 Xergon: CreatedAt=2026-01-23 13:12:12.618645 Kind=Unspecified Ticks=639047707326186450` on both.
-     The EF 10 change to `Microsoft.Data.Sqlite` (text without an offset read as UTC) does not reach us: EF reads these
+     example `Character 10 Probeten: CreatedAt=2026-12-12 19:00:13.254107 Kind=Unspecified Ticks=639326988132541070` on
+     both. The EF 10 change to `Microsoft.Data.Sqlite` (text without an offset read as UTC) does not reach us: EF reads these
      columns as `DateTime` itself, and the values never held an offset.
    - The server's startup log, apart from migrations and sessions, is the same line for line: content loads as before
      (6389 rooms, 2430 mobs, 2828 objects, 105 zones).
@@ -146,6 +146,10 @@ What players notice: nothing.
   Unchanged, since they build without warnings on .NET 11: `xunit` 2.9.3, `TngTech.ArchUnitNET.xUnit` 0.13.5,
   `Microsoft.Extensions.Diagnostics.Testing` 10.2.0, `Serilog.Extensions.Logging` 10.0.0, `Serilog.Sinks.Console` 6.1.2,
   `Serilog.Sinks.File` 8.0.0, `BCrypt.Net-Next` 4.0.3, `MoonSharp` 2.0.0.
+- The native SQLite library now comes from the `SQLite` 3.53.4 package (through `SQLitePCLRaw` 3.0.5) instead of
+  `SQLitePCLRaw.lib.e_sqlite3` 2.1.10. Its Linux x64 and arm64 builds need glibc 2.34 or later; the old one needed 2.28.
+  So a Linux host now needs glibc 2.34 (Debian 12, Ubuntu 22.04, RHEL 9 or later) to open the database. Found by the
+  Codex review, from the libraries' ELF version needs; not run on Linux here.
 - `Microsoft.Extensions.DependencyInjection` had to move with EF: EF Core Design 11.0.1 needs it at 11.0.1 or later, and
   keeping 10.0.2 is a package downgrade, which fails the build (NU1605).
 - `Logging.Abstractions` in Application gave NU1510 on .NET 11, as `Hosting.Abstractions` did; both now come from the
@@ -162,6 +166,8 @@ What players notice: nothing.
 
 ## Left for later
 
+- The glibc 2.34 minimum on Linux, from the new SQLite library, belongs in the deployment notes and the container base
+  image when those are made (#107).
 - `AddContainerPersistence` still logs that `PRAGMA foreign_keys = 0` cannot run in a transaction, now as a warning
   (parked).
 - The nine test warnings (xUnit2029/2030, CS8602, CS8604) were there before and are left as they were.
