@@ -329,7 +329,7 @@ public sealed class ChainedCommandsTests : IDisposable
         var mob = new MobInstance(++_ids, new MobDefinition(
             100, name, $"a {name}", "Someone is here.", "Desc", 1, "Human", "None",
             new List<string>(), new StatBlock(10, 10, 10, 10, 10, 10),
-            new List<string>(), new List<string>(), 10, hitPoints, 0, new List<MobAttack>(), null));
+            new List<string>(), 10, hitPoints, 0, new List<MobAttack>(), null));
         _world.Population.Enter(mob, Yard);
         return mob;
     }
