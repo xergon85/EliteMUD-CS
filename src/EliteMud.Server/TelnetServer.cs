@@ -250,6 +250,8 @@ internal sealed class TelnetServer
                 var gameLine = await context.Session.ReadLineAsync(reading.Token);
                 if (gameLine is null)
                 {
+                    _log.LogInformation(
+                        "[Session {ConnectionId}] {Player} lost link", connectionId, context.Player.Name);
                     break;
                 }
 
@@ -258,7 +260,7 @@ internal sealed class TelnetServer
         }
         catch (OperationCanceledException) when (context?.Ended.IsCancellationRequested == true)
         {
-            // The player quit
+            // The quit, or a command that failed, ended the connection; the pulse has logged which
         }
         catch (Exception ex)
         {

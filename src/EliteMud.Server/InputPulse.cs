@@ -79,6 +79,7 @@ internal sealed class InputPulse(
             }
             else if (outcome == CommandOutcome.Disconnect)
             {
+                log.LogInformation("[Session {ConnectionId}] {Player} quit", connection.Id, connection.Player.Name);
                 connection.End();
                 break;
             }
