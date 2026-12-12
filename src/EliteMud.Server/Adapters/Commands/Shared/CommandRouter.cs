@@ -87,10 +87,14 @@ internal sealed class CommandRouter
 
     /// <summary>
     /// Whether what a player typed has to wait until their wait is over: everything but the commands marked
-    /// <see cref="CommandAttribute.DuringWait"/>, also when an alias stands for one. Of several commands, the first says.
+    /// <see cref="CommandAttribute.DuringWait"/>, also when an alias stands for one. Several commands on a line wait,
+    /// so their rest takes the place of a chain only when the line runs in its place.
     /// </summary>
-    public bool Waits(string typed, ConnectionContext context) =>
-        !_duringWaitVerbs.Contains(_parser.Parse(Cut(context.Player.Aliases.Expand(typed) ?? typed).Now).Verb);
+    public bool Waits(string typed, ConnectionContext context)
+    {
+        var (now, later) = Cut(context.Player.Aliases.Expand(typed) ?? typed);
+        return later.Trim().Length > 0 || !_duringWaitVerbs.Contains(_parser.Parse(now).Verb);
+    }
 
     /// <summary>The line up to the first ';', and what follows the ';' (several in a row count as one).</summary>
     private static (string Now, string Later) Cut(string line)

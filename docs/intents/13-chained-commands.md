@@ -71,7 +71,8 @@ The tests are in `ChainedCommandsTests` unless another class is named. They driv
 4. **Typing stops a chain, as in legacy.** After `kick guard;kick guard;kick guard`, a typed `flee` runs next and the kicks left
    are gone. A `say` typed during the wait runs at once (#168) and doesn't stop the chain.
    - Tests: `ATypedLine_RunsNext_AndThrowsTheRestAway`,
-     `ASayTypedDuringTheWait_RunsAtOnce_AndDoesntStopTheChain`
+     `ASayTypedDuringTheWait_RunsAtOnce_AndDoesntStopTheChain`,
+     `SeveralCommandsTypedDuringTheWait_WaitToo_AndThenTakeTheChainsPlace`
 5. **Each part can be an alias.** With `alias mm cast 'magic missile'`, `mm guard;mm guard` casts twice. `alias x look;score`
    sets `x = look` and then runs `score`, as in legacy, since the alias line is cut too.
    - Tests: `EachPart_CanBeAnAlias`,
@@ -101,8 +102,9 @@ What players notice: they can chain commands on a line and put several in an ali
 - `CommandRouter.HandleLineAsync` translates the alias, then cuts the line at the first `;`, skipping any more `;` right
   after it. The first part runs; the rest goes to the connection's `CommandChain`, in place of any rest there was, or, over
   79 characters, is dropped with legacy's message, sent before the first part runs. A rest of only spaces is no rest.
-- `CommandRouter.Waits` looks at the first part only, so `look;kick guard` typed during a wait looks at once and leaves the
-  kick to wait.
+- `CommandRouter.Waits`: a line of several commands waits, even when it starts with a `say`, so it runs when the wait is
+  over and its rest takes the chain's place, as a typed line does. Run at once, its rest would have thrown the chain away
+  during the wait.
 - `CommandChain` (new, on `ConnectionContext.Chain`) holds the rest (legacy `mult_input`) and counts 3 pulses from the part
   that left it.
 - `InputPulse`: a player who can act gets a newly typed line, which throws the rest of the chain away; else the rest, once
@@ -120,6 +122,8 @@ What players notice: they can chain commands on a line and put several in an ali
 - **The rest's first part runs 3 pulses after the typed line**, as the Shape says. In legacy a typed line sets the wait to 1
   pulse and a part from the chain to 3 (comm.c:411 and 416), so there the second command ran at the next pulse and only
   the ones after it 3 apart.
+- **A line of several commands typed during a wait waits as a whole**, even when its first command is a `say`. Legacy has
+  nothing that runs during a wait; #168 lets single lines through, and a chain from one would have replaced the one waiting.
 - **The 3 pulses and a wait don't add up.** Legacy has one counter for both, so the rest ran 3 pulses after a wait was
   over; here a wait is counted in combat rounds, and the rest runs at the first pulse after it, once 3 pulses have passed.
 

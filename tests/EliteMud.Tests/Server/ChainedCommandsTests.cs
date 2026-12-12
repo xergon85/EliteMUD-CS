@@ -156,6 +156,22 @@ public sealed class ChainedCommandsTests : IDisposable
         Assert.Equal(["Your kick hits a guard [5]"], _player.Lines());
     }
 
+    [Fact]
+    public async Task SeveralCommandsTypedDuringTheWait_WaitToo_AndThenTakeTheChainsPlace()
+    {
+        await Type("kick guard;kick guard");
+
+        _game.Queue(_player, "say hi;say bye");
+        await WaitOut(CombatConstants.WaitStates.Kick);
+        Assert.Equal(["You say, 'hi'."], _player.Lines());
+
+        await Pulses(3);
+        Assert.Equal(["You say, 'bye'."], _player.Lines());
+        await Pulses(10);
+        Assert.Empty(_player.Lines());
+        Assert.Equal(_guard.MaxHitPoints - 5, _guard.HitPoints);
+    }
+
     // ===== 5. Each part can be an alias =====
 
     [Fact]
