@@ -99,7 +99,8 @@ The suggested order, aiming at a **playable loop from level 1 upwards**.
 ### Server & Connections
 - ✅ Telnet server with multiple concurrent sessions
 - ✅ Attribute-based command routing with aliases
-- ✅ A player's own aliases, as in legacy: `alias`. One command each for now; `&` and `;` are next
+- ✅ A player's own aliases, as in legacy: `alias`
+- ✅ Several commands on one line with `;`, and in an alias with `&`, as in legacy
 - ✅ What is typed during a wait runs when it is over, as in legacy; looking and talking don't wait
 - ✅ Indexed and "all" targeting everywhere it matters: `get 2.sword`, `get all.wheat all.corpse`, `drop all`
 - ✅ Legacy color codes (`#b`, `#Y`, …)

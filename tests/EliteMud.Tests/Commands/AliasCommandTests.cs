@@ -281,8 +281,6 @@ public sealed class AliasCommandTests : IDisposable
     // ===== 8. What we can't do yet is refused =====
 
     [Theory]
-    [InlineData("alias ge get bread bag & eat bread", "An alias can only hold one command for now.")]
-    [InlineData("alias ge get bread bag;eat bread", "An alias can only hold one command for now.")]
     [InlineData("alias save", "Your aliases are saved with your character.")]
     [InlineData("alias LOAD", "Your aliases are saved with your character.")]
     [InlineData("alias alias say hi", "You can't use that name.")]

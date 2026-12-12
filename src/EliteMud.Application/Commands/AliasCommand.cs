@@ -44,7 +44,7 @@ public sealed class AliasCommand : ICommand
                 context.Reply(aliases.Remove(name) ? "Alias removed." : "No such alias to remove.");
                 break;
             default:
-                context.Reply(aliases.Set(name, text) ?? $"Ok - {name} = {text}");
+                context.Reply(aliases.Set(name, text) ?? $"Ok - {name} = {aliases.Find(name)!.Text}");
                 break;
         }
     }

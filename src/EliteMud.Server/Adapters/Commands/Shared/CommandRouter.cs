@@ -12,6 +12,9 @@ internal sealed class CommandRouter
     private readonly AdminPolicy _adminPolicy;
     private readonly CommandParser _parser = new();
 
+    // Legacy: interpreter.c:782
+    private const int MaxRestLength = 79;
+
     public CommandRouter(IEnumerable<ICommandHandler> handlers, AdminPolicy adminPolicy)
     {
         _adminPolicy = adminPolicy;
@@ -53,7 +56,8 @@ internal sealed class CommandRouter
 
     /// <summary>
     /// Handles what a player typed. Their aliases are translated here, before the command is looked up, so no command
-    /// knows about them.
+    /// knows about them. Then the line is cut at the first ';': the first command runs now, and the rest goes to the
+    /// connection's <see cref="CommandChain"/> (legacy process_multi_commands, interpreter.c:767).
     /// </summary>
     public async ValueTask<CommandOutcome> HandleLineAsync(
         string typed,
@@ -67,15 +71,37 @@ internal sealed class CommandRouter
                 "***Command line too long - alias not replaced.", cancellationToken);
         }
 
-        return await HandleAsync(_parser.Parse(line ?? typed), context, cancellationToken);
+        var (now, rest) = Cut(line ?? typed);
+        if (rest.Length > MaxRestLength)
+        {
+            await context.Session.SendLineAsync(
+                "***Multi-command-line too long or too complex.", cancellationToken);
+        }
+        else if (rest.Trim().Length > 0)
+        {
+            context.Chain.Continue(rest);
+        }
+
+        return await HandleAsync(_parser.Parse(now), context, cancellationToken);
     }
 
     /// <summary>
     /// Whether what a player typed has to wait until their wait is over: everything but the commands marked
-    /// <see cref="CommandAttribute.DuringWait"/>, also when an alias stands for one.
+    /// <see cref="CommandAttribute.DuringWait"/>, also when an alias stands for one. Several commands on a line wait,
+    /// so their rest takes the place of a chain only when the line runs in its place.
     /// </summary>
-    public bool Waits(string typed, ConnectionContext context) =>
-        !_duringWaitVerbs.Contains(_parser.Parse(context.Player.Aliases.Expand(typed) ?? typed).Verb);
+    public bool Waits(string typed, ConnectionContext context)
+    {
+        var (now, later) = Cut(context.Player.Aliases.Expand(typed) ?? typed);
+        return later.Trim().Length > 0 || !_duringWaitVerbs.Contains(_parser.Parse(now).Verb);
+    }
+
+    /// <summary>The line up to the first ';', and what follows the ';' (several in a row count as one).</summary>
+    private static (string Now, string Later) Cut(string line)
+    {
+        var at = line.IndexOf(';');
+        return at < 0 ? (line, string.Empty) : (line[..at], line[(at + 1)..].TrimStart(';'));
+    }
 
     public async ValueTask<CommandOutcome> HandleAsync(
         CommandRequest command,

@@ -29,6 +29,9 @@ internal sealed class ConnectionContext : IDisposable
     /// <summary>What the player typed that hasn't run yet; the <see cref="InputPulse"/> runs it.</summary>
     public TypedLines Input { get; } = new();
 
+    /// <summary>The rest of a line of several commands, cut at ';'; the <see cref="InputPulse"/> runs it.</summary>
+    public CommandChain Chain { get; } = new();
+
     /// <summary>Cancelled when the player quits or the session stops: nothing more they typed runs.</summary>
     public CancellationToken Ended => _ended.Token;
 
