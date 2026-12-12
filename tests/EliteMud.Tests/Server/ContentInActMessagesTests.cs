@@ -75,6 +75,18 @@ public sealed class ContentInActMessagesTests : IDisposable
         Assert.Equal(new[] { "Taker gets a coin from the a box^of tricks." }, onlooker.Lines());
     }
 
+    /// <summary>Text filled in is copied as it is: a "$T" typed in it is not filled in again.</summary>
+    [Fact]
+    public void TextFilledIn_IsNotReadForCodes()
+    {
+        var game = Game();
+        var player = Player(game, "Tracker");
+
+        game.Act.ToChar(player.Context.Player, "You can't find a trail to '$t'.", textArg: "foo$T");
+
+        Assert.Equal(new[] { "You can't find a trail to 'foo$T'." }, player.Lines());
+    }
+
     private TestGame Game(IReadOnlyDictionary<int, SpellMetadata>? spells = null)
     {
         var game = new TestGame(_world, new FixedRandom(1), spells: spells);

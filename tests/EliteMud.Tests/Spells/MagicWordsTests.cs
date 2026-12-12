@@ -186,6 +186,20 @@ public sealed class MagicWordsTests : IDisposable
         Assert.Empty(caster.Lines());
     }
 
+    /// <summary>Legacy act() reaches only those awake (SENDOK, comm.c:1615): a sleeper hears no magic words.</summary>
+    [Fact]
+    public async Task ASleepingListener_HearsNothing()
+    {
+        var game = Game();
+        var caster = Caster(game, "armor");
+        var sleeper = Player(game, "Sleeper", "magic-user");
+        sleeper.Context.Player.Position = Position.Sleeping;
+
+        await game.Type(caster, "cast 'armor'");
+
+        Assert.Empty(sleeper.Lines());
+    }
+
     [Theory]
     [InlineData("armor", "abrazak")]
     [InlineData("cure light", "judicandus dies")]

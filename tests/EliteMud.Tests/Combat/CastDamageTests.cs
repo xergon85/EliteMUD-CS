@@ -224,8 +224,7 @@ public sealed class CastDamageTests : IDisposable
         await Cast("'magic missile' victim");
 
         Assert.Equal(76, Victim.HitPoints);
-        Assert.Equal(
-            new[] { Words, "Caster casts magic missile at you! [24]", "That Really did HURT!" }, _victim.Lines());
+        Assert.Equal(new[] { "Caster casts magic missile at you! [24]", "That Really did HURT!" }, _victim.Lines());
     }
 
     /// <summary>

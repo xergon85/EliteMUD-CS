@@ -34,7 +34,10 @@ public sealed class MagicWords(
     public void Say(ICombatant caster, string spell)
     {
         var words = Words(spell, _random);
-        foreach (var listener in world.Population.CharactersIn(caster.RoomId).Where(listener => listener != caster))
+        // Legacy act() reaches only those awake (SENDOK)
+        var listeners = world.Population.CharactersIn(caster.RoomId)
+            .Where(listener => listener != caster && listener.Position > Position.Sleeping);
+        foreach (var listener in listeners)
         {
             var understood = listener.CharacterClass == caster.CharacterClass
                 || _random.Next(1, 86) + caster.Level < _spellcraft(listener);

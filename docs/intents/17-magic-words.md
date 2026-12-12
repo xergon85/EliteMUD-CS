@@ -55,7 +55,8 @@ scrambled and the line reads "mumbles the formula".
    with "magic missile", and the caster gets no such line. Then the hit messages as today. A mob's class is compared with a
    player's as legacy's numbers do: a magic-user mob is understood by a magic-user player.
    - Tests: `MagicWordsTests.TheRoomHearsTheWords_YourOwnClassUnderstandsThem_AndTheCasterHearsNothing`,
-     `MagicWordsTests.AMobsClass_IsComparedWithAPlayersAsInLegacy`
+     `MagicWordsTests.AMobsClass_IsComparedWithAPlayersAsInLegacy`,
+     `MagicWordsTests.ASleepingListener_HearsNothing`
 3. **Every cast is heard, also a failed one.** A cast that loses its concentration, and one in a no-magic room, are still
    spoken; a cast refused before it starts (no mana, wrong position, unknown spell) is not.
    - Tests: `MagicWordsTests.ACastThatLosesConcentration_IsStillHeard`,
@@ -73,7 +74,10 @@ scrambled and the line reads "mumbles the formula".
      `ActMessengerTests.AChoiceInBraces_IsPickedForEachViewer`,
      `ActMessengerTests.AChoiceInsideAChoice_IsPickedToo`,
      `ActMessengerTests.TextWithoutBraces_IsUnchanged`,
-     `ActMessengerTests.StrayBracesAndCarets_AreReadAsLegacyReadsThem`
+     `ActMessengerTests.StrayBracesAndCarets_AreReadAsLegacyReadsThem`,
+     `ContentInActMessagesTests.ASpellNameWithACaret_IsShownWhole`,
+     `ContentInActMessagesTests.AContainerWithACaretInItsName_IsShownWhole`,
+     `ContentInActMessagesTests.TextFilledIn_IsNotReadForCodes`
 6. **Spells on yourself are heard too:** armor on yourself, cure light on yourself.
    - Tests: `MagicWordsTests.ASpellOnYourself_IsHeardToo`
 
@@ -84,7 +88,8 @@ What players notice: casting is heard in the room; your own class knows which sp
 ## What changed
 
 - `MagicWords` (Application/Spells) holds legacy's syllable table, in its order, and says a spell to the room: one line to
-  each other character, through `ActMessenger.ToVict`, so only players read it. As in legacy, a syllable match doesn't start
+  each other character who is awake (legacy act()'s `SENDOK`, comm.c:1615), through `ActMessenger.ToVict`, so only
+  players read it. As in legacy, a syllable match doesn't start
   the table over: the scan goes on down the table from where the match ended. Then 1 character in 6, a space too, becomes
   any letter.
 - `SpellCasting.Cast` calls `MagicWords.Say` first, before the wait and the concentration roll, so the words come before
@@ -99,7 +104,8 @@ What players notice: casting is heard in the room; your own class knows which sp
 - Text from the content or from a player no longer goes into a template; it is filled in as `$t`, as legacy act() fills
   in its text arguments. `SkillMessage` and `Attack.Messages` carry that text. It covers the spell's name in every cast
   message and the magic words line, the container in "You get $p from the $t.", the door in "$n bashes down the $t.",
-  the ally in rescue's "But nobody is fighting $t!" and the name typed to track.
+  the ally in rescue's "But nobody is fighting $t!" and the name typed to track. `$t` and `$T` are filled in in one pass,
+  so a code inside the text is copied as it is.
 - The spellcraft a listener has is a function `MagicWords` is given, 0 for everyone unless a test gives another.
 - Tests that list every line a player in the room sees now start with the magic words: `CastCommandTests`,
   `CastDamageTests` and one in `ResistanceTests`.
