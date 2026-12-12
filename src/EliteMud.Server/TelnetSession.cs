@@ -1,4 +1,3 @@
-using System.Buffers;
 using System.Net.Sockets;
 using System.Text;
 using System.Threading.Channels;
@@ -16,11 +15,18 @@ internal sealed class TelnetSession
     /// <summary>Unsent output a session may build up before it is disconnected.</summary>
     internal const int MaxQueuedBytes = 1024 * 1024;
 
+    /// <summary>Input kept until it makes a whole line. Legacy: MAX_RAW_INPUT_LENGTH.</summary>
+    internal const int MaxRawInputLength = 512;
+
+    /// <summary>The longest line; the rest is cut. Legacy: MAX_INPUT_LENGTH 256, less its terminating zero.</summary>
+    internal const int MaxLineLength = 255;
+
     private const byte TelnetIac = 255;
     private const byte TelnetWill = 251;
     private const byte TelnetWont = 252;
     private const byte TelnetOptionEcho = 1;
     private const byte TelnetCommandLength = 3;
+    private const byte Backspace = 8;
 
     private static readonly TimeSpan CloseFlushTimeout = TimeSpan.FromSeconds(2);
 
@@ -30,6 +36,11 @@ internal sealed class TelnetSession
     private readonly Channel<byte[]> _output = Channel.CreateUnbounded<byte[]>(
         new UnboundedChannelOptions { SingleReader = true });
     private readonly Task _writer;
+    private readonly byte[] _input = new byte[MaxRawInputLength];
+    private readonly StringBuilder _line = new(MaxLineLength);
+    private int _inputLength;
+    private int _telnetBytesToSkip;
+    private bool _echoOff;
     private long _queuedBytes;
     private volatile bool _closed;
 
@@ -43,52 +54,47 @@ internal sealed class TelnetSession
     /// <summary>The session can't send any more: closed, too far behind, or the connection failed.</summary>
     public bool IsClosed => _closed;
 
+    /// <summary>
+    /// The next line the client typed, or null when the client is gone. Read as legacy's process_input (comm.c:1144):
+    /// what follows the line stays for the next call, \r or \n ends a line (several in a row count as one), backspace
+    /// removes the last character, and only printable ASCII is kept. A line over <see cref="MaxLineLength"/> is cut,
+    /// and the client told; <see cref="MaxRawInputLength"/> bytes without a newline close the connection.
+    /// </summary>
     public async ValueTask<string?> ReadLineAsync(CancellationToken cancellationToken)
     {
-        var buffer = ArrayPool<byte>.Shared.Rent(1024);
-        try
+        while (true)
         {
-            var builder = new StringBuilder();
-            while (true)
+            var line = TakeLine();
+            if (line is not null)
             {
-                int bytesRead;
-                try
-                {
-                    bytesRead = await _stream.ReadAsync(buffer, cancellationToken);
-                }
-                catch (Exception ex) when (_closed && ex is IOException or ObjectDisposedException or SocketException)
-                {
-                    return null; // we dropped the connection ourselves (Abort): a disconnect, not an error
-                }
-
-                if (bytesRead == 0)
-                {
-                    return null;
-                }
-
-                var cursor = 0;
-                while (cursor < bytesRead)
-                {
-                    var current = buffer[cursor];
-                    if (current == TelnetIac)
-                    {
-                        cursor = SkipTelnetCommand(cursor, bytesRead);
-                        continue;
-                    }
-
-                    if (current == '\n')
-                    {
-                        return builder.ToString().TrimEnd('\r');
-                    }
-
-                    builder.Append((char)current);
-                    cursor++;
-                }
+                return line;
             }
-        }
-        finally
-        {
-            ArrayPool<byte>.Shared.Return(buffer);
+
+            if (_inputLength == MaxRawInputLength)
+            {
+                _log.LogWarning(
+                    "[Session] Closing a connection: input overflow ({MaxRawInputLength} bytes without a newline)",
+                    MaxRawInputLength);
+                Abort();
+                return null;
+            }
+
+            int bytesRead;
+            try
+            {
+                bytesRead = await _stream.ReadAsync(_input.AsMemory(_inputLength), cancellationToken);
+            }
+            catch (Exception ex) when (_closed && ex is IOException or ObjectDisposedException or SocketException)
+            {
+                return null; // we dropped the connection ourselves (Abort): a disconnect, not an error
+            }
+
+            if (bytesRead == 0)
+            {
+                return null;
+            }
+
+            _inputLength = SkipTelnetCommands(_inputLength, bytesRead);
         }
     }
 
@@ -134,6 +140,7 @@ internal sealed class TelnetSession
     /// </summary>
     public ValueTask SetEchoAsync(bool enabled, CancellationToken cancellationToken)
     {
+        _echoOff = !enabled;
         Queue(new[] { TelnetIac, enabled ? TelnetWont : TelnetWill, TelnetOptionEcho });
         return ValueTask.CompletedTask;
     }
@@ -203,9 +210,75 @@ internal sealed class TelnetSession
         _stream.Socket.Close();
     }
 
-    private static int SkipTelnetCommand(int cursor, int bytesRead)
+    /// <summary>
+    /// Removes telnet commands (IAC and the two bytes after it) from what was just read into the input, also one that
+    /// began in an earlier read. Returns the input's new length.
+    /// </summary>
+    private int SkipTelnetCommands(int start, int count)
     {
-        var next = cursor + TelnetCommandLength;
-        return next <= bytesRead ? next : bytesRead;
+        var kept = start;
+        for (var cursor = start; cursor < start + count; cursor++)
+        {
+            if (_telnetBytesToSkip > 0)
+            {
+                _telnetBytesToSkip--;
+            }
+            else if (_input[cursor] == TelnetIac)
+            {
+                _telnetBytesToSkip = TelnetCommandLength - 1;
+            }
+            else
+            {
+                _input[kept++] = _input[cursor];
+            }
+        }
+
+        return kept;
+    }
+
+    /// <summary>The first whole line in the input, taken out of it, or null if no newline has come yet.</summary>
+    private string? TakeLine()
+    {
+        var input = _input.AsSpan(0, _inputLength);
+        var newline = input.IndexOfAny((byte)'\r', (byte)'\n');
+        if (newline < 0)
+        {
+            return null;
+        }
+
+        _line.Clear();
+        var cursor = 0;
+        for (; cursor < newline && _line.Length < MaxLineLength; cursor++)
+        {
+            var current = input[cursor];
+            if (current == Backspace)
+            {
+                if (_line.Length > 0)
+                {
+                    _line.Length--;
+                }
+            }
+            else if (current is >= (byte)' ' and <= (byte)'~')
+            {
+                _line.Append((char)current);
+            }
+        }
+
+        var line = _line.ToString();
+        // With echo off (a password) the line must not be shown
+        if (cursor < newline && !_echoOff)
+        {
+            Queue(_encoding.GetBytes($"Line too long.  Truncated to:\r\n{line}\r\n"));
+        }
+
+        var rest = newline;
+        while (rest < input.Length && input[rest] is (byte)'\r' or (byte)'\n')
+        {
+            rest++;
+        }
+
+        input[rest..].CopyTo(input);
+        _inputLength -= rest;
+        return line;
     }
 }
