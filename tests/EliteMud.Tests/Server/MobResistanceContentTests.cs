@@ -62,6 +62,17 @@ public sealed class MobResistanceContentTests : IDisposable
         Assert.Contains(_log.Collector.GetSnapshot(), record => record.Message.Contains(percent));
     }
 
+    [Fact]
+    public void AResistWithoutAPercent_IsSkipped_WithAWarning()
+    {
+        var mob = LoadMob("""
+            "Resists": [ { "Type": "Sleep" }, { "Type": "Summon", "Percent": 100 } ]
+            """);
+
+        Assert.Equal("Summon", Assert.Single(mob.Resists).Type);
+        Assert.Contains(_log.Collector.GetSnapshot(), record => record.Message.Contains("Sleep (none)"));
+    }
+
     /// <summary>The real zones/: the misread import is gone, and every value is one legacy allows.</summary>
     [Fact]
     public void TheRealZones_HoldOnlyWhatLegacyAllows()

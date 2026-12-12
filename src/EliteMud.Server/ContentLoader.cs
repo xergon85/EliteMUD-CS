@@ -809,7 +809,7 @@ internal static class ContentLoader
             {
                 log.LogWarning(
                     "Mob {Id}: resist {Type} {Percent} skipped; give a type and a percent from -100 to 100 or Level, Level2, Level3",
-                    mob.Id, resist.Type, resist.Percent.GetRawText());
+                    mob.Id, resist.Type, resist.Percent.ValueKind == JsonValueKind.Undefined ? "(none)" : resist.Percent.GetRawText());
                 continue;
             }
 

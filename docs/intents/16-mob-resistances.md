@@ -86,7 +86,8 @@ mob's own saves where content gives them, else legacy's defaults. The list is im
    numbers.
    - Tests: `LegacyMobResistanceTests.AnRLine_WithFewerThanFiveNumbers_KeepsWhatItHas_AndIsLogged`,
      `LegacyMobResistanceTests.TheList_SkipsAPercentLegacyCannotUse_WithAWarning`,
-     `MobResistanceContentTests.AResistPercentThatMeansNothing_IsSkipped_WithAWarning`
+     `MobResistanceContentTests.AResistPercentThatMeansNothing_IsSkipped_WithAWarning`,
+     `MobResistanceContentTests.AResistWithoutAPercent_IsSkipped_WithAWarning`
 
 What must stay the same: players' resistances; how the two rolls work (#169); every other field of every mob, apart from
 those that were wrong because of the misread (say which in the archive file).
