@@ -66,7 +66,8 @@ public sealed class TrackSkillExecutor : ISkillExecutor
 
         if (targetRoomId == null)
         {
-            return SkillResult.Failed($"You can't find a trail to '{targetName}'.");
+            return SkillResult.Failed(
+                new SkillMessage(SkillMessageTarget.Actor, "You can't find a trail to '$t'.", Text: targetName));
         }
 
         // Already in same room?

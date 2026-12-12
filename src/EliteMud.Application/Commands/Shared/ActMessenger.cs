@@ -34,20 +34,20 @@ public sealed class ActMessenger
         switch (message.Target)
         {
             case SkillMessageTarget.Actor:
-                ToChar(actor, message.Template, message.Victim);
+                ToChar(actor, message.Template, message.Victim, textArg: message.Text);
                 break;
 
             // Only a player victim has anyone to read it
             case SkillMessageTarget.Victim when message.Victim is ICombatant victim:
-                ToVict(actor, message.Template, victim);
+                ToVict(actor, message.Template, victim, textArg: message.Text);
                 break;
 
             case SkillMessageTarget.Room:
-                ToRoom(actor, message.Template, message.Victim);
+                ToRoom(actor, message.Template, message.Victim, textArg: message.Text);
                 break;
 
             case SkillMessageTarget.Others:
-                ToNotVict(actor, message.Template, message.Victim);
+                ToNotVict(actor, message.Template, message.Victim, textArg: message.Text);
                 break;
         }
     }

@@ -93,9 +93,13 @@ What players notice: casting is heard in the room; your own class knows which sp
   `Cleric`, `Thief`, `Warrior` in the content) become `magic-user`, `cleric`, `thief` and `warrior`, since legacy numbers
   them as the player classes (structs.h:232, constants.c:2282) and compares the numbers.
 - `ActMessenger` reads `{`, `^` and `}` in every act message as legacy's `arss_counter`, `arss_forward` and
-  `arss_findend` do, picking anew for each viewer as legacy's `perform_act` does. It picks in the message before `$n`,
-  `$p` and the rest are filled in, so a name with a `{` or `^` in it is never read as a choice. It takes an optional
-  `Random`, as `SpellCasting` does. No message today has a `{`, `^` or `}` in it.
+  `arss_findend` do, picking anew for each viewer as legacy's `perform_act` does. It picks in the template before `$n`,
+  `$p`, `$t` and the rest are filled in, so only the template is read for choices. It takes an optional `Random`, as
+  `SpellCasting` does. No template today has a `{`, `^` or `}` in it.
+- Text from the content or from a player no longer goes into a template; it is filled in as `$t`, as legacy act() fills
+  in its text arguments. `SkillMessage` and `Attack.Messages` carry that text. It covers the spell's name in every cast
+  message and the magic words line, the container in "You get $p from the $t.", the door in "$n bashes down the $t.",
+  the ally in rescue's "But nobody is fighting $t!" and the name typed to track.
 - The spellcraft a listener has is a function `MagicWords` is given, 0 for everyone unless a test gives another.
 - Tests that list every line a player in the room sees now start with the magic words: `CastCommandTests`,
   `CastDamageTests` and one in `ResistanceTests`.
@@ -106,6 +110,19 @@ What players notice: casting is heard in the room; your own class knows which sp
   so a cast refused for a peaceful room is still spoken. Here the attack rules come before `SpellCasting`, as the shape puts
   the words in `SpellCasting.Cast`.
 - **A character the table doesn't have is left out of the words.** Legacy would loop forever on one; no spell name has one.
+
+## Question
+
+The melee hit lines (`MeleeHit`, through `CombatMessageFormatter.FormatCombatMessage`) still have the attacker's and the
+victim's names put into the template before `ActMessenger` reads it for choices. A mob whose short description holds a
+`^`, `{` or `}` would have its hit lines cut or changed; no mob in the content has one today. Two names don't fit the one
+`$t`, and handing them to `$n` and `$N` changes the hit texts, since `CombatMessageFormatter` says "them" and "their"
+where `ActMessageService` says "him", "her" or "it". Options:
+
+- A: leave the hit lines as they are for now, and note it under Left for later.
+- B: let `ActMessenger` fill in `$n` and `$N` in the hit lines, as legacy act() does; the hit texts' pronouns change
+  ("their" becomes "his", "her" or "its").
+- C: a second text substitution, as legacy act() has `$t` and `$T` for two texts; ours treats both as the same one.
 
 ## Left for later
 

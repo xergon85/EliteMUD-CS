@@ -56,9 +56,9 @@ internal sealed class GetCommandHandler : ICommandHandler
                 if (result.ContainerName is not null)
                 {
                     // Getting from container: "You get $p from the corpse."
-                    _act.ToChar(context.Player, $"You get $p from the {result.ContainerName}.", obj: obj);
+                    _act.ToChar(context.Player, "You get $p from the $t.", obj: obj, textArg: result.ContainerName);
 
-                    _act.ToNotChar(context.Player, $"$n gets $p from the {result.ContainerName}.", obj: obj);
+                    _act.ToNotChar(context.Player, "$n gets $p from the $t.", obj: obj, textArg: result.ContainerName);
                 }
                 else
                 {
@@ -84,9 +84,11 @@ internal sealed class GetCommandHandler : ICommandHandler
             if (result.ContainerName is not null)
             {
                 // Getting from container: "You get $p from the corpse."
-                _act.ToChar(context.Player, $"You get $p from the {result.ContainerName}.", obj: result.Object);
+                _act.ToChar(
+                    context.Player, "You get $p from the $t.", obj: result.Object, textArg: result.ContainerName);
 
-                _act.ToNotChar(context.Player, $"$n gets $p from the {result.ContainerName}.", obj: result.Object);
+                _act.ToNotChar(
+                    context.Player, "$n gets $p from the $t.", obj: result.Object, textArg: result.ContainerName);
             }
             else
             {
@@ -182,13 +184,13 @@ internal sealed class GetCommandHandler : ICommandHandler
                     // Send message: "You get $p from the corpse."
                     _act.ToChar(
                         context.Player,
-                        $"You get $p from the {container.Definition.ShortDescription}.",
-                        obj: item.Definition);
+                        "You get $p from the $t.",
+                        obj: item.Definition, textArg: container.Definition.ShortDescription);
 
                     _act.ToNotChar(
                         context.Player,
-                        $"$n gets $p from the {container.Definition.ShortDescription}.",
-                        obj: item.Definition);
+                        "$n gets $p from the $t.",
+                        obj: item.Definition, textArg: container.Definition.ShortDescription);
                 }
             }
             

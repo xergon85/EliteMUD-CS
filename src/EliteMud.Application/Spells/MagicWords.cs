@@ -38,8 +38,8 @@ public sealed class MagicWords(
         {
             var understood = listener.CharacterClass == caster.CharacterClass
                 || _random.Next(1, 86) + caster.Level < _spellcraft(listener);
-            act.ToVict(caster, $"$n {{utters^mumbles^recites}} the {{words^formula}}, '{(understood ? spell : words)}'",
-                listener);
+            act.ToVict(caster, "$n {utters^mumbles^recites} the {words^formula}, '$t'", listener,
+                textArg: understood ? spell : words);
         }
     }
 
