@@ -152,6 +152,19 @@ public sealed class TelnetInputTests : IDisposable
     }
 
     [Fact]
+    public async Task ALongPassword_IsCut_WithoutShowingIt()
+    {
+        await ConnectAsync();
+        await _session.SetEchoAsync(enabled: false, CancellationToken.None);
+        var typed = new string('p', 300);
+
+        await SendAsync(typed + "\r\n");
+
+        Assert.Equal(typed[..255], await ReadLineAsync());
+        Assert.Equal("\u00ff\u00fb\u0001", await ReceiveLatin1Async());
+    }
+
+    [Fact]
     public async Task AFloodWithoutANewline_EndsTheConnection()
     {
         await ConnectAsync();
@@ -210,7 +223,12 @@ public sealed class TelnetInputTests : IDisposable
     }
 
     /// <summary>Everything the session has sent the client so far.</summary>
-    private async Task<string> ReceiveAsync()
+    private Task<string> ReceiveAsync() => ReceiveAsync(Encoding.ASCII);
+
+    /// <summary>Everything sent so far, telnet commands included, one character per byte.</summary>
+    private Task<string> ReceiveLatin1Async() => ReceiveAsync(Encoding.Latin1);
+
+    private async Task<string> ReceiveAsync(Encoding encoding)
     {
         await _session.WaitUntilSentAsync();
         var received = new StringBuilder();
@@ -218,7 +236,7 @@ public sealed class TelnetInputTests : IDisposable
         while (_client.Client.Poll(TimeSpan.FromMilliseconds(50), SelectMode.SelectRead) && _clientStream.DataAvailable)
         {
             var read = await _clientStream.ReadAsync(buffer);
-            received.Append(Encoding.ASCII.GetString(buffer, 0, read));
+            received.Append(encoding.GetString(buffer, 0, read));
         }
 
         return received.ToString();

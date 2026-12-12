@@ -65,7 +65,7 @@ does.
      `BytesOver127_AreDropped`
 5. **A long line is cut.** 300 characters and a newline give the first 255, and the player is sent
    "Line too long.  Truncated to:" followed by them.
-   - Tests: `ALongLine_IsCut_AndThePlayerIsTold`
+   - Tests: `ALongLine_IsCut_AndThePlayerIsTold`, `ALongPassword_IsCut_WithoutShowingIt`
 6. **A flood without a newline ends the connection.** 512 bytes without a newline: the read returns null and the connection
    is closed, as legacy's "input overflow". It is logged.
    - Tests: `AFloodWithoutANewline_EndsTheConnection`
@@ -87,13 +87,16 @@ other players' screens with control characters.
 - A line is built from the buffer up to the first `\r` or `\n`: backspace removes the last character, only printable ASCII
   (32 to 126) is kept, at most 255 characters (`MaxLineLength`). Every `\r` and `\n` right after it is dropped with it, and
   the rest moves to the front of the buffer. A cut line sends "Line too long.  Truncated to:" and the line, as is, without
-  colour codes translated, as legacy's `write_to_descriptor` did.
+  colour codes translated, as legacy's `write_to_descriptor` did. While echo is off (a password prompt) nothing is sent.
 - A full buffer without a newline logs "Closing a connection: input overflow" and drops the connection; the read returns
   null and `TelnetServer` handles it as any lost link.
 - The read path allocates nothing per byte: the buffer and the line's `StringBuilder` belong to the session, and the
   per-call rented buffer is gone.
 
 ## Different on purpose
+
+- **A cut password is not shown.** Legacy sent "Line too long.  Truncated to:" with the line even at a password prompt,
+  so a password of 256 characters or more came back in plain text. With echo off the line is cut without a message.
 
 - **Telnet commands don't count toward the 512 bytes**, since they are taken out as they arrive. Legacy didn't parse them at
   all; their bytes sat in its buffer and the printable ones could reach the line.

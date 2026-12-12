@@ -40,6 +40,7 @@ internal sealed class TelnetSession
     private readonly StringBuilder _line = new(MaxLineLength);
     private int _inputLength;
     private int _telnetBytesToSkip;
+    private bool _echoOff;
     private long _queuedBytes;
     private volatile bool _closed;
 
@@ -139,6 +140,7 @@ internal sealed class TelnetSession
     /// </summary>
     public ValueTask SetEchoAsync(bool enabled, CancellationToken cancellationToken)
     {
+        _echoOff = !enabled;
         Queue(new[] { TelnetIac, enabled ? TelnetWont : TelnetWill, TelnetOptionEcho });
         return ValueTask.CompletedTask;
     }
@@ -263,7 +265,8 @@ internal sealed class TelnetSession
         }
 
         var line = _line.ToString();
-        if (cursor < newline)
+        // With echo off (a password) the line must not be shown
+        if (cursor < newline && !_echoOff)
         {
             Queue(_encoding.GetBytes($"Line too long.  Truncated to:\r\n{line}\r\n"));
         }
