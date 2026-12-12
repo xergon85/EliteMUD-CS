@@ -120,7 +120,7 @@ public class CarriedItemsTests
         var mob = new MobInstance(1, new MobDefinition(
             100, "rat", "a rat", "A rat is here.", "Desc", 1, "Animal", "None",
             new List<string>(), new StatBlock(10, 10, 10, 10, 10, 10),
-            new List<string>(), new List<string>(), 10, 10, 0, new List<MobAttack>(), null));
+            new List<string>(), 10, 10, 0, new List<MobAttack>(), null));
         mob.AddToInventory(_sword);
         mob.Equip(_helmet, EquipmentSlot.Head);
 

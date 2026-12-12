@@ -350,7 +350,6 @@ public class AlignmentShiftTests
             "Warrior", // Class
             new List<string>(), // Flags
             new StatBlock(10, 10, 10, 10, 10, 10), // Stats
-            new List<string>(), // Resistances
             new List<string>(), // Skills
             0, // ArmorClass
             100, // MaxHitPoints

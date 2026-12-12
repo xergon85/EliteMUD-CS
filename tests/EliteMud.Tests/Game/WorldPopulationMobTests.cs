@@ -225,7 +225,7 @@ public class WorldPopulationMobTests
     private static MobDefinition Definition(int id, string shortDescription) => new(
         id, shortDescription, shortDescription, "It is here.", "Desc", 5, "Animal", "None",
         new List<string>(), new StatBlock(10, 10, 10, 10, 10, 10),
-        new List<string>(), new List<string>(), 10, 10, 0, new List<MobAttack>(), null);
+        new List<string>(), 10, 10, 0, new List<MobAttack>(), null);
 
     private static Affect Affect(AffectType type) =>
         new() { Type = type, Location = AffectLocation.None, Modifier = 0, DurationHours = 5 };

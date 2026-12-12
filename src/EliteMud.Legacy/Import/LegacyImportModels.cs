@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 using EliteMud.Game;
 
 namespace EliteMud.Legacy.Import;
@@ -98,7 +99,13 @@ internal sealed class MobContent
     public MobCombatContent Combat { get; set; } = new(0, 0, 0);
     public List<MobAttackContent> Attacks { get; set; } = new();
     public List<string> Skills { get; set; } = new();
-    public List<string> Resistances { get; set; } = new();
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public MobSavesContent? Saves { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<MobResistContent>? Resists { get; set; }
+
     public int Gold { get; set; }
     public int Experience { get; set; }
     public string DefaultPosition { get; set; } = "Standing";
@@ -119,6 +126,17 @@ internal sealed record StatContent(
 internal sealed record MobResourceContent(string HitDice, int Mana, int Move);
 
 internal sealed record MobCombatContent(int Armor, int Hitroll, int Damroll);
+
+/// <summary>The saves an R line gives; one it leaves at -1 is not written, so it stays at legacy's default.</summary>
+internal sealed record MobSavesContent(
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Physical = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Mental = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Magic = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Poison = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? MagicResistance = null);
+
+/// <param name="Percent">A number from -100 to 100, or "Level", "Level2" or "Level3".</param>
+internal sealed record MobResistContent(string Type, object Percent);
 
 internal sealed record MobAttackContent(
     string Type,

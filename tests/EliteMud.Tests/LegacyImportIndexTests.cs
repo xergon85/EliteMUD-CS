@@ -86,40 +86,6 @@ public class LegacyImportIndexTests : IDisposable
         Assert.True(Assert.Single(active).Active);
     }
 
-    [Fact]
-    public void MobImporter_ReadsResistanceSection()
-    {
-        // Shape of legacy 120.mob: an S-format mob followed by "R" and five values (-1 = unchanged)
-        var path = Path.Combine(_folder, "120.mob");
-        File.WriteAllText(path, """
-            #12025
-            lion~
-            a hungry lion~
-            A hungry lion is here.
-            ~
-            It looks hungry.
-            ~
-            1 0 g k 0 S
-            25 0 -5 6d6+500
-            400 500 85 4d7+3 -1
-            -1
-            -1
-            425 145000 8 8 1
-            R
-            -1 -1 -1 150 5
-            $~
-            """);
-        var file = new LegacySourceFile(path, "mob/120.mob", IsIndexed: true);
-        var log = new LegacyImportLog();
-
-        var mob = Assert.Single(LegacyMobImporter.Load(new[] { file }, log, CancellationToken.None));
-
-        Assert.Contains("Resist_3:100", mob.Resistances); // capped at 100
-        Assert.Contains("Resist_4:5", mob.Resistances);
-        Assert.DoesNotContain(mob.Resistances, entry => entry.StartsWith("Resist_0:"));
-        Assert.Empty(log.Messages);
-    }
-
     private void WriteFiles(params string[] names)
     {
         foreach (var name in names)

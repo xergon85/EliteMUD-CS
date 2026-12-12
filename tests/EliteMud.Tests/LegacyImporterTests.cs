@@ -169,9 +169,12 @@ public class LegacyImporterTests
             Assert.True(skills[0].GetString() == "Skill_304:60");
             Assert.True(skills[1].GetString() == "Skill_305:40");
 
-            Assert.True(simpleMob.TryGetProperty("Resistances", out var resistances) && resistances.GetArrayLength() == 2);
-            Assert.True(resistances[0].GetString() == "Resist_1:20");
-            Assert.True(resistances[1].GetString() == "Resist_2:10");
+            Assert.False(simpleMob.TryGetProperty("Saves", out _));
+            Assert.True(simpleMob.TryGetProperty("Resists", out var resists) && resists.GetArrayLength() == 2);
+            Assert.Equal("Armor", resists[0].GetProperty("Type").GetString());
+            Assert.Equal(20, resists[0].GetProperty("Percent").GetInt32());
+            Assert.Equal("Teleport", resists[1].GetProperty("Type").GetString());
+            Assert.Equal(10, resists[1].GetProperty("Percent").GetInt32());
 
             var legacyMob = legacy.Value;
             Assert.True(legacyMob.TryGetProperty("Race", out var legacyRace) && legacyRace.GetString() == "Giant");
@@ -190,8 +193,10 @@ public class LegacyImporterTests
             Assert.True(legacyMob.TryGetProperty("Skills", out var legacySkills) && legacySkills.GetArrayLength() == 1);
             Assert.True(legacySkills[0].GetString() == "Skill_310:55");
 
-            Assert.True(legacyMob.TryGetProperty("Resistances", out var legacyResists) && legacyResists.GetArrayLength() == 1);
-            Assert.True(legacyResists[0].GetString() == "Resist_3:15");
+            Assert.False(legacyMob.TryGetProperty("Saves", out _));
+            Assert.True(legacyMob.TryGetProperty("Resists", out var legacyResists) && legacyResists.GetArrayLength() == 1);
+            Assert.Equal("Bless", legacyResists[0].GetProperty("Type").GetString());
+            Assert.Equal(15, legacyResists[0].GetProperty("Percent").GetInt32());
 
             var autoMob = auto.Value;
             Assert.True(autoMob.TryGetProperty("Level", out var autoLevel) && autoLevel.GetInt32() == 5);

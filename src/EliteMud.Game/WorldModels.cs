@@ -158,6 +158,38 @@ public sealed record MobCombat(
     int Hitroll,
     int Damroll);
 
+/// <summary>
+/// A mob's own saves and magic resistance (legacy specials2.resistances), each a percent chance, set by the R line of
+/// its legacy file (db.c:1688). One it doesn't give stays at legacy's default: level / 2, magic resistance 0.
+/// </summary>
+public sealed record MobSaves(
+    int? Physical = null,
+    int? Mental = null,
+    int? Magic = null,
+    int? Poison = null,
+    int? MagicResistance = null);
+
+/// <summary>
+/// One entry of a mob's resistance list (legacy mob_specials.resists, db.c:1644): a spell, skill or weapon type, named
+/// as in docs/content-schema.md, and how much of it the mob resists.
+/// </summary>
+public sealed record MobResist(string Type, ResistPercent Percent);
+
+/// <summary>
+/// A percent from -100 to 100, or the mob's level once, twice or three times (legacy LVL, LVL2, LVL3; to_percentage,
+/// utility.c:74).
+/// </summary>
+public abstract record ResistPercent
+{
+    private ResistPercent()
+    {
+    }
+
+    public sealed record Fixed(int Percent) : ResistPercent;
+
+    public sealed record TimesLevel(int Times) : ResistPercent;
+}
+
 public sealed record MobDefinition(
     int Id,
     string Name,
@@ -169,7 +201,6 @@ public sealed record MobDefinition(
     string Class,
     IReadOnlyList<string> Flags,
     StatBlock Stats,
-    IReadOnlyList<string> Resistances,
     IReadOnlyList<string> Skills,
     int ArmorClass,
     int MaxHitPoints,
@@ -177,8 +208,12 @@ public sealed record MobDefinition(
     IReadOnlyList<MobAttack> Attacks,
     MobCombat? Combat,
     int? Hometown = null,
-    int Experience = 0)
+    int Experience = 0,
+    MobSaves? Saves = null,
+    IReadOnlyList<MobResist>? Resists = null)
 {
+    public IReadOnlyList<MobResist> Resists { get; init; } = Resists ?? Array.Empty<MobResist>();
+
     // Clean string properties on construction
     public string Name { get; init; } = TextCleaner.Clean(Name);
     public string ShortDescription { get; init; } = TextCleaner.Clean(ShortDescription);

@@ -364,7 +364,6 @@ public class ConsiderCommandTests
             Class: "Warrior",
             Flags: new List<string>(),
             Stats: new StatBlock(10, 10, 10, 10, 10, 10),
-            Resistances: new List<string>(),
             Skills: new List<string>(),
             ArmorClass: ac,
             MaxHitPoints: maxHp,

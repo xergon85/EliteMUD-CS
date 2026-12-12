@@ -153,7 +153,7 @@ public sealed class MobCommandTests : IDisposable
     private static MobInstance Mob(int id, string name, int level) => new(id, new MobDefinition(
         100 + id, name, $"a {name}", $"A {name} is here.", "Desc", level, "Animal", "None",
         new List<string>(), new StatBlock(10, 10, 10, 10, 10, 10),
-        new List<string>(), new List<string>(), 10, 10, 0, new List<MobAttack>(), null));
+        new List<string>(), 10, 10, 0, new List<MobAttack>(), null));
 
     private static ObjectInstance Item(int id, string shortDescription) =>
         new(id, new ObjectDefinition(

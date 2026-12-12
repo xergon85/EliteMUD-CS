@@ -28,7 +28,7 @@ public class EffectiveStatsTests
         var mobDefinition = new MobDefinition(
             100, "rat", "a rat", "A rat is here.", "Desc", 5, "Animal", "None",
             new List<string>(), new StatBlock(10, 11, 12, 13, 14, 15),
-            new List<string>(), new List<string>(), 40, 100, 0, new List<MobAttack>(), new MobCombat(3, 4));
+            new List<string>(), 40, 100, 0, new List<MobAttack>(), new MobCombat(3, 4));
         _mob = new MobInstance(1, mobDefinition);
 
         _world = new WorldState(
@@ -155,6 +155,28 @@ public class EffectiveStatsTests
     public void AMobsResistance_StartsAtLegacysDefault(AffectLocation resistance, int value)
     {
         var mob = new MobInstance(2, _mob.Definition with { Level = 20 });
+
+        Assert.Equal(value, _stats.Get(mob, resistance));
+        mob.AddAffect(Affect(resistance, 5));
+        Assert.Equal(value + 5, _stats.Get(mob, resistance));
+    }
+
+    /// <summary>
+    /// A legacy R line of "-1 -1 30 -1 50" on a level 20 mob: what it gives counts, the rest stays at the default.
+    /// </summary>
+    [Theory]
+    [InlineData(AffectLocation.SavingPhysical, 10)]
+    [InlineData(AffectLocation.SavingMental, 10)]
+    [InlineData(AffectLocation.SavingMagic, 30)]
+    [InlineData(AffectLocation.SavingPoison, 10)]
+    [InlineData(AffectLocation.MagicResistance, 50)]
+    public void AMobsOwnSaves_ReplaceTheDefault(AffectLocation resistance, int value)
+    {
+        var mob = new MobInstance(2, _mob.Definition with
+        {
+            Level = 20,
+            Saves = new MobSaves(Magic: 30, MagicResistance: 50)
+        });
 
         Assert.Equal(value, _stats.Get(mob, resistance));
         mob.AddAffect(Affect(resistance, 5));

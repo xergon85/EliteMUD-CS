@@ -662,7 +662,6 @@ public class MobAiServiceTests
             Class: "Warrior",
             Flags: (flags ?? Array.Empty<string>()).ToList(),
             Stats: new StatBlock(10, 10, 10, 10, 10, 10),
-            Resistances: new List<string>(),
             Skills: new List<string>(),
             ArmorClass: 50,
             MaxHitPoints: 50,

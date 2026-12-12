@@ -211,7 +211,7 @@ public sealed class CombatRoundRuleTests : IDisposable
         var mob = new MobInstance(++_ids, new MobDefinition(
             100, name, $"a {name}", "Someone is here.", "Desc", 5, "Human", "None",
             new List<string>(), new StatBlock(10, 10, 10, 10, 10, 10),
-            new List<string>(), new List<string>(), 10, 100, 0, new List<MobAttack>(), null)
+            new List<string>(), 10, 100, 0, new List<MobAttack>(), null)
         {
             ParsedFlags = flags
         });

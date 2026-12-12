@@ -238,7 +238,7 @@ public sealed class SpellsAndSkillsCommandTests : IDisposable
         var mob = new MobInstance(2, new MobDefinition(
             100, "rat", "a rat", "Someone is here.", "Desc", 5, "Human", "None",
             new List<string>(), new StatBlock(10, 10, 10, 10, 10, 10),
-            new List<string>(), new List<string>(), 10, 1000, 0, new List<MobAttack>(), null));
+            new List<string>(), 10, 1000, 0, new List<MobAttack>(), null));
         _world.Population.Enter(mob, Yard);
         return mob;
     }

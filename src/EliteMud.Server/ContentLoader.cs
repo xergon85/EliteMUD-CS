@@ -188,14 +188,15 @@ internal static class ContentLoader
                     stats.Wisdom,
                     stats.Constitution,
                     stats.Charisma),
-                mob.Resistances ?? new List<string>(),
                 mob.Skills ?? new List<string>(),
                 armorClass,
                 maxHitPoints,
                 mob.Alignment,
                 attacks,
                 combat,
-                Experience: mob.Experience));
+                Experience: mob.Experience,
+                Saves: ParseSaves(mob, Log),
+                Resists: ParseResists(mob, Log)));
         }
 
         return mobs;
@@ -548,22 +549,23 @@ internal static class ContentLoader
         return spells;
     }
 
-    public static (WorldDefinition? World, IReadOnlyList<MobDefinition> Mobs, IReadOnlyList<ObjectDefinition> Objects, IReadOnlyList<ZoneDefinition> Zones) LoadFromZoneFiles(string zonesDirectory)
+    public static (WorldDefinition? World, IReadOnlyList<MobDefinition> Mobs, IReadOnlyList<ObjectDefinition> Objects, IReadOnlyList<ZoneDefinition> Zones) LoadFromZoneFiles(string zonesDirectory, ILogger? log = null)
     {
+        log ??= Log;
         if (!Directory.Exists(zonesDirectory))
         {
-            Log.LogWarning("Zone directory not found: {Path}", zonesDirectory);
+            log.LogWarning("Zone directory not found: {Path}", zonesDirectory);
             return (null, Array.Empty<MobDefinition>(), Array.Empty<ObjectDefinition>(), Array.Empty<ZoneDefinition>());
         }
 
         var zoneFiles = Directory.GetFiles(zonesDirectory, "zone_*.json");
         if (zoneFiles.Length == 0)
         {
-            Log.LogWarning("No zone files found in: {Path}", zonesDirectory);
+            log.LogWarning("No zone files found in: {Path}", zonesDirectory);
             return (null, Array.Empty<MobDefinition>(), Array.Empty<ObjectDefinition>(), Array.Empty<ZoneDefinition>());
         }
 
-        Log.LogInformation("Loading {Count} zone files...", zoneFiles.Length);
+        log.LogInformation("Loading {Count} zone files...", zoneFiles.Length);
 
         var allRooms = new Dictionary<int, RoomDefinition>();
         var allMobs = new Dictionary<int, MobDefinition>();
@@ -579,14 +581,14 @@ internal static class ContentLoader
 
                 if (zoneData is null)
                 {
-                    Log.LogWarning("  Skipped (null): {File}", Path.GetFileName(zoneFile));
+                    log.LogWarning("  Skipped (null): {File}", Path.GetFileName(zoneFile));
                     continue;
                 }
 
                 // Zones the original game didn't load are kept but inactive (see content/meta/legacy-import.json)
                 if (zoneData.Zone?.Active == false)
                 {
-                    Log.LogInformation("  Skipped (inactive): {File}", Path.GetFileName(zoneFile));
+                    log.LogInformation("  Skipped (inactive): {File}", Path.GetFileName(zoneFile));
                     continue;
                 }
 
@@ -628,7 +630,7 @@ internal static class ContentLoader
                 {
                     foreach (var mob in zoneData.Mobs)
                     {
-                        var mobDef = ParseMobDefinition(mob);
+                        var mobDef = ParseMobDefinition(mob, log);
                         if (mobDef is not null)
                         {
                             allMobs[mobDef.Id] = mobDef;
@@ -672,14 +674,14 @@ internal static class ContentLoader
                     allZones.Add(zoneDef);
                 }
 
-                Log.LogInformation(
+                log.LogInformation(
                     "  Loaded: {File} ({Rooms} rooms, {Mobs} mobs, {Objects} objects)",
                     Path.GetFileName(zoneFile), zoneData.Rooms?.Count ?? 0, zoneData.Mobs?.Count ?? 0,
                     zoneData.Objects?.Count ?? 0);
             }
             catch (Exception ex)
             {
-                Log.LogError(ex, "  Error loading {File}: {Error}", Path.GetFileName(zoneFile), ex.Message);
+                log.LogError(ex, "  Error loading {File}: {Error}", Path.GetFileName(zoneFile), ex.Message);
             }
         }
 
@@ -709,16 +711,16 @@ internal static class ContentLoader
                             }
                         }
                     }
-                    Log.LogInformation("Loaded {Count} standalone objects from objects.json", loadedCount);
+                    log.LogInformation("Loaded {Count} standalone objects from objects.json", loadedCount);
                 }
             }
             catch (Exception ex)
             {
-                Log.LogError(ex, "Error loading standalone objects.json: {Error}", ex.Message);
+                log.LogError(ex, "Error loading standalone objects.json: {Error}", ex.Message);
             }
         }
 
-        Log.LogInformation(
+        log.LogInformation(
             "Total: {Rooms} rooms, {Mobs} mobs, {Objects} objects, {Zones} zones",
             allRooms.Count, allMobs.Count, allObjects.Count, allZones.Count);
 
@@ -726,7 +728,7 @@ internal static class ContentLoader
         return (world, allMobs.Values.ToList(), allObjects.Values.ToList(), allZones);
     }
 
-    private static MobDefinition? ParseMobDefinition(MobContent mob)
+    private static MobDefinition? ParseMobDefinition(MobContent mob, ILogger log)
     {
         if (string.IsNullOrWhiteSpace(mob.Name))
         {
@@ -758,14 +760,63 @@ internal static class ContentLoader
             mob.Class ?? "Unknown",
             mob.Flags ?? new List<string>(),
             stats,
-            mob.Resistances ?? new List<string>(),
             mob.Skills ?? new List<string>(),
             armorClass,
             maxHitPoints,
             mob.Alignment, // Alignment from JSON (defaults to 0 if not set)
             Array.Empty<MobAttack>(), // Bootstrap mobs have no attacks (zone mobs too, see #34)
             null, // Bootstrap mobs have no combat stats
-            Experience: mob.Experience);
+            Experience: mob.Experience,
+            Saves: ParseSaves(mob, log),
+            Resists: ParseResists(mob, log));
+    }
+
+    /// <summary>A mob's own saves. The "Resistances" strings written before them are ignored, with a warning.</summary>
+    private static MobSaves? ParseSaves(MobContent mob, ILogger log)
+    {
+        if (mob.Resistances is { Count: > 0 })
+        {
+            log.LogWarning(
+                "Mob {Id}: the old Resistances field is ignored; re-import it as Saves and Resists", mob.Id);
+        }
+
+        return mob.Saves is { } saves
+            ? new MobSaves(saves.Physical, saves.Mental, saves.Magic, saves.Poison, saves.MagicResistance)
+            : null;
+    }
+
+    /// <summary>A mob's resistance list; an entry without a type or with a percent that means nothing is skipped.</summary>
+    private static List<MobResist> ParseResists(MobContent mob, ILogger log)
+    {
+        var resists = new List<MobResist>();
+        foreach (var resist in mob.Resists ?? [])
+        {
+            var percent = resist.Percent.ValueKind switch
+            {
+                JsonValueKind.Number when resist.Percent.TryGetInt32(out var value) && value is >= -100 and <= 100 =>
+                    new ResistPercent.Fixed(value),
+                JsonValueKind.String => resist.Percent.GetString() switch
+                {
+                    "Level" => new ResistPercent.TimesLevel(1),
+                    "Level2" => new ResistPercent.TimesLevel(2),
+                    "Level3" => new ResistPercent.TimesLevel(3),
+                    _ => null
+                },
+                _ => (ResistPercent?)null
+            };
+
+            if (string.IsNullOrWhiteSpace(resist.Type) || percent is null)
+            {
+                log.LogWarning(
+                    "Mob {Id}: resist {Type} {Percent} skipped; give a type and a percent from -100 to 100 or Level, Level2, Level3",
+                    mob.Id, resist.Type, resist.Percent.ValueKind == JsonValueKind.Undefined ? "(none)" : resist.Percent.GetRawText());
+                continue;
+            }
+
+            resists.Add(new MobResist(resist.Type, percent));
+        }
+
+        return resists;
     }
 
     /// <summary>
@@ -1237,7 +1288,10 @@ internal static class ContentLoader
         public string? Class { get; set; }
         public List<string>? Flags { get; set; }
         public StatContent? Stats { get; set; }
+        /// <summary>Written before Saves and Resists; ignored.</summary>
         public List<string>? Resistances { get; set; }
+        public SavesContent? Saves { get; set; }
+        public List<ResistContent>? Resists { get; set; }
         public List<string>? Skills { get; set; }
         public ResourcesContent? Resources { get; set; }
         public int Alignment { get; set; }
@@ -1245,6 +1299,21 @@ internal static class ContentLoader
         public List<AttackContent>? Attacks { get; set; }
     }
     
+    private sealed class SavesContent
+    {
+        public int? Physical { get; set; }
+        public int? Mental { get; set; }
+        public int? Magic { get; set; }
+        public int? Poison { get; set; }
+        public int? MagicResistance { get; set; }
+    }
+
+    private sealed class ResistContent
+    {
+        public string? Type { get; set; }
+        public JsonElement Percent { get; set; }
+    }
+
     private sealed class AttackContent
     {
         public string? Type { get; set; }

@@ -40,7 +40,7 @@ public class MeleeRollTests
         var mobDefinition = new MobDefinition(
             100, "rat", "a rat", "A rat is here.", "Desc", 5, "Animal", "None",
             new List<string>(), new StatBlock(10, 10, 10, 10, 10, 10),
-            new List<string>(), new List<string>(), 10, 100, 0,
+            new List<string>(), 10, 100, 0,
             new List<MobAttack> { new("bite", 0, 100, 2, 4, 1) }, null);
         _mob = new MobInstance(1, mobDefinition);
 

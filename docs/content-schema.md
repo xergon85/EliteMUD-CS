@@ -132,7 +132,11 @@ content/
         }
       ],
       "skills": [],
-      "resistances": [],
+      "saves": { "magic": 30, "magicResistance": 50 },
+      "resists": [
+        { "type": "CharmPerson", "percent": 100 },
+        { "type": "Summon", "percent": "Level3" }
+      ],
       "gold": 0,
       "experience": 0,
       "defaultPosition": "Standing",
@@ -149,6 +153,19 @@ content/
 - `flags` maps to legacy `MOB_FLAGS` bits.
 - `affects` maps to legacy `affected_by` bits.
 - Mob format is normalized across legacy `S`, `A`, and classic layouts.
+- `saves` (optional): the mob's own saves and magic resistance, each a percent chance, higher is better:
+  `physical`, `mental`, `magic`, `poison`, `magicResistance`. From the legacy `R` line. One left out has legacy's
+  default: level / 2 for the four saves, 0 for magic resistance. Leave the whole field out for all defaults.
+- `resists` (optional): the legacy resistance list, one entry per spell, skill or weapon type. Loaded but not used
+  yet. `percent` is -100 to 100, or `Level`, `Level2` or `Level3` (the mob's level once, twice or three times). An
+  entry with another `percent` is skipped with a warning. `type` is:
+  - a spell or skill by its legacy name in PascalCase (`CharmPerson`, `Sleep`, `Bash`, `Pierce`);
+  - a weapon type as `Weapon` and its attack name (`WeaponPierce`, `WeaponHit`);
+  - a save, as legacy lists them too (`SavingPhysical`, `SavingMental`, `SavingMagic`, `SavingPoison`,
+    `MagicResistance`); an entry here doesn't change `saves`, as in legacy;
+  - a legacy number with no name, as that number (`"614"`).
+- `resistances` (string list) was written before `saves` and `resists`. It is ignored, with a warning when it isn't
+  empty.
 
 ## Objects
 **File:** `content/objects/objects.json`

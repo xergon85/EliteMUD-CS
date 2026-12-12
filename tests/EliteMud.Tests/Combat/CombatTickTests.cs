@@ -71,7 +71,7 @@ public sealed class CombatTickTests : IDisposable
         var mobDefinition = new MobDefinition(
             100, "rat", "a rat", "A rat is here.", "Desc", 5, "Animal", "None",
             new List<string>(), new StatBlock(10, 10, 10, 10, 10, 10),
-            new List<string>(), new List<string>(), 10, 100, -1000,
+            new List<string>(), 10, 100, -1000,
             new List<MobAttack> { new("bite", 0, 100, 2, 4, 1) }, null,
             Experience: 400);
         _mob = new MobInstance(1, mobDefinition);

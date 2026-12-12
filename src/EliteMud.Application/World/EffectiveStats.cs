@@ -111,9 +111,12 @@ public sealed class EffectiveStats
             AffectLocation.Damroll => mob.Definition.Combat?.Damroll ?? 0,
             AffectLocation.ArmorClass => mob.Definition.ArmorClass,
             AffectLocation.MaxHit => mob.Definition.MaxHitPoints,
-            // Legacy db.c:1669; magic resistance starts at 0
-            AffectLocation.SavingPhysical or AffectLocation.SavingMental or AffectLocation.SavingMagic
-                or AffectLocation.SavingPoison => mob.Level / 2,
+            // The mob's own, from its R line (db.c:1688), else legacy's default (db.c:1669)
+            AffectLocation.SavingPhysical => mob.Definition.Saves?.Physical ?? mob.Level / 2,
+            AffectLocation.SavingMental => mob.Definition.Saves?.Mental ?? mob.Level / 2,
+            AffectLocation.SavingMagic => mob.Definition.Saves?.Magic ?? mob.Level / 2,
+            AffectLocation.SavingPoison => mob.Definition.Saves?.Poison ?? mob.Level / 2,
+            AffectLocation.MagicResistance => mob.Definition.Saves?.MagicResistance ?? 0,
             _ => 0
         },
         _ => 0

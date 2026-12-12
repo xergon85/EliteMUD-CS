@@ -2057,7 +2057,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 500,
       "Experience": 3000,
       "DefaultPosition": "Standing",
@@ -2104,7 +2103,6 @@
       },
       "Attacks": [],
       "Skills": [],
-      "Resistances": [],
       "Gold": 0,
       "Experience": 0,
       "DefaultPosition": "Standing",
@@ -2158,7 +2156,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 2000,
       "Experience": 80000,
       "DefaultPosition": "Standing",
@@ -2208,7 +2205,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 13,
       "Experience": 400,
       "DefaultPosition": "Sitting",
@@ -2258,7 +2254,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 0,
       "Experience": 100,
       "DefaultPosition": "Standing",
@@ -2308,7 +2303,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 0,
       "Experience": 1,
       "DefaultPosition": "Standing",
@@ -2359,7 +2353,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 0,
       "Experience": 25,
       "DefaultPosition": "Standing",
@@ -2409,7 +2402,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 0,
       "Experience": 75,
       "DefaultPosition": "Standing",
@@ -2463,7 +2455,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 0,
       "Experience": 10000,
       "DefaultPosition": "Standing",
@@ -2515,7 +2506,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 0,
       "Experience": 3000,
       "DefaultPosition": "Standing",
@@ -2565,7 +2555,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 100,
       "Experience": 2000,
       "DefaultPosition": "Standing",
@@ -2619,7 +2608,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 1000,
       "Experience": 58000,
       "DefaultPosition": "Sleeping",
@@ -2669,7 +2657,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 34,
       "Experience": 100,
       "DefaultPosition": "Standing",

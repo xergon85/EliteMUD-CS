@@ -466,7 +466,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 500,
       "Experience": 20000,
       "DefaultPosition": "Standing",
@@ -526,7 +525,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 0,
       "Experience": 140000,
       "DefaultPosition": "Standing",

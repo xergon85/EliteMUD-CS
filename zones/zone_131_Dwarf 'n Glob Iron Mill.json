@@ -9539,7 +9539,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 0,
       "Experience": 25,
       "DefaultPosition": "Standing",
@@ -9587,7 +9586,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 0,
       "Experience": 0,
       "DefaultPosition": "Standing",
@@ -9666,17 +9664,46 @@
         "Skill_324:100",
         "Skill_365:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_40:100",
-        "Resist_56:100",
-        "Resist_57:100",
-        "Resist_58:100",
-        "Resist_23:100",
-        "Resist_88:0",
-        "Resist_324:75",
-        "Resist_315:75",
-        "Resist_4:25"
+      "Saves": {
+        "MagicResistance": 25
+      },
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "FireBreath",
+          "Percent": 100
+        },
+        {
+          "Type": "GasBreath",
+          "Percent": 100
+        },
+        {
+          "Type": "FrostBreath",
+          "Percent": 100
+        },
+        {
+          "Type": "Earthquake",
+          "Percent": 100
+        },
+        {
+          "Type": "Maelstrom",
+          "Percent": 0
+        },
+        {
+          "Type": "Bash",
+          "Percent": 75
+        },
+        {
+          "Type": "Backstab",
+          "Percent": 75
+        }
       ],
       "Gold": 100,
       "Experience": 1184545,
@@ -9775,17 +9802,46 @@
         "Skill_339:100",
         "Skill_373:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_40:100",
-        "Resist_56:100",
-        "Resist_23:100",
-        "Resist_100:90",
-        "Resist_105:90",
-        "Resist_324:75",
-        "Resist_315:75",
-        "Resist_57:100",
-        "Resist_4:50"
+      "Saves": {
+        "MagicResistance": 50
+      },
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "FireBreath",
+          "Percent": 100
+        },
+        {
+          "Type": "Earthquake",
+          "Percent": 100
+        },
+        {
+          "Type": "DrainLife",
+          "Percent": 90
+        },
+        {
+          "Type": "ElementalCannon",
+          "Percent": 90
+        },
+        {
+          "Type": "Bash",
+          "Percent": 75
+        },
+        {
+          "Type": "Backstab",
+          "Percent": 75
+        },
+        {
+          "Type": "GasBreath",
+          "Percent": 100
+        }
       ],
       "Gold": 12100,
       "Experience": 1601231,
@@ -9864,14 +9920,34 @@
         "Skill_373:100",
         "Skill_318:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_324:50",
-        "Resist_103:80",
-        "Resist_72:50",
-        "Resist_3:75"
+      "Saves": {
+        "Poison": 75
+      },
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Bash",
+          "Percent": 50
+        },
+        {
+          "Type": "DragonBreath",
+          "Percent": 80
+        },
+        {
+          "Type": "StarFlare",
+          "Percent": 50
+        }
       ],
       "Gold": 201,
       "Experience": 1210574,
@@ -9951,13 +10027,31 @@
         "Skill_329:100",
         "Skill_330:100"
       ],
-      "Resistances": [
-        "Resist_324:50",
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_103:80",
-        "Resist_72:50"
+      "Resists": [
+        {
+          "Type": "Bash",
+          "Percent": 50
+        },
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "DragonBreath",
+          "Percent": 80
+        },
+        {
+          "Type": "StarFlare",
+          "Percent": 50
+        }
       ],
       "Gold": 4201,
       "Experience": 1210574,
@@ -10022,7 +10116,6 @@
         "Skill_338:50",
         "Skill_358:100"
       ],
-      "Resistances": [],
       "Gold": 0,
       "Experience": 855555,
       "DefaultPosition": "Standing",
@@ -10117,17 +10210,47 @@
         "Skill_321:100",
         "Skill_373:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_40:100",
-        "Resist_104:50",
-        "Resist_97:50",
-        "Resist_106:50",
-        "Resist_373:50",
-        "Resist_324:50",
-        "Resist_328:100",
-        "Resist_338:100",
-        "Resist_318:100"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Terrorweave",
+          "Percent": 50
+        },
+        {
+          "Type": "ProjectForce",
+          "Percent": 50
+        },
+        {
+          "Type": "UnleashMind",
+          "Percent": 50
+        },
+        {
+          "Type": "Pugilism",
+          "Percent": 50
+        },
+        {
+          "Type": "Bash",
+          "Percent": 50
+        },
+        {
+          "Type": "Parrying",
+          "Percent": 100
+        },
+        {
+          "Type": "Tumble",
+          "Percent": 100
+        },
+        {
+          "Type": "Dodge",
+          "Percent": 100
+        }
       ],
       "Gold": 7236,
       "Experience": 1450395,
@@ -10203,11 +10326,23 @@
         "Skill_331:100",
         "Skill_365:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_33:100"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Poison",
+          "Percent": 100
+        }
       ],
       "Gold": 10404,
       "Experience": 1137228,
@@ -10314,12 +10449,26 @@
       "Skills": [
         "Skill_345:76"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_105:90",
-        "Resist_4:25"
+      "Saves": {
+        "MagicResistance": 25
+      },
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "ElementalCannon",
+          "Percent": 90
+        }
       ],
       "Gold": 11236,
       "Experience": 1350395,
@@ -10383,11 +10532,23 @@
         "Skill_365:100",
         "Skill_339:80"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_315:50"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Backstab",
+          "Percent": 50
+        }
       ],
       "Gold": 404,
       "Experience": 1337228,
@@ -10455,14 +10616,35 @@
         "Skill_324:100",
         "Skill_365:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_104:90",
-        "Resist_79:90",
-        "Resist_96:90",
-        "Resist_315:50"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Terrorweave",
+          "Percent": 90
+        },
+        {
+          "Type": "MindJab",
+          "Percent": 90
+        },
+        {
+          "Type": "PsychicScream",
+          "Percent": 90
+        },
+        {
+          "Type": "Backstab",
+          "Percent": 50
+        }
       ],
       "Gold": 10816,
       "Experience": 1492470,
@@ -10535,11 +10717,23 @@
       "Skills": [
         "Skill_330:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_98:50"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Detonate",
+          "Percent": 50
+        }
       ],
       "Gold": 10201,
       "Experience": 1210574,
@@ -10631,16 +10825,33 @@
         "Skill_338:100",
         "Skill_365:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_40:100",
-        "Resist_105:90",
-        "Resist_26:90",
-        "Resist_95:90",
-        "Resist_0:100",
-        "Resist_1:100",
-        "Resist_2:100",
-        "Resist_4:50"
+      "Saves": {
+        "Physical": 100,
+        "Mental": 100,
+        "Magic": 100,
+        "MagicResistance": 50
+      },
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "ElementalCannon",
+          "Percent": 90
+        },
+        {
+          "Type": "Fireball",
+          "Percent": 90
+        },
+        {
+          "Type": "FlameRay",
+          "Percent": 90
+        }
       ],
       "Gold": 11664,
       "Experience": 1411134,
@@ -10707,12 +10918,27 @@
         "Skill_373:100",
         "Skill_358:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_95:90",
-        "Resist_324:50"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "FlameRay",
+          "Percent": 90
+        },
+        {
+          "Type": "Bash",
+          "Percent": 50
+        }
       ],
       "Gold": 8404,
       "Experience": 1237228,
@@ -10790,12 +11016,27 @@
         "Skill_345:100",
         "Skill_330:100"
       ],
-      "Resistances": [
-        "Resist_324:50",
-        "Resist_345:80",
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100"
+      "Resists": [
+        {
+          "Type": "Bash",
+          "Percent": 50
+        },
+        {
+          "Type": "DisarmFoe",
+          "Percent": 80
+        },
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        }
       ],
       "Gold": 4403,
       "Experience": 1237228,
@@ -10896,13 +11137,30 @@
         "Skill_365:100",
         "Skill_345:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_324:75",
-        "Resist_301:50",
-        "Resist_4:60"
+      "Saves": {
+        "MagicResistance": 60
+      },
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Bash",
+          "Percent": 75
+        },
+        {
+          "Type": "Bludgeon",
+          "Percent": 50
+        }
       ],
       "Gold": 11881,
       "Experience": 1642602,
@@ -10963,7 +11221,6 @@
         "Skill_318:100",
         "Skill_339:100"
       ],
-      "Resistances": [],
       "Gold": 9409,
       "Experience": 1110061,
       "DefaultPosition": "Standing",
@@ -11025,12 +11282,26 @@
         }
       ],
       "Skills": [],
-      "Resistances": [
-        "Resist_614:100",
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_4:95"
+      "Saves": {
+        "MagicResistance": 95
+      },
+      "Resists": [
+        {
+          "Type": "614",
+          "Percent": 100
+        },
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        }
       ],
       "Gold": 11881,
       "Experience": 1342602,
@@ -11108,12 +11379,27 @@
         "Skill_330:100",
         "Skill_363:100"
       ],
-      "Resistances": [
-        "Resist_324:50",
-        "Resist_321:50",
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100"
+      "Resists": [
+        {
+          "Type": "Bash",
+          "Percent": 50
+        },
+        {
+          "Type": "MartialArts",
+          "Percent": 50
+        },
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        }
       ],
       "Gold": 11449,
       "Experience": 1580405,
@@ -11201,7 +11487,6 @@
         "Skill_338:100",
         "Skill_345:75"
       ],
-      "Resistances": [],
       "Gold": 609,
       "Experience": 1264521,
       "DefaultPosition": "Standing",
@@ -11266,11 +11551,23 @@
         "Skill_339:100",
         "Skill_358:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_324:50"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Bash",
+          "Percent": 50
+        }
       ],
       "Gold": 5409,
       "Experience": 1237228,
@@ -11336,11 +11633,23 @@
         "Skill_318:100",
         "Skill_317:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_324:50"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Bash",
+          "Percent": 50
+        }
       ],
       "Gold": 6931,
       "Experience": 1237228,
@@ -11400,11 +11709,23 @@
         "Skill_339:100",
         "Skill_358:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_324:50"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Bash",
+          "Percent": 50
+        }
       ],
       "Gold": 404,
       "Experience": 1237228,
@@ -11476,11 +11797,23 @@
         "Skill_339:100",
         "Skill_358:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_324:50"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Bash",
+          "Percent": 50
+        }
       ],
       "Gold": 303,
       "Experience": 1237228,
@@ -11551,17 +11884,47 @@
       "Skills": [
         "Skill_331:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_300:100",
-        "Resist_402:100",
-        "Resist_331:100",
-        "Resist_363:100",
-        "Resist_315:75",
-        "Resist_103:90",
-        "Resist_72:90"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Stab",
+          "Percent": 100
+        },
+        {
+          "Type": "WeaponPierce",
+          "Percent": 100
+        },
+        {
+          "Type": "PoisonBlade",
+          "Percent": 100
+        },
+        {
+          "Type": "UnfairFight",
+          "Percent": 100
+        },
+        {
+          "Type": "Backstab",
+          "Percent": 75
+        },
+        {
+          "Type": "DragonBreath",
+          "Percent": 90
+        },
+        {
+          "Type": "StarFlare",
+          "Percent": 90
+        }
       ],
       "Gold": 0,
       "Experience": 1059126,
@@ -11622,7 +11985,6 @@
         "Skill_338:0",
         "Skill_358:0"
       ],
-      "Resistances": [],
       "Gold": 0,
       "Experience": 584545,
       "DefaultPosition": "Standing",
@@ -11681,12 +12043,27 @@
         "Skill_321:100",
         "Skill_329:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_317:75",
-        "Resist_329:50"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "DualWeapons",
+          "Percent": 75
+        },
+        {
+          "Type": "Berzerk",
+          "Percent": 50
+        }
       ],
       "Gold": 11236,
       "Experience": 1450395,
@@ -11768,16 +12145,43 @@
         "Skill_339:100",
         "Skill_331:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_56:100",
-        "Resist_57:100",
-        "Resist_58:100",
-        "Resist_59:100",
-        "Resist_60:100",
-        "Resist_105:70"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "FireBreath",
+          "Percent": 100
+        },
+        {
+          "Type": "GasBreath",
+          "Percent": 100
+        },
+        {
+          "Type": "FrostBreath",
+          "Percent": 100
+        },
+        {
+          "Type": "AcidBreath",
+          "Percent": 100
+        },
+        {
+          "Type": "LightningBreath",
+          "Percent": 100
+        },
+        {
+          "Type": "ElementalCannon",
+          "Percent": 70
+        }
       ],
       "Gold": 1881,
       "Experience": 1342602,
@@ -11874,13 +12278,30 @@
         "Skill_331:100",
         "Skill_345:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_324:50",
-        "Resist_315:25",
-        "Resist_4:40"
+      "Saves": {
+        "MagicResistance": 40
+      },
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Bash",
+          "Percent": 50
+        },
+        {
+          "Type": "Backstab",
+          "Percent": 25
+        }
       ],
       "Gold": 4,
       "Experience": 1611134,
@@ -11949,7 +12370,6 @@
         "Skill_321:100",
         "Skill_363:100"
       ],
-      "Resistances": [],
       "Gold": 31449,
       "Experience": 1380405,
       "DefaultPosition": "Standing",
@@ -12039,11 +12459,23 @@
         "Skill_345:100",
         "Skill_328:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_324:50"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Bash",
+          "Percent": 50
+        }
       ],
       "Gold": 21449,
       "Experience": 1480405,
@@ -12129,11 +12561,22 @@
         "Skill_365:100",
         "Skill_358:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_4:65"
+      "Saves": {
+        "MagicResistance": 65
+      },
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        }
       ],
       "Gold": 31881,
       "Experience": 1742602,
@@ -12193,12 +12636,27 @@
         "Skill_358:100",
         "Skill_318:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_79:90",
-        "Resist_86:90"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "MindJab",
+          "Percent": 90
+        },
+        {
+          "Type": "MindBlade",
+          "Percent": 90
+        }
       ],
       "Gold": 6449,
       "Experience": 1380405,
@@ -12300,17 +12758,46 @@
         "Skill_338:100",
         "Skill_373:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_97:90",
-        "Resist_104:90",
-        "Resist_324:90",
-        "Resist_315:50",
-        "Resist_321:50",
-        "Resist_329:50",
-        "Resist_4:20"
+      "Saves": {
+        "MagicResistance": 20
+      },
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "ProjectForce",
+          "Percent": 90
+        },
+        {
+          "Type": "Terrorweave",
+          "Percent": 90
+        },
+        {
+          "Type": "Bash",
+          "Percent": 90
+        },
+        {
+          "Type": "Backstab",
+          "Percent": 50
+        },
+        {
+          "Type": "MartialArts",
+          "Percent": 50
+        },
+        {
+          "Type": "Berzerk",
+          "Percent": 50
+        }
       ],
       "Gold": 12100,
       "Experience": 1902340,
@@ -12388,7 +12875,6 @@
         "Skill_338:100",
         "Skill_358:100"
       ],
-      "Resistances": [],
       "Gold": 25,
       "Experience": 1221089,
       "DefaultPosition": "Standing",
@@ -12447,11 +12933,23 @@
         "Skill_339:100",
         "Skill_358:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_324:50"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Bash",
+          "Percent": 50
+        }
       ],
       "Gold": 104,
       "Experience": 1237228,
@@ -12530,13 +13028,30 @@
         "Skill_330:100",
         "Skill_365:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_79:75",
-        "Resist_324:50",
-        "Resist_3:75"
+      "Saves": {
+        "Poison": 75
+      },
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "MindJab",
+          "Percent": 75
+        },
+        {
+          "Type": "Bash",
+          "Percent": 50
+        }
       ],
       "Gold": 16,
       "Experience": 1592470,
@@ -12604,7 +13119,6 @@
         "Skill_331:80",
         "Skill_321:100"
       ],
-      "Resistances": [],
       "Gold": 816,
       "Experience": 1192470,
       "DefaultPosition": "Standing",
@@ -12695,14 +13209,34 @@
         "Skill_331:100",
         "Skill_345:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_324:90",
-        "Resist_315:100",
-        "Resist_345:100",
-        "Resist_4:85"
+      "Saves": {
+        "MagicResistance": 85
+      },
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Bash",
+          "Percent": 90
+        },
+        {
+          "Type": "Backstab",
+          "Percent": 100
+        },
+        {
+          "Type": "DisarmFoe",
+          "Percent": 100
+        }
       ],
       "Gold": 121,
       "Experience": 4865854,
@@ -12783,14 +13317,34 @@
         "Skill_317:100",
         "Skill_339:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_324:90",
-        "Resist_315:100",
-        "Resist_345:100",
-        "Resist_4:85"
+      "Saves": {
+        "MagicResistance": 85
+      },
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Bash",
+          "Percent": 90
+        },
+        {
+          "Type": "Backstab",
+          "Percent": 100
+        },
+        {
+          "Type": "DisarmFoe",
+          "Percent": 100
+        }
       ],
       "Gold": 111,
       "Experience": 4970621,
@@ -12882,15 +13436,38 @@
         "Skill_365:100",
         "Skill_345:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_100:90",
-        "Resist_76:100",
-        "Resist_107:90",
-        "Resist_324:90",
-        "Resist_4:25"
+      "Saves": {
+        "MagicResistance": 25
+      },
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "DrainLife",
+          "Percent": 90
+        },
+        {
+          "Type": "DeathStrike",
+          "Percent": 100
+        },
+        {
+          "Type": "PhantasmalKiller",
+          "Percent": 90
+        },
+        {
+          "Type": "Bash",
+          "Percent": 90
+        }
       ],
       "Gold": 11881,
       "Experience": 1742602,
@@ -12975,16 +13552,43 @@
         "Skill_317:100",
         "Skill_339:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_48:90",
-        "Resist_95:90",
-        "Resist_26:90",
-        "Resist_56:90",
-        "Resist_105:90",
-        "Resist_5:90"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "ArcFire",
+          "Percent": 90
+        },
+        {
+          "Type": "FlameRay",
+          "Percent": 90
+        },
+        {
+          "Type": "Fireball",
+          "Percent": 90
+        },
+        {
+          "Type": "FireBreath",
+          "Percent": 90
+        },
+        {
+          "Type": "ElementalCannon",
+          "Percent": 90
+        },
+        {
+          "Type": "BurningHands",
+          "Percent": 90
+        }
       ],
       "Gold": 104,
       "Experience": 1637228,
@@ -13080,17 +13684,46 @@
         "Skill_365:100",
         "Skill_339:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_48:90",
-        "Resist_95:90",
-        "Resist_26:90",
-        "Resist_56:90",
-        "Resist_105:90",
-        "Resist_5:90",
-        "Resist_4:25"
+      "Saves": {
+        "MagicResistance": 25
+      },
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "ArcFire",
+          "Percent": 90
+        },
+        {
+          "Type": "FlameRay",
+          "Percent": 90
+        },
+        {
+          "Type": "Fireball",
+          "Percent": 90
+        },
+        {
+          "Type": "FireBreath",
+          "Percent": 90
+        },
+        {
+          "Type": "ElementalCannon",
+          "Percent": 90
+        },
+        {
+          "Type": "BurningHands",
+          "Percent": 90
+        }
       ],
       "Gold": 6149,
       "Experience": 1980405,
@@ -13202,17 +13835,46 @@
         "Skill_365:100",
         "Skill_328:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_48:90",
-        "Resist_95:90",
-        "Resist_26:90",
-        "Resist_56:90",
-        "Resist_105:90",
-        "Resist_315:50",
-        "Resist_4:50"
+      "Saves": {
+        "MagicResistance": 50
+      },
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "ArcFire",
+          "Percent": 90
+        },
+        {
+          "Type": "FlameRay",
+          "Percent": 90
+        },
+        {
+          "Type": "Fireball",
+          "Percent": 90
+        },
+        {
+          "Type": "FireBreath",
+          "Percent": 90
+        },
+        {
+          "Type": "ElementalCannon",
+          "Percent": 90
+        },
+        {
+          "Type": "Backstab",
+          "Percent": 50
+        }
       ],
       "Gold": 44444,
       "Experience": 3142602,
@@ -13284,16 +13946,43 @@
       "Skills": [
         "Skill_338:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_48:90",
-        "Resist_95:90",
-        "Resist_26:90",
-        "Resist_56:90",
-        "Resist_105:90",
-        "Resist_5:90"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "ArcFire",
+          "Percent": 90
+        },
+        {
+          "Type": "FlameRay",
+          "Percent": 90
+        },
+        {
+          "Type": "Fireball",
+          "Percent": 90
+        },
+        {
+          "Type": "FireBreath",
+          "Percent": 90
+        },
+        {
+          "Type": "ElementalCannon",
+          "Percent": 90
+        },
+        {
+          "Type": "BurningHands",
+          "Percent": 90
+        }
       ],
       "Gold": 36,
       "Experience": 1850395,
@@ -13395,12 +14084,26 @@
       "Skills": [
         "Skill_321:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_324:50",
-        "Resist_4:40"
+      "Saves": {
+        "MagicResistance": 40
+      },
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Bash",
+          "Percent": 50
+        }
       ],
       "Gold": 21881,
       "Experience": 1642602,
@@ -13485,7 +14188,6 @@
         "Skill_338:100",
         "Skill_365:100"
       ],
-      "Resistances": [],
       "Gold": 0,
       "Experience": 1450395,
       "DefaultPosition": "Standing",
@@ -13544,11 +14246,23 @@
         "Skill_328:100",
         "Skill_330:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_324:50"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Bash",
+          "Percent": 50
+        }
       ],
       "Gold": 405,
       "Experience": 1237228,
@@ -13669,17 +14383,46 @@
         "Skill_373:100",
         "Skill_358:100"
       ],
-      "Resistances": [
-        "Resist_614:100",
-        "Resist_38:100",
-        "Resist_40:90",
-        "Resist_315:90",
-        "Resist_104:90",
-        "Resist_105:90",
-        "Resist_106:90",
-        "Resist_26:90",
-        "Resist_100:75",
-        "Resist_4:50"
+      "Saves": {
+        "MagicResistance": 50
+      },
+      "Resists": [
+        {
+          "Type": "614",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 90
+        },
+        {
+          "Type": "Backstab",
+          "Percent": 90
+        },
+        {
+          "Type": "Terrorweave",
+          "Percent": 90
+        },
+        {
+          "Type": "ElementalCannon",
+          "Percent": 90
+        },
+        {
+          "Type": "UnleashMind",
+          "Percent": 90
+        },
+        {
+          "Type": "Fireball",
+          "Percent": 90
+        },
+        {
+          "Type": "DrainLife",
+          "Percent": 75
+        }
       ],
       "Gold": 54321,
       "Experience": 4800021,
@@ -13781,16 +14524,46 @@
       "Skills": [
         "Skill_365:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_324:60",
-        "Resist_105:85",
-        "Resist_97:75",
-        "Resist_98:75",
-        "Resist_25:50",
-        "Resist_4:50"
+      "Saves": {
+        "MagicResistance": 50
+      },
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Bash",
+          "Percent": 60
+        },
+        {
+          "Type": "ElementalCannon",
+          "Percent": 85
+        },
+        {
+          "Type": "ProjectForce",
+          "Percent": 75
+        },
+        {
+          "Type": "Detonate",
+          "Percent": 75
+        },
+        {
+          "Type": "EnergyDrain",
+          "Percent": 50
+        },
+        {
+          "Type": "Blindness",
+          "Percent": 100
+        }
       ],
       "Gold": 41881,
       "Experience": 1842602,
@@ -13855,11 +14628,23 @@
         "Skill_321:100",
         "Skill_322:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_322:50"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "CriticalHit",
+          "Percent": 50
+        }
       ],
       "Gold": 8449,
       "Experience": 1480405,
@@ -13966,17 +14751,47 @@
         "Skill_317:100",
         "Skill_339:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_104:75",
-        "Resist_25:75",
-        "Resist_324:40",
-        "Resist_329:40",
-        "Resist_302:40",
-        "Resist_103:40",
-        "Resist_358:70"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Terrorweave",
+          "Percent": 75
+        },
+        {
+          "Type": "EnergyDrain",
+          "Percent": 75
+        },
+        {
+          "Type": "Bash",
+          "Percent": 40
+        },
+        {
+          "Type": "Berzerk",
+          "Percent": 40
+        },
+        {
+          "Type": "Slash",
+          "Percent": 40
+        },
+        {
+          "Type": "DragonBreath",
+          "Percent": 40
+        },
+        {
+          "Type": "Escape",
+          "Percent": 70
+        }
       ],
       "Gold": 5881,
       "Experience": 1642602,
@@ -14040,11 +14855,23 @@
         "Skill_328:100",
         "Skill_321:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_324:30"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Bash",
+          "Percent": 30
+        }
       ],
       "Gold": 4047,
       "Experience": 1337228,
@@ -14108,11 +14935,23 @@
         "Skill_328:100",
         "Skill_321:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_324:29"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Bash",
+          "Percent": 29
+        }
       ],
       "Gold": 4046,
       "Experience": 1337228,
@@ -14176,11 +15015,23 @@
         "Skill_328:100",
         "Skill_321:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_324:28"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Bash",
+          "Percent": 28
+        }
       ],
       "Gold": 4041,
       "Experience": 1337228,
@@ -14245,11 +15096,23 @@
         "Skill_328:100",
         "Skill_321:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_324:30"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Bash",
+          "Percent": 30
+        }
       ],
       "Gold": 4604,
       "Experience": 1337228,
@@ -14314,11 +15177,23 @@
         "Skill_328:100",
         "Skill_321:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_324:30"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Bash",
+          "Percent": 30
+        }
       ],
       "Gold": 6504,
       "Experience": 1337228,
@@ -14411,13 +15286,30 @@
         "Skill_363:100",
         "Skill_345:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_324:80",
-        "Resist_345:80",
-        "Resist_4:55"
+      "Saves": {
+        "MagicResistance": 55
+      },
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Bash",
+          "Percent": 80
+        },
+        {
+          "Type": "DisarmFoe",
+          "Percent": 80
+        }
       ],
       "Gold": 31188,
       "Experience": 1642602,
@@ -14485,11 +15377,23 @@
         "Skill_365:100",
         "Skill_330:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_324:50"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Bash",
+          "Percent": 50
+        }
       ],
       "Gold": 1000,
       "Experience": 1484545,
@@ -14563,11 +15467,23 @@
         "Skill_373:100",
         "Skill_365:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_324:70"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Bash",
+          "Percent": 70
+        }
       ],
       "Gold": 1881,
       "Experience": 1642602,
@@ -14683,18 +15599,50 @@
       "Skills": [
         "Skill_331:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_322:60",
-        "Resist_324:60",
-        "Resist_321:100",
-        "Resist_302:60",
-        "Resist_345:60",
-        "Resist_358:60",
-        "Resist_103:50",
-        "Resist_4:50"
+      "Saves": {
+        "MagicResistance": 50
+      },
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "CriticalHit",
+          "Percent": 60
+        },
+        {
+          "Type": "Bash",
+          "Percent": 60
+        },
+        {
+          "Type": "MartialArts",
+          "Percent": 100
+        },
+        {
+          "Type": "Slash",
+          "Percent": 60
+        },
+        {
+          "Type": "DisarmFoe",
+          "Percent": 60
+        },
+        {
+          "Type": "Escape",
+          "Percent": 60
+        },
+        {
+          "Type": "DragonBreath",
+          "Percent": 50
+        }
       ],
       "Gold": 881,
       "Experience": 1242602,
@@ -14816,18 +15764,50 @@
       "Skills": [
         "Skill_345:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_322:60",
-        "Resist_324:60",
-        "Resist_321:100",
-        "Resist_302:60",
-        "Resist_345:60",
-        "Resist_358:60",
-        "Resist_103:50",
-        "Resist_4:50"
+      "Saves": {
+        "MagicResistance": 50
+      },
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "CriticalHit",
+          "Percent": 60
+        },
+        {
+          "Type": "Bash",
+          "Percent": 60
+        },
+        {
+          "Type": "MartialArts",
+          "Percent": 100
+        },
+        {
+          "Type": "Slash",
+          "Percent": 60
+        },
+        {
+          "Type": "DisarmFoe",
+          "Percent": 60
+        },
+        {
+          "Type": "Escape",
+          "Percent": 60
+        },
+        {
+          "Type": "DragonBreath",
+          "Percent": 50
+        }
       ],
       "Gold": 881,
       "Experience": 1242602,
@@ -14891,13 +15871,31 @@
         "Skill_324:100",
         "Skill_329:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_315:30",
-        "Resist_324:50",
-        "Resist_4:0"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Backstab",
+          "Percent": 30
+        },
+        {
+          "Type": "Bash",
+          "Percent": 50
+        },
+        {
+          "Type": "Blindness",
+          "Percent": 0
+        }
       ],
       "Gold": 444,
       "Experience": 1580405,
@@ -14962,15 +15960,35 @@
       "Skills": [
         "Skill_365:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_8:90",
-        "Resist_77:90",
-        "Resist_25:90",
-        "Resist_0:1",
-        "Resist_2:40"
+      "Saves": {
+        "Physical": 1,
+        "Magic": 40
+      },
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "ChillTouch",
+          "Percent": 90
+        },
+        {
+          "Type": "IceStorm",
+          "Percent": 90
+        },
+        {
+          "Type": "EnergyDrain",
+          "Percent": 90
+        }
       ],
       "Gold": 1,
       "Experience": 1480405,
@@ -15045,11 +16063,23 @@
         "Skill_324:100",
         "Skill_365:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_315:75"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Backstab",
+          "Percent": 75
+        }
       ],
       "Gold": 8000,
       "Experience": 1737228,
@@ -15144,17 +16174,47 @@
         "Skill_317:100",
         "Skill_339:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_104:75",
-        "Resist_25:75",
-        "Resist_324:40",
-        "Resist_329:40",
-        "Resist_302:40",
-        "Resist_345:40",
-        "Resist_358:40"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Terrorweave",
+          "Percent": 75
+        },
+        {
+          "Type": "EnergyDrain",
+          "Percent": 75
+        },
+        {
+          "Type": "Bash",
+          "Percent": 40
+        },
+        {
+          "Type": "Berzerk",
+          "Percent": 40
+        },
+        {
+          "Type": "Slash",
+          "Percent": 40
+        },
+        {
+          "Type": "DisarmFoe",
+          "Percent": 40
+        },
+        {
+          "Type": "Escape",
+          "Percent": 40
+        }
       ],
       "Gold": 881,
       "Experience": 1542602,
@@ -15232,9 +16292,9 @@
         "Skill_338:100",
         "Skill_358:100"
       ],
-      "Resistances": [
-        "Resist_0:100"
-      ],
+      "Saves": {
+        "Physical": 100
+      },
       "Gold": 0,
       "Experience": 1621089,
       "DefaultPosition": "Standing",
@@ -15309,16 +16369,43 @@
         }
       ],
       "Skills": [],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_48:90",
-        "Resist_95:90",
-        "Resist_26:90",
-        "Resist_56:90",
-        "Resist_105:90",
-        "Resist_5:90"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "ArcFire",
+          "Percent": 90
+        },
+        {
+          "Type": "FlameRay",
+          "Percent": 90
+        },
+        {
+          "Type": "Fireball",
+          "Percent": 90
+        },
+        {
+          "Type": "FireBreath",
+          "Percent": 90
+        },
+        {
+          "Type": "ElementalCannon",
+          "Percent": 90
+        },
+        {
+          "Type": "BurningHands",
+          "Percent": 90
+        }
       ],
       "Gold": 36,
       "Experience": 1450395,
@@ -15417,11 +16504,23 @@
         "Skill_330:100",
         "Skill_338:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_324:50"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Bash",
+          "Percent": 50
+        }
       ],
       "Gold": 1230,
       "Experience": 1384545,
@@ -15477,7 +16576,6 @@
       "Skills": [
         "Skill_338:100"
       ],
-      "Resistances": [],
       "Gold": 2,
       "Experience": 450395,
       "DefaultPosition": "Standing",
@@ -15544,19 +16642,42 @@
         "Skill_324:100",
         "Skill_365:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_104:90",
-        "Resist_79:90",
-        "Resist_96:90",
-        "Resist_315:50",
-        "Resist_0:70",
-        "Resist_1:70",
-        "Resist_2:70",
-        "Resist_3:70",
-        "Resist_4:35"
+      "Saves": {
+        "Physical": 70,
+        "Mental": 70,
+        "Magic": 70,
+        "Poison": 70,
+        "MagicResistance": 35
+      },
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Terrorweave",
+          "Percent": 90
+        },
+        {
+          "Type": "MindJab",
+          "Percent": 90
+        },
+        {
+          "Type": "PsychicScream",
+          "Percent": 90
+        },
+        {
+          "Type": "Backstab",
+          "Percent": 50
+        }
       ],
       "Gold": 10816,
       "Experience": 1192470,
@@ -15605,7 +16726,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 0,
       "Experience": 0,
       "DefaultPosition": "Standing",
@@ -15711,17 +16831,47 @@
         "Skill_317:100",
         "Skill_339:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_104:75",
-        "Resist_25:75",
-        "Resist_324:40",
-        "Resist_329:40",
-        "Resist_302:40",
-        "Resist_103:40",
-        "Resist_358:70"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Terrorweave",
+          "Percent": 75
+        },
+        {
+          "Type": "EnergyDrain",
+          "Percent": 75
+        },
+        {
+          "Type": "Bash",
+          "Percent": 40
+        },
+        {
+          "Type": "Berzerk",
+          "Percent": 40
+        },
+        {
+          "Type": "Slash",
+          "Percent": 40
+        },
+        {
+          "Type": "DragonBreath",
+          "Percent": 40
+        },
+        {
+          "Type": "Escape",
+          "Percent": 70
+        }
       ],
       "Gold": 5881,
       "Experience": 1642602,
@@ -15828,17 +16978,47 @@
         "Skill_317:100",
         "Skill_339:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_104:75",
-        "Resist_25:75",
-        "Resist_324:40",
-        "Resist_329:40",
-        "Resist_302:40",
-        "Resist_103:40",
-        "Resist_358:70"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Terrorweave",
+          "Percent": 75
+        },
+        {
+          "Type": "EnergyDrain",
+          "Percent": 75
+        },
+        {
+          "Type": "Bash",
+          "Percent": 40
+        },
+        {
+          "Type": "Berzerk",
+          "Percent": 40
+        },
+        {
+          "Type": "Slash",
+          "Percent": 40
+        },
+        {
+          "Type": "DragonBreath",
+          "Percent": 40
+        },
+        {
+          "Type": "Escape",
+          "Percent": 70
+        }
       ],
       "Gold": 5881,
       "Experience": 1642602,
@@ -15945,17 +17125,47 @@
         "Skill_317:100",
         "Skill_339:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_104:75",
-        "Resist_25:75",
-        "Resist_324:40",
-        "Resist_329:40",
-        "Resist_302:40",
-        "Resist_103:40",
-        "Resist_358:70"
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Terrorweave",
+          "Percent": 75
+        },
+        {
+          "Type": "EnergyDrain",
+          "Percent": 75
+        },
+        {
+          "Type": "Bash",
+          "Percent": 40
+        },
+        {
+          "Type": "Berzerk",
+          "Percent": 40
+        },
+        {
+          "Type": "Slash",
+          "Percent": 40
+        },
+        {
+          "Type": "DragonBreath",
+          "Percent": 40
+        },
+        {
+          "Type": "Escape",
+          "Percent": 70
+        }
       ],
       "Gold": 5881,
       "Experience": 1642602,

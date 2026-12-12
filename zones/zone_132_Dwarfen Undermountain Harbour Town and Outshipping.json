@@ -8019,7 +8019,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 700,
       "Experience": 1084545,
       "DefaultPosition": "Standing",
@@ -8079,7 +8078,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 700,
       "Experience": 1084545,
       "DefaultPosition": "Standing",
@@ -8139,7 +8137,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 700,
       "Experience": 1084545,
       "DefaultPosition": "Standing",
@@ -8199,7 +8196,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 700,
       "Experience": 1084545,
       "DefaultPosition": "Standing",
@@ -8247,7 +8243,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 1,
       "Experience": 10,
       "DefaultPosition": "MortallyWounded",
@@ -8322,9 +8317,9 @@
         }
       ],
       "Skills": [],
-      "Resistances": [
-        "Resist_4:40"
-      ],
+      "Saves": {
+        "MagicResistance": 40
+      },
       "Gold": 21881,
       "Experience": 1342602,
       "DefaultPosition": "Standing",
@@ -8382,9 +8377,9 @@
         }
       ],
       "Skills": [],
-      "Resistances": [
-        "Resist_4:20"
-      ],
+      "Saves": {
+        "MagicResistance": 20
+      },
       "Gold": 11025,
       "Experience": 1221089,
       "DefaultPosition": "Standing",
@@ -8445,7 +8440,6 @@
       "Skills": [
         "Skill_308:100"
       ],
-      "Resistances": [],
       "Gold": 399,
       "Experience": 420972,
       "DefaultPosition": "Standing",
@@ -8501,9 +8495,9 @@
       "Skills": [
         "Skill_308:100"
       ],
-      "Resistances": [
-        "Resist_4:25"
-      ],
+      "Saves": {
+        "MagicResistance": 25
+      },
       "Gold": 139,
       "Experience": 440972,
       "DefaultPosition": "Standing",
@@ -8576,9 +8570,9 @@
       "Skills": [
         "Skill_308:100"
       ],
-      "Resistances": [
-        "Resist_4:10"
-      ],
+      "Saves": {
+        "MagicResistance": 10
+      },
       "Gold": 911,
       "Experience": 532413,
       "DefaultPosition": "Standing",
@@ -8649,7 +8643,6 @@
         "Skill_386:90",
         "Skill_322:90"
       ],
-      "Resistances": [],
       "Gold": 11025,
       "Experience": 1421089,
       "DefaultPosition": "Standing",
@@ -8722,7 +8715,6 @@
         "Skill_322:90",
         "Skill_345:90"
       ],
-      "Resistances": [],
       "Gold": 11236,
       "Experience": 1450395,
       "DefaultPosition": "Standing",
@@ -8794,7 +8786,6 @@
         "Skill_322:90",
         "Skill_321:50"
       ],
-      "Resistances": [],
       "Gold": 10816,
       "Experience": 1392470,
       "DefaultPosition": "Standing",
@@ -8861,7 +8852,6 @@
         "Skill_384:90",
         "Skill_321:50"
       ],
-      "Resistances": [],
       "Gold": 11664,
       "Experience": 1511134,
       "DefaultPosition": "Standing",
@@ -8967,9 +8957,9 @@
         "Skill_328:90",
         "Skill_322:90"
       ],
-      "Resistances": [
-        "Resist_4:50"
-      ],
+      "Saves": {
+        "MagicResistance": 50
+      },
       "Gold": 51281,
       "Experience": 1942602,
       "DefaultPosition": "Standing",
@@ -9060,9 +9050,9 @@
         "Skill_345:80",
         "Skill_372:100"
       ],
-      "Resistances": [
-        "Resist_4:15"
-      ],
+      "Saves": {
+        "MagicResistance": 15
+      },
       "Gold": 3664,
       "Experience": 1311134,
       "DefaultPosition": "Standing",
@@ -9164,18 +9154,50 @@
         "Skill_373:100",
         "Skill_358:100"
       ],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_324:90",
-        "Resist_315:90",
-        "Resist_104:90",
-        "Resist_105:90",
-        "Resist_106:90",
-        "Resist_26:90",
-        "Resist_100:75",
-        "Resist_4:20"
+      "Saves": {
+        "MagicResistance": 20
+      },
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        },
+        {
+          "Type": "Bash",
+          "Percent": 90
+        },
+        {
+          "Type": "Backstab",
+          "Percent": 90
+        },
+        {
+          "Type": "Terrorweave",
+          "Percent": 90
+        },
+        {
+          "Type": "ElementalCannon",
+          "Percent": 90
+        },
+        {
+          "Type": "UnleashMind",
+          "Percent": 90
+        },
+        {
+          "Type": "Fireball",
+          "Percent": 90
+        },
+        {
+          "Type": "DrainLife",
+          "Percent": 75
+        }
       ],
       "Gold": 54321,
       "Experience": 1700021,
@@ -9252,11 +9274,26 @@
         }
       ],
       "Skills": [],
-      "Resistances": [
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100",
-        "Resist_4:20"
+      "Saves": {
+        "MagicResistance": 20
+      },
+      "Resists": [
+        {
+          "Type": "Blindness",
+          "Percent": 100
+        },
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        }
       ],
       "Gold": 10232,
       "Experience": 1442602,
@@ -9319,7 +9356,6 @@
       "Skills": [
         "Skill_365:80"
       ],
-      "Resistances": [],
       "Gold": 3000,
       "Experience": 1084545,
       "DefaultPosition": "Standing",
@@ -9377,7 +9413,6 @@
       "Skills": [
         "Skill_365:100"
       ],
-      "Resistances": [],
       "Gold": 3816,
       "Experience": 1192470,
       "DefaultPosition": "Standing",
@@ -9431,7 +9466,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 5025,
       "Experience": 963269,
       "DefaultPosition": "Standing",
@@ -9485,7 +9519,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 5025,
       "Experience": 963269,
       "DefaultPosition": "Standing",
@@ -9539,7 +9572,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 2,
       "Experience": 759886,
       "DefaultPosition": "Standing",
@@ -9606,7 +9638,6 @@
       "Skills": [
         "Skill_323:100"
       ],
-      "Resistances": [],
       "Gold": 10000,
       "Experience": 1084545,
       "DefaultPosition": "Standing",
@@ -9673,7 +9704,6 @@
       "Skills": [
         "Skill_323:100"
       ],
-      "Resistances": [],
       "Gold": 10001,
       "Experience": 1137228,
       "DefaultPosition": "Standing",
@@ -9729,7 +9759,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 11,
       "Experience": 1942602,
       "DefaultPosition": "Standing",
@@ -9785,9 +9814,9 @@
       "Skills": [
         "Skill_365:40"
       ],
-      "Resistances": [
-        "Resist_4:55"
-      ],
+      "Saves": {
+        "MagicResistance": 55
+      },
       "Gold": 69100,
       "Experience": 3700321,
       "DefaultPosition": "Standing",
@@ -9853,7 +9882,6 @@
         "Skill_324:80",
         "Skill_325:100"
       ],
-      "Resistances": [],
       "Gold": 3200,
       "Experience": 1084545,
       "DefaultPosition": "Standing",
@@ -9917,7 +9945,6 @@
         "Skill_325:100",
         "Skill_324:80"
       ],
-      "Resistances": [],
       "Gold": 6009,
       "Experience": 1164521,
       "DefaultPosition": "Standing",
@@ -9971,7 +9998,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 901,
       "Experience": 1059126,
       "DefaultPosition": "Standing",
@@ -10032,7 +10058,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 1321,
       "Experience": 1059126,
       "DefaultPosition": "Standing",
@@ -10085,7 +10110,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 801,
       "Experience": 1059126,
       "DefaultPosition": "Standing",
@@ -10139,7 +10163,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 10201,
       "Experience": 1110574,
       "DefaultPosition": "Standing",
@@ -10193,7 +10216,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 20609,
       "Experience": 1164521,
       "DefaultPosition": "Standing",
@@ -10246,7 +10268,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 3025,
       "Experience": 963269,
       "DefaultPosition": "Standing",
@@ -10299,7 +10320,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 8836,
       "Experience": 940693,
       "DefaultPosition": "Standing",
@@ -10358,7 +10378,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 14444,
       "Experience": 1280405,
       "DefaultPosition": "Standing",
@@ -10411,7 +10430,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 3236,
       "Experience": 1250395,
       "DefaultPosition": "Standing",
@@ -10476,11 +10494,23 @@
         "Skill_373:70",
         "Skill_345:70"
       ],
-      "Resistances": [
-        "Resist_324:90",
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100"
+      "Resists": [
+        {
+          "Type": "Bash",
+          "Percent": 90
+        },
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        }
       ],
       "Gold": 3025,
       "Experience": 1221089,
@@ -10549,7 +10579,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 21449,
       "Experience": 1280405,
       "DefaultPosition": "Standing",
@@ -10621,7 +10650,6 @@
         "Skill_373:85",
         "Skill_324:80"
       ],
-      "Resistances": [],
       "Gold": 41881,
       "Experience": 2342602,
       "DefaultPosition": "Standing",
@@ -10675,7 +10703,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 2100,
       "Experience": 855555,
       "DefaultPosition": "Standing",
@@ -10729,7 +10756,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 2100,
       "Experience": 855555,
       "DefaultPosition": "Standing",
@@ -10786,7 +10812,6 @@
       "Skills": [
         "Skill_365:90"
       ],
-      "Resistances": [],
       "Gold": 3025,
       "Experience": 963269,
       "DefaultPosition": "Standing",
@@ -10857,7 +10882,6 @@
         "Skill_331:100",
         "Skill_322:50"
       ],
-      "Resistances": [],
       "Gold": 569,
       "Experience": 796798,
       "DefaultPosition": "Standing",
@@ -10910,7 +10934,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 7225,
       "Experience": 759886,
       "DefaultPosition": "Standing",
@@ -10963,7 +10986,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 7225,
       "Experience": 759886,
       "DefaultPosition": "Standing",
@@ -11016,7 +11038,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 569,
       "Experience": 796798,
       "DefaultPosition": "Standing",
@@ -11069,7 +11090,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 569,
       "Experience": 796798,
       "DefaultPosition": "Standing",
@@ -11131,7 +11151,6 @@
       "Skills": [
         "Skill_365:100"
       ],
-      "Resistances": [],
       "Gold": 1025,
       "Experience": 963269,
       "DefaultPosition": "Standing",
@@ -11190,7 +11209,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 2801,
       "Experience": 1059126,
       "DefaultPosition": "Standing",
@@ -11242,7 +11260,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 81,
       "Experience": 876088,
       "DefaultPosition": "Standing",
@@ -11296,7 +11313,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 31881,
       "Experience": 1342602,
       "DefaultPosition": "Standing",
@@ -11353,7 +11369,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 31881,
       "Experience": 1342602,
       "DefaultPosition": "Standing",
@@ -11409,7 +11424,6 @@
       "Skills": [
         "Skill_365:99"
       ],
-      "Resistances": [],
       "Gold": 31881,
       "Experience": 1342602,
       "DefaultPosition": "Standing",
@@ -11472,7 +11486,6 @@
       "Skills": [
         "Skill_373:70"
       ],
-      "Resistances": [],
       "Gold": 7025,
       "Experience": 1221089,
       "DefaultPosition": "Standing",
@@ -11536,7 +11549,6 @@
       "Skills": [
         "Skill_373:80"
       ],
-      "Resistances": [],
       "Gold": 11449,
       "Experience": 1280405,
       "DefaultPosition": "Standing",
@@ -11606,7 +11618,6 @@
         "Skill_373:80",
         "Skill_365:100"
       ],
-      "Resistances": [],
       "Gold": 4816,
       "Experience": 1192470,
       "DefaultPosition": "Standing",
@@ -11689,7 +11700,6 @@
         "Skill_365:100",
         "Skill_373:90"
       ],
-      "Resistances": [],
       "Gold": 216,
       "Experience": 1192470,
       "DefaultPosition": "Standing",
@@ -11757,7 +11767,6 @@
       "Skills": [
         "Skill_373:90"
       ],
-      "Resistances": [],
       "Gold": 3236,
       "Experience": 1250395,
       "DefaultPosition": "Standing",
@@ -11825,7 +11834,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 5581,
       "Experience": 1342602,
       "DefaultPosition": "Standing",
@@ -11887,7 +11895,6 @@
         "Skill_331:90",
         "Skill_365:80"
       ],
-      "Resistances": [],
       "Gold": 25123,
       "Experience": 2342602,
       "DefaultPosition": "Standing",
@@ -11952,7 +11959,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 21000,
       "Experience": 2800354,
       "DefaultPosition": "Standing",
@@ -12018,7 +12024,6 @@
         "Skill_308:100",
         "Skill_324:80"
       ],
-      "Resistances": [],
       "Gold": 1,
       "Experience": 1342602,
       "DefaultPosition": "Standing",
@@ -12088,7 +12093,6 @@
         "Skill_373:80",
         "Skill_324:80"
       ],
-      "Resistances": [],
       "Gold": 8000,
       "Experience": 1084545,
       "DefaultPosition": "Standing",
@@ -12150,7 +12154,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 25,
       "Experience": 963269,
       "DefaultPosition": "Sitting",
@@ -12208,7 +12211,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 18732,
       "Experience": 1342602,
       "DefaultPosition": "Standing",
@@ -12291,7 +12293,6 @@
         "Skill_324:80",
         "Skill_345:70"
       ],
-      "Resistances": [],
       "Gold": 6881,
       "Experience": 1342602,
       "DefaultPosition": "Standing",
@@ -12362,13 +12363,31 @@
         }
       ],
       "Skills": [],
-      "Resistances": [
-        "Resist_315:100",
-        "Resist_324:100",
-        "Resist_322:100",
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100"
+      "Resists": [
+        {
+          "Type": "Backstab",
+          "Percent": 100
+        },
+        {
+          "Type": "Bash",
+          "Percent": 100
+        },
+        {
+          "Type": "CriticalHit",
+          "Percent": 100
+        },
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        }
       ],
       "Gold": 2881,
       "Experience": 1342602,
@@ -12433,12 +12452,27 @@
         }
       ],
       "Skills": [],
-      "Resistances": [
-        "Resist_315:100",
-        "Resist_324:100",
-        "Resist_7:100",
-        "Resist_38:100",
-        "Resist_40:100"
+      "Resists": [
+        {
+          "Type": "Backstab",
+          "Percent": 100
+        },
+        {
+          "Type": "Bash",
+          "Percent": 100
+        },
+        {
+          "Type": "CharmPerson",
+          "Percent": 100
+        },
+        {
+          "Type": "Sleep",
+          "Percent": 100
+        },
+        {
+          "Type": "Summon",
+          "Percent": 100
+        }
       ],
       "Gold": 3,
       "Experience": 1342602,
@@ -12492,7 +12526,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 6724,
       "Experience": 707699,
       "DefaultPosition": "Standing",
@@ -12545,7 +12578,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 6724,
       "Experience": 707699,
       "DefaultPosition": "Standing",
@@ -12597,9 +12629,14 @@
         }
       ],
       "Skills": [],
-      "Resistances": [
-        "Resist_7:0",
-        "Resist_4:25"
+      "Saves": {
+        "MagicResistance": 25
+      },
+      "Resists": [
+        {
+          "Type": "CharmPerson",
+          "Percent": 0
+        }
       ],
       "Gold": 9216,
       "Experience": 986388,
@@ -12656,9 +12693,9 @@
         }
       ],
       "Skills": [],
-      "Resistances": [
-        "Resist_4:49"
-      ],
+      "Saves": {
+        "MagicResistance": 49
+      },
       "Gold": 12438,
       "Experience": 1342602,
       "DefaultPosition": "Standing",
@@ -12712,7 +12749,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 0,
       "Experience": 133,
       "DefaultPosition": "Standing",
@@ -12766,8 +12802,11 @@
         }
       ],
       "Skills": [],
-      "Resistances": [
-        "Resist_402:60"
+      "Resists": [
+        {
+          "Type": "WeaponPierce",
+          "Percent": 60
+        }
       ],
       "Gold": 0,
       "Experience": 133,
@@ -12822,7 +12861,6 @@
       "Skills": [
         "Skill_313:100"
       ],
-      "Resistances": [],
       "Gold": 0,
       "Experience": 233,
       "DefaultPosition": "Standing",
@@ -12875,7 +12913,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 0,
       "Experience": 133,
       "DefaultPosition": "Standing",
@@ -12928,8 +12965,11 @@
         }
       ],
       "Skills": [],
-      "Resistances": [
-        "Resist_29:100"
+      "Resists": [
+        {
+          "Type": "Invisibility",
+          "Percent": 100
+        }
       ],
       "Gold": 2,
       "Experience": 166,
@@ -12980,7 +13020,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 0,
       "Experience": 2,
       "DefaultPosition": "MortallyWounded",
@@ -13039,9 +13078,9 @@
         }
       ],
       "Skills": [],
-      "Resistances": [
-        "Resist_4:50"
-      ],
+      "Saves": {
+        "MagicResistance": 50
+      },
       "Gold": 9801,
       "Experience": 1059126,
       "DefaultPosition": "Standing",
@@ -13099,9 +13138,9 @@
         }
       ],
       "Skills": [],
-      "Resistances": [
-        "Resist_4:50"
-      ],
+      "Saves": {
+        "MagicResistance": 50
+      },
       "Gold": 9801,
       "Experience": 1059126,
       "DefaultPosition": "Standing",
@@ -13159,9 +13198,9 @@
         }
       ],
       "Skills": [],
-      "Resistances": [
-        "Resist_4:50"
-      ],
+      "Saves": {
+        "MagicResistance": 50
+      },
       "Gold": 9801,
       "Experience": 1059126,
       "DefaultPosition": "Standing",
@@ -13219,9 +13258,9 @@
         }
       ],
       "Skills": [],
-      "Resistances": [
-        "Resist_4:50"
-      ],
+      "Saves": {
+        "MagicResistance": 50
+      },
       "Gold": 9801,
       "Experience": 1059126,
       "DefaultPosition": "Standing",
@@ -13279,9 +13318,9 @@
         }
       ],
       "Skills": [],
-      "Resistances": [
-        "Resist_4:50"
-      ],
+      "Saves": {
+        "MagicResistance": 50
+      },
       "Gold": 9801,
       "Experience": 1059126,
       "DefaultPosition": "Standing",
@@ -13347,9 +13386,9 @@
         }
       ],
       "Skills": [],
-      "Resistances": [
-        "Resist_4:50"
-      ],
+      "Saves": {
+        "MagicResistance": 50
+      },
       "Gold": 9801,
       "Experience": 1059126,
       "DefaultPosition": "Standing",
@@ -13407,9 +13446,9 @@
         }
       ],
       "Skills": [],
-      "Resistances": [
-        "Resist_4:50"
-      ],
+      "Saves": {
+        "MagicResistance": 50
+      },
       "Gold": 9801,
       "Experience": 1059126,
       "DefaultPosition": "Standing",
@@ -13467,9 +13506,9 @@
         }
       ],
       "Skills": [],
-      "Resistances": [
-        "Resist_4:50"
-      ],
+      "Saves": {
+        "MagicResistance": 50
+      },
       "Gold": 9801,
       "Experience": 1059126,
       "DefaultPosition": "Standing",
@@ -13527,9 +13566,9 @@
         }
       ],
       "Skills": [],
-      "Resistances": [
-        "Resist_4:50"
-      ],
+      "Saves": {
+        "MagicResistance": 50
+      },
       "Gold": 9801,
       "Experience": 1059126,
       "DefaultPosition": "Standing",
@@ -13587,9 +13626,9 @@
         }
       ],
       "Skills": [],
-      "Resistances": [
-        "Resist_4:50"
-      ],
+      "Saves": {
+        "MagicResistance": 50
+      },
       "Gold": 9801,
       "Experience": 1059126,
       "DefaultPosition": "Standing",
@@ -13647,9 +13686,9 @@
         }
       ],
       "Skills": [],
-      "Resistances": [
-        "Resist_4:50"
-      ],
+      "Saves": {
+        "MagicResistance": 50
+      },
       "Gold": 9801,
       "Experience": 1059126,
       "DefaultPosition": "Standing",
@@ -13707,9 +13746,9 @@
         }
       ],
       "Skills": [],
-      "Resistances": [
-        "Resist_4:50"
-      ],
+      "Saves": {
+        "MagicResistance": 50
+      },
       "Gold": 9801,
       "Experience": 1059126,
       "DefaultPosition": "Standing",
@@ -13769,9 +13808,9 @@
         }
       ],
       "Skills": [],
-      "Resistances": [
-        "Resist_4:50"
-      ],
+      "Saves": {
+        "MagicResistance": 50
+      },
       "Gold": 9801,
       "Experience": 1059126,
       "DefaultPosition": "Standing",
@@ -13835,9 +13874,9 @@
         }
       ],
       "Skills": [],
-      "Resistances": [
-        "Resist_4:50"
-      ],
+      "Saves": {
+        "MagicResistance": 50
+      },
       "Gold": 9801,
       "Experience": 1059126,
       "DefaultPosition": "Standing",
@@ -13896,7 +13935,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 9801,
       "Experience": 1059126,
       "DefaultPosition": "Standing",
@@ -13954,9 +13992,9 @@
         }
       ],
       "Skills": [],
-      "Resistances": [
-        "Resist_4:50"
-      ],
+      "Saves": {
+        "MagicResistance": 50
+      },
       "Gold": 9801,
       "Experience": 1059126,
       "DefaultPosition": "Standing",
@@ -14014,9 +14052,9 @@
         }
       ],
       "Skills": [],
-      "Resistances": [
-        "Resist_4:50"
-      ],
+      "Saves": {
+        "MagicResistance": 50
+      },
       "Gold": 9801,
       "Experience": 1059126,
       "DefaultPosition": "Standing",
@@ -14080,9 +14118,9 @@
         }
       ],
       "Skills": [],
-      "Resistances": [
-        "Resist_4:50"
-      ],
+      "Saves": {
+        "MagicResistance": 50
+      },
       "Gold": 9801,
       "Experience": 1059126,
       "DefaultPosition": "Standing",
@@ -14141,9 +14179,9 @@
         }
       ],
       "Skills": [],
-      "Resistances": [
-        "Resist_4:75"
-      ],
+      "Saves": {
+        "MagicResistance": 75
+      },
       "Gold": 9801,
       "Experience": 1059126,
       "DefaultPosition": "Standing",
@@ -14197,7 +14235,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 9801,
       "Experience": 1059126,
       "DefaultPosition": "Standing",

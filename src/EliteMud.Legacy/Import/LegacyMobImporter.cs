@@ -83,15 +83,15 @@ internal static class LegacyMobImporter
                     Resources = new MobResourceContent("", 0, 0),
                     Combat = new MobCombatContent(0, 0, 0),
                     Skills = new List<string>(),
-                    Resistances = new List<string>(),
                     Attacks = new List<MobAttackContent>(),
                     DefaultPosition = "Standing",
                     Sex = "Neutral",
                     Programs = new List<string>()
                 };
 
-                ParseMobBody(parser, mob, format);
-                ParseMobExtensions(parser, mob, log, $"{source.Name} #{vnum}");
+                var mobSource = $"{source.Name} #{vnum}";
+                ParseMobBody(parser, mob, format, log, mobSource);
+                ParseMobExtensions(parser, mob, log, mobSource);
                 mobs.Add(vnum, mob, source);
             }
         }
@@ -99,11 +99,12 @@ internal static class LegacyMobImporter
         return mobs.ToList();
     }
 
-    private static void ParseMobBody(LegacyImportParser parser, MobContent mob, string format)
+    private static void ParseMobBody(
+        LegacyImportParser parser, MobContent mob, string format, LegacyImportLog log, string source)
     {
         if (string.Equals(format, "S", StringComparison.OrdinalIgnoreCase))
         {
-            ParseSimpleMob(parser, mob);
+            ParseSimpleMob(parser, mob, log, source);
             return;
         }
 
@@ -114,10 +115,10 @@ internal static class LegacyMobImporter
         }
 
         parser.PushToken(format);
-        ParseLegacyMob(parser, mob);
+        ParseLegacyMob(parser, mob, log, source);
     }
 
-    private static void ParseSimpleMob(LegacyImportParser parser, MobContent mob)
+    private static void ParseSimpleMob(LegacyImportParser parser, MobContent mob, LegacyImportLog log, string source)
     {
         var level = parser.ReadNumber();
         var hitrollBase = parser.ReadNumber();
@@ -130,7 +131,7 @@ internal static class LegacyMobImporter
 
         ParseAttacks(parser, mob);
         ParseSkills(parser, mob);
-        ParseResistances(parser, mob);
+        ParseResists(parser, mob, log, source);
 
         mob.Gold = parser.ReadNumber();
         mob.Experience = parser.ReadNumber();
@@ -149,7 +150,7 @@ internal static class LegacyMobImporter
         mob.DefaultPosition = "Standing";
     }
 
-    private static void ParseLegacyMob(LegacyImportParser parser, MobContent mob)
+    private static void ParseLegacyMob(LegacyImportParser parser, MobContent mob, LegacyImportLog log, string source)
     {
         var strength = parser.ReadNumber();
         var intelligence = parser.ReadNumber();
@@ -177,11 +178,9 @@ internal static class LegacyMobImporter
         parser.ReadNumber();
         parser.ReadNumber();
 
-        var resistances = new List<int>();
-        for (var i = 0; i < 5; i++)
-        {
-            resistances.Add(parser.ReadNumber());
-        }
+        // Legacy reads five saves here (db.c:1596) and then sets every mob's to its defaults (db.c:1668)
+        var saves = Enumerable.Range(0, 5).Select(_ => parser.ReadNumber()).ToList();
+        log.Info("Mob saves", source, $"old-format saves {string.Join(' ', saves)} dropped, as legacy does");
 
         mob.Level = level;
         mob.Stats = new StatContent(strength, dexterity, intelligence, wisdom, constitution, charisma);
@@ -194,14 +193,7 @@ internal static class LegacyMobImporter
 
         ParseAttacks(parser, mob);
         ParseSkills(parser, mob);
-        ParseResistances(parser, mob);
-
-        if (mob.Resistances.Count == 0)
-        {
-            mob.Resistances = resistances
-                .Select((value, index) => $"{LegacyImportLookup.ResistanceLabel(index)}:{value}")
-                .ToList();
-        }
+        ParseResists(parser, mob, log, source);
     }
 
     private static void ParseAttacks(LegacyImportParser parser, MobContent mob)
@@ -277,37 +269,42 @@ internal static class LegacyMobImporter
         mob.Skills = skills;
     }
 
-    private static void ParseResistances(LegacyImportParser parser, MobContent mob)
+    /// <summary>
+    /// The resistance list (db.c:1644): a type and a percent, until -1. The percent is -100 to 100, or LVL, LVL2 or LVL3
+    /// (-101 to -103), the mob's level once, twice or three times (to_percentage, utility.c:74).
+    /// </summary>
+    private static void ParseResists(LegacyImportParser parser, MobContent mob, LegacyImportLog log, string source)
     {
-        var token = parser.ReadToken();
-        if (token is null)
-        {
-            return;
-        }
-
-        var resistanceType = LegacyImportLookup.ParseInt(token);
-        if (resistanceType == -1)
-        {
-            return;
-        }
-
-        var resistances = new List<string>();
+        var resists = new List<MobResistContent>();
         var iterations = 0;
-        while (resistanceType != -1 && iterations++ < LegacyImportConstants.MaxIterations)
+        while (parser.TryReadNumber(out var type) && type != -1 && iterations++ < LegacyImportConstants.MaxIterations)
         {
-            var percentage = parser.ReadNumber();
-            resistances.Add($"{LegacyImportLookup.ResistanceLabel(resistanceType)}:{percentage}");
-
-            var nextToken = parser.ReadToken();
-            if (nextToken is null)
+            var percent = parser.ReadNumber();
+            var name = LegacyImportLookup.ResistTypeName(type);
+            if (name is null)
             {
-                break;
+                log.Warn("Mob resists", source, $"type {type} has no legacy name; kept as its number");
             }
 
-            resistanceType = LegacyImportLookup.ParseInt(nextToken);
+            object? value = percent switch
+            {
+                >= -100 and <= 100 => percent,
+                -101 => "Level",
+                -102 => "Level2",
+                -103 => "Level3",
+                _ => null
+            };
+            if (value is null)
+            {
+                log.Warn("Mob resists", source, $"skipped {name ?? type.ToString()} {percent}: not a percent legacy can use");
+            }
+            else
+            {
+                resists.Add(new MobResistContent(name ?? type.ToString(), value));
+            }
         }
 
-        mob.Resistances = resistances;
+        mob.Resists = resists.Count > 0 ? resists : null;
     }
 
     private static void ParseMobExtensions(LegacyImportParser parser, MobContent mob, LegacyImportLog log, string source)
@@ -351,7 +348,7 @@ internal static class LegacyMobImporter
 
             if (token == "R")
             {
-                ReadResistanceOverrides(parser, mob);
+                ReadSaves(parser, mob, log, source);
                 continue;
             }
 
@@ -366,26 +363,35 @@ internal static class LegacyMobImporter
     }
 
     /// <summary>
-    /// The 'R' section: five resistance values; -1 keeps the default, others are capped at 100.
-    /// Legacy: load_mobiles() in db.c ("New Mob Resistances -Helm"). Stored like the five
-    /// resistances of old-format mobs, as "Resist_{slot}:{value}".
+    /// The R line (db.c:1688): physical, mental, magic, poison and magic resistance. -1 keeps legacy's default, so only
+    /// the others are written; a value over 100 is 100.
     /// </summary>
-    private static void ReadResistanceOverrides(LegacyImportParser parser, MobContent mob)
+    private static void ReadSaves(LegacyImportParser parser, MobContent mob, LegacyImportLog log, string source)
     {
-        var resistances = mob.Resistances.ToList();
-        for (var slot = 0; slot < 5; slot++)
+        var values = new List<int>();
+        while (values.Count < 5)
         {
-            var value = parser.ReadNumber();
-            if (value < 0)
+            var token = parser.ReadToken();
+            if (token is null || !int.TryParse(token, out var value))
             {
-                continue;
+                if (token is not null)
+                {
+                    parser.PushToken(token);
+                }
+
+                log.Warn("Mob saves", source, $"R line has {values.Count} of 5 numbers; the rest keep their default");
+                break;
             }
 
-            var label = LegacyImportLookup.ResistanceLabel(slot);
-            resistances.RemoveAll(entry => entry.StartsWith($"{label}:", StringComparison.Ordinal));
-            resistances.Add($"{label}:{Math.Min(value, 100)}");
+            if (value > 100)
+            {
+                log.Info("Mob saves", source, $"R line value {value} capped at 100, as legacy does");
+            }
+
+            values.Add(value);
         }
 
-        mob.Resistances = resistances;
+        int? Save(int slot) => slot < values.Count && values[slot] >= 0 ? Math.Min(values[slot], 100) : null;
+        mob.Saves = new MobSavesContent(Save(0), Save(1), Save(2), Save(3), Save(4));
     }
 }

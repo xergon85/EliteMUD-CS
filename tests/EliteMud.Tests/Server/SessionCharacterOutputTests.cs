@@ -76,7 +76,7 @@ public sealed class SessionCharacterOutputTests : IDisposable
         var definition = new MobDefinition(
             100, "rat", "a rat", "A rat is here.", "Desc", 5, "Animal", "None",
             new List<string>(), new StatBlock(10, 10, 10, 10, 10, 10),
-            new List<string>(), new List<string>(), 10, 10, 0, new List<MobAttack>(), null);
+            new List<string>(), 10, 10, 0, new List<MobAttack>(), null);
         var rat = new MobInstance(1, definition);
 
         _output.SendLine(rat, "Squeak.");
