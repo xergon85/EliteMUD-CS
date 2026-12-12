@@ -485,11 +485,11 @@ public sealed class CombatTickTests : IDisposable
             Type = AffectType.Armor,
             Location = AffectLocation.Armor,
             Modifier = -20,
-            DurationHours = 1,
+            DurationHours = 0,
             WearOffMessage = "You feel less protected."
         });
 
-        _tick.ProcessRegeneration();
+        _tick.ProcessAffects();
 
         Assert.Equal(new[] { "You feel less protected." }, _fighter.Lines());
         Assert.Empty(_observer.Lines());

@@ -104,9 +104,9 @@ public static class CharacterMapper
         LoadByNumber<SpellType, DateTime>(saved, character.LastSpellgainTimes, nameof(character.LastSpellgainTimes),
             "spell", ReadSpell, player.SetSpellgainTime);
 
-        // Only affects that haven't expired yet, all at once: a spell may have several (bless)
+        // Only affects that haven't worn off yet (0 hours is the last), all at once: a spell may have several (bless)
         player.AddAffects((saved.Read<List<AffectDto>>(character.Affects, nameof(character.Affects)) ?? [])
-            .Where(dto => dto.DurationHours > 0)
+            .Where(dto => dto.DurationHours >= 0)
             .Select(dto => new Affect
             {
                 Type = dto.Type,

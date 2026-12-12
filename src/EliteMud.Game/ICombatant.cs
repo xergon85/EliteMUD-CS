@@ -127,9 +127,7 @@ public interface ICombatant
     bool RemoveAffect(AffectType type);
     
     /// <summary>
-    /// Decrement all affect durations and remove expired ones.
-    /// Should be called every PULSE_REGEN (75 seconds).
-    /// Returns list of affects that expired.
+    /// One game hour of the affects (<see cref="AffectList.Tick"/>). Returns the affects that wore off.
     /// </summary>
     List<Affect> TickAffects();
 }

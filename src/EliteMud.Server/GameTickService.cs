@@ -97,9 +97,10 @@ internal sealed class GameTickService
                     _lastGain = DateTime.UtcNow;
                 }
                 
-                // Regeneration runs every 60 seconds
+                // Affects and regeneration run every game hour (75 seconds)
                 if (DateTime.UtcNow - _lastRegen >= _regenInterval)
                 {
+                    ProcessAffects();
                     ProcessRegeneration();
                     ProcessPortalTimeouts();
                     _lastRegen = DateTime.UtcNow;
@@ -145,6 +146,33 @@ internal sealed class GameTickService
         }
     }
 
+    /// <summary>
+    /// One game hour of every character's affects, players and mobs alike, wherever they are. What wore off is told to
+    /// the character only (legacy act TO_CHAR), which reaches nobody for a mob. Legacy: affect_update(),
+    /// spell_parser.c:43
+    /// </summary>
+    internal void ProcessAffects()
+    {
+        foreach (var character in _worldState.Population.Players.Concat<ICombatant>(_worldState.Population.Mobs).ToList())
+        {
+            try
+            {
+                // One message per spell, though it may have several affects (bless)
+                foreach (var spell in character.TickAffects().GroupBy(affect => affect.Type))
+                {
+                    // Use custom wear-off message if available, otherwise use generic message
+                    var message = spell.Select(affect => affect.WearOffMessage).FirstOrDefault(text => text != null)
+                        ?? $"The {spell.Key.ToString().ToLowerInvariant()} spell wears off.";
+                    _output.SendLine(character, message);
+                }
+            }
+            catch (Exception ex)
+            {
+                _log.LogError(ex, "[Affects] Error ticking the affects of {Character}", character.Name);
+            }
+        }
+    }
+
     internal void ProcessRegeneration()
     {
         var players = _worldState.Population.Players.ToList();
@@ -169,16 +197,6 @@ internal sealed class GameTickService
                 if (didRegen)
                 {
                     playersRegenerated++;
-                }
-                
-                // Tick affects (decrement duration and remove expired)
-                // One message per spell, though it may have several affects (bless)
-                foreach (var spell in player.TickAffects().GroupBy(affect => affect.Type))
-                {
-                    // Use custom wear-off message if available, otherwise use generic message
-                    var message = spell.Select(affect => affect.WearOffMessage).FirstOrDefault(text => text != null)
-                        ?? $"The {spell.Key.ToString().ToLowerInvariant()} spell wears off.";
-                    _output.SendLine(player, message);
                 }
             }
             catch (Exception ex)
