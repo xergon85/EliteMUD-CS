@@ -16,7 +16,6 @@ namespace EliteMud.Server;
 internal sealed class TelnetServer
 {
     private readonly TcpListener _listener;
-    private readonly CommandCatalog _catalog;
     private readonly PromptCatalog _promptCatalog;
     private readonly CommandRouter _commandRouter;
     private readonly GameStateGate _gate;
@@ -33,7 +32,6 @@ internal sealed class TelnetServer
     public TelnetServer(
         IPAddress address,
         int port,
-        CommandCatalog catalog,
         PromptCatalog promptCatalog,
         CommandRouter commandRouter,
         ConnectionRegistry connectionRegistry,
@@ -50,7 +48,6 @@ internal sealed class TelnetServer
         _sessionLog = sessionLog;
         _gate = gate;
         _listener = new TcpListener(address, port);
-        _catalog = catalog;
         _promptCatalog = promptCatalog;
         _commandRouter = commandRouter;
         _connectionRegistry = connectionRegistry;
@@ -246,31 +243,24 @@ internal sealed class TelnetServer
                 await _commandRouter.HandleAsync(entryCommand, context, cancellationToken);
             }
 
-            // Main game loop
-            while (!cancellationToken.IsCancellationRequested)
+            // What the player types is run by the InputPulse, until they quit or disconnect
+            using var reading = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, context.Ended);
+            while (!reading.IsCancellationRequested)
             {
-                var gameLine = await context.Session.ReadLineAsync(cancellationToken);
+                var gameLine = await context.Session.ReadLineAsync(reading.Token);
                 if (gameLine is null)
                 {
+                    _log.LogInformation(
+                        "[Session {ConnectionId}] {Player} lost link", connectionId, context.Player.Name);
                     break;
                 }
 
-                CommandOutcome outcome;
-                using (await _gate.EnterAsync(cancellationToken))
-                {
-                    outcome = await _commandRouter.HandleLineAsync(gameLine, context, cancellationToken);
-                }
-
-                if (outcome == CommandOutcome.Disconnect)
-                {
-                    return;
-                }
-
-                if (outcome == CommandOutcome.Unknown)
-                {
-                    await context.Session.SendLineAsync(_catalog.GetUnknownCommandMessage(), cancellationToken);
-                }
+                context.Typed(gameLine);
             }
+        }
+        catch (OperationCanceledException) when (context?.Ended.IsCancellationRequested == true)
+        {
+            // The quit, or a command that failed, ended the connection; the pulse has logged which
         }
         catch (Exception ex)
         {
@@ -280,6 +270,9 @@ internal sealed class TelnetServer
         {
             if (context is not null)
             {
+                // Whatever stopped the reading, nothing more the player typed may run while they leave
+                context.End();
+
                 // Leaving changes game state too; not cancellable, so a shutdown still saves and removes (#61)
                 using (await _gate.EnterAsync(CancellationToken.None))
                 {
@@ -294,6 +287,8 @@ internal sealed class TelnetServer
                     _worldState.Population.Leave(context.Player);
                     _connectionRegistry.Remove(context);
                 }
+
+                context.Dispose();
             }
 
             // Last words (goodbye, ban message) are still queued; send them before the socket closes

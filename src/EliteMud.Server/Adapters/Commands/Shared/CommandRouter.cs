@@ -7,6 +7,7 @@ internal sealed class CommandRouter
 {
     private readonly Dictionary<string, ICommandHandler> _handlersByVerb;
     private readonly HashSet<string> _adminVerbs = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _duringWaitVerbs = new(StringComparer.OrdinalIgnoreCase);
     private readonly ICommandHandler? _emptyCommandHandler;
     private readonly AdminPolicy _adminPolicy;
     private readonly CommandParser _parser = new();
@@ -41,6 +42,12 @@ internal sealed class CommandRouter
                 _adminVerbs.Add(attribute.Name);
                 _adminVerbs.UnionWith(attribute.Aliases);
             }
+
+            if (attribute.DuringWait)
+            {
+                _duringWaitVerbs.Add(attribute.Name);
+                _duringWaitVerbs.UnionWith(attribute.Aliases);
+            }
         }
     }
 
@@ -63,6 +70,13 @@ internal sealed class CommandRouter
         return await HandleAsync(_parser.Parse(line ?? typed), context, cancellationToken);
     }
 
+    /// <summary>
+    /// Whether what a player typed has to wait until their wait is over: everything but the commands marked
+    /// <see cref="CommandAttribute.DuringWait"/>, also when an alias stands for one.
+    /// </summary>
+    public bool Waits(string typed, ConnectionContext context) =>
+        !_duringWaitVerbs.Contains(_parser.Parse(context.Player.Aliases.Expand(typed) ?? typed).Verb);
+
     public async ValueTask<CommandOutcome> HandleAsync(
         CommandRequest command,
         ConnectionContext context,
@@ -82,16 +96,6 @@ internal sealed class CommandRouter
             return CommandOutcome.Unknown;
         }
 
-        // Check if player is waiting (combat lag)
-        // Only block action commands, not informational commands like 'look', 'score', etc.
-        if (!context.Player.CanAct() && IsActionCommand(command.Verb))
-        {
-            await context.Session.SendLineAsync(
-                "You must wait before you can do that.",
-                cancellationToken);
-            return CommandOutcome.Continue;
-        }
-
         // Handle normal commands
         if (_handlersByVerb.TryGetValue(command.Verb, out var handler))
         {
@@ -99,32 +103,5 @@ internal sealed class CommandRouter
         }
 
         return CommandOutcome.Unknown;
-    }
-
-    /// <summary>
-    /// Determine if a command is an "action" command that should be blocked by WaitState.
-    /// Informational commands (look, score, who, etc.) are not blocked.
-    /// </summary>
-    private static bool IsActionCommand(string verb)
-    {
-        // Allow informational commands even when waiting
-        var allowedDuringWait = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            "look", "l",
-            "score", "sc",
-            "inventory", "i", "inv",
-            "equipment", "eq",
-            "who",
-            "skills", "skill",
-            "spells",
-            "affects", "aff",
-            "examine", "exa", "ex",
-            "consider", "con",
-            "time",
-            "weather",
-            "help"
-        };
-
-        return !allowedDuringWait.Contains(verb);
     }
 }

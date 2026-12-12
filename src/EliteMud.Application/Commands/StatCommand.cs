@@ -22,7 +22,7 @@ namespace EliteMud.Application.Commands;
 /// Magic: (innate)    regeneration
 /// Magic: (innate)    infravision
 /// </summary>
-[Command("stat", Aliases = ["st"])]
+[Command("stat", Aliases = ["st"], DuringWait = true)]
 public sealed class StatCommand(RulesContent rules, EffectiveStats stats) : ICommand
 {
     public void Run(CommandContext context)

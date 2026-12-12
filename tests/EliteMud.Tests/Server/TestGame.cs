@@ -47,9 +47,30 @@ internal sealed class TestGame : IDisposable
         return connection;
     }
 
-    public ValueTask<CommandOutcome> Type(TestConnection player, string line) =>
-        _services.GetRequiredService<CommandRouter>()
-            .HandleLineAsync(line, player.Context, CancellationToken.None);
+    /// <summary>
+    /// The player types a line and it runs, as at the next pulse: at once, unless the player has to wait and the
+    /// command waits too. Then it runs at a later <see cref="Pulse"/>.
+    /// </summary>
+    public async ValueTask<CommandOutcome> Type(TestConnection player, string line)
+    {
+        Queue(player, line);
+        return await _services.GetRequiredService<InputPulse>().RunInputAsync(player.Context, CancellationToken.None)
+            ?? CommandOutcome.Continue;
+    }
+
+    /// <summary>The player types a line, which waits for the next <see cref="Pulse"/>.</summary>
+    public void Queue(TestConnection player, string line) => player.Context.Typed(line);
+
+    /// <summary>What the server does ten times a second: runs what is due of every player's typed lines.</summary>
+    public Task Pulse() => _services.GetRequiredService<InputPulse>().PulseAsync(CancellationToken.None);
+
+    /// <summary>The player leaves the game, as when they disconnect.</summary>
+    public void Leave(TestConnection player)
+    {
+        player.Context.End();
+        _world.Population.Leave(player.Context.Player);
+        _services.GetRequiredService<ConnectionRegistry>().Remove(player.Context);
+    }
 
     /// <summary>What the game tick does to fights: a round of each, then the mobs decide whom to attack.</summary>
     public async Task Tick()

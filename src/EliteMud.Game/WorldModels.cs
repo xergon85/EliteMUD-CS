@@ -413,12 +413,13 @@ public sealed class PlayerState : ICombatant
     /// <summary>
     /// Combat lag timer. Number of combat rounds the character must wait before acting.
     /// Decremented each combat tick (every 2 seconds).
-    /// When > 0, the character cannot execute commands or skills.
+    /// When > 0, what the player types waits until it is over, except looking and talking.
     /// Legacy: ch->char_specials.wait_state
     /// </summary>
     public int WaitState { get; set; } = 0;
 
-    public void Wait(int rounds) => WaitState = rounds;
+    /// <summary>Adds to the wait, as legacy WAIT_STATE does (utils.h:396).</summary>
+    public void Wait(int rounds) => WaitState += rounds;
 
     public bool HasMana(int amount) => Mana >= amount;
 

@@ -7,7 +7,7 @@ namespace EliteMud.Application.Commands;
 /// <summary>
 /// Shows the spells on the character: what they change and how long they last.
 /// </summary>
-[Command("affects", Aliases = ["aff"])]
+[Command("affects", Aliases = ["aff"], DuringWait = true)]
 public sealed class AffectsCommand : ICommand
 {
     public void Run(CommandContext context)

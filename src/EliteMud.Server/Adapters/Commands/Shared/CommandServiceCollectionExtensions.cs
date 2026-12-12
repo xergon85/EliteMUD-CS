@@ -55,7 +55,8 @@ internal static class CommandServiceCollectionExtensions
             {
                 var handlers = provider.GetServices<ICommandHandler>();
                 return new CommandRouter(handlers, provider.GetRequiredService<AdminPolicy>());
-            });
+            })
+            .AddSingleton<InputPulse>();
     }
 
     /// <summary>

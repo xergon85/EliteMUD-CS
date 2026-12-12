@@ -270,8 +270,12 @@ public sealed class AliasCommandTests : IDisposable
         await Type("alias mm cast 'magic missile'");
         _player.Context.Player.Wait(1);
 
-        Assert.Equal(["You must wait before you can do that."], await Type("mm guard"));
+        Assert.Empty(await Type("mm guard"));
         Assert.Equal(guard.MaxHitPoints, guard.HitPoints);
+
+        _player.Context.Player.DecrementWaitState();
+        await _game.Pulse();
+        Assert.Equal(["Your magic missile hits a guard! [24]"], _player.Lines());
     }
 
     // ===== 8. What we can't do yet is refused =====

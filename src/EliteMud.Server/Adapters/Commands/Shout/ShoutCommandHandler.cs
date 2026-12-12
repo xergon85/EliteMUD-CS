@@ -7,7 +7,7 @@ using EliteMud.Server.Adapters.Commands.Shared;
 
 namespace EliteMud.Server.Adapters.Commands.Shout;
 
-[Command("shout", Aliases = new[] { "yell" })]
+[Command("shout", Aliases = new[] { "yell" }, DuringWait = true)]
 internal sealed class ShoutCommandHandler : ICommandHandler
 {
     private readonly ICharacterOutput _output;

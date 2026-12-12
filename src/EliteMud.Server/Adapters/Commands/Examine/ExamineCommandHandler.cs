@@ -6,7 +6,7 @@ using EliteMud.Server.Adapters.Commands.Shared;
 
 namespace EliteMud.Server.Adapters.Commands.Examine;
 
-[Command("examine", Aliases = new[] { "ex", "exa" })]
+[Command("examine", Aliases = new[] { "ex", "exa" }, DuringWait = true)]
 internal sealed class ExamineCommandHandler : ICommandHandler
 {
     private readonly LookHandler _lookHandler;

@@ -8,7 +8,7 @@ namespace EliteMud.Application.Commands;
 /// Estimates how hard a mob in the room would be to kill: its armor, its health and its level against the actor's.
 /// Legacy: do_consider() in act.informative.c:2320-2411
 /// </summary>
-[Command("consider", Aliases = ["con"])]
+[Command("consider", Aliases = ["con"], DuringWait = true)]
 public sealed class ConsiderCommand(IWorldState worldState) : ICommand
 {
     public void Run(CommandContext context)

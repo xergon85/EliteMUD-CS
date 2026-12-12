@@ -7,7 +7,7 @@ using System.Text;
 namespace EliteMud.Application.Commands;
 
 /// <summary>Shows the player how they are doing: points, experience, gold and belongings (legacy do_score).</summary>
-[Command("score", Aliases = ["sc"])]
+[Command("score", Aliases = ["sc"], DuringWait = true)]
 public sealed class ScoreCommand(RulesContent rules, EffectiveStats stats) : ICommand
 {
     public void Run(CommandContext context)

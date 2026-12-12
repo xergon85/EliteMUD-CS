@@ -180,7 +180,8 @@ public enum CommandFlags
 {
     None = 0,
     PlayersOnly = 1,          // legacy "if (IS_NPC(ch)) return;"
-    Addition = 2              // not a legacy row (setlevel, search, ...)
+    Addition = 2,             // not a legacy row (setlevel, search, ...)
+    DuringWait = 4            // runs while the player waits, ahead of what waits (look, say, ...); not legacy
 }
 ```
 
@@ -287,17 +288,19 @@ worth more than configurability nobody needs. Specials (4.10) are the one extens
   written once. Commands lose their own position checks unless legacy has an extra one inside the function.
 - Aliases, speedwalk, repeat counts and `;` are steps of their own in front of the lookup; each is a later card
   and has its place reserved.
-- **Wait state is not the interpreter's business.** With #117 the loop takes a player's next line only when their
-  wait has run out; until then today's refusal stays in the Server where it is.
+- **Wait state is not the interpreter's business.** The session queues what is typed; the input pulse (100 ms,
+  `InputPulse`) takes a player's next line only when their wait has run out, one per pulse, as legacy does
+  (comm.c:409). Commands marked `DuringWait` (today `[Command(..., DuringWait = true)]`) run at once, ahead of the
+  queue (docs/intents/10-typed-during-wait.md).
 
 The Server's whole part, when the migration is done:
 
 ```csharp
-var line = await context.Session.ReadLineAsync(cancellationToken);
-using (await _gate.EnterAsync(cancellationToken))
-{
-    _interpreter.Interpret(context.Player, line);
-}
+// The session
+context.Typed(await context.Session.ReadLineAsync(cancellationToken));
+
+// The input pulse, under the gate, for each connection: what doesn't wait, or the next line when the wait is over
+_interpreter.Interpret(context.Player, line);
 ```
 
 ### 4.6 Arguments and targets
@@ -620,7 +623,7 @@ players did it.
   nothing by it.
 - Permission levels and immortal powers: #11. The row already has the level; the powers table
   (`immcmd_info`, act.wizard.c:5156) is that card's.
-- The input queue and wait state: #117. The pulse loop: #119.
+- The pulse loop: #119. The input pulse is the first piece it can absorb.
 - Sessions, takeover and saving: review F2, #118.
 - Aliases, speedwalk, repeat counts and `;`: each a small card after step 2.
 - The script API and sandbox: review F7, #112.

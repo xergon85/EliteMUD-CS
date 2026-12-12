@@ -5,7 +5,7 @@ using EliteMud.Game;
 namespace EliteMud.Application.Commands;
 
 /// <summary>Shows what the character is carrying, newest first and identical items stacked.</summary>
-[Command("inventory", Aliases = ["inv", "i"])]
+[Command("inventory", Aliases = ["inv", "i"], DuringWait = true)]
 public sealed class InventoryCommand : ICommand
 {
     public void Run(CommandContext context)
