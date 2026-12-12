@@ -219,7 +219,68 @@ internal static class LegacyImportLookup
 
     public static string SkillLabel(int value) => $"Skill_{value}";
 
-    public static string ResistanceLabel(int value) => $"Resist_{value}";
+    /// <summary>
+    /// The name of a type in a mob's resistance list (legacy spells.h): a spell or skill by its legacy name in
+    /// PascalCase ("charm person" is CharmPerson), a weapon type as "Weapon" and its attack name (WeaponPierce, apart
+    /// from the skill Pierce), or a save by its affect location (SAVING_PHYSICAL to MAGIC_RESISTANCE). Null for a
+    /// number legacy doesn't name.
+    /// </summary>
+    public static string? ResistTypeName(int type) => type switch
+    {
+        >= 1 and <= 111 => PascalCase(SpellNames[type - 1]),
+        >= 300 and <= 387 => PascalCase(SkillNames[type - 300]),
+        >= 400 and <= 411 => "Weapon" + AttackTypeFromIndex(type),
+        1000 => "SavingPhysical",
+        1001 => "SavingMental",
+        1002 => "SavingMagic",
+        1003 => "SavingPoison",
+        1004 => "MagicResistance",
+        _ => null
+    };
+
+    private static string PascalCase(string name) =>
+        string.Concat(name
+            .Split(' ', '-', '.')
+            .Where(word => word.Length > 0)
+            .Select(word => char.ToUpperInvariant(word[0]) + word[1..]));
+
+    /// <summary>Legacy spells[] (spellconst.c:17), spell 1 first.</summary>
+    private static readonly string[] SpellNames =
+    [
+        "armor", "teleport", "bless", "blindness", "burning hands", "call lightning", "charm person",
+        "chill touch", "clone", "color spray", "control weather", "create food", "create water", "cure blind",
+        "cure critic", "cure light", "curse", "detect alignment", "detect invisibility", "detect magic",
+        "detect poison", "dispel evil", "earthquake", "enchant weapon", "energy drain", "fireball", "harm", "heal",
+        "invisibility", "lightning bolt", "locate object", "magic missile", "poison", "protection from evil",
+        "remove curse", "sanctuary", "shocking grasp", "sleep", "strength", "summon", "ventriloquate",
+        "word of recall", "remove poison", "sense life", "fly", "infravision", "cat eyes", "arc fire",
+        "freeze foes", "word of healing", "levitation", "warstrike", "identify", "animate dead", "fear",
+        "fire breath", "gas breath", "frost breath", "acid breath", "lightning breath", "regeneration",
+        "flesh restore", "shocking sphere", "flesh anew", "instant wolf", "instant slayer", "vorpal plating",
+        "quick fix", "holy water", "mage gauntlets", "mystic shield", "star flare", "spectre touch", "phase door",
+        "mystical coat", "death strike", "ice storm", "stone to flesh", "mind jab", "phase blur", "true sight",
+        "wind warrior", "wind ogre", "wind dragon", "disrupt illusion", "mind blade", "rimefang", "maelstrom",
+        "elemental summoning", "gravity focus", "group heal", "group recall", "improved bless", "phase knife",
+        "flame ray", "psychic scream", "project force", "detonate", "phasefire", "drain life", "shadow knife",
+        "disintegrate", "dragon breath", "terrorweave", "elemental cannon", "unleash mind", "phantasmal killer",
+        "water breathing", "clan recall", "holy wrath", "locate person"
+    ];
+
+    /// <summary>Legacy skills[] (constants.c:231), skill 300 (SKILL_START) first.</summary>
+    private static readonly string[] SkillNames =
+    [
+        "stab", "bludgeon", "slash", "chop", "second attack", "cook", "spellcraft", "flay", "swim", "dive",
+        "climb", "first aid", "sneak", "hide", "steal", "backstab", "pick lock", "dual weapons", "dodge", "throw",
+        "disarm traps", "martial arts", "critical hit", "kick", "bash", "rescue", "third attack", "fourth attack",
+        "parrying", "berzerk", "two-handed weapon", "poison blade", "battle tactics", "track", "hunt", "archery",
+        "sail", "appraise", "tumble", "blindfight", "disbelieve illusion", "joust", "feign death",
+        "riding landbased", "riding airborne", "disarm foe", "fish", "forgery", "stonemasonry", "herbalism",
+        "disquise", "jump", "ventriloquism", "intimidate", "animal handling", "set snare", "heroic rescue",
+        "taunt", "escape", "scout", "spy", "search", "trip", "unfair fight", "headbang", "extra damage",
+        "vitalize mana", "meditate", "trade", "mounted battle", "find path", "navigate", "circle around",
+        "pugilism", "vitalize stamina", "pierce", "first to attack", "tail lash", "horn butt", "bite", "kvack fu",
+        "mend armor", "repair weapon", "detect traps", "claw", "pounce", "ninjitsu", "adv. martial arts"
+    ];
 
     public static string BitvectorLabel(int value) => $"Bitvector_{value}";
 

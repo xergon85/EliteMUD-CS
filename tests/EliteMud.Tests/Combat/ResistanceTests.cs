@@ -104,6 +104,24 @@ public sealed class ResistanceTests : IDisposable
         Assert.Equal(getsThrough, guard.Fighting != null);
     }
 
+    /// <summary>
+    /// A mob whose R line gives magic resistance 50: a roll of 49 stops magic missile, 50 gets through.
+    /// </summary>
+    [Theory]
+    [InlineData(49, false)]
+    [InlineData(50, true)]
+    public async Task AMobsOwnMagicResistance_StopsTheSpell(int roll, bool getsThrough)
+    {
+        var game = Game(roll);
+        var caster = Caster(game, "magic missile");
+        var guard = Guard(new MobSaves(MagicResistance: 50));
+
+        await game.Type(caster, "cast 'magic missile' guard");
+
+        Assert.Equal(getsThrough, guard.HitPoints < 1000);
+        Assert.Equal(!getsThrough, caster.Lines().SequenceEqual(new[] { "Your magic fails to affect a guard." }));
+    }
+
     [Fact]
     public async Task Bless_GivesBothItsBonuses()
     {
@@ -247,12 +265,12 @@ public sealed class ResistanceTests : IDisposable
         return connection;
     }
 
-    private MobInstance Guard()
+    private MobInstance Guard(MobSaves? saves = null)
     {
         var guard = new MobInstance(++_ids, new MobDefinition(
             100, "guard", "a guard", "Someone is here.", "Desc", 0, "Human", "None",
             new List<string>(), new StatBlock(10, 10, 10, 10, 10, 10),
-            new List<string>(), new List<string>(), 10, 1000, 0, new List<MobAttack>(), null));
+            new List<string>(), 10, 1000, 0, new List<MobAttack>(), null, Saves: saves));
         _world.Population.Enter(guard, Yard);
         return guard;
     }

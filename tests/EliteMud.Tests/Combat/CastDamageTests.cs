@@ -67,7 +67,7 @@ public sealed class CastDamageTests : IDisposable
         var mobDefinition = new MobDefinition(
             100, "rat", "a rat", "A rat is here.", "Desc", 5, "Animal", "None",
             new List<string>(), new StatBlock(10, 10, 10, 10, 10, 10),
-            new List<string>(), new List<string>(), 10, 1, -1000, new List<MobAttack>(), null,
+            new List<string>(), 10, 1, -1000, new List<MobAttack>(), null,
             Experience: 400);
         _mob = new MobInstance(1, mobDefinition);
 

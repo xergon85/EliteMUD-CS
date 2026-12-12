@@ -171,6 +171,6 @@ public class CombatExperienceTests
     private static MobInstance Mob(int level, int experience) => new(1, new MobDefinition(
         100, "rat", "a rat", "A rat is here.", "Desc", level, "Animal", "None",
         new List<string>(), new StatBlock(10, 10, 10, 10, 10, 10),
-        new List<string>(), new List<string>(), 10, 10, 0, new List<MobAttack>(), null,
+        new List<string>(), 10, 10, 0, new List<MobAttack>(), null,
         Experience: experience));
 }

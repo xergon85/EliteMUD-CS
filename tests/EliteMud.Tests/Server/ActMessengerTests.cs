@@ -27,7 +27,7 @@ public sealed class ActMessengerTests : IDisposable
         var ratDefinition = new MobDefinition(
             100, "rat", "a rat", "A rat is here.", "Desc", 5, "Animal", "None",
             new List<string>(), new StatBlock(10, 10, 10, 10, 10, 10),
-            new List<string>(), new List<string>(), 10, 10, 0, new List<MobAttack>(), null);
+            new List<string>(), 10, 10, 0, new List<MobAttack>(), null);
         _rat = new MobInstance(1, ratDefinition);
         var world = new WorldState(
             new WorldDefinition(new Dictionary<int, RoomDefinition>

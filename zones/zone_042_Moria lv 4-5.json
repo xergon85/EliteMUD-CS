@@ -3217,7 +3217,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 400,
       "Experience": 33000,
       "DefaultPosition": "Standing",
@@ -3272,7 +3271,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 400,
       "Experience": 60000,
       "DefaultPosition": "Standing",
@@ -3327,7 +3325,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 1000,
       "Experience": 100000,
       "DefaultPosition": "Standing",
@@ -3384,7 +3381,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 0,
       "Experience": 420000,
       "DefaultPosition": "Standing",
@@ -3440,7 +3436,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 500,
       "Experience": 60000,
       "DefaultPosition": "Standing",
@@ -3494,7 +3489,6 @@
         }
       ],
       "Skills": [],
-      "Resistances": [],
       "Gold": 0,
       "Experience": 250000,
       "DefaultPosition": "Standing",

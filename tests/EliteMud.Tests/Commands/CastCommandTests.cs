@@ -726,7 +726,7 @@ public sealed class CastCommandTests : IDisposable
         var mob = new MobInstance(++_ids, new MobDefinition(
             100, name, name == "orc" ? "an orc" : $"a {name}", "Someone is here.", "Desc", level, "Human", "None",
             new List<string>(), new StatBlock(10, 10, 10, 10, 10, 10),
-            new List<string>(), new List<string>(), 10, hitPoints, 0, new List<MobAttack>(), null));
+            new List<string>(), 10, hitPoints, 0, new List<MobAttack>(), null));
         _world.Population.Enter(mob, room);
         return mob;
     }

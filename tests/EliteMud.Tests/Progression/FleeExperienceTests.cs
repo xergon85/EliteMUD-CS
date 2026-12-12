@@ -73,7 +73,7 @@ public class FleeExperienceTests
         var definition = new MobDefinition(
             100, "rat", "a rat", "A rat is here.", "Desc", 5, "Animal", "None",
             new List<string>(), new StatBlock(10, 10, 10, 10, 10, 10),
-            new List<string>(), new List<string>(), 10, 10, 0, new List<MobAttack>(), null);
+            new List<string>(), 10, 10, 0, new List<MobAttack>(), null);
         var fightingUs = new MobInstance(1, definition);
         var fightingThem = new MobInstance(2, definition);
         _world.Population.Enter(fightingUs, 1);

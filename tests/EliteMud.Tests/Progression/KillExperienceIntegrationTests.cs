@@ -40,7 +40,7 @@ public class KillExperienceIntegrationTests
         var mobDefinition = new MobDefinition(
             100, "rat", "a rat", "A rat is here.", "Desc", 5, "Animal", "None",
             new List<string>(), new StatBlock(10, 10, 10, 10, 10, 10),
-            new List<string>(), new List<string>(), 10, 1, 0, new List<MobAttack>(), null,
+            new List<string>(), 10, 1, 0, new List<MobAttack>(), null,
             Experience: 4000);
         var mob = new MobInstance(1, mobDefinition);
         var world = new WorldState(

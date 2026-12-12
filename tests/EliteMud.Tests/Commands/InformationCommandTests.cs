@@ -49,7 +49,7 @@ public sealed class InformationCommandTests : IDisposable
         world.Population.Enter(new MobInstance(1, new MobDefinition(
             100, "rat", "a rat", "A rat is here.", "Desc", 5, "Animal", "None",
             new List<string>(), new StatBlock(10, 10, 10, 10, 10, 10),
-            new List<string>(), new List<string>(), 100, 40, 0, new List<MobAttack>(), null)), Temple);
+            new List<string>(), 100, 40, 0, new List<MobAttack>(), null)), Temple);
     }
 
     public void Dispose()
