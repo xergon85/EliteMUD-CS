@@ -117,19 +117,6 @@ What players notice: casting is heard in the room; your own class knows which sp
   the words in `SpellCasting.Cast`.
 - **A character the table doesn't have is left out of the words.** Legacy would loop forever on one; no spell name has one.
 
-## Question
-
-The melee hit lines (`MeleeHit`, through `CombatMessageFormatter.FormatCombatMessage`) still have the attacker's and the
-victim's names put into the template before `ActMessenger` reads it for choices. A mob whose short description holds a
-`^`, `{` or `}` would have its hit lines cut or changed; no mob in the content has one today. Two names don't fit the one
-`$t`, and handing them to `$n` and `$N` changes the hit texts, since `CombatMessageFormatter` says "them" and "their"
-where `ActMessageService` says "him", "her" or "it". Options:
-
-- A: leave the hit lines as they are for now, and note it under Left for later.
-- B: let `ActMessenger` fill in `$n` and `$N` in the hit lines, as legacy act() does; the hit texts' pronouns change
-  ("their" becomes "his", "her" or "its").
-- C: a second text substitution, as legacy act() has `$t` and `$T` for two texts; ours treats both as the same one.
-
 ## Left for later
 
 - Spellcraft as a skill, and improving it when you understand the words (parked).
@@ -139,3 +126,9 @@ where `ActMessageService` says "him", "her" or "it". Options:
 - Messages that pick their own words could now use `{a^b}`: the level-up line in `ExperienceService` ("You
   {rise^gain^advance} a level!"), and the reply to an unknown spell, which in legacy is a `{...}` line of nonsense words
   (spell_parser.c:892) and here is always "Sim Sala Bim Bam Bom???".
+- Hit lines (`CombatMessageFormatter.FormatCombatMessage`) still put the attacker's and the victim's names into the
+  template before its choices are read, so a name with `{`, `^` or `}` would be misread. No mob name has one today. This
+  goes with the parked job that brings in legacy's own hit and heal texts (`lib/misc/messages`), which will use `$n` and
+  `$N` as legacy act() does.
+- Act messages other than the magic words still reach sleeping characters, while legacy act() sends only to those awake
+  (`SENDOK`, comm.c:1615).
