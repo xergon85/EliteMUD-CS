@@ -123,7 +123,8 @@ What players notice: they can chain commands on a line and put several in an ali
 ## Different on purpose
 
 - **An alias that calls itself is refused** (the owner's choice above). Only a part after the first counts: the first part is
-  translated once and never again, so it can't loop, and `alias say say %` (#164) still works.
+  translated once and never again, so it can't loop, and `alias say say %` (#164) still works. A part counts also when it
+  is the name once `%` is gone (`alias x say hi&x%`), since `x` alone would loop.
 - **A line of several commands typed during a wait waits as a whole**, even when its first command is a `say`. Legacy has
   nothing that runs during a wait; #168 lets single lines through, and a chain from one would have replaced the one waiting.
 - **The pulses between parts and a wait don't add up.** Legacy has one counter for both, so the rest ran 1 or 3 pulses

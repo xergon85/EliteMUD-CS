@@ -102,12 +102,13 @@ public sealed class AliasList
     }
 
     /// <summary>
-    /// Whether a command after its first starts with its own name, which would run it again and again; legacy lets it run
-    /// until the player types something. The first is translated only once, so "alias say say %" is fine.
+    /// Whether a command after its first starts with its own name, also once % is gone, as when nothing follows the alias:
+    /// it would run again and again; legacy lets it run until the player types something. The first is translated only
+    /// once, so "alias say say %" is fine.
     /// </summary>
     private static bool CallsItself(string name, string text) =>
         text.Split(';').Skip(1).Any(command =>
-            command.Trim().Split(' ', 2)[0].Equals(name, StringComparison.OrdinalIgnoreCase));
+            command.Trim().Split(' ', 2)[0].Replace("%", "").Equals(name, StringComparison.OrdinalIgnoreCase));
 
     private int IndexOf(string name) =>
         _aliases.FindIndex(alias => alias.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
