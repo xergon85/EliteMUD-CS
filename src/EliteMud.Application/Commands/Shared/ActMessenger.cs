@@ -1,3 +1,4 @@
+using System.Text;
 using EliteMud.Application.Session;
 using EliteMud.Application.Skills;
 using EliteMud.Application.World;
@@ -14,12 +15,14 @@ public sealed class ActMessenger
     private readonly ActMessageService _format;
     private readonly IWorldState _world;
     private readonly ICharacterOutput _output;
+    private readonly Random _random;
 
-    public ActMessenger(ActMessageService format, IWorldState world, ICharacterOutput output)
+    public ActMessenger(ActMessageService format, IWorldState world, ICharacterOutput output, Random? random = null)
     {
         _format = format;
         _world = world;
         _output = output;
+        _random = random ?? Random.Shared;
     }
 
     /// <summary>
@@ -121,5 +124,66 @@ public sealed class ActMessenger
 
     private void Show(
         PlayerState viewer, string message, ICombatant actor, object? victim, ObjectDefinition? obj, string? textArg) =>
-        _output.Send(viewer, _format.FormatMessage(message, viewer, actor, victim, obj, textArg));
+        _output.Send(viewer, _format.FormatMessage(Choose(message), viewer, actor, victim, obj, textArg));
+
+    /// <summary>
+    /// Legacy act()'s random choice (comm.c:1535): "{utters^mumbles^recites}" becomes one of the three, picked for each
+    /// viewer, and a choice may hold another. Braces without a "^" in them, or never closed, stay as text.
+    /// </summary>
+    private string Choose(string message)
+    {
+        if (!message.Contains('{'))
+        {
+            return message;
+        }
+
+        var chosen = new StringBuilder();
+        var at = 0;
+        while (at < message.Length)
+        {
+            if (message[at] == '{' && ChoicesAt(message, at) is { } choice)
+            {
+                chosen.Append(Choose(choice.Choices[_random.Next(choice.Choices.Count)]));
+                at = choice.Close + 1;
+            }
+            else
+            {
+                chosen.Append(message[at++]);
+            }
+        }
+
+        return chosen.ToString();
+    }
+
+    /// <summary>The choices between the brace at <paramref name="open"/> and the one that closes it, or null.</summary>
+    private static (List<string> Choices, int Close)? ChoicesAt(string message, int open)
+    {
+        var choices = new List<string>();
+        var (depth, start) = (0, open + 1);
+        for (var at = open; at < message.Length; at++)
+        {
+            switch (message[at])
+            {
+                case '{':
+                    depth++;
+                    break;
+
+                case '^' when depth == 1:
+                    choices.Add(message[start..at]);
+                    start = at + 1;
+                    break;
+
+                case '}':
+                    if (--depth == 0)
+                    {
+                        choices.Add(message[start..at]);
+                        return choices.Count > 1 ? (choices, at) : null;
+                    }
+
+                    break;
+            }
+        }
+
+        return null;
+    }
 }

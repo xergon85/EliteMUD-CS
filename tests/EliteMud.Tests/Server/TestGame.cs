@@ -89,6 +89,9 @@ internal sealed class TestGame : IDisposable
         tick.ProcessRegeneration();
     }
 
+    /// <summary>What the game's act messages go through.</summary>
+    public ActMessenger Act => _services.GetRequiredService<ActMessenger>();
+
     /// <summary>What the game has logged.</summary>
     public FakeLogCollector Log => _services.GetFakeLogCollector();
 

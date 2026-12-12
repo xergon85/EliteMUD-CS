@@ -27,6 +27,16 @@ public sealed class MobInstance : ICombatant
     
     public MobDefinition Definition { get; }
 
+    /// <summary>Legacy numbers a mob's classes 1-4 as the player classes (structs.h:232, constants.c:2282).</summary>
+    public string CharacterClass => Definition.Class switch
+    {
+        "MagicUser" => "magic-user",
+        "Cleric" => "cleric",
+        "Thief" => "thief",
+        "Warrior" => "warrior",
+        var other => other
+    };
+
     /// <summary>
     /// The room the mob is in (legacy ch->in_room), or <see cref="Nowhere"/> before it enters the world and after it
     /// leaves. Only <see cref="WorldPopulation"/> sets it, as it moves the mob between rooms.

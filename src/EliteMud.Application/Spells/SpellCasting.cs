@@ -11,7 +11,7 @@ namespace EliteMud.Application.Spells;
 /// <see cref="EliteMud.Application.Commands.CastCommand"/>.
 /// </summary>
 public sealed class SpellCasting(
-    CombatDamage combatDamage, EffectiveStats stats, IWorldState world, Random? random = null)
+    CombatDamage combatDamage, EffectiveStats stats, IWorldState world, MagicWords magicWords, Random? random = null)
 {
     private readonly Random _random = random ?? Random.Shared;
 
@@ -65,6 +65,7 @@ public sealed class SpellCasting(
 
     private SkillResult Cast(ISpellHandler spell, ICombatant caster, Func<IEnumerable<SkillMessage>> effect)
     {
+        magicWords.Say(caster, spell.Name);
         caster.Wait(spell.WaitStateRounds);
 
         // 101 always fails, however well they know it
