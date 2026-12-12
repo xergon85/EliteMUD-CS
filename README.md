@@ -1,7 +1,7 @@
 # EliteMUD-CS
 
 EliteMUD-CS is an in-progress C# rewrite of the original EliteMUD codebase. The
-project aims to preserve legacy gameplay while moving the server to .NET 10,
+project aims to preserve legacy gameplay while moving the server to .NET 11,
 versioned JSON world content, SQLite persistence, and sandboxed Lua scripting.
 
 The server supports multiple Telnet sessions, account and character creation,
@@ -12,7 +12,7 @@ and known gaps.
 
 ## Requirements
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+- [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0)
 - A Telnet-compatible MUD client or command-line Telnet client
 - Linux, macOS, or Windows for development; Linux is the deployment target
 
