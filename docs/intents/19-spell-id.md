@@ -117,11 +117,12 @@ What players notice: nothing for current spells. Stored knowledge survives a mis
 - `ContentLoader.LoadSpells` leaves out a spell whose `id` is 0 or below, with a warning:
   `Spell 'nought' has id 0; spells are numbered from 1. Left out.` So such a number can't reach a character through
   `setspell` or `cast`. `SpellId` itself takes any number.
-- A spell saved above 100% loads as 100, with a warning, and the next save writes 100: `[Load] Character 7 'Xergon': Spells
-  has spell 999 at 150; loaded as 100`. The mapper compares what it gave `PlayerState.SetSpell` with what `GetSpell`
-  then gives, so `PlayerState` keeps its one rule (at most 100) and the warning follows it. Not chosen: keeping 150 in the save, which would
-  need `PlayerState` or the mapper to hold a value no character can have. Known and unknown spells are treated the same, as
-  the mapper doesn't know which spells the content defines.
+- A spell saved above 100% loads as 100, with a warning, and the next save writes 100:
+  `[Load] Character 7 'TestPlayer': Spells has spell 999 at 150; loaded as 100`. The mapper compares what it gave
+  `PlayerState.SetSpell` with what `GetSpell` then gives, so `PlayerState` keeps its one rule (at most 100) and the
+  warning follows it. Not chosen: keeping 150 in the save, which would need `PlayerState` or the mapper to hold a value
+  no character can have. Known and unknown spells are treated the same, as the mapper doesn't know which spells the
+  content defines.
 - `docs/content-schema.md`: a spell's `id` no longer has to match an enum; renaming a spell keeps it.
 
 ## Different on purpose
