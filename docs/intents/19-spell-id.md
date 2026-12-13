@@ -41,6 +41,11 @@ This job answers the first. A spell number can survive a missing definition. Rem
   spells (`mag_objectmagic`), kick is damage plus a wait (#71), and sneak gives an affect with only a state (`AFF_SNEAK`,
   act.other.c:252). So an effect knows a source, a target and a level, not "a spell". The owner chose this, after: "we also
   have hide and sneak and stuff i guess". Not: spell effects only, which risks a second set later.
+- **The same spell twice in a save stays as it was.** A field holding a spell by its number and by an old name
+  (`{"16":80,"CureLightWounds":50}`), or by both old names of 15, loads the last one in the field, and the next save writes
+  only `"16":50`. That was so before this change, and only a save edited by hand can hold both. The owner: "Accept the
+  existing duplicate-alias behaviour for this job and record it as an owner decision. Keep the persistence follow-up
+  parked." The follow-up, rewriting old saves keyed by name and a typed `Character` row, stays parked.
 - **Spells first, skills later.** `SpellType` has 106 uses in 30 files, `SkillType` 220 in 49. #11 already found both together
   too big to review. `SkillId`, and the typed `Character` row, stay parked.
 
@@ -54,6 +59,10 @@ This job answers the first. A spell number can survive a missing definition. Rem
      `CastCommandTests.Cast_ASpellTheContentDoesntDefine_IsUnknown_AndCostsNothing`
    - A key that isn't a number as a save writes it (`0`, `-5`, `+16`, `016`, ` 16`, `16.0`, `2147483648`) is no spell:
      `CharacterMapperPersistenceTests.ASpellKeyThatIsNoNumberAsSaved_IsWarnedAbout_AndKeptAsItWas`
+   - A spell in the content numbered 0 or below is left out with a warning, so `setspell` and `cast` can't find it and no
+     character can know it: `CastCommandTests.ASpellNumberedBelow1InTheContent_IsLeftOut_AndNeverKnown`
+   - A save holding a spell above 100% (`"999":150`, and `"32":150` the same) loads as 100, which the next save writes,
+     with a warning that says so: `CharacterMapperPersistenceTests.ASpellSavedAbove100_IsWarnedAbout_AndLoadedAs100`
 2. **Identity survives a rename.** Change only the displayed name of spell 16 in test content. The new name
    resolves to the same ID. The character retains proficiency, and casting by number still heals.
    - Tests: `CastCommandTests.Cast_ASpellRenamedInTheContent_IsTheSameSpell` (spell 16 called "mend": `cast 'mend'` and
@@ -105,6 +114,14 @@ What players notice: nothing for current spells. Stored knowledge survives a mis
   (`SpellsByOldName`: the seven enum names, and `CureSeriousWounds` for 15). Anything else is warned about and kept as it
   was, as before. `SaveByNumber` takes how to write a key, since its keys are no longer all enums.
 - What players type is read as before: `cast 016` is still spell 16. Only save keys are read strictly.
+- `ContentLoader.LoadSpells` leaves out a spell whose `id` is 0 or below, with a warning:
+  `Spell 'nought' has id 0; spells are numbered from 1. Left out.` So such a number can't reach a character through
+  `setspell` or `cast`. `SpellId` itself takes any number.
+- A spell saved above 100% loads as 100, as before, and now says so: `[Load] Character 7 'Xergon': Spells has spell 999 at
+  150; loaded as 100`. The mapper compares what it gave `PlayerState.SetSpell` with what `GetSpell` then gives, so
+  `PlayerState` keeps its one rule (at most 100) and the warning follows it. Not chosen: keeping 150 in the save, which would
+  need `PlayerState` or the mapper to hold a value no character can have. Known and unknown spells are treated the same, as
+  the mapper doesn't know which spells the content defines.
 - `docs/content-schema.md`: a spell's `id` no longer has to match an enum; renaming a spell keeps it.
 
 ## Different on purpose
@@ -112,13 +129,14 @@ What players notice: nothing for current spells. Stored knowledge survives a mis
 - A spell number in a save that the game had no enum member for, such as `"999":80`, was warned about and kept aside;
   now it is a spell the character knows, loaded with no warning and saved by its number with the spells the game has.
   Skills are as before: `"999"` among the skills is still warned about and kept aside.
+- A spell in the content numbered 0 or below used to load like any other; now it is left out with a warning. No spell in
+  `spells.json` has such a number.
+- A spell saved above 100% used to become 100 without a word; now the load warns. The value is the same.
 
 ## Left for later
 
-- A field holding the same spell twice, by number and by old name (`{"16":80,"CureLightWounds":50}`), or by both old names
-  of 15: the last one in the field wins, and the next save writes only `"16":50`. This is how it was before this change;
-  only a save edited by hand can hold both. Options for the owner: keep it; or warn, keep the first in memory and write the
-  second back as it was; or warn and keep the higher.
+- Rewriting old saves keyed by name, and a typed `Character` row (parked).
+- Skills saved above 100% are still loaded as 100 without a warning.
 - A spell the content doesn't define stays in the save, unseen in `spells`, until someone removes it; `setspell 999` says
   there is no such spell. Which definitions are playable, and what `setspell` offers, is the catalog job's.
 - `SpellMetadata.Id` and the content's dictionaries are still `int`; the catalog job can make them `SpellId`.

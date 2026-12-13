@@ -243,6 +243,28 @@ public class CharacterMapperPersistenceTests : IDisposable
         Assert.Equal($$"""{"{{key}}":40}""", character.Spells);
     }
 
+    /// <summary>
+    /// Nobody knows a spell better than 100%. A save that says more loads as 100, and the warning says what it held.
+    /// </summary>
+    [Theory]
+    [InlineData(999)]
+    [InlineData(32)]
+    public void ASpellSavedAbove100_IsWarnedAbout_AndLoadedAs100(int number)
+    {
+        var character = CreateCharacter("TestPlayer", accountId: 1);
+        character.CharacterId = 7;
+        character.Spells = $$"""{"{{number}}":150}""";
+        var log = new FakeLogger();
+
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, log);
+        CharacterMapper.UpdateCharacterFromPlayerState(character, player);
+
+        Assert.Equal(100, player.GetSpell(new SpellId(number)));
+        Assert.Equal(
+            [$"[Load] Character 7 'TestPlayer': Spells has spell {number} at 150; loaded as 100"], Warnings(log));
+        Assert.Equal($$"""{"{{number}}":100}""", character.Spells);
+    }
+
     /// <summary>The names spells were saved under before they were saved by number.</summary>
     [Theory]
     [InlineData("Armor", 1)]

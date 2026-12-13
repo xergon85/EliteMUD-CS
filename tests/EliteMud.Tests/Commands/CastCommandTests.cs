@@ -6,6 +6,9 @@ using EliteMud.Server;
 using EliteMud.Server.Adapters.Commands.SetSpell;
 using EliteMud.Tests.Ai;
 using EliteMud.Tests.Server;
+using System.Text.Json.Nodes;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
 
 namespace EliteMud.Tests.Commands;
 
@@ -617,6 +620,57 @@ public sealed class CastCommandTests : IDisposable
         Assert.Equal(77, player.Context.Player.GetSpell(new SpellId(32)));
         Assert.Equal(new[] { "Unknown spell: mm", list }, await Set("mm 75"));
         Assert.Contains(list, await Set(null));
+    }
+
+    /// <summary>Spells are numbered from 1: a definition numbered 0 or below is left out, so nobody can know it.</summary>
+    [Fact]
+    public async Task ASpellNumberedBelow1InTheContent_IsLeftOut_AndNeverKnown()
+    {
+        var content = Directory.CreateTempSubdirectory("elitemud-spells-").FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(content, "spells"));
+            // The content's spells, and two numbered below 1
+            var file = JsonNode.Parse(File.ReadAllText(
+                Path.Combine(RealWorld.RepositoryRoot, "content", "spells", "spells.json")))!;
+            file["spells"]!.AsArray().Add(JsonNode.Parse("""{"id": 0, "name": "nought", "targetType": "Self"}"""));
+            file["spells"]!.AsArray().Add(JsonNode.Parse("""{"id": -3, "name": "negative", "targetType": "Self"}"""));
+            File.WriteAllText(Path.Combine(content, "spells", "spells.json"), file.ToJsonString());
+            var log = new FakeLogger();
+
+            var spells = ContentLoader.LoadSpells(content, log);
+
+            Assert.Equal(Spells().Keys.Order(), spells.Keys.Order());
+            Assert.Equal(
+                [
+                    "Spell 'nought' has id 0; spells are numbered from 1. Left out.",
+                    "Spell 'negative' has id -3; spells are numbered from 1. Left out."
+                ],
+                log.Collector.GetSnapshot()
+                    .Where(record => record.Level == LogLevel.Warning)
+                    .Select(record => record.Message));
+
+            var game = Game(spells.ToDictionary());
+            var admin = Player(game, "Admin");
+            var setSpell = new SetSpellCommandHandler(new SpellMetadataRegistry(spells));
+            foreach (var argument in new[] { "nought 50", "0 50", "negative 50", "-3 50" })
+            {
+                await setSpell.HandleAsync(
+                    new CommandRequest("setspell", argument, null), admin.Context, CancellationToken.None);
+            }
+
+            foreach (var line in new[] { "cast 'nought'", "cast 0", "cast 'negative'" })
+            {
+                await game.Type(admin, line);
+            }
+
+            Assert.Empty(admin.Context.Player.GetAllSpells());
+            AssertNothingSpent(admin);
+        }
+        finally
+        {
+            Directory.Delete(content, recursive: true);
+        }
     }
 
     [Fact]

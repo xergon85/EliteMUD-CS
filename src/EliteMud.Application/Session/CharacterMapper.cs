@@ -100,7 +100,15 @@ public static class CharacterMapper
         LoadByNumber<SkillType, DateTime>(saved, character.LastSkillgainTimes, nameof(character.LastSkillgainTimes),
             "skill", ReadSkill, player.SetSkillgainTime);
         LoadByNumber<SpellId, byte>(saved, character.Spells, nameof(character.Spells), "spell", ReadSpell,
-            player.SetSpell);
+            (spell, percent) =>
+            {
+                player.SetSpell(spell, percent);
+                if (player.GetSpell(spell) != percent)
+                {
+                    saved.Warn($"{nameof(character.Spells)} has spell {spell.Value} at {percent}; " +
+                               $"loaded as {player.GetSpell(spell)}");
+                }
+            });
         LoadByNumber<SpellId, DateTime>(saved, character.LastSpellgainTimes, nameof(character.LastSpellgainTimes),
             "spell", ReadSpell, player.SetSpellgainTime);
 
