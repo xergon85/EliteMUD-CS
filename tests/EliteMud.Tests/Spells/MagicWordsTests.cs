@@ -230,9 +230,9 @@ public sealed class MagicWordsTests : IDisposable
         caster.Context.Player.SetSpell(
             spell switch
             {
-                "magic missile" => SpellType.MagicMissile,
-                "armor" => SpellType.Armor,
-                "cure light" => SpellType.CureLightWounds,
+                "magic missile" => new SpellId(32),
+                "armor" => new SpellId(1),
+                "cure light" => new SpellId(16),
                 _ => throw new ArgumentException(spell)
             },
             100);

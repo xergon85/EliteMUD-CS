@@ -170,7 +170,7 @@ public sealed class AffectTickTests : IDisposable
     private TestConnection Caster(string spell)
     {
         var caster = Player("Caster");
-        caster.Context.Player.SetSpell(spell == "armor" ? SpellType.Armor : SpellType.Bless, 100);
+        caster.Context.Player.SetSpell(spell == "armor" ? new SpellId(1) : new SpellId(3), 100);
         return caster;
     }
 

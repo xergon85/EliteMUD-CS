@@ -39,7 +39,7 @@ public sealed class AliasCommandTests : IDisposable
         {
             MaxHitPoints = 100, HitPoints = 100
         };
-        foreach (var spell in new[] { SpellType.MagicMissile, SpellType.Armor })
+        foreach (var spell in new[] { new SpellId(32), new SpellId(1) })
         {
             player.SetSpell(spell, 100);
         }

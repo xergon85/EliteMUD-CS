@@ -11,12 +11,12 @@ public sealed class ArmorSpell : ISpellHandler, IFormulaSource
 
     public ArmorSpell(SpellMetadataRegistry registry, FormulaEvaluator formulaEvaluator)
     {
-        Metadata = registry.GetBySpellType(SpellType)
+        Metadata = registry.Get(Id)
             ?? throw new InvalidOperationException("Armor spell metadata not found in registry");
         _formulaEvaluator = formulaEvaluator;
     }
 
-    public SpellType SpellType => SpellType.Armor;
+    public SpellId Id => new(1);
 
     public SpellMetadata Metadata { get; }
 

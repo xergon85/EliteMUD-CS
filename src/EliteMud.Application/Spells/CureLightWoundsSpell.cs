@@ -11,12 +11,12 @@ public sealed class CureLightWoundsSpell : ISpellHandler, IFormulaSource
 
     public CureLightWoundsSpell(SpellMetadataRegistry registry, FormulaEvaluator formulaEvaluator)
     {
-        Metadata = registry.GetBySpellType(SpellType)
+        Metadata = registry.Get(Id)
             ?? throw new InvalidOperationException("Cure Light spell metadata not found in registry");
         _formulaEvaluator = formulaEvaluator;
     }
 
-    public SpellType SpellType => SpellType.CureLightWounds;
+    public SpellId Id => new(16);
 
     public SpellMetadata Metadata { get; }
 

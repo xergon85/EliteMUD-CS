@@ -181,7 +181,7 @@ public sealed class ChainedCommandsTests : IDisposable
     [Fact]
     public async Task EachPart_CanBeAnAlias()
     {
-        Player.SetSpell(SpellType.MagicMissile, 100);
+        Player.SetSpell(new SpellId(32), 100);
         await Type("alias mm cast 'magic missile'");
 
         Assert.Equal(["Your magic missile hits a guard! [24]"], await Type("mm guard;mm guard"));

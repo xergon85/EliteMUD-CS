@@ -91,7 +91,7 @@ public sealed class CastDamageTests : IDisposable
             Mana = 100,
             Position = Position.Standing
         };
-        caster.SetSpell(SpellType.MagicMissile, 90);
+        caster.SetSpell(new SpellId(32), 90);
 
         _caster = new TestConnection(1, caster);
         _victim = new TestConnection(2, new PlayerState(2, "Victim", Room, level: 5, "warrior", "human", sex: 1)

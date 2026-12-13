@@ -11,12 +11,12 @@ public sealed class MagicMissileSpell : ISpellHandler, IFormulaSource
 
     public MagicMissileSpell(SpellMetadataRegistry registry, FormulaEvaluator formulaEvaluator)
     {
-        Metadata = registry.GetBySpellType(SpellType)
+        Metadata = registry.Get(Id)
             ?? throw new InvalidOperationException("Magic Missile spell metadata not found in registry");
         _formulaEvaluator = formulaEvaluator;
     }
 
-    public SpellType SpellType => SpellType.MagicMissile;
+    public SpellId Id => new(32);
 
     public SpellMetadata Metadata { get; }
 

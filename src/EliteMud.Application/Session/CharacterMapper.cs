@@ -99,9 +99,9 @@ public static class CharacterMapper
             player.SetSkill);
         LoadByNumber<SkillType, DateTime>(saved, character.LastSkillgainTimes, nameof(character.LastSkillgainTimes),
             "skill", ReadSkill, player.SetSkillgainTime);
-        LoadByNumber<SpellType, byte>(saved, character.Spells, nameof(character.Spells), "spell", ReadSpell,
+        LoadByNumber<SpellId, byte>(saved, character.Spells, nameof(character.Spells), "spell", ReadSpell,
             player.SetSpell);
-        LoadByNumber<SpellType, DateTime>(saved, character.LastSpellgainTimes, nameof(character.LastSpellgainTimes),
+        LoadByNumber<SpellId, DateTime>(saved, character.LastSpellgainTimes, nameof(character.LastSpellgainTimes),
             "spell", ReadSpell, player.SetSpellgainTime);
 
         // Only affects that haven't worn off yet (0 hours is the last), all at once: a spell may have several (bless)
@@ -228,12 +228,12 @@ public static class CharacterMapper
         character.Position = playerState.Position.ToString();
         character.GainCount = playerState.GainCount;
 
-        character.Skills = SaveByNumber(playerState.GetAllSkills(), character.Skills, ReadSkill);
+        character.Skills = SaveByNumber(playerState.GetAllSkills(), character.Skills, ReadSkill, Number);
         character.LastSkillgainTimes =
-            SaveByNumber(playerState.GetAllSkillgainTimes(), character.LastSkillgainTimes, ReadSkill);
-        character.Spells = SaveByNumber(playerState.GetAllSpells(), character.Spells, ReadSpell);
+            SaveByNumber(playerState.GetAllSkillgainTimes(), character.LastSkillgainTimes, ReadSkill, Number);
+        character.Spells = SaveByNumber(playerState.GetAllSpells(), character.Spells, ReadSpell, Number);
         character.LastSpellgainTimes =
-            SaveByNumber(playerState.GetAllSpellgainTimes(), character.LastSpellgainTimes, ReadSpell);
+            SaveByNumber(playerState.GetAllSpellgainTimes(), character.LastSpellgainTimes, ReadSpell, Number);
 
         // Affects - serialize to JSON
         var affects = playerState.Affects;
@@ -323,10 +323,11 @@ public static class CharacterMapper
     /// was. Null if there is nothing.
     /// </summary>
     private static string? SaveByNumber<TKey, TValue>(
-        IReadOnlyDictionary<TKey, TValue> known, string? stored, Func<string, TKey?> read) where TKey : struct, Enum
+        IReadOnlyDictionary<TKey, TValue> known, string? stored, Func<string, TKey?> read, Func<TKey, string> number)
+        where TKey : struct
     {
         var saved = known.ToDictionary(
-            entry => Number(entry.Key), entry => JsonSerializer.SerializeToElement(entry.Value));
+            entry => number(entry.Key), entry => JsonSerializer.SerializeToElement(entry.Value));
         foreach (var (key, value) in ReadableEntries<TValue>(stored))
         {
             if (read(key) is null)
@@ -365,9 +366,36 @@ public static class CharacterMapper
 
     private static SkillType? ReadSkill(string key) => ReadKey<SkillType>(key);
 
-    /// <summary>Cure critic used to be called cure serious wounds.</summary>
-    private static SpellType? ReadSpell(string key) =>
-        ReadKey<SpellType>(key == "CureSeriousWounds" ? nameof(SpellType.CureCritic) : key);
+    /// <summary>
+    /// The spell saved under its number, or under its name in saves from before spells were saved by number. A number is
+    /// the spell's whether or not the content defines it.
+    /// </summary>
+    private static SpellId? ReadSpell(string key)
+    {
+        if (int.TryParse(key, NumberStyles.None, CultureInfo.InvariantCulture, out var number))
+        {
+            // Not 0, and not 016: no spell is saved under those
+            return number > 0 && number.ToString(CultureInfo.InvariantCulture) == key ? new SpellId(number) : null;
+        }
+
+        return SpellsByOldName.TryGetValue(key, out var spell) ? spell : null;
+    }
+
+    /// <summary>
+    /// The names spells were saved under before they were saved by number. Cure critic used to be called cure serious
+    /// wounds.
+    /// </summary>
+    private static readonly Dictionary<string, SpellId> SpellsByOldName = new()
+    {
+        ["Armor"] = new(1),
+        ["Bless"] = new(3),
+        ["BurningHands"] = new(5),
+        ["CureCritic"] = new(15),
+        ["CureSeriousWounds"] = new(15),
+        ["CureLightWounds"] = new(16),
+        ["LightningBolt"] = new(30),
+        ["MagicMissile"] = new(32)
+    };
 
     /// <summary>
     /// The value saved under its number, or under its name in saves from before they were saved by number.
@@ -387,6 +415,8 @@ public static class CharacterMapper
 
     private static string Number<T>(T value) where T : struct, Enum =>
         Convert.ToInt32(value).ToString(CultureInfo.InvariantCulture);
+
+    private static string Number(SpellId spell) => spell.Value.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>
     /// Recursively loads an inventory item and its container contents from JSON.

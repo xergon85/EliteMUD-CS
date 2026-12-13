@@ -16,7 +16,7 @@ namespace EliteMud.Application.Spells;
 /// </summary>
 public sealed class SpellRegistry
 {
-    private readonly Dictionary<SpellType, ISpellHandler> _spells;
+    private readonly Dictionary<SpellId, ISpellHandler> _spells;
 
     public SpellRegistry(SpellMetadataRegistry metadataRegistry, FormulaEvaluator formulaEvaluator)
     {
@@ -24,26 +24,26 @@ public sealed class SpellRegistry
     }
 
     /// <summary>
-    /// Get a spell handler by type.
+    /// Get a spell handler by number.
     /// Throws if spell is not registered.
     /// </summary>
-    public ISpellHandler GetSpell(SpellType spellType)
+    public ISpellHandler GetSpell(SpellId id)
     {
-        if (_spells.TryGetValue(spellType, out var spell))
+        if (_spells.TryGetValue(id, out var spell))
         {
             return spell;
         }
 
-        throw new InvalidOperationException($"Spell {spellType} is not registered");
+        throw new InvalidOperationException($"Spell {id.Value} is not registered");
     }
 
     /// <summary>
-    /// Try to get a spell handler by type.
+    /// Try to get a spell handler by number.
     /// Returns false if spell is not registered.
     /// </summary>
-    public bool TryGetSpell(SpellType spellType, out ISpellHandler? spell)
+    public bool TryGetSpell(SpellId id, out ISpellHandler? spell)
     {
-        return _spells.TryGetValue(spellType, out spell);
+        return _spells.TryGetValue(id, out spell);
     }
 
     /// <summary>
@@ -58,9 +58,9 @@ public sealed class SpellRegistry
     /// Auto-discover all ISpellHandler implementations via reflection.
     /// Searches EliteMud.Application assembly for concrete classes implementing ISpellHandler.
     /// </summary>
-    private static Dictionary<SpellType, ISpellHandler> DiscoverSpells(SpellMetadataRegistry metadataRegistry, FormulaEvaluator formulaEvaluator)
+    private static Dictionary<SpellId, ISpellHandler> DiscoverSpells(SpellMetadataRegistry metadataRegistry, FormulaEvaluator formulaEvaluator)
     {
-        var spells = new Dictionary<SpellType, ISpellHandler>();
+        var spells = new Dictionary<SpellId, ISpellHandler>();
         var assembly = Assembly.GetExecutingAssembly(); // EliteMud.Application
 
         var spellTypes = assembly.GetTypes()
@@ -71,14 +71,14 @@ public sealed class SpellRegistry
             // Instantiate the spell with SpellMetadataRegistry and FormulaEvaluator parameters
             if (Activator.CreateInstance(type, metadataRegistry, formulaEvaluator) is ISpellHandler spell)
             {
-                if (spells.TryGetValue(spell.SpellType, out var existingSpell))
+                if (spells.TryGetValue(spell.Id, out var existingSpell))
                 {
                     throw new InvalidOperationException(
-                        $"Duplicate spell registration for {spell.SpellType}: " +
+                        $"Duplicate spell registration for spell {spell.Id.Value}: " +
                         $"{existingSpell.GetType().Name} and {type.Name}");
                 }
 
-                spells[spell.SpellType] = spell;
+                spells[spell.Id] = spell;
             }
         }
 

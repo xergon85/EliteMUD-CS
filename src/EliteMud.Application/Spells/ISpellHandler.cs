@@ -18,7 +18,7 @@ public sealed record SpellCastResult(
 /// </summary>
 public interface ISpellHandler
 {
-    SpellType SpellType { get; }
+    SpellId Id { get; }
 
     /// <summary>What content/spells/spells.json says about this spell.</summary>
     SpellMetadata Metadata { get; }

@@ -30,22 +30,6 @@ public enum Position
 }
 
 /// <summary>
-/// The spells, by their legacy numbers (spells.h). Spells use 0-299.
-/// </summary>
-public enum SpellType
-{
-    Armor = 1,
-    Bless = 3,
-    BurningHands = 5,
-    CureCritic = 15,
-    CureLightWounds = 16,
-    LightningBolt = 30,
-    MagicMissile = 32,
-    
-    // TODO: Add remaining spells as needed (0-299 range available)
-}
-
-/// <summary>
 /// Skills enumeration.
 /// Based on legacy system - skills use IDs 300-399
 /// </summary>

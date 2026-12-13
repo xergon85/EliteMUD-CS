@@ -319,8 +319,8 @@ public sealed class PlayerState : ICombatant
     private readonly Dictionary<EquipmentSlot, ObjectInstance> _equipment = new();
     private readonly Dictionary<SkillType, byte> _skills = new(); // skill -> proficiency (0-100)
     private readonly Dictionary<SkillType, DateTime> _lastSkillgainTime = new(); // skill -> last improvement time
-    private readonly Dictionary<SpellType, byte> _spells = new(); // spell -> proficiency (0-100)
-    private readonly Dictionary<SpellType, DateTime> _lastSpellgainTime = new(); // spell -> last improvement time
+    private readonly Dictionary<SpellId, byte> _spells = new(); // spell -> proficiency (0-100)
+    private readonly Dictionary<SpellId, DateTime> _lastSpellgainTime = new(); // spell -> last improvement time
     private readonly AffectList _affects = new();
 
     public PlayerState(
@@ -620,9 +620,9 @@ public sealed class PlayerState : ICombatant
     /// <summary>
     /// Get spell proficiency (0-100 percentage).
     /// </summary>
-    public byte GetSpell(SpellType spellType)
+    public byte GetSpell(SpellId spell)
     {
-        if (_spells.TryGetValue(spellType, out var proficiency))
+        if (_spells.TryGetValue(spell, out var proficiency))
         {
             return proficiency;
         }
@@ -632,24 +632,24 @@ public sealed class PlayerState : ICombatant
     /// <summary>
     /// Set spell proficiency (0-100 percentage).
     /// </summary>
-    public void SetSpell(SpellType spellType, byte proficiency)
+    public void SetSpell(SpellId spell, byte proficiency)
     {
-        _spells[spellType] = Math.Min((byte)100, proficiency);
+        _spells[spell] = Math.Min((byte)100, proficiency);
     }
 
     /// <summary>
     /// Checks if the character has learned a specific spell (proficiency > 0).
     /// </summary>
-    public bool HasSpell(SpellType spellType)
+    public bool HasSpell(SpellId spell)
     {
-        return GetSpell(spellType) > 0;
+        return GetSpell(spell) > 0;
     }
 
     /// <summary>
     /// Get all learned spells as a read-only dictionary.
     /// Used for persistence and spell display.
     /// </summary>
-    public IReadOnlyDictionary<SpellType, byte> GetAllSpells()
+    public IReadOnlyDictionary<SpellId, byte> GetAllSpells()
     {
         return _spells;
     }
@@ -658,13 +658,13 @@ public sealed class PlayerState : ICombatant
     /// Improve spell by 1% if improvement check passes.
     /// Same logic as skill improvement - harder at higher proficiency.
     /// </summary>
-    public bool TryImproveSpell(SpellType spellType)
+    public bool TryImproveSpell(SpellId spell)
     {
-        var currentPercent = GetSpell(spellType);
+        var currentPercent = GetSpell(spell);
         if (currentPercent >= 100) return false; // Already maxed
         
         // Check spellgain cooldown
-        if (_lastSpellgainTime.TryGetValue(spellType, out var lastImprovement))
+        if (_lastSpellgainTime.TryGetValue(spell, out var lastImprovement))
         {
             var timeSinceLastGain = DateTime.UtcNow - lastImprovement;
             if (timeSinceLastGain.TotalSeconds < CombatConstants.SkillgainCooldownSeconds)
@@ -676,8 +676,8 @@ public sealed class PlayerState : ICombatant
         // Same improvement logic as skills
         if (Random.Shared.Next(0, 100) > currentPercent)
         {
-            SetSpell(spellType, (byte)(currentPercent + 1));
-            _lastSpellgainTime[spellType] = DateTime.UtcNow;
+            SetSpell(spell, (byte)(currentPercent + 1));
+            _lastSpellgainTime[spell] = DateTime.UtcNow;
             return true;
         }
         
@@ -688,7 +688,7 @@ public sealed class PlayerState : ICombatant
     /// Get all spellgain timestamps as a read-only dictionary.
     /// Used for persistence and spell cooldown tracking.
     /// </summary>
-    public IReadOnlyDictionary<SpellType, DateTime> GetAllSpellgainTimes()
+    public IReadOnlyDictionary<SpellId, DateTime> GetAllSpellgainTimes()
     {
         return _lastSpellgainTime;
     }
@@ -697,9 +697,9 @@ public sealed class PlayerState : ICombatant
     /// Set spellgain timestamp for a specific spell.
     /// Used when loading character data from database.
     /// </summary>
-    public void SetSpellgainTime(SpellType spellType, DateTime timestamp)
+    public void SetSpellgainTime(SpellId spell, DateTime timestamp)
     {
-        _lastSpellgainTime[spellType] = timestamp;
+        _lastSpellgainTime[spell] = timestamp;
     }
     
     // ===== Affects (Buffs/Debuffs) =====

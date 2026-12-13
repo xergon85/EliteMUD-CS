@@ -440,8 +440,9 @@ Each skill has an array of 20 class restriction entries (one per class):
 }
 ```
 
-- `id` - the spell's legacy number (spells.h), which must match `SpellType`. Players can type it (`cast 16`), and scrolls,
-  wands and potions refer to it.
+- `id` - the spell's legacy number (spells.h), which its spell class names. Players can type it (`cast 16`), scrolls,
+  wands and potions refer to it, and a character's spells are saved by it. Renaming a spell keeps its `id`, so
+  characters keep knowing it.
 - `name` - legacy's name (`spells[]`, spellconst.c), which players type between quotes (`cast 'cure light'`). The start of
   it works too; if several spells fit, the lowest `id` wins. There are no aliases.
 - `minimumLevel` - for learning the spell. Casting it only takes knowing it.

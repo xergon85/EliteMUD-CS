@@ -36,7 +36,7 @@ public sealed class CastCommand(
             return;
         }
 
-        if (!spells.TryGetSpell((SpellType)named.Id, out var spell) || spell == null)
+        if (!spells.TryGetSpell(new SpellId(named.Id), out var spell) || spell == null)
         {
             context.Reply($"The spell '{named.Name}' is not implemented yet.");
             return;
