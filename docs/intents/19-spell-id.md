@@ -117,9 +117,9 @@ What players notice: nothing for current spells. Stored knowledge survives a mis
 - `ContentLoader.LoadSpells` leaves out a spell whose `id` is 0 or below, with a warning:
   `Spell 'nought' has id 0; spells are numbered from 1. Left out.` So such a number can't reach a character through
   `setspell` or `cast`. `SpellId` itself takes any number.
-- A spell saved above 100% loads as 100, as before, and now says so: `[Load] Character 7 'Xergon': Spells has spell 999 at
-  150; loaded as 100`. The mapper compares what it gave `PlayerState.SetSpell` with what `GetSpell` then gives, so
-  `PlayerState` keeps its one rule (at most 100) and the warning follows it. Not chosen: keeping 150 in the save, which would
+- A spell saved above 100% loads as 100, with a warning, and the next save writes 100: `[Load] Character 7 'Xergon': Spells
+  has spell 999 at 150; loaded as 100`. The mapper compares what it gave `PlayerState.SetSpell` with what `GetSpell`
+  then gives, so `PlayerState` keeps its one rule (at most 100) and the warning follows it. Not chosen: keeping 150 in the save, which would
   need `PlayerState` or the mapper to hold a value no character can have. Known and unknown spells are treated the same, as
   the mapper doesn't know which spells the content defines.
 - `docs/content-schema.md`: a spell's `id` no longer has to match an enum; renaming a spell keeps it.
@@ -131,7 +131,9 @@ What players notice: nothing for current spells. Stored knowledge survives a mis
   Skills are as before: `"999"` among the skills is still warned about and kept aside.
 - A spell in the content numbered 0 or below used to load like any other; now it is left out with a warning. No spell in
   `spells.json` has such a number.
-- A spell saved above 100% used to become 100 without a word; now the load warns. The value is the same.
+- A spell saved above 100% now loads as 100, with a warning, and is saved as 100. Before, a spell the game knew became 100
+  without a word, and one it didn't know, such as `"999":150`, wasn't loaded: it was warned about and kept in the save at
+  150.
 
 ## Left for later
 
