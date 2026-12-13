@@ -241,20 +241,17 @@ public sealed class ResistanceTests : IDisposable
         return caster;
     }
 
-    private static void Know(TestConnection caster, string spell) =>
-        caster.Context.Player.SetSpell(
-            Enum.GetValues<SpellType>().Single(type => SpellName(type) == spell), 100);
+    private static void Know(TestConnection caster, string spell) => caster.Context.Player.SetSpell(Spells[spell], 100);
 
-    private static string SpellName(SpellType type) => type switch
+    private static readonly Dictionary<string, SpellId> Spells = new()
     {
-        SpellType.MagicMissile => "magic missile",
-        SpellType.BurningHands => "burning hands",
-        SpellType.LightningBolt => "lightning bolt",
-        SpellType.Armor => "armor",
-        SpellType.Bless => "bless",
-        SpellType.CureLightWounds => "cure light",
-        SpellType.CureCritic => "cure critic",
-        _ => type.ToString()
+        ["magic missile"] = new(32),
+        ["burning hands"] = new(5),
+        ["lightning bolt"] = new(30),
+        ["armor"] = new(1),
+        ["bless"] = new(3),
+        ["cure light"] = new(16),
+        ["cure critic"] = new(15)
     };
 
     private TestConnection Player(TestGame game, string name, int room = Yard)

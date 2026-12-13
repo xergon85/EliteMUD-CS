@@ -11,12 +11,12 @@ public sealed class LightningBoltSpell : ISpellHandler, IFormulaSource
 
     public LightningBoltSpell(SpellMetadataRegistry registry, FormulaEvaluator formulaEvaluator)
     {
-        Metadata = registry.GetBySpellType(SpellType)
+        Metadata = registry.Get(Id)
             ?? throw new InvalidOperationException("Lightning Bolt spell metadata not found in registry");
         _formulaEvaluator = formulaEvaluator;
     }
 
-    public SpellType SpellType => SpellType.LightningBolt;
+    public SpellId Id => new(30);
 
     public SpellMetadata Metadata { get; }
 

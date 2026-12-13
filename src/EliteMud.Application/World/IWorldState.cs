@@ -140,9 +140,9 @@ public sealed class MobInstance : ICombatant
 
     public bool TryImproveSkill(SkillType skillType) => false;
 
-    public bool TryImproveSpell(SpellType spellType) => false;
+    public bool TryImproveSpell(SpellId spell) => false;
 
-    public byte GetSpell(SpellType spellType) => 100;
+    public byte GetSpell(SpellId spell) => 100;
 
     public bool HasMana(int amount) => true;
 

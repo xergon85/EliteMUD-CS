@@ -23,20 +23,10 @@ public sealed class SpellMetadataRegistry
         _byId = spellsById;
     }
 
-    /// <summary>
-    /// Get spell metadata by SpellType ID (e.g., 32 for Magic Missile)
-    /// </summary>
-    public SpellMetadata? GetById(int spellId)
+    /// <summary>What the content says about a spell, or null if it doesn't define it.</summary>
+    public SpellMetadata? Get(SpellId spell)
     {
-        return _byId.TryGetValue(spellId, out var metadata) ? metadata : null;
-    }
-
-    /// <summary>
-    /// Get spell metadata by SpellType enum
-    /// </summary>
-    public SpellMetadata? GetBySpellType(SpellType spellType)
-    {
-        return GetById((int)spellType);
+        return _byId.TryGetValue(spell.Value, out var metadata) ? metadata : null;
     }
 
     /// <summary>
@@ -47,7 +37,7 @@ public sealed class SpellMetadataRegistry
     {
         if (int.TryParse(typed, out var number))
         {
-            return GetById(number);
+            return Get(new SpellId(number));
         }
 
         return typed.Length == 0
@@ -68,19 +58,9 @@ public sealed class SpellMetadataRegistry
     /// </summary>
     public int Count => _byId.Count;
 
-    /// <summary>
-    /// Check if a spell exists by ID
-    /// </summary>
-    public bool HasSpell(int spellId)
+    /// <summary>Whether the content defines a spell.</summary>
+    public bool HasSpell(SpellId spell)
     {
-        return _byId.ContainsKey(spellId);
-    }
-
-    /// <summary>
-    /// Check if a spell exists by SpellType
-    /// </summary>
-    public bool HasSpell(SpellType spellType)
-    {
-        return HasSpell((int)spellType);
+        return _byId.ContainsKey(spell.Value);
     }
 }

@@ -6,6 +6,9 @@ using EliteMud.Server;
 using EliteMud.Server.Adapters.Commands.SetSpell;
 using EliteMud.Tests.Ai;
 using EliteMud.Tests.Server;
+using System.Text.Json.Nodes;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
 
 namespace EliteMud.Tests.Commands;
 
@@ -68,7 +71,7 @@ public sealed class CastCommandTests : IDisposable
         Assert.Equal(guard.MaxHitPoints - 24, guard.HitPoints);
         Assert.Same(guard, caster.Context.Player.Fighting);
         Assert.Same(caster.Context.Player, guard.Fighting);
-        AssertPaidFor(caster, SpellType.MagicMissile);
+        AssertPaidFor(caster, new SpellId(32));
     }
 
     [Fact]
@@ -124,7 +127,7 @@ public sealed class CastCommandTests : IDisposable
     {
         var game = Game();
         var caster = Caster(game, room);
-        caster.Context.Player.SetSpell(SpellType.MagicMissile, 1); // would almost surely improve
+        caster.Context.Player.SetSpell(new SpellId(32), 1); // would almost surely improve
         var rival = Player(game, "Rival", room);
         var guard = Mob("guard", room);
 
@@ -139,7 +142,7 @@ public sealed class CastCommandTests : IDisposable
         }
 
         AssertNothingSpent(caster);
-        Assert.Equal(1, caster.Context.Player.GetSpell(SpellType.MagicMissile));
+        Assert.Equal(1, caster.Context.Player.GetSpell(new SpellId(32)));
     }
 
     [Fact]
@@ -173,7 +176,7 @@ public sealed class CastCommandTests : IDisposable
         Assert.Null(caster.Context.Player.Fighting);
         Assert.Null(guard.Fighting);
         Assert.Equal(guard.MaxHitPoints, guard.HitPoints);
-        AssertPaidFor(caster, SpellType.Armor);
+        AssertPaidFor(caster, new SpellId(1));
     }
 
     [Fact]
@@ -206,7 +209,7 @@ public sealed class CastCommandTests : IDisposable
         Assert.Equal(new[] { "You cast cure light and heal yourself for 2 hit points." }, caster.Lines());
         Assert.Equal(new[] { Heard("cure light"), "Caster casts cure light on himself." }, onlooker.Lines());
         Assert.Equal(52, caster.Context.Player.HitPoints);
-        AssertPaidFor(caster, SpellType.CureLightWounds);
+        AssertPaidFor(caster, new SpellId(16));
     }
 
     [Theory]
@@ -250,7 +253,7 @@ public sealed class CastCommandTests : IDisposable
             new[] { $"You cast cure light on a guard, healing them for {healed} hit points." }, caster.Lines());
         Assert.Equal(new[] { Heard("cure light"), "Caster casts cure light on a guard." }, onlooker.Lines());
         Assert.Equal(hitPoints + healed, guard.HitPoints);
-        AssertPaidFor(caster, SpellType.CureLightWounds);
+        AssertPaidFor(caster, new SpellId(16));
     }
 
     [Theory]
@@ -265,7 +268,7 @@ public sealed class CastCommandTests : IDisposable
 
         await game.Type(caster, "cast 'armor'");
         Assert.Equal(new[] { "You feel someone protecting you." }, caster.Lines());
-        AssertPaidFor(caster, SpellType.Armor);
+        AssertPaidFor(caster, new SpellId(1));
 
         caster.Context.Player.WaitState = 0;
         await game.Type(caster, "cast 'armor' rival");
@@ -343,7 +346,7 @@ public sealed class CastCommandTests : IDisposable
         Assert.Null(rival.Context.Player.Fighting);
         Assert.Equal(97, caster.Context.Player.Mana);
         Assert.Equal(1, caster.Context.Player.WaitState);
-        Assert.Equal(known, caster.Context.Player.GetSpell(SpellType.MagicMissile));
+        Assert.Equal(known, caster.Context.Player.GetSpell(new SpellId(32)));
     }
 
     [Fact]
@@ -614,9 +617,60 @@ public sealed class CastCommandTests : IDisposable
         Assert.Equal(new[] { "You set your 'magic missile' spell to 75%." }, await Set("'magic missile' 75"));
         Assert.Equal(new[] { "You set your 'magic missile' spell to 76%." }, await Set("mag 76"));
         Assert.Equal(new[] { "You set your 'magic missile' spell to 77%." }, await Set("32 77"));
-        Assert.Equal(77, player.Context.Player.GetSpell(SpellType.MagicMissile));
+        Assert.Equal(77, player.Context.Player.GetSpell(new SpellId(32)));
         Assert.Equal(new[] { "Unknown spell: mm", list }, await Set("mm 75"));
         Assert.Contains(list, await Set(null));
+    }
+
+    /// <summary>Spells are numbered from 1: a definition numbered 0 or below is left out, so nobody can know it.</summary>
+    [Fact]
+    public async Task ASpellNumberedBelow1InTheContent_IsLeftOut_AndNeverKnown()
+    {
+        var content = Directory.CreateTempSubdirectory("elitemud-spells-").FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(content, "spells"));
+            // The content's spells, and two numbered below 1
+            var file = JsonNode.Parse(File.ReadAllText(
+                Path.Combine(RealWorld.RepositoryRoot, "content", "spells", "spells.json")))!;
+            file["spells"]!.AsArray().Add(JsonNode.Parse("""{"id": 0, "name": "nought", "targetType": "Self"}"""));
+            file["spells"]!.AsArray().Add(JsonNode.Parse("""{"id": -3, "name": "negative", "targetType": "Self"}"""));
+            File.WriteAllText(Path.Combine(content, "spells", "spells.json"), file.ToJsonString());
+            var log = new FakeLogger();
+
+            var spells = ContentLoader.LoadSpells(content, log);
+
+            Assert.Equal(Spells().Keys.Order(), spells.Keys.Order());
+            Assert.Equal(
+                [
+                    "Spell 'nought' has id 0; spells are numbered from 1. Left out.",
+                    "Spell 'negative' has id -3; spells are numbered from 1. Left out."
+                ],
+                log.Collector.GetSnapshot()
+                    .Where(record => record.Level == LogLevel.Warning)
+                    .Select(record => record.Message));
+
+            var game = Game(spells.ToDictionary());
+            var admin = Player(game, "Admin");
+            var setSpell = new SetSpellCommandHandler(new SpellMetadataRegistry(spells));
+            foreach (var argument in new[] { "nought 50", "0 50", "negative 50", "-3 50" })
+            {
+                await setSpell.HandleAsync(
+                    new CommandRequest("setspell", argument, null), admin.Context, CancellationToken.None);
+            }
+
+            foreach (var line in new[] { "cast 'nought'", "cast 0", "cast 'negative'" })
+            {
+                await game.Type(admin, line);
+            }
+
+            Assert.Empty(admin.Context.Player.GetAllSpells());
+            AssertNothingSpent(admin);
+        }
+        finally
+        {
+            Directory.Delete(content, recursive: true);
+        }
     }
 
     [Fact]
@@ -625,17 +679,17 @@ public sealed class CastCommandTests : IDisposable
         var game = Game();
         var caster = Caster(game);
         var player = caster.Context.Player;
-        player.SetSpell(SpellType.CureLightWounds, 1);
+        player.SetSpell(new SpellId(16), 1);
 
         // A 98% chance each time
-        for (var attempt = 0; attempt < 20 && player.GetSpell(SpellType.CureLightWounds) == 1; attempt++)
+        for (var attempt = 0; attempt < 20 && player.GetSpell(new SpellId(16)) == 1; attempt++)
         {
             player.Mana = player.MaxMana;
             player.WaitState = 0;
             await game.Type(caster, "cast 'cure light'");
         }
 
-        Assert.Equal(2, player.GetSpell(SpellType.CureLightWounds));
+        Assert.Equal(2, player.GetSpell(new SpellId(16)));
         Assert.Equal("Your proficiency in cure light has improved!", caster.Lines()[^1]);
     }
 
@@ -662,11 +716,47 @@ public sealed class CastCommandTests : IDisposable
         AssertNothingSpent(caster);
     }
 
+    /// <summary>Knowing a spell by its number doesn't make it a spell: the content has no spell 999.</summary>
+    [Fact]
+    public async Task Cast_ASpellTheContentDoesntDefine_IsUnknown_AndCostsNothing()
+    {
+        var game = Game();
+        var caster = Caster(game);
+        caster.Context.Player.SetSpell(new SpellId(999), 80);
+        Mob("guard");
+
+        await game.Type(caster, "cast 999 guard");
+
+        Assert.Equal(new[] { "Sim Sala Bim Bam Bom???" }, caster.Lines());
+        AssertNothingSpent(caster);
+        Assert.Equal(80, caster.Context.Player.GetSpell(new SpellId(999)));
+    }
+
+    /// <summary>Cure light, called mend in the content: the same spell, by its new name and by its number.</summary>
+    [Theory]
+    [InlineData("cast 'mend'")]
+    [InlineData("cast 16 caster")]
+    public async Task Cast_ASpellRenamedInTheContent_IsTheSameSpell(string line)
+    {
+        var spells = Spells();
+        spells[16] = spells[16] with { Name = "mend" };
+        var game = Game(spells);
+        var caster = Caster(game);
+        caster.Context.Player.HitPoints = 50;
+
+        await game.Type(caster, line);
+
+        Assert.Equal(new[] { "You cast mend and heal yourself for 2 hit points." }, caster.Lines());
+        Assert.Equal(52, caster.Context.Player.HitPoints);
+        Assert.Equal(100, caster.Context.Player.GetSpell(new SpellId(16)));
+        AssertPaidFor(caster, new SpellId(16));
+    }
+
     /// <summary>The armor spell, made harmful by its data: it only gives an affect.</summary>
     private static Dictionary<int, SpellMetadata> Curse()
     {
         var spells = Spells();
-        spells[(int)SpellType.Armor] = spells[(int)SpellType.Armor] with
+        spells[1] = spells[1] with
         {
             Name = "curse", TargetType = nameof(SpellTargetType.SingleEnemy)
         };
@@ -676,9 +766,9 @@ public sealed class CastCommandTests : IDisposable
     private static Dictionary<int, SpellMetadata> Spells() =>
         ContentLoader.LoadSpells(Path.Combine(RealWorld.RepositoryRoot, "content")).ToDictionary();
 
-    private static void AssertPaidFor(TestConnection caster, SpellType spell)
+    private static void AssertPaidFor(TestConnection caster, SpellId spell)
     {
-        var metadata = Spells()[(int)spell];
+        var metadata = Spells()[spell.Value];
         Assert.Equal(caster.Context.Player.MaxMana - metadata.ManaCost, caster.Context.Player.Mana);
         Assert.Equal(metadata.WaitStateRounds, caster.Context.Player.WaitState);
     }
@@ -691,7 +781,7 @@ public sealed class CastCommandTests : IDisposable
 
     private static void Know(TestConnection caster, string spell, int proficiency) =>
         caster.Context.Player.SetSpell(
-            (SpellType)Spells().Values.Single(known => known.Name == spell).Id, (byte)proficiency);
+            new SpellId(Spells().Values.Single(known => known.Name == spell).Id), (byte)proficiency);
 
     /// <param name="roll">What every roll gives, or the nearest number it can</param>
     private TestGame Game(IReadOnlyDictionary<int, SpellMetadata>? spells = null, int roll = 1)
@@ -708,7 +798,7 @@ public sealed class CastCommandTests : IDisposable
     private TestConnection Caster(TestGame game, int room = Yard)
     {
         var caster = Player(game, "Caster", room);
-        foreach (var spell in new[] { SpellType.MagicMissile, SpellType.CureLightWounds, SpellType.Armor })
+        foreach (var spell in new[] { new SpellId(32), new SpellId(16), new SpellId(1) })
         {
             caster.Context.Player.SetSpell(spell, 100);
         }

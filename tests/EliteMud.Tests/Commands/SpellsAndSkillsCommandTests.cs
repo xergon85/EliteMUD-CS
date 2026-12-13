@@ -51,8 +51,8 @@ public sealed class SpellsAndSkillsCommandTests : IDisposable
     [Fact]
     public async Task Spells_AreListedInTwoColumns_ByNumber_WithTheWordAndTheNumber()
     {
-        Player.SetSpell(SpellType.MagicMissile, 100);
-        Player.SetSpell(SpellType.Armor, 95);
+        Player.SetSpell(new SpellId(32), 100);
+        Player.SetSpell(new SpellId(1), 95);
 
         Assert.Equal(
             [
@@ -72,7 +72,7 @@ public sealed class SpellsAndSkillsCommandTests : IDisposable
 
         using var game = new TestGame(_world, new FixedRandom(1), spells: outOfOrder);
         using var caster = game.Connect(new PlayerState(2, "Other", Yard, level: 10, "magic-user", "human", sex: 1));
-        foreach (var spell in new[] { SpellType.MagicMissile, SpellType.CureLightWounds, SpellType.Armor })
+        foreach (var spell in new[] { new SpellId(32), new SpellId(16), new SpellId(1) })
         {
             caster.Context.Player.SetSpell(spell, 50);
         }
@@ -88,10 +88,25 @@ public sealed class SpellsAndSkillsCommandTests : IDisposable
             caster.Lines());
     }
 
+    /// <summary>A spell the content doesn't define is remembered, but there is nothing to show for it.</summary>
+    [Fact]
+    public async Task Spells_ASpellTheContentDoesntDefine_IsNotListed()
+    {
+        Player.SetSpell(new SpellId(999), 80);
+        Player.SetSpell(new SpellId(32), 100);
+
+        Assert.Equal(
+            [
+                "These are the spells you know:",
+                " 32 magic missile            (Superb) 100%"
+            ],
+            await Type("spells"));
+    }
+
     [Fact]
     public async Task Spells_InLegacysColours()
     {
-        Player.SetSpell(SpellType.Armor, 95);
+        Player.SetSpell(new SpellId(1), 95);
 
         await _game.Type(_player, "spells");
 
@@ -103,9 +118,9 @@ public sealed class SpellsAndSkillsCommandTests : IDisposable
     [Fact]
     public async Task Spells_AnOddOneOut_EndsTheLastLine()
     {
-        Player.SetSpell(SpellType.Armor, 50);
-        Player.SetSpell(SpellType.Bless, 60);
-        Player.SetSpell(SpellType.CureLightWounds, 30);
+        Player.SetSpell(new SpellId(1), 50);
+        Player.SetSpell(new SpellId(3), 60);
+        Player.SetSpell(new SpellId(16), 30);
 
         Assert.Equal(
             [
@@ -169,7 +184,7 @@ public sealed class SpellsAndSkillsCommandTests : IDisposable
     public async Task TheWords_AreLegacys(byte percent, string word)
     {
         Player.SetSkill(SkillType.Kick, percent);
-        Player.SetSpell(SpellType.Armor, percent);
+        Player.SetSpell(new SpellId(1), percent);
 
         Assert.EndsWith($" {word} {percent,3}%", (await Type("skills"))[1]);
         Assert.EndsWith($" {word} {percent,3}%", (await Type("spells"))[1]);
@@ -180,7 +195,7 @@ public sealed class SpellsAndSkillsCommandTests : IDisposable
     [Fact]
     public async Task NoSkillsKnown_ShowsTheHeadingAlone()
     {
-        Player.SetSpell(SpellType.Armor, 50);
+        Player.SetSpell(new SpellId(1), 50);
 
         Assert.Equal(["These are the skills you know:"], await Type("skills"));
     }
@@ -203,7 +218,7 @@ public sealed class SpellsAndSkillsCommandTests : IDisposable
     public async Task TheClassLists_AreNotThereYet(string line)
     {
         Player.SetSkill(SkillType.Kick, 50);
-        Player.SetSpell(SpellType.Armor, 50);
+        Player.SetSpell(new SpellId(1), 50);
 
         Assert.Equal([NoClassLists], await Type(line));
     }

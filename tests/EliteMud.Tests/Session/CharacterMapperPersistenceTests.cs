@@ -91,9 +91,9 @@ public class CharacterMapperPersistenceTests : IDisposable
         var player = CharacterMapper.ToPlayerState(character, 1, _worldState, NullLogger.Instance);
         player.SetSkill(SkillType.Kick, 40);
         player.SetSkill(SkillType.SecondAttack, 85);
-        player.SetSpell(SpellType.MagicMissile, 70);
+        player.SetSpell(new SpellId(32), 70);
         player.SetSkillgainTime(SkillType.Kick, Time);
-        player.SetSpellgainTime(SpellType.MagicMissile, Time);
+        player.SetSpellgainTime(new SpellId(32), Time);
 
         CharacterMapper.UpdateCharacterFromPlayerState(character, player);
 
@@ -118,10 +118,10 @@ public class CharacterMapperPersistenceTests : IDisposable
 
         Assert.Empty(log.Collector.GetSnapshot());
         Assert.Equal(40, player.GetSkill(SkillType.Kick));
-        Assert.Equal(65, player.GetSpell(SpellType.CureCritic));
-        Assert.Equal(80, player.GetSpell(SpellType.CureLightWounds));
+        Assert.Equal(65, player.GetSpell(new SpellId(15)));
+        Assert.Equal(80, player.GetSpell(new SpellId(16)));
         Assert.Equal(Time, player.GetAllSkillgainTimes()[SkillType.Kick]);
-        Assert.Equal(Time, player.GetAllSpellgainTimes()[SpellType.CureCritic]);
+        Assert.Equal(Time, player.GetAllSpellgainTimes()[new SpellId(15)]);
 
         CharacterMapper.UpdateCharacterFromPlayerState(character, player);
 
@@ -160,7 +160,7 @@ public class CharacterMapperPersistenceTests : IDisposable
         character = Stored();
 
         Assert.Equal(41, player.GetSkill(SkillType.Kick));
-        Assert.Equal(70, player.GetSpell(SpellType.MagicMissile));
+        Assert.Equal(70, player.GetSpell(new SpellId(32)));
         var who = $"[Load] Character {stored.CharacterId} 'TestPlayer':";
         Assert.Equal(
             [
@@ -178,6 +178,118 @@ public class CharacterMapperPersistenceTests : IDisposable
             character.LastSpellgainTimes);
 
         Character Stored() => _dbContext.Characters.Single(saved => saved.Name == "TestPlayer");
+    }
+
+    /// <summary>
+    /// The content has no spell 999. The character keeps it, and how well, through a save and a load, by its number.
+    /// </summary>
+    [Fact]
+    public void ASpellTheContentDoesntDefine_IsRemembered_AndSavedByItsNumber()
+    {
+        var account = CreateAccount("testuser");
+        _dbContext.Accounts.Add(account);
+        _dbContext.SaveChanges();
+        var stored = CreateCharacter("TestPlayer", account.AccountId);
+        stored.Spells = """{"999":80}""";
+        stored.LastSpellgainTimes = """{"999":"2026-01-23T12:34:56Z"}""";
+        _dbContext.Characters.Add(stored);
+        _dbContext.SaveChanges();
+        _dbContext.ChangeTracker.Clear();
+        var log = new FakeLogger();
+
+        var player = CharacterMapper.ToPlayerState(Stored(), 1, _worldState, log);
+
+        Assert.Equal(80, player.GetSpell(new SpellId(999)));
+        Assert.Equal(Time, player.GetAllSpellgainTimes()[new SpellId(999)]);
+
+        player.SetSpell(new SpellId(32), 70);
+        var character = Stored();
+        CharacterMapper.UpdateCharacterFromPlayerState(character, player);
+        _dbContext.SaveChanges();
+        _dbContext.ChangeTracker.Clear();
+        character = Stored();
+        var loaded = CharacterMapper.ToPlayerState(character, 1, _worldState, log);
+
+        Assert.Empty(log.Collector.GetSnapshot());
+        Assert.Equal("""{"999":80,"32":70}""", character.Spells);
+        Assert.Equal("""{"999":"2026-01-23T12:34:56Z"}""", character.LastSpellgainTimes);
+        Assert.Equal(80, loaded.GetSpell(new SpellId(999)));
+        Assert.Equal(Time, loaded.GetAllSpellgainTimes()[new SpellId(999)]);
+
+        Character Stored() => _dbContext.Characters.Single(saved => saved.Name == "TestPlayer");
+    }
+
+    /// <summary>Only a positive number written as a number is written is a spell's number.</summary>
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-5")]
+    [InlineData("+16")]
+    [InlineData("016")]
+    [InlineData(" 16")]
+    [InlineData("16.0")]
+    [InlineData("2147483648")]
+    public void ASpellKeyThatIsNoNumberAsSaved_IsWarnedAbout_AndKeptAsItWas(string key)
+    {
+        var character = CreateCharacter("TestPlayer", accountId: 1);
+        character.CharacterId = 7;
+        character.Spells = $$"""{"{{key}}":40}""";
+        var log = new FakeLogger();
+
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, log);
+        CharacterMapper.UpdateCharacterFromPlayerState(character, player);
+
+        Assert.Empty(player.GetAllSpells());
+        Assert.Equal([$"[Load] Character 7 'TestPlayer': Spells has no spell '{key}'; kept as it was"], Warnings(log));
+        Assert.Equal($$"""{"{{key}}":40}""", character.Spells);
+    }
+
+    /// <summary>
+    /// Nobody knows a spell better than 100%. A save that says more loads as 100, and the warning says what it held.
+    /// </summary>
+    [Theory]
+    [InlineData(999)]
+    [InlineData(32)]
+    public void ASpellSavedAbove100_IsWarnedAbout_AndLoadedAs100(int number)
+    {
+        var character = CreateCharacter("TestPlayer", accountId: 1);
+        character.CharacterId = 7;
+        character.Spells = $$"""{"{{number}}":150}""";
+        var log = new FakeLogger();
+
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, log);
+        CharacterMapper.UpdateCharacterFromPlayerState(character, player);
+
+        Assert.Equal(100, player.GetSpell(new SpellId(number)));
+        Assert.Equal(
+            [$"[Load] Character 7 'TestPlayer': Spells has spell {number} at 150; loaded as 100"], Warnings(log));
+        Assert.Equal($$"""{"{{number}}":100}""", character.Spells);
+    }
+
+    /// <summary>The names spells were saved under before they were saved by number.</summary>
+    [Theory]
+    [InlineData("Armor", 1)]
+    [InlineData("Bless", 3)]
+    [InlineData("BurningHands", 5)]
+    [InlineData("CureCritic", 15)]
+    [InlineData("CureSeriousWounds", 15)]
+    [InlineData("CureLightWounds", 16)]
+    [InlineData("LightningBolt", 30)]
+    [InlineData("MagicMissile", 32)]
+    public void Load_AnOldSpellName_IsItsNumber_AndIsSavedByIt(string name, int number)
+    {
+        var character = CreateCharacter("TestPlayer", accountId: 1);
+        character.Spells = $$"""{"{{name}}":65}""";
+        character.LastSpellgainTimes = $$"""{"{{name}}":"2026-01-23T12:34:56Z"}""";
+        var log = new FakeLogger();
+
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, log);
+        CharacterMapper.UpdateCharacterFromPlayerState(character, player);
+
+        Assert.Empty(log.Collector.GetSnapshot());
+        Assert.Equal(65, player.GetSpell(new SpellId(number)));
+        Assert.Equal(Time, player.GetAllSpellgainTimes()[new SpellId(number)]);
+        Assert.Equal($$"""{"{{number}}":65}""", character.Spells);
+        Assert.Equal($$"""{"{{number}}":"2026-01-23T12:34:56Z"}""", character.LastSpellgainTimes);
     }
 
     [Fact]
@@ -205,10 +317,10 @@ public class CharacterMapperPersistenceTests : IDisposable
         var player = CharacterMapper.ToPlayerState(character, 1, _worldState, NullLogger.Instance);
         player.SetSkill(SkillType.Kick, 40);
         player.SetSkill(SkillType.Dodge, 90);
-        player.SetSpell(SpellType.CureCritic, 65);
-        player.SetSpell(SpellType.Armor, 12);
+        player.SetSpell(new SpellId(15), 65);
+        player.SetSpell(new SpellId(1), 12);
         player.SetSkillgainTime(SkillType.Dodge, Time);
-        player.SetSpellgainTime(SpellType.CureCritic, Time.AddMinutes(1));
+        player.SetSpellgainTime(new SpellId(15), Time.AddMinutes(1));
         var log = new FakeLogger();
 
         CharacterMapper.UpdateCharacterFromPlayerState(character, player);
@@ -335,7 +447,7 @@ public class CharacterMapperPersistenceTests : IDisposable
         var player = CharacterMapper.ToPlayerState(character, 1, _worldState, NullLogger.Instance);
 
         Assert.Empty(player.Aliases.All);
-        Assert.Equal(80, player.GetSpell(SpellType.CureLightWounds));
+        Assert.Equal(80, player.GetSpell(new SpellId(16)));
         Assert.Equal(100, player.HitPoints);
     }
 

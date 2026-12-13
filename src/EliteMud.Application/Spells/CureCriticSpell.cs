@@ -11,12 +11,12 @@ public sealed class CureCriticSpell : ISpellHandler, IFormulaSource
 
     public CureCriticSpell(SpellMetadataRegistry registry, FormulaEvaluator formulaEvaluator)
     {
-        Metadata = registry.GetBySpellType(SpellType)
+        Metadata = registry.Get(Id)
             ?? throw new InvalidOperationException("Cure Critic spell metadata not found in registry");
         _formulaEvaluator = formulaEvaluator;
     }
 
-    public SpellType SpellType => SpellType.CureCritic;
+    public SpellId Id => new(15);
 
     public SpellMetadata Metadata { get; }
 

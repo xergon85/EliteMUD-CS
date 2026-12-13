@@ -11,12 +11,12 @@ public sealed class BurningHandsSpell : ISpellHandler, IFormulaSource
 
     public BurningHandsSpell(SpellMetadataRegistry registry, FormulaEvaluator formulaEvaluator)
     {
-        Metadata = registry.GetBySpellType(SpellType)
+        Metadata = registry.Get(Id)
             ?? throw new InvalidOperationException("Burning Hands spell metadata not found in registry");
         _formulaEvaluator = formulaEvaluator;
     }
 
-    public SpellType SpellType => SpellType.BurningHands;
+    public SpellId Id => new(5);
 
     public SpellMetadata Metadata { get; }
 

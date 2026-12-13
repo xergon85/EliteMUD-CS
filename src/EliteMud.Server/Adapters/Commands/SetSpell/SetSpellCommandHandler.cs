@@ -56,8 +56,7 @@ internal sealed class SetSpellCommandHandler : ICommandHandler
             return CommandOutcome.Continue;
         }
 
-        var spellType = (SpellType)metadata.Id;
-        context.Player.SetSpell(spellType, proficiency);
+        context.Player.SetSpell(new SpellId(metadata.Id), proficiency);
         await context.Session.SendLineAsync($"You set your '{metadata.Name}' spell to {proficiency}%.", cancellationToken);
         return CommandOutcome.Continue;
     }

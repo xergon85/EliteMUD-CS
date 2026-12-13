@@ -33,7 +33,7 @@ public sealed class SpellCasting(
             };
         }
 
-        if (caster.GetSpell(spell.SpellType) == 0)
+        if (caster.GetSpell(spell.Id) == 0)
         {
             return "Sorry, you can't do that.";
         }
@@ -69,7 +69,7 @@ public sealed class SpellCasting(
         caster.Wait(spell.WaitStateRounds);
 
         // 101 always fails, however well they know it
-        if (_random.Next(1, 102) > caster.GetSpell(spell.SpellType))
+        if (_random.Next(1, 102) > caster.GetSpell(spell.Id))
         {
             caster.UseMana(spell.ManaCost / 2);
             return SkillResult.Failed("You lost your concentration!");
@@ -86,7 +86,7 @@ public sealed class SpellCasting(
 
         caster.UseMana(spell.ManaCost);
         var messages = effect().ToList();
-        if (caster.TryImproveSpell(spell.SpellType))
+        if (caster.TryImproveSpell(spell.Id))
         {
             messages.Add(new SkillMessage(
                 SkillMessageTarget.Actor, "Your proficiency in $t has improved!", Text: spell.Name));

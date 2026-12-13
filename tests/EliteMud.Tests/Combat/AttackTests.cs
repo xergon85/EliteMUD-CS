@@ -40,7 +40,7 @@ public sealed class AttackTests
         attacker.SetSkill(SkillType.Bash, 100);
         attacker.SetSkill(SkillType.Kick, 100);
         attacker.SetSkill(SkillType.Backstab, 100);
-        attacker.SetSpell(SpellType.MagicMissile, 100);
+        attacker.SetSpell(new SpellId(32), 100);
         attacker.Equip(Shield(), EquipmentSlot.Shield);
         attacker.Equip(Dagger(), EquipmentSlot.Wield);
         var guard = Guard(Yard);

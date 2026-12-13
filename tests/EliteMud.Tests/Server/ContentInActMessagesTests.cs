@@ -41,7 +41,7 @@ public sealed class ContentInActMessagesTests : IDisposable
                 : pair.Value);
         var game = Game(spells);
         var caster = Player(game, "Caster");
-        caster.Context.Player.SetSpell(SpellType.MagicMissile, 100);
+        caster.Context.Player.SetSpell(new SpellId(32), 100);
         var mage = Player(game, "Mage");
         _world.Population.Enter(new MobInstance(10, new MobDefinition(
             100, "guard", "a guard", "Someone is here.", "Desc", 0, "Human", "Warrior",

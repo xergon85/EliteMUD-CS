@@ -485,6 +485,12 @@ internal static class ContentLoader
         var spells = new Dictionary<int, SpellMetadata>();
         foreach (var spell in file.Spells)
         {
+            if (spell.Id <= 0)
+            {
+                log.LogWarning("Spell '{Spell}' has id {Id}; spells are numbered from 1. Left out.", spell.Name, spell.Id);
+                continue;
+            }
+
             var classRestrictions = new Dictionary<string, ClassSpellRestriction>();
             if (spell.ClassRestrictions is not null)
             {
