@@ -1,13 +1,17 @@
 using EliteMud.Application.Commands;
 using EliteMud.Application.Commands.Shared;
+using EliteMud.Application.Effects;
+using EliteMud.Application.Spells;
 using EliteMud.Application.World;
 using EliteMud.Game;
+using EliteMud.Scripting;
 using EliteMud.Server;
 using EliteMud.Server.Adapters.Commands.SetSpell;
 using EliteMud.Tests.Ai;
 using EliteMud.Tests.Server;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Testing;
 
 namespace EliteMud.Tests.Commands;
@@ -325,6 +329,21 @@ public sealed class CastCommandTests : IDisposable
         Assert.Same(guard, rival.Context.Player.Fighting);
     }
 
+    /// <summary>Cure light heals 1d8 + 1 + level/16, at the mob's own level: 3 at level 16.</summary>
+    [Fact]
+    public void Cast_AHealingSpell_ByAMob_HealsAtItsLevel()
+    {
+        var game = Game();
+        var onlooker = Player(game, "Onlooker");
+        var guard = Mob("guard", level: 16);
+        guard.HitPoints = 50;
+
+        game.Run<CastCommand>(guard, "'cure light'");
+
+        Assert.Equal(["A guard mumbles the formula, 'judicandus dies'", "A guard casts cure light on itself."], onlooker.Lines());
+        Assert.Equal(53, guard.HitPoints);
+    }
+
     /// <summary>Knowing it at 100 isn't enough when the roll is 101.</summary>
     [Theory]
     [InlineData(50, 51)]
@@ -605,7 +624,7 @@ public sealed class CastCommandTests : IDisposable
         const string list = "Available spells: armor (1), bless (3), burning hands (5), cure critic (15), " +
                             "cure light (16), lightning bolt (30), magic missile (32)";
         var player = Player(Game(), "Admin");
-        var setSpell = new SetSpellCommandHandler(new SpellMetadataRegistry(Spells()));
+        var setSpell = SetSpell(Spells());
 
         async Task<List<string>> Set(string? argument)
         {
@@ -652,7 +671,7 @@ public sealed class CastCommandTests : IDisposable
 
             var game = Game(spells.ToDictionary());
             var admin = Player(game, "Admin");
-            var setSpell = new SetSpellCommandHandler(new SpellMetadataRegistry(spells));
+            var setSpell = SetSpell(spells.ToDictionary());
             foreach (var argument in new[] { "nought 50", "0 50", "negative 50", "-3 50" })
             {
                 await setSpell.HandleAsync(
@@ -765,6 +784,14 @@ public sealed class CastCommandTests : IDisposable
 
     private static Dictionary<int, SpellMetadata> Spells() =>
         ContentLoader.LoadSpells(Path.Combine(RealWorld.RepositoryRoot, "content")).ToDictionary();
+
+    private static SetSpellCommandHandler SetSpell(Dictionary<int, SpellMetadata> spells)
+    {
+        var formulas = new FormulaEvaluator();
+        return new SetSpellCommandHandler(new SpellRegistry(
+            new SpellMetadataRegistry(spells), formulas,
+            GameEffects.Catalog(formulas, new EffectiveStats(RulesContent.Empty)), NullLogger<SpellRegistry>.Instance));
+    }
 
     private static void AssertPaidFor(TestConnection caster, SpellId spell)
     {

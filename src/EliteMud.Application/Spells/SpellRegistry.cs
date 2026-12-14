@@ -1,62 +1,82 @@
 using System.Reflection;
+using EliteMud.Application.Effects;
 using EliteMud.Game;
 using EliteMud.Scripting;
+using Microsoft.Extensions.Logging;
 
 namespace EliteMud.Application.Spells;
 
 /// <summary>
-/// Central registry for all spell handlers.
-/// Auto-discovers spell implementations via reflection and provides dependency-injected access.
-/// 
-/// Design:
-/// - Spells (ISpellHandler) are triggered by player commands (cast 'magic missile', etc.)
-/// - All spells are registered via reflection for unified spell discovery and metadata access
-/// 
+/// The spells that can be cast: those written as a class, found by reflection, and those the content makes of effects
+/// (<see cref="EffectSpell"/>). A spell the content defines but that can't be cast is warned about and left out, so
+/// neither cast nor setspell offers it; characters keep knowing it.
+///
 /// Thread-safety: Dictionary is built once in constructor and never modified.
 /// </summary>
 public sealed class SpellRegistry
 {
-    private readonly Dictionary<SpellId, ISpellHandler> _spells;
+    private readonly SortedDictionary<int, ISpellHandler> _spells = new();
 
-    public SpellRegistry(SpellMetadataRegistry metadataRegistry, FormulaEvaluator formulaEvaluator)
+    public SpellRegistry(
+        SpellMetadataRegistry metadataRegistry, FormulaEvaluator formulaEvaluator, EffectCatalog effects,
+        ILogger<SpellRegistry> log)
     {
-        _spells = DiscoverSpells(metadataRegistry, formulaEvaluator);
+        var written = DiscoverSpells(metadataRegistry, formulaEvaluator);
+        foreach (var definition in metadataRegistry.GetAll())
+        {
+            string? why;
+            ISpellHandler? spell = null;
+            if (definition.ContentProblems.Count > 0)
+            {
+                why = string.Join("; ", definition.ContentProblems);
+            }
+            else if (written.TryGetValue(new SpellId(definition.Id), out spell))
+            {
+                why = definition.Effects == null
+                    ? null
+                    : $"it has effects, and {spell.GetType().Name} is written for it in code";
+            }
+            else if (EffectSpell.TryBind(definition, effects, out var effectSpell, out why))
+            {
+                spell = effectSpell;
+            }
+
+            if (why != null)
+            {
+                log.LogWarning(
+                    "Spell {Id} '{Name}' can't be cast: {Why}. Neither cast nor setspell offers it.",
+                    definition.Id, definition.Name, why);
+                continue;
+            }
+
+            _spells[definition.Id] = spell!;
+        }
     }
 
     /// <summary>
-    /// Get a spell handler by number.
-    /// Throws if spell is not registered.
+    /// The spell someone typed, by its number or its name. The start of a name works too; if several fit, the lowest
+    /// number wins (legacy search_block, interpreter.c:671). Only spells that can be cast are found.
     /// </summary>
-    public ISpellHandler GetSpell(SpellId id)
+    public ISpellHandler? Find(string typed)
     {
-        if (_spells.TryGetValue(id, out var spell))
+        if (int.TryParse(typed, out var number))
         {
-            return spell;
+            return _spells.GetValueOrDefault(number);
         }
 
-        throw new InvalidOperationException($"Spell {id.Value} is not registered");
+        return typed.Length == 0
+            ? null
+            : _spells.Values.FirstOrDefault(spell => spell.Name.StartsWith(typed, StringComparison.OrdinalIgnoreCase));
     }
 
-    /// <summary>
-    /// Try to get a spell handler by number.
-    /// Returns false if spell is not registered.
-    /// </summary>
-    public bool TryGetSpell(SpellId id, out ISpellHandler? spell)
-    {
-        return _spells.TryGetValue(id, out spell);
-    }
-
-    /// <summary>
-    /// Get all registered spells.
-    /// </summary>
+    /// <summary>Every spell that can be cast, by number.</summary>
     public IReadOnlyCollection<ISpellHandler> GetAllSpells()
     {
         return _spells.Values;
     }
 
     /// <summary>
-    /// Auto-discover all ISpellHandler implementations via reflection.
-    /// Searches EliteMud.Application assembly for concrete classes implementing ISpellHandler.
+    /// Every spell written as a class in EliteMud.Application, by number. Each takes its metadata from the registry.
     /// </summary>
     private static Dictionary<SpellId, ISpellHandler> DiscoverSpells(SpellMetadataRegistry metadataRegistry, FormulaEvaluator formulaEvaluator)
     {
@@ -64,7 +84,8 @@ public sealed class SpellRegistry
         var assembly = Assembly.GetExecutingAssembly(); // EliteMud.Application
 
         var spellTypes = assembly.GetTypes()
-            .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(ISpellHandler).IsAssignableFrom(t));
+            .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(ISpellHandler).IsAssignableFrom(t))
+            .Where(t => t != typeof(EffectSpell)); // made from the content, not written for one spell
 
         foreach (var type in spellTypes)
         {

@@ -1,6 +1,7 @@
 using EliteMud.Application.Ai;
 using EliteMud.Application.Combat;
 using EliteMud.Application.Commands.Shared;
+using EliteMud.Application.Effects;
 using EliteMud.Application.Progression;
 using EliteMud.Application.Spells;
 using EliteMud.Application.World;
@@ -10,6 +11,7 @@ using EliteMud.Server;
 using EliteMud.Server.Adapters.Commands.Shared;
 using EliteMud.Tests.Commands;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 
 namespace EliteMud.Tests.Server;
@@ -28,14 +30,21 @@ internal sealed class TestGame : IDisposable
     /// <param name="random">Dice for skill rolls, melee and the commands' own (default: real ones)</param>
     /// <param name="attackRules">What every attack must pass (default: the server's own rules)</param>
     /// <param name="spells">The spells there are, by id (default: the content's)</param>
+    /// <param name="admin">Whether players may use admin commands such as setspell</param>
+    /// <param name="effects">Kinds of effect to add to the game's own, for the test</param>
     public TestGame(
         WorldState world, Random? random = null, AttackRules? attackRules = null,
-        IReadOnlyDictionary<int, SpellMetadata>? spells = null)
+        IReadOnlyDictionary<int, SpellMetadata>? spells = null, bool admin = false,
+        Action<EffectCatalog>? effects = null)
     {
         _world = world;
         _services = BuildServices(
-            world, random ?? Random.Shared, attackRules, spells ?? ContentLoader.LoadSpells(Content));
+            world, random ?? Random.Shared, attackRules, spells ?? ContentLoader.LoadSpells(Content), admin,
+            effects ?? (_ => { }));
     }
+
+    /// <summary>One of the game's services, such as <see cref="SpellCasting"/>.</summary>
+    public T Service<T>() where T : notnull => _services.GetRequiredService<T>();
 
     public void Dispose() => _services.Dispose();
 
@@ -105,30 +114,36 @@ internal sealed class TestGame : IDisposable
 
     // What ServerBootstrap registers, without the database and the network
     private static ServiceProvider BuildServices(
-        WorldState world, Random random, AttackRules? attackRules, IReadOnlyDictionary<int, SpellMetadata> spellsById)
+        WorldState world, Random random, AttackRules? attackRules, IReadOnlyDictionary<int, SpellMetadata> spellsById,
+        bool admin, Action<EffectCatalog> effects)
     {
         var skills = new SkillMetadataRegistry(ContentLoader.LoadSkills(Content));
         var spells = new SpellMetadataRegistry(spellsById);
         var formulas = new FormulaEvaluator(random);
+        var rules = RulesContentLoader.Load(Content).Rules;
+        var stats = new EffectiveStats(rules, random);
+        var catalog = GameEffects.Catalog(formulas, stats);
+        effects(catalog);
         var services = new ServiceCollection()
             .AddFakeLogging()
             .AddSingleton(random)
-            .AddSingleton(new AdminPolicy(Array.Empty<string>()))
+            .AddSingleton(new AdminPolicy(admin ? [TestConnection.Account] : []))
             .AddSingleton<IWorldState>(world)
             .AddSingleton<IScriptEngine>(new MockScriptEngine())
             .AddSingleton(skills)
             .AddSingleton(spells)
             .AddSingleton(formulas)
             .AddSingleton(new Application.Skills.SkillRegistry(skills, formulas))
-            .AddSingleton(new SpellRegistry(spells, formulas))
-            .AddSingleton(RulesContentLoader.Load(Content).Rules)
+            .AddSingleton(provider =>
+                new SpellRegistry(spells, formulas, catalog, provider.GetRequiredService<ILogger<SpellRegistry>>()))
+            .AddSingleton(rules)
             .AddSingleton<ExperienceService>()
             .AddSingleton<PlayerProgression>()
             .AddSingleton<CombatExperience>()
             .AddSingleton<CombatDamage>()
             .AddSingleton<ICombatListener, MobMemory>()
             .AddSingleton<MeleeRoll>()
-            .AddSingleton<EffectiveStats>()
+            .AddSingleton(stats)
             .AddSingleton<ActMessageService>()
             .AddSingleton<ActMessenger>()
             .AddSingleton<PathfindingService>()

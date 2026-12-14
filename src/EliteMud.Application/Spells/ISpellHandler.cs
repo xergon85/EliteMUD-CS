@@ -1,3 +1,4 @@
+using EliteMud.Application.Effects;
 using EliteMud.Game;
 
 namespace EliteMud.Application.Spells;
@@ -47,8 +48,8 @@ public interface ISpellHandler
     /// <summary>The save that halves its damage, if any (legacy mag_damage savetype).</summary>
     AffectLocation? DamageSave => null;
 
-    /// <summary>The hit points it heals, or null if it isn't a healing spell.</summary>
-    int? CalculateHealing(ICombatant caster, ICombatant target) => null;
+    /// <summary>The effect the content made it of, or null for a spell written as a class.</summary>
+    IBoundEffect? Effect => null;
 
     /// <summary>The affects it gives, if any.</summary>
     List<Affect> CreateAffects(ICombatant caster, ICombatant target) => [];

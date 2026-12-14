@@ -2,6 +2,7 @@ using EliteMud.Application.Combat;
 using EliteMud.Application.Combat.DamageSteps;
 using EliteMud.Application.Commands;
 using EliteMud.Application.Commands.Shared;
+using EliteMud.Application.Effects;
 using EliteMud.Application.Progression;
 using EliteMud.Application.Skills;
 using EliteMud.Application.Spells;
@@ -125,8 +126,8 @@ public sealed class CastDamageTests : IDisposable
 
         _cast = new CommandRunner(
             new CastCommand(
-                new SpellRegistry(spellMetadata, formulas),
-                spellMetadata,
+                new SpellRegistry(
+                    spellMetadata, formulas, GameEffects.Catalog(formulas, stats), NullLogger<SpellRegistry>.Instance),
                 new TargetFinder(_world),
                 new Attacks(AttackRules.Standard(_world)),
                 new SpellCasting(
