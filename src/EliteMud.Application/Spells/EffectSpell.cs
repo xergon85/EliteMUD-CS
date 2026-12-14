@@ -7,7 +7,7 @@ namespace EliteMud.Application.Spells;
 
 /// <summary>
 /// A spell the content makes of effects, with no class of its own. For now that is one effect, written for a
-/// SingleAlly spell, or adapted by the loader from content written before effects, whatever its target.
+/// SingleAlly spell, or adapted by the loader from content written before effects for a Self or SingleAlly one.
 /// </summary>
 public sealed class EffectSpell : ISpellHandler, IFormulaSource
 {
@@ -44,10 +44,14 @@ public sealed class EffectSpell : ISpellHandler, IFormulaSource
             problems.Add($"a spell has one effect for now, and this one has {bindings.Count}");
         }
 
-        if (metadata.Effects.Any(effect => !effect.Adapted)
-            && !string.Equals(metadata.TargetType, nameof(SpellTargetType.SingleAlly), StringComparison.OrdinalIgnoreCase))
+        // Effects are used on whoever the spell helps; one adapted from older content may also be for its caster alone
+        string[] targets = metadata.Effects.All(effect => effect.Adapted)
+            ? [nameof(SpellTargetType.Self), nameof(SpellTargetType.SingleAlly)]
+            : [nameof(SpellTargetType.SingleAlly)];
+        if (!targets.Contains(metadata.TargetType, StringComparer.OrdinalIgnoreCase))
         {
-            problems.Add($"effects are for targetType SingleAlly for now, not '{metadata.TargetType}'");
+            problems.Add(
+                $"effects are for targetType {string.Join(" or ", targets)} for now, not '{metadata.TargetType}'");
         }
 
         if (problems.Count > 0)

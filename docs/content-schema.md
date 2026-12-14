@@ -477,8 +477,8 @@ The file is at `"version": 2`, which added `effects`.
 - A spell with neither `effects` nor a class can't be cast, and is left out with a warning.
 
 **Version 1 content.** Before `effects`, a heal was `mechanics.healingFormula`. A spell written that way, without
-`effects`, is still read as one `heal` with that `amount`, whatever its `targetType`, so older content keeps working; its
-formula is checked as `<name>.healingFormula`. A spell with both `effects` and a `healingFormula` is left out with a warning, since it says
+`effects`, is still read as one `heal` with that `amount`, for a `targetType` of `Self` or `SingleAlly`, so older
+content keeps working; its formula is checked as `<name>.healingFormula`. Another target leaves it out with a warning. A spell with both `effects` and a `healingFormula` is left out with a warning, since it says
 two things.
 
 Roll dice separately: 3d8 is `random(1, 8) + random(1, 8) + random(1, 8)`, not `random(3, 24)`.

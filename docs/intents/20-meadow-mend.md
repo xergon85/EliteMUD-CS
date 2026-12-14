@@ -149,7 +149,7 @@ called meadow mend, through `ContentLoader.LoadSpells`, from a temporary folder.
      `Cast_ASpellRenamedInTheContent_IsTheSameSpell`), `CastDamageTests`, `ResistanceTests`, `MagicWordsTests`,
      `AffectTickTests`, `SpellsAndSkillsCommandTests`, `FormulaCheckerTests`. New:
      `CastCommandTests.Cast_AHealingSpell_ByAMob_HealsAtItsLevel` (a level 16 mob's cure light heals 3).
-   - The full suite: 1288 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
+   - The full suite: 1292 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
      `f672730` too (1257 of 1258 there). Build warnings are the same nine as at `f672730`.
    - The server started in the worktree, loaded 7 spell definitions without a warning and listened; `--validate` on
      the real content finds no spell or formula problem.
@@ -169,7 +169,9 @@ called meadow mend, through `ContentLoader.LoadSpells`, from a temporary folder.
    - Tests: `MeadowMendTests.AHealingFormula_TheOldWay_IsAHealOfThatAmount` (a `Self` spell with
      `mechanics.healingFormula` heals 7, and its formula is checked as `meadow mend.healingFormula`),
      `MeadowMendTests.TheLoader_AdaptsAHealingFormula_AndKeepsBothWhenThereAreTwoWays` (the adapted effect is `heal` at
-     `healingFormula`; a spell with both keeps its effects and its `healingFormula` and has the content problem).
+     `healingFormula`; a spell with both keeps its effects and its `healingFormula` and has the content problem),
+     `MeadowMendTests.AnEffect_ForATargetItCantBeUsedOn_LeavesTheSpellOut` (written effects on `SingleEnemy` or `Self`,
+     and an old-way heal on `SingleEnemy` or a misspelled target, are warned about and left out).
 
 Players keep their existing spells and saves. Builders can add and rebalance a simple heal in content.
 An immortal can no longer grant an unsupported definition.
@@ -201,7 +203,8 @@ An immortal can no longer grant an unsupported definition.
   and `HealHandler`, which heals up to the effective maximum, no further than hit points can hold, and nothing below 0.
 - `GameEffects.Catalog(formulas, stats)` adds every kind the game has: `.Add(new HealEffect(), new HealHandler(stats))`.
 - `EffectSpell` is an `ISpellHandler` the content makes, and only generic: it binds the effects through the catalog,
-  allows one, and applies the `SingleAlly` rule to effects written as `effects`, not adapted ones. `CureLightWoundsSpell`
+  allows one, and takes only a `SingleAlly` spell for effects written as `effects`, or a `Self` or `SingleAlly` one for
+  effects the loader adapted. `CureLightWoundsSpell`
   and `CureCriticSpell` are gone.
 - `ISpellHandler.Effect` (an `IBoundEffect`, null for class spells) replaces `CalculateHealing(caster, target)`.
   `SpellCasting.Help` applies it with the caster's level once the cast has worked and shows its messages; otherwise it
@@ -232,6 +235,9 @@ An immortal can no longer grant an unsupported definition.
 - A formula error in a cure is named `cure light.effects[0].amount` instead of `cure light.healingFormula`.
 - A spell with a class of its own and `effects` in the content is left out; before, the class ignored `effects`. So is
   one with a class and a `healingFormula`, which the loader now reads as a heal effect.
+- A version 1 heal on a `SingleEnemy` spell, or one whose `targetType` can't be read, is left out with a warning.
+  Before, the first spent mana and healed nobody, and the second threw when cast. A heal still brings a target above
+  its maximum down to it, as legacy `mag_points` does (magic.c:461).
 - A heal whose amount comes out below 0 restores nothing. Before, a cure formula that did so took hit points away
   without an attack; none of the content's can.
 - A field of an effect that is `null` counts as not written, so `"amount": null` leaves the spell out like a missing

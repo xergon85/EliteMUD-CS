@@ -348,6 +348,35 @@ public sealed class MeadowMendTests : IDisposable
             both.ContentProblems);
     }
 
+    /// <summary>An effect is used on whoever the spell helps: not on an enemy, nor a target nobody can read.</summary>
+    [Theory]
+    [InlineData(false, "SingleEnemy", "effects are for targetType SingleAlly for now, not 'SingleEnemy'")]
+    [InlineData(false, "Self", "effects are for targetType SingleAlly for now, not 'Self'")]
+    [InlineData(true, "SingleEnemy", "effects are for targetType Self or SingleAlly for now, not 'SingleEnemy'")]
+    [InlineData(true, "SingelAlly", "effects are for targetType Self or SingleAlly for now, not 'SingelAlly'")]
+    public void AnEffect_ForATargetItCantBeUsedOn_LeavesTheSpellOut(bool oldWay, string target, string why)
+    {
+        var file = SpellsFile(Heal("return 7"));
+        var spell = file["spells"]!.AsArray().Single(spell => (int)spell!["id"]! == 999)!.AsObject();
+        spell["targetType"] = target;
+        if (oldWay)
+        {
+            spell.Remove("effects");
+            spell["mechanics"] = JsonNode.Parse("""{"healingFormula": "return 7"}""");
+        }
+
+        var formulas = new FormulaEvaluator();
+        var log = new FakeLogger<SpellRegistry>();
+        var registry = new SpellRegistry(
+            new SpellMetadataRegistry(ContentLoader.LoadSpells(Folder(file))), formulas,
+            GameEffects.Catalog(formulas, new EffectiveStats(RulesContent.Empty)), log);
+
+        Assert.Null(registry.Find("999"));
+        Assert.Equal(
+            [$"Spell 999 'meadow mend' can't be cast: {why}. Neither cast nor setspell offers it."],
+            log.Collector.GetSnapshot().Select(record => record.Message));
+    }
+
     /// <summary>Two ways to write what a spell does, or effects for a spell that has a class: nothing is guessed.</summary>
     [Theory]
     [InlineData(999, """{"healingFormula": "return 9"}""",
