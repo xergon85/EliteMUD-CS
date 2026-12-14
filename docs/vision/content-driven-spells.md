@@ -8,10 +8,8 @@ _Living design notes · Updated 14 December 2026 · Implementation checked at `1
 Critic now share one heal effect. The [completed job](https://github.com/xergon85/EliteMUD-CS/blob/15a0d50e49a143e1df3757ab573a112ca1805af8/docs/intents/20-meadow-mend.md)
 shows how a builder can add Meadow Mend without recompiling. The production file still has seven spells.
 
-**Next question — what changes when we register a second production effect?** Start with the
-[existing typed registration](#how-does-the-engine-find-effects). A test-only second kind already works.
-Try one more helpful effect on its own before exploring sequences. What would it need beyond its
-own definition, handler, registration and tests?
+**Next question — can half of Bless wear off?** Compare [Armor and Bless](#armor-and-bless).
+Decide what expires together before choosing how to describe a lasting affect in content.
 
 **Review lesson.** Name the types that must stay independent of concrete mechanics in each job.
 The first build met the gameplay scenarios but still needed changes to casting for each new effect.
@@ -59,6 +57,51 @@ Keep the [architecture test](#meadow-mend-branch-review) alongside the player-fa
 
 Healing changes HP immediately. There is nothing to tick. Casting Armor applies an affect whose modifier
 continues to matter after the cast. Cure Blindness removes an affect.
+
+### Armor and Bless
+
+**Exploration, 14 December 2026.** Armor changes armor class by −20 for 24 game hours. Bless
+adds 2 to hitroll and 5 to the saving throw against magic for 6 game hours. That save is a
+different stat from magic resistance. Both spells tell the recipient once when applied.
+
+**Two possible models for Bless.** Each starts with the same bonuses. The difference becomes
+visible when a spell is renewed, partially removed or expires.
+
+```mermaid
+flowchart TD
+    A["A · One timed Bless"] --> Timer["One duration and wear-off message"]
+    Timer --> Hit["Hitroll +2"]
+    Timer --> Save["Saving magic +5"]
+    B["B · Two timed modifiers from Bless"] --> Left["Hitroll +2 with its own timer"]
+    B --> Right["Saving magic +5 with its own timer"]
+```
+
+In C# at `15a0d50`, `BlessSpell` evaluates duration once and creates two `Affect` records.
+`AffectsCommand` displays each separately. `AffectList.Add` replaces both on a recast.
+`GameTickService.ProcessAffects` groups simultaneous expirations by type for one message.
+Zero is the final active hour, so a fresh duration of 6 expires on the seventh tick.
+
+**Recast with 2 hours showing on both bonuses.** The counters immediately after casting differ.
+
+| Implementation | Hitroll | Saving magic |
+|---|---:|---:|
+| Current C# replaces both | 6 | 6 |
+| Surviving C code, traced by hand | 4 | 3 |
+| One shared timer, if we average once | 4 | 4 |
+
+In `magic.c:534–544`, Bless reuses the same structure for both calls to `affect_join`.
+`handler.c:421–449` updates the incoming duration in place when spell number and stat match.
+The first average is (6 + 2) / 2 = 4. The next starts at 4 and gives (4 + 2) / 2 = 3.
+This explains the split in that source. Whether players experienced it or want it is open.
+
+**Design test.** Imagine copying Bless under a fresh spell number with different bonuses.
+Can the original expire without removing the copy? Today `AffectType` controls replacement,
+display and removal. Its Armor and Bless values (15 and 16) differ from the spell IDs (1 and 3).
+`CharacterMapper` saves those affect types. Preserve old saves when exploring source identity.
+
+**Proposal.** One apply-affect operation could attach one timed condition with one or several
+modifiers. Armor and Bless would both fit the current one-effect limit. The timer policy on
+recast is a separate choice. Keep the existing casting boundary and test on players and mobs.
 
 ### One healing operation, several spells
 
