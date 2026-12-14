@@ -37,7 +37,7 @@ internal static class StatDiagnostics
 
     public static readonly DiagnosticDescriptor CalculateShape = Error(
         "ESTAT008", "Calculate has the wrong shape",
-        "{0}.Calculate must be one static method that returns int");
+        "{0}.Calculate must be one static, non-generic method that returns int");
 
     public static readonly DiagnosticDescriptor WrittenResolve = Error(
         "ESTAT009", "A stat's Resolve is generated",

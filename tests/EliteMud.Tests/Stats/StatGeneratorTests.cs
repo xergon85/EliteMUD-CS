@@ -107,7 +107,11 @@ public sealed class StatGeneratorTests
     [InlineData("ESTAT006", "public sealed partial class Odd : IStat { public static string Key { get; set; } = \"odd\"; static int Calculate() => 1; }",
         "Stat 'Odd' needs a constant, non-empty key: public static string Key => \"some_key\";")]
     [InlineData("ESTAT008", "public sealed partial class Odd : IStat { public static string Key => \"odd\"; int Calculate() => 1; }",
-        "Odd.Calculate must be one static method that returns int")]
+        "Odd.Calculate must be one static, non-generic method that returns int")]
+    [InlineData("ESTAT008", "public sealed partial class Odd : IStat { public static string Key => \"odd\"; static int Calculate<T>() => 1; }",
+        "Odd.Calculate must be one static, non-generic method that returns int")]
+    [InlineData("ESTAT006", "public sealed partial class Odd : IStat { public static string Key { get => field.ToLowerInvariant(); } = \"ODD\"; static int Calculate() => 1; }",
+        "Stat 'Odd' needs a constant, non-empty key: public static string Key => \"some_key\";")]
     public void OtherDeclarationsThatCantBeWired_FailTheBuild(string id, string declaration, string message)
     {
         var error = SingleGeneratorError(("Odd.cs", Usings + declaration));

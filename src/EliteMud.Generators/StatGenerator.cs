@@ -55,6 +55,7 @@ public sealed class StatGenerator : IIncrementalGenerator
         var calculates = type.GetMembers("Calculate").OfType<IMethodSymbol>().ToList();
         var calculateValid = calculates.Count == 1
                              && calculates[0].IsStatic
+                             && calculates[0].TypeParameters.Length == 0
                              && calculates[0].ReturnType.SpecialType == SpecialType.System_Int32;
         var inputs = calculateValid
             ? calculates[0].Parameters.Select(DescribeInput).ToImmutableArray()
@@ -111,11 +112,13 @@ public sealed class StatGenerator : IIncrementalGenerator
             return null;
         }
 
+        // The initializer is the key only when the getter is automatic; a getter of its own decides otherwise
+        var getter = declaration.AccessorList?.Accessors
+            .FirstOrDefault(accessor => accessor.IsKind(SyntaxKind.GetAccessorDeclaration));
         var value = declaration.ExpressionBody?.Expression
-                    ?? declaration.Initializer?.Value
-                    ?? declaration.AccessorList?.Accessors
-                        .FirstOrDefault(accessor => accessor.IsKind(SyntaxKind.GetAccessorDeclaration))
-                        ?.ExpressionBody?.Expression;
+                    ?? (getter is { Body: null, ExpressionBody: null }
+                        ? declaration.Initializer?.Value
+                        : getter?.ExpressionBody?.Expression);
         if (value is null)
         {
             return null;

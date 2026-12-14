@@ -133,8 +133,8 @@ own, as the game is built. Every die in the melee tests shows the same number.
      `StatGeneratorTests.StatsDependingOnEachOther_FailTheBuild_WithTheCycle` (ESTAT004 at both:
      `Stat 'Fate' depends on itself: Fate -> Fortune -> Fate`, and the same from Fortune),
      `StatGeneratorTests.OtherDeclarationsThatCantBeWired_FailTheBuild` (ESTAT005 no way or two ways to a value,
-     ESTAT006 a key that isn't a constant or has a setter, ESTAT007 not a top-level, non-generic, non-file-local partial
-     type, ESTAT008 a Calculate that isn't one static method returning int, ESTAT009 a `Resolve` written by hand,
+     ESTAT006 a key that isn't a constant, has a setter or a getter of its own, ESTAT007 not a top-level, non-generic, non-file-local partial
+     type, ESTAT008 a Calculate that isn't one static, non-generic method returning int, ESTAT009 a `Resolve` written by hand,
      even explicitly), and
      `StatGeneratorTests.ACalculationOfSeveralStats_IsWiredWhenItBuilds` (Fortune from Luck 4 and Grace 5 is 13, and
      its generated `Resolve` reads both).
@@ -144,7 +144,7 @@ own, as the game is built. Every die in the melee tests shows the same number.
    in the review. No content or save edits required.
    - Tests, unchanged: all of `EffectiveStatsTests`, `MeleeRollTests`, `CombatTickTests`, `AffectTickTests`,
      `ExperienceServiceTests`, `StatCommandTests` and the bash tests, which read strength by location.
-   - The full suite: 1320 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
+   - The full suite: 1322 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
      `15a0d50` too (1293 of 1294 there). Build warnings are the same nine as there.
    - `--validate` exits 0 with no error; the server started in the worktree, logged no warning and listened.
 
