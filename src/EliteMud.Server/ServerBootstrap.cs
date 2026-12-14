@@ -2,6 +2,7 @@ using System.Net;
 using EliteMud.Application.Ai;
 using EliteMud.Application.Combat;
 using EliteMud.Application.Commands.Shared;
+using EliteMud.Application.Effects;
 using EliteMud.Application.Progression;
 using EliteMud.Application.Session;
 using EliteMud.Application.Session.Authentication;
@@ -91,11 +92,10 @@ internal static class ServerBootstrap
             scripts = BuildBootstrapScriptDefinitions();
         }
 
-        var (skillMetadataRegistry, spellMetadataRegistry, formulaEvaluator, skillRegistry, spellRegistry) =
-            BuildRules(contentRoot);
+        var (skillMetadataRegistry, spellMetadataRegistry, formulaEvaluator, skillRegistry, spellRegistry,
+            rulesContent, loadErrors, stats) = BuildRules(contentRoot);
 
         // Fail fast: a broken class/race file or formula would otherwise only show up in the middle of play
-        var (rulesContent, loadErrors) = RulesContentLoader.Load(contentRoot);
         var rulesErrors = loadErrors
             .Concat(RulesContentLoader.CheckClassReferences(
                 rulesContent, skillMetadataRegistry.GetAll(), spellMetadataRegistry.GetAll()))
@@ -150,7 +150,7 @@ internal static class ServerBootstrap
             .AddSingleton<CombatDamage>()
             .AddSingleton<ICombatListener, MobMemory>()
             .AddSingleton<MeleeRoll>()
-            .AddSingleton<EffectiveStats>()
+            .AddSingleton(stats)
 
             // Database
             .AddDbContext<EliteMudDbContext>(options =>
@@ -304,8 +304,8 @@ internal static class ServerBootstrap
             Console.WriteLine(line);
         }
 
-        var (skillMetadata, spellMetadata, formulaEvaluator, skillRegistry, spellRegistry) = BuildRules(ResolveContentRoot());
-        var (rulesContent, loadErrors) = RulesContentLoader.Load(ResolveContentRoot());
+        var (skillMetadata, spellMetadata, formulaEvaluator, skillRegistry, spellRegistry, rulesContent, loadErrors, _) =
+            BuildRules(ResolveContentRoot());
         var rulesErrors = loadErrors
             .Concat(RulesContentLoader.CheckClassReferences(rulesContent, skillMetadata.GetAll(), spellMetadata.GetAll()))
             .ToList();
@@ -341,23 +341,39 @@ internal static class ServerBootstrap
     }
 
     /// <summary>
-    /// Load skill and spell metadata and create their handlers. Used by startup and by "--validate".
+    /// Load the class, race and progression rules and the skill and spell metadata, and create the skills and spells,
+    /// with the effects' handlers. Used by startup and by "--validate".
     /// </summary>
-    internal static (SkillMetadataRegistry Skills, SpellMetadataRegistry Spells, FormulaEvaluator Formulas,
-        Application.Skills.SkillRegistry SkillRegistry, SpellRegistry SpellRegistry) BuildRules(string contentRoot)
+    internal static LoadedRules BuildRules(string contentRoot)
     {
+        var (rulesContent, loadErrors) = RulesContentLoader.Load(contentRoot);
+        var stats = new EffectiveStats(rulesContent);
         var skillMetadataRegistry = new SkillMetadataRegistry(ContentLoader.LoadSkills(contentRoot));
         var spellMetadataRegistry = new SpellMetadataRegistry(ContentLoader.LoadSpells(contentRoot));
         var formulaEvaluator = new FormulaEvaluator();
 
-        return (
+        return new LoadedRules(
             skillMetadataRegistry,
             spellMetadataRegistry,
             formulaEvaluator,
             new Application.Skills.SkillRegistry(skillMetadataRegistry, formulaEvaluator),
             new SpellRegistry(
-                spellMetadataRegistry, formulaEvaluator, ServerLogging.Factory.CreateLogger<SpellRegistry>()));
+                spellMetadataRegistry, formulaEvaluator, GameEffects.Catalog(formulaEvaluator, stats),
+                ServerLogging.Factory.CreateLogger<SpellRegistry>()),
+            rulesContent,
+            loadErrors,
+            stats);
     }
+
+    internal sealed record LoadedRules(
+        SkillMetadataRegistry Skills,
+        SpellMetadataRegistry Spells,
+        FormulaEvaluator Formulas,
+        Application.Skills.SkillRegistry SkillRegistry,
+        SpellRegistry SpellRegistry,
+        RulesContent Rules,
+        IReadOnlyList<string> LoadErrors,
+        EffectiveStats Stats);
 
     /// <summary>
     /// Run every skill, spell and level-up formula once with sample inputs (syntax, unknown variables, result type).

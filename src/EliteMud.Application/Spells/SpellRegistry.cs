@@ -1,4 +1,5 @@
 using System.Reflection;
+using EliteMud.Application.Effects;
 using EliteMud.Game;
 using EliteMud.Scripting;
 using Microsoft.Extensions.Logging;
@@ -17,19 +18,25 @@ public sealed class SpellRegistry
     private readonly SortedDictionary<int, ISpellHandler> _spells = new();
 
     public SpellRegistry(
-        SpellMetadataRegistry metadataRegistry, FormulaEvaluator formulaEvaluator, ILogger<SpellRegistry> log)
+        SpellMetadataRegistry metadataRegistry, FormulaEvaluator formulaEvaluator, EffectCatalog effects,
+        ILogger<SpellRegistry> log)
     {
         var written = DiscoverSpells(metadataRegistry, formulaEvaluator);
         foreach (var definition in metadataRegistry.GetAll())
         {
             string? why;
-            if (written.TryGetValue(new SpellId(definition.Id), out var spell))
+            ISpellHandler? spell = null;
+            if (definition.ContentProblems.Count > 0)
+            {
+                why = string.Join("; ", definition.ContentProblems);
+            }
+            else if (written.TryGetValue(new SpellId(definition.Id), out spell))
             {
                 why = definition.Effects == null
                     ? null
                     : $"it has effects, and {spell.GetType().Name} is written for it in code";
             }
-            else if (EffectSpell.TryBind(definition, formulaEvaluator, out var effectSpell, out why))
+            else if (EffectSpell.TryBind(definition, effects, out var effectSpell, out why))
             {
                 spell = effectSpell;
             }

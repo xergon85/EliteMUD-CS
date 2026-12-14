@@ -547,7 +547,14 @@ internal static class ContentLoader
                 minimumPosition ?? Position.Standing,
                 classRestrictions,
                 mechanics,
-                ReadEffects(spell.Effects));
+                ReadEffects(spell.Effects) ?? AdaptHealingFormula(mechanics))
+            {
+                // Both ways to write a heal: neither wins, and the spell can't be cast until one goes
+                ContentProblems = spell.Effects is { ValueKind: not JsonValueKind.Null }
+                                  && mechanics?.HealingFormula != null
+                    ? ["it has effects and a mechanics.healingFormula, the old way to write a heal; keep one"]
+                    : []
+            };
 
             spells[spell.Id] = metadata;
         }
@@ -567,7 +574,16 @@ internal static class ContentLoader
         _ => []
     };
 
-    private static SpellEffect ReadEffect(JsonElement effect)
+    /// <summary>
+    /// Content written before effects (version 1) heals with mechanics.healingFormula: that is one heal effect with
+    /// that amount, at any target, as the cure classes were.
+    /// </summary>
+    private static IReadOnlyList<SpellEffect>? AdaptHealingFormula(SpellMechanics? mechanics) =>
+        mechanics?.HealingFormula is { } formula
+            ? [new SpellEffect("heal", new Dictionary<string, string> { ["amount"] = formula }, "healingFormula", Adapted: true)]
+            : null;
+
+    private static SpellEffect ReadEffect(JsonElement effect, int index)
     {
         string? kind = null;
         var parameters = new Dictionary<string, string>();
@@ -589,7 +605,7 @@ internal static class ContentLoader
             }
         }
 
-        return new SpellEffect(kind, parameters);
+        return new SpellEffect(kind, parameters, $"effects[{index}]");
     }
 
     public static (WorldDefinition? World, IReadOnlyList<MobDefinition> Mobs, IReadOnlyList<ObjectDefinition> Objects, IReadOnlyList<ZoneDefinition> Zones) LoadFromZoneFiles(string zonesDirectory, ILogger? log = null)

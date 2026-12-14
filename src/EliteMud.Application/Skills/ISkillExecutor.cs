@@ -1,4 +1,5 @@
 using EliteMud.Application.Commands.Shared;
+using EliteMud.Application.Effects;
 using EliteMud.Game;
 
 namespace EliteMud.Application.Skills;
@@ -83,6 +84,9 @@ public sealed record SkillResult(
     bool Success,
     SkillMessage[] Messages)
 {
+    /// <summary>What an effect did, apart from its messages, if one was used.</summary>
+    public IEffectOutcome? Effect { get; init; }
+
     /// <summary>
     /// Create a failure result with a single message to the actor.
     /// </summary>

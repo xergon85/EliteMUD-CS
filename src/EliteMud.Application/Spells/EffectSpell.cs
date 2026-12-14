@@ -1,77 +1,50 @@
 using System.Diagnostics.CodeAnalysis;
 using EliteMud.Application.Effects;
-using EliteMud.Application.Formulas;
 using EliteMud.Game;
 using EliteMud.Scripting;
 
 namespace EliteMud.Application.Spells;
 
 /// <summary>
-/// A spell the content makes of effects, with no class of its own. For now that is one heal, on a SingleAlly spell, or a
-/// spell written before effects with a healingFormula, whatever its target.
+/// A spell the content makes of effects, with no class of its own. For now that is one effect, written for a
+/// SingleAlly spell, or adapted by the loader from content written before effects, whatever its target.
 /// </summary>
 public sealed class EffectSpell : ISpellHandler, IFormulaSource
 {
-    private readonly FormulaEvaluator _formulas;
-    private readonly string _amount;
-    private readonly string _amountName;
-
-    private EffectSpell(SpellMetadata metadata, string amount, string amountName, FormulaEvaluator formulas)
+    private EffectSpell(SpellMetadata metadata, IBoundEffect effect)
     {
         Metadata = metadata;
-        _amount = amount;
-        _amountName = amountName;
-        _formulas = formulas;
+        Effect = effect;
     }
 
     public SpellId Id => new(Metadata.Id);
 
     public SpellMetadata Metadata { get; }
 
-    public Heal? HealAt(int level) =>
-        new Heal(HealEffect.Amount.Evaluate(_formulas, _amount, new LevelInputs(level), _amountName));
+    public IBoundEffect Effect { get; }
 
-    public IEnumerable<FormulaSlot> FormulaSlots => [HealEffect.Amount.Slot(_amountName, _amount)];
+    public IEnumerable<FormulaSlot> FormulaSlots => Effect.FormulaSlots;
 
-    /// <summary>
-    /// The spell the content's effects make, or why they can't be cast. Every effect is checked before any is used. A
-    /// spell written before effects, with a <c>healingFormula</c>, is one heal of that amount.
-    /// </summary>
+    /// <summary>The spell the content's effects make, or why it can't be cast. Every effect is checked first.</summary>
     public static bool TryBind(
-        SpellMetadata metadata, FormulaEvaluator formulas,
+        SpellMetadata metadata, EffectCatalog catalog,
         [NotNullWhen(true)] out EffectSpell? spell, [NotNullWhen(false)] out string? why)
     {
         spell = null;
-        var problems = new List<string>();
-        var effects = metadata.Effects;
-        var amountName = $"{metadata.Name}.effects[0].{HealEffect.Amount.Name}";
-        if (metadata.Mechanics?.HealingFormula is { } healingFormula)
-        {
-            if (effects != null)
-            {
-                problems.Add("it has effects and a mechanics.healingFormula, the old way to write a heal; keep one");
-            }
-
-            effects ??= [new SpellEffect(HealEffect.Kind, new Dictionary<string, string>
-            {
-                [HealEffect.Amount.Name] = healingFormula
-            })];
-            amountName = $"{metadata.Name}.healingFormula";
-        }
-
-        if (effects == null)
+        if (metadata.Effects == null)
         {
             why = "it has no effects, and no spell class is written for it";
             return false;
         }
 
-        problems.AddRange(effects.SelectMany(Problems));
-        if (effects.Count != 1)
+        var bindings = metadata.Effects.Select(effect => catalog.Bind(effect, metadata.Name)).ToList();
+        var problems = bindings.SelectMany(binding => binding.Problems).ToList();
+        if (bindings.Count != 1)
         {
-            problems.Add($"a spell has one effect for now, and this one has {effects.Count}");
+            problems.Add($"a spell has one effect for now, and this one has {bindings.Count}");
         }
 
-        if (metadata.Effects != null
+        if (metadata.Effects.Any(effect => !effect.Adapted)
             && !string.Equals(metadata.TargetType, nameof(SpellTargetType.SingleAlly), StringComparison.OrdinalIgnoreCase))
         {
             problems.Add($"effects are for targetType SingleAlly for now, not '{metadata.TargetType}'");
@@ -84,29 +57,7 @@ public sealed class EffectSpell : ISpellHandler, IFormulaSource
         }
 
         why = null;
-        spell = new EffectSpell(metadata, effects[0].Parameters[HealEffect.Amount.Name], amountName, formulas);
+        spell = new EffectSpell(metadata, bindings[0].Effect!);
         return true;
-    }
-
-    private static IEnumerable<string> Problems(SpellEffect effect, int index)
-    {
-        var at = $"effects[{index}]";
-        if (effect.Kind != HealEffect.Kind)
-        {
-            yield return effect.Kind == null
-                ? $"{at} has no kind"
-                : $"{at} has unknown kind '{effect.Kind}' (there is: {HealEffect.Kind}, {HealEffect.Purpose})";
-            yield break;
-        }
-
-        foreach (var field in effect.Parameters.Keys.Where(field => field != HealEffect.Amount.Name))
-        {
-            yield return $"{at} ({HealEffect.Kind}) has '{field}', which {HealEffect.Kind} doesn't take";
-        }
-
-        if (string.IsNullOrWhiteSpace(effect.Parameters.GetValueOrDefault(HealEffect.Amount.Name)))
-        {
-            yield return $"{at} ({HealEffect.Kind}) has no {HealEffect.Amount.Name}, the {HealEffect.Amount.Purpose}";
-        }
     }
 }

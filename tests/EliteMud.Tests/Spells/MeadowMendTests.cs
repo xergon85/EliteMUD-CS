@@ -107,7 +107,8 @@ public sealed class MeadowMendTests : IDisposable
             MaxHitPoints = 100, HitPoints = (short)before
         };
 
-        Assert.Equal(restored, new HealHandler(new EffectiveStats(RulesContent.Empty)).Apply(new Heal(7), target));
+        Assert.Equal(
+            new Healed(restored), new HealHandler(new EffectiveStats(RulesContent.Empty)).Apply(new Heal(7), target));
         Assert.Equal(after, target.HitPoints);
     }
 
@@ -133,9 +134,27 @@ public sealed class MeadowMendTests : IDisposable
     [InlineData(20)]
     public void TheAmount_IsWorkedOutAtTheLevelSupplied(int level)
     {
-        var spell = Registry(Spells(Heal("return level"))).Find("meadow mend");
+        var asked = new List<Heal>();
+        var formulas = new FormulaEvaluator();
+        var catalog = new EffectCatalog(formulas).Add(new HealEffect(), new HealsNobody(asked));
+        var spell = new SpellRegistry(
+            new SpellMetadataRegistry(Spells(Heal("return level"))), formulas, catalog,
+            NullLogger<SpellRegistry>.Instance).Find("meadow mend")!;
+        var ally = new PlayerState(1, "Ally", Yard, level: 50, "cleric", "human", sex: 1);
 
-        Assert.Equal(new Heal(level), spell!.HealAt(level));
+        spell.Effect!.Apply(new EffectUse(spell, ally, ally, level));
+
+        Assert.Equal([new Heal(level)], asked);
+    }
+
+    /// <summary>Notes each heal it is asked for, and heals nobody.</summary>
+    private sealed class HealsNobody(List<Heal> asked) : IEffectHandler<Heal, Healed>
+    {
+        public Healed Apply(Heal heal, ICombatant target)
+        {
+            asked.Add(heal);
+            return new Healed(0);
+        }
     }
 
     /// <summary>Scenario 3: a definition the engine can't run in full is kept, reported, and offered to nobody.</summary>
@@ -300,6 +319,35 @@ public sealed class MeadowMendTests : IDisposable
             ContentLoader.LoadSpells(Folder(file)).ToDictionary()).Find("999")!).FormulaSlots).Name);
     }
 
+    /// <summary>
+    /// Scenario 8, at the content's edge: the loader makes a healingFormula one heal, located at that field. Written
+    /// with effects too, both are kept as written, and the definition says it can't be read one way only.
+    /// </summary>
+    [Fact]
+    public void TheLoader_AdaptsAHealingFormula_AndKeepsBothWhenThereAreTwoWays()
+    {
+        var file = SpellsFile(Heal("return 7"));
+        var spells = file["spells"]!.AsArray();
+        var old = spells.Single(spell => (int)spell!["id"]! == 999)!.AsObject();
+        old.Remove("effects");
+        old["mechanics"] = JsonNode.Parse("""{"healingFormula": "return 7"}""");
+        var critic = spells.Single(spell => (int)spell!["id"]! == 15)!;
+        critic["mechanics"] = JsonNode.Parse("""{"healingFormula": "return 9"}""");
+
+        var loaded = ContentLoader.LoadSpells(Folder(file));
+
+        var adapted = Assert.Single(loaded[999].Effects!);
+        Assert.Equal(("heal", "healingFormula", true, "return 7"),
+            (adapted.Kind, adapted.At, adapted.Adapted, adapted.Fields["amount"]));
+        Assert.Empty(loaded[999].ContentProblems);
+        var both = loaded[15];
+        Assert.Equal("effects[0]", Assert.Single(both.Effects!).At);
+        Assert.Equal("return 9", both.Mechanics!.HealingFormula);
+        Assert.Equal(
+            ["it has effects and a mechanics.healingFormula, the old way to write a heal; keep one"],
+            both.ContentProblems);
+    }
+
     /// <summary>Two ways to write what a spell does, or effects for a spell that has a class: nothing is guessed.</summary>
     [Theory]
     [InlineData(999, """{"healingFormula": "return 9"}""",
@@ -319,8 +367,10 @@ public sealed class MeadowMendTests : IDisposable
         }
 
         var log = new FakeLogger<SpellRegistry>();
+        var formulas = new FormulaEvaluator();
         var registry = new SpellRegistry(
-            new SpellMetadataRegistry(ContentLoader.LoadSpells(Folder(file))), new FormulaEvaluator(), log);
+            new SpellMetadataRegistry(ContentLoader.LoadSpells(Folder(file))), formulas,
+            GameEffects.Catalog(formulas, new EffectiveStats(RulesContent.Empty)), log);
 
         Assert.Null(registry.Find(id.ToString()));
         Assert.Equal([warning], log.Collector.GetSnapshot().Select(record => record.Message));
@@ -362,8 +412,13 @@ public sealed class MeadowMendTests : IDisposable
     private static Dictionary<int, SpellMetadata> RealSpells() =>
         ContentLoader.LoadSpells(Path.Combine(RealWorld.RepositoryRoot, "content")).ToDictionary();
 
-    private static SpellRegistry Registry(Dictionary<int, SpellMetadata> spells) =>
-        new(new SpellMetadataRegistry(spells), new FormulaEvaluator(), NullLogger<SpellRegistry>.Instance);
+    private static SpellRegistry Registry(Dictionary<int, SpellMetadata> spells)
+    {
+        var formulas = new FormulaEvaluator();
+        return new SpellRegistry(
+            new SpellMetadataRegistry(spells), formulas,
+            GameEffects.Catalog(formulas, new EffectiveStats(RulesContent.Empty)), NullLogger<SpellRegistry>.Instance);
+    }
 
     private TestGame Game(Dictionary<int, SpellMetadata> spells, bool admin = false)
     {

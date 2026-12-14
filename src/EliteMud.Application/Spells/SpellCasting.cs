@@ -14,7 +14,6 @@ namespace EliteMud.Application.Spells;
 public sealed class SpellCasting(
     CombatDamage combatDamage,
     EffectiveStats stats,
-    HealHandler healing,
     IWorldState world,
     MagicWords magicWords,
     Random? random = null)
@@ -64,9 +63,18 @@ public sealed class SpellCasting(
             throw new ArgumentException($"{spell.Name} is harmful: it takes an {nameof(Attack)}.", nameof(spell));
         }
 
-        return Cast(spell, caster, () => spell.HealAt(caster.Level) is { } heal
-            ? Healed(spell, caster, target, healing.Apply(heal, target))
-            : GiveAffect(spell, caster, target));
+        IEffectOutcome? outcome = null;
+        var result = Cast(spell, caster, () =>
+        {
+            if (spell.Effect is not { } effect)
+            {
+                return GiveAffect(spell, caster, target);
+            }
+
+            outcome = effect.Apply(new EffectUse(spell, caster, target, caster.Level));
+            return outcome.Messages;
+        });
+        return result with { Effect = outcome };
     }
 
     private SkillResult Cast(ISpellHandler spell, ICombatant caster, Func<IEnumerable<SkillMessage>> effect)
@@ -126,26 +134,6 @@ public sealed class SpellCasting(
             toVictim: $"$n casts $t at you! [{outcome.Damage}]",
             toOthers: $"$n casts $t at $N! [{outcome.Damage}]",
             spell.Name).Concat(outcome.Messages);
-    }
-
-    private static IEnumerable<SkillMessage> Healed(
-        ISpellHandler spell, ICombatant caster, ICombatant target, int healed)
-    {
-        return target == caster
-            ?
-            [
-                new(SkillMessageTarget.Actor,
-                    $"You cast $t and heal yourself for {healed} hit points.", Text: spell.Name),
-                new(SkillMessageTarget.Others, "$n casts $t on $mself.", Text: spell.Name)
-            ]
-            :
-            [
-                new(SkillMessageTarget.Actor,
-                    $"You cast $t on $N, healing them for {healed} hit points.", target, spell.Name),
-                new(SkillMessageTarget.Victim,
-                    $"$n casts $t on you, healing you for {healed} hit points.", target, spell.Name),
-                new(SkillMessageTarget.Others, "$n casts $t on $N.", target, spell.Name)
-            ];
     }
 
     private static IEnumerable<SkillMessage> GiveAffect(ISpellHandler spell, ICombatant caster, ICombatant target)

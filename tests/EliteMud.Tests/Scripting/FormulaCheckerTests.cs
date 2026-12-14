@@ -1,6 +1,8 @@
+using EliteMud.Application.Effects;
 using EliteMud.Application.Formulas;
 using EliteMud.Application.Skills;
 using EliteMud.Application.Spells;
+using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Scripting;
 using EliteMud.Server;
@@ -136,7 +138,7 @@ public class FormulaCheckerTests
         var skills = new SkillRegistry(new SkillMetadataRegistry(ContentLoader.LoadSkills(contentRoot)), _evaluator);
         var spells = new SpellRegistry(
             new SpellMetadataRegistry(ContentLoader.LoadSpells(contentRoot)), _evaluator,
-            NullLogger<SpellRegistry>.Instance);
+            GameEffects.Catalog(_evaluator, new EffectiveStats(RulesContent.Empty)), NullLogger<SpellRegistry>.Instance);
 
         return skills.GetAllActiveSkills().Cast<object>()
             .Concat(skills.GetAllPassiveSkills())

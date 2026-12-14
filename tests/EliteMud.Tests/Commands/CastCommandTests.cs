@@ -1,5 +1,6 @@
 using EliteMud.Application.Commands;
 using EliteMud.Application.Commands.Shared;
+using EliteMud.Application.Effects;
 using EliteMud.Application.Spells;
 using EliteMud.Application.World;
 using EliteMud.Game;
@@ -784,9 +785,13 @@ public sealed class CastCommandTests : IDisposable
     private static Dictionary<int, SpellMetadata> Spells() =>
         ContentLoader.LoadSpells(Path.Combine(RealWorld.RepositoryRoot, "content")).ToDictionary();
 
-    private static SetSpellCommandHandler SetSpell(Dictionary<int, SpellMetadata> spells) =>
-        new(new SpellRegistry(
-            new SpellMetadataRegistry(spells), new FormulaEvaluator(), NullLogger<SpellRegistry>.Instance));
+    private static SetSpellCommandHandler SetSpell(Dictionary<int, SpellMetadata> spells)
+    {
+        var formulas = new FormulaEvaluator();
+        return new SetSpellCommandHandler(new SpellRegistry(
+            new SpellMetadataRegistry(spells), formulas,
+            GameEffects.Catalog(formulas, new EffectiveStats(RulesContent.Empty)), NullLogger<SpellRegistry>.Instance));
+    }
 
     private static void AssertPaidFor(TestConnection caster, SpellId spell)
     {

@@ -60,6 +60,27 @@ Only the relevant fields are shown. 999 belongs only in tests.
 - **Separate availability from knowledge.** Follow `docs/intents/19-spell-id.md`. Leave `spells` as a
   knowledge display. A broken formula on a supported spell still fails validation and startup as today.
   An unsupported effect makes only its spell unavailable.
+- **Effects stay out of casting.** In the owner's words: "Spellcasting should understand casting. Effect execution
+  should understand how to execute effects. Individual effect implementations should understand their own mechanics,
+  parameters, formulas and validation." A kind of effect is four pieces: its definition (`HealEffect`: kind, purpose,
+  fields, how one use resolves, what is told), the concrete effect (`Heal(7)`), its handler (`HealHandler`) and its
+  result (`Healed(2)`). `SpellCasting`, `ISpellHandler`, `EffectSpell` and `CastCommand` know only the generic
+  contracts, so a next effect changes none of them. A first version had `SpellCasting` depend on `HealHandler` and
+  branch on a heal; that was taken out.
+- **Typed registration.** "Please ensure the relationship between the effect, its handler and its result is
+  compile-time checked wherever possible, including registration." `EffectCatalog.Add(kind, handler)` infers both
+  types from both arguments, and the contracts are invariant, so a heal definition with a mark handler doesn't compile.
+  One explicit line per effect, in `GameEffects`, which startup and `--validate` both use. A kind added twice throws.
+- **Handlers bound at load.** Binding a content effect attaches its handler, so a cast only calls `Apply(use)`: no
+  lookup by kind on the way. The handlers exist when the content loads, so `BuildRules` loads the rules first and makes
+  the one `EffectiveStats`, which the services then share.
+- **Structured outcomes.** "The structured effect result should remain available independently of its rendered
+  messages. We will eventually want it for telemetry, combat reporting and potentially dependent effects." An effect
+  returns `EffectOutcome<TResult>`, its result and its messages; `SkillResult.Effect` carries it, and only tests read
+  it yet.
+- **Old format adapted at the content boundary.** `ContentLoader` turns a version 1 `mechanics.healingFormula` into one
+  heal effect, marked as adapted and located at `healingFormula`. A spell with both ways keeps both as written and gets
+  a content problem, so no winner is picked and nothing is dropped. The generic machinery knows nothing of heals.
 
 ## Scenarios
 
@@ -81,7 +102,8 @@ called meadow mend, through `ContentLoader.LoadSpells`, from a temporary folder.
      98 to 100 restores 2, 100 stays 100 and restores 0),
      `MeadowMendTests.AHeal_BelowNothingOrBeyondCounting_StaysBetweenWhereItWasAndTheMaximum` (`Heal(-5)` leaves 50,
      `Heal(int.MaxValue)` stops at 100),
-     `MeadowMendTests.TheAmount_IsWorkedOutAtTheLevelSupplied` (`HealAt(5)` is `Heal(5)`, `HealAt(20)` is `Heal(20)`)
+     `MeadowMendTests.TheAmount_IsWorkedOutAtTheLevelSupplied` (with a handler that only notes what it is asked,
+     using the spell at level 5 asks for `Heal(5)`, at 20 for `Heal(20)`)
 3. **Unsupported means unavailable.** Try an unknown kind, a heal plus an unsupported effect, then
    two heals. Each time retain 999, diagnose the reason and keep Cure Light usable. Neither command
    accepts 999 by name or number. No partial healing, mana cost, wait or proficiency changes.
@@ -119,7 +141,7 @@ called meadow mend, through `ContentLoader.LoadSpells`, from a temporary folder.
    lookup, targeting, formulas, messages, costs, failure paths and proficiency behaviour. Cover players
    and mobs, concentration failure and no-magic rooms. Run the full suite against the baseline and
    start the server once in the worktree to verify registration.
-   - Tests, unchanged but for how `setspell` is built: all of `CastCommandTests` (among them `ASpell_HasLegacysNumber`,
+   - Tests, unchanged but for how the spells and `setspell` are built: all of `CastCommandTests` (among them `ASpell_HasLegacysNumber`,
      `Cast_AHealingSpell_HealsAsMuchAsLegacy`, `Cast_AHealingSpell_OnAMob_HealsIt_UpToItsMaximum`,
      `Cast_AHealingSpell_LosingConcentration_HealsNobody_AndRoundsTheManaDown`,
      `Cast_InARoomWithoutMagic_Fizzles_AndCostsNoMana`, `Cast_BySeveralNamesThatFit_TakesTheLowestNumber`,
@@ -127,10 +149,27 @@ called meadow mend, through `ContentLoader.LoadSpells`, from a temporary folder.
      `Cast_ASpellRenamedInTheContent_IsTheSameSpell`), `CastDamageTests`, `ResistanceTests`, `MagicWordsTests`,
      `AffectTickTests`, `SpellsAndSkillsCommandTests`, `FormulaCheckerTests`. New:
      `CastCommandTests.Cast_AHealingSpell_ByAMob_HealsAtItsLevel` (a level 16 mob's cure light heals 3).
-   - The full suite: 1283 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
+   - The full suite: 1288 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
      `f672730` too (1257 of 1258 there). Build warnings are the same nine as at `f672730`.
    - The server started in the worktree, loaded 7 spell definitions without a warning and listened; `--validate` on
      the real content finds no spell or formula problem.
+
+7. **A second effect needs no machinery change.** An effect only the tests have, `test-mark` (`Mark`, `Marked`,
+   `MarkEffect`, `MarkHandler`), is added with one line and cast from the content.
+   - Tests: `EffectCatalogTests.ASecondKindOfEffect_IsCast_AndItsResultIsKept` (spell 998 with
+     `{"kind": "test-mark", "value": "return level"}` is cast by a level 10 player, and `SpellCasting.Help`'s result
+     holds `EffectOutcome<Marked>` with `Marked(10)`), `EffectCatalogTests.AKindAddedTwice_IsRefused`,
+     `EffectCatalogTests.AnUnknownKind_IsToldEveryKindThereIs`.
+   - `EffectRuleTests.Casting_KnowsNoKindOfEffect`: `SpellCasting`, `ISpellHandler`, `EffectSpell` and `CastCommand`
+     depend on no concrete effect, handler or result. Those are found as the types that close `EffectKind<,>` or
+     `IEffectHandler<,>`, and their type arguments, in the game and the tests, not by name. Checked by hand that a
+     `HealEffect` field in `SpellCasting` fails it.
+8. **Old-format Self healing, and where its formula is.** A version 1 heal keeps its target and is named at its own
+   field.
+   - Tests: `MeadowMendTests.AHealingFormula_TheOldWay_IsAHealOfThatAmount` (a `Self` spell with
+     `mechanics.healingFormula` heals 7, and its formula is checked as `meadow mend.healingFormula`),
+     `MeadowMendTests.TheLoader_AdaptsAHealingFormula_AndKeepsBothWhenThereAreTwoWays` (the adapted effect is `heal` at
+     `healingFormula`; a spell with both keeps its effects and its `healingFormula` and has the content problem).
 
 Players keep their existing spells and saves. Builders can add and rebalance a simple heal in content.
 An immortal can no longer grant an unsupported definition.
@@ -145,32 +184,42 @@ An immortal can no longer grant an unsupported definition.
 
 - `content/spells/spells.json` is at version 2. Cure light and cure critic have
   `"effects": [{ "kind": "heal", "amount": ... }]` with their old formulas; their `mechanics` keep only the note.
-- `SpellMetadata.Effects` (Game) holds a spell's effects as the content writes them: a `SpellEffect` is a kind and every
-  other field, so `ContentLoader` loses nothing the engine doesn't know. Null when the spell has no `effects`.
-- `HealEffect` (Application, `Effects/Heal.cs`) is `heal`: its kind, its purpose, and its one field,
-  `Amount = new NumberFormula<LevelInputs>("amount", "hit points to restore")`. The load-time check takes its slot from
-  `Amount.Slot` and casting evaluates it with `Amount.Evaluate`, which only takes a `LevelInputs`, so the two can't
-  disagree.
-- `Heal(int Amount)` is the instruction one cast comes to. `HealHandler.Apply(heal, target)` heals any `ICombatant` up
-  to its effective maximum, and no further than hit points can hold, and returns what it restored. An amount below 0
-  restores nothing.
-- `EffectSpell` is an `ISpellHandler` the content makes. `EffectSpell.TryBind` checks the whole definition first and
-  says everything that's wrong with it; it binds only one `heal` on a `SingleAlly` spell. A spell written the version 1
-  way, with a `healingFormula` and no `effects`, is bound as one heal whatever its target, as the cure classes were. `CureLightWoundsSpell` and
-  `CureCriticSpell` are gone.
-- `ISpellHandler.HealAt(level)` replaces `CalculateHealing(caster, target)`. `SpellCasting.Help` calls it with the
-  caster's level once the cast has worked, gives the heal to `HealHandler`, and builds the same messages as before from
-  what it restored, with the spell's name in `$t`. The checks, their order, the costs, the wait and the improvement are
-  unchanged.
-- `SpellRegistry` holds the spells that can be cast: the five classes, found as before, and an `EffectSpell` for every
-  other definition that binds. It warns about the rest and leaves them out:
+- Game: `SpellMetadata.Effects` holds a spell's effects as the content writes them. A `SpellEffect` is a kind, every
+  other field, where it is (`At`: `effects[0]`) and whether the loader adapted it. `SpellMetadata.ContentProblems` holds
+  what the content says that can't be read one way only.
+- `ContentLoader` reads `effects` with every field as written (a null field counts as not written). A spell without
+  `effects` but with `mechanics.healingFormula` gets one adapted heal effect at `healingFormula`; one with both keeps
+  both and gets a content problem.
+- Generic effects (Application, `Effects/`): `EffectKind<TEffect, TResult>` (kind, purpose, fields, `Resolve`, `Tell`),
+  `IEffectHandler<TEffect, TResult>`, `IBoundEffect` (`Apply(EffectUse)`, and its formulas for the load-time check),
+  `EffectUse` (spell, actor, target, level), `IEffectOutcome` and `EffectOutcome<TResult>`, `IEffectField` with
+  `NumberFormula<TInputs>`, `BoundFields`, and `EffectCatalog` (`Add`, `Bind`). A kind checks the content's fields
+  against its own (none unknown, none missing) and names its formulas `<spell>.<where>`, e.g.
+  `meadow mend.effects[0].amount`.
+- Heal (`Effects/Heal.cs`): `Heal(int Amount)`, `Healed(int Restored)`, `HealEffect` with
+  `Amount = new NumberFormula<LevelInputs>("amount", "hit points to restore")` and today's heal messages word for word,
+  and `HealHandler`, which heals up to the effective maximum, no further than hit points can hold, and nothing below 0.
+- `GameEffects.Catalog(formulas, stats)` adds every kind the game has: `.Add(new HealEffect(), new HealHandler(stats))`.
+- `EffectSpell` is an `ISpellHandler` the content makes, and only generic: it binds the effects through the catalog,
+  allows one, and applies the `SingleAlly` rule to effects written as `effects`, not adapted ones. `CureLightWoundsSpell`
+  and `CureCriticSpell` are gone.
+- `ISpellHandler.Effect` (an `IBoundEffect`, null for class spells) replaces `CalculateHealing(caster, target)`.
+  `SpellCasting.Help` applies it with the caster's level once the cast has worked and shows its messages; otherwise it
+  gives the class spell's affects as before. The checks, their order, the costs, the wait and the improvement are
+  unchanged, and so is the harmful path. `SkillResult.Effect` carries the outcome.
+- `SpellRegistry` takes the catalog and holds the spells that can be cast: the five classes, found as before, and an
+  `EffectSpell` for every other definition that binds. It warns about the rest (content problems, effects on a class
+  spell, effects that don't bind) and leaves them out:
   `Spell 999 'meadow mend' can't be cast: effects[0] has unknown kind 'sparkle' (there is: heal, restores hit points,
   up to the target's maximum). Neither cast nor setspell offers it.` `SpellRegistry.Find` is the lookup by number or
   start of name, among those spells only; it moved there from `SpellMetadataRegistry`. `cast` and `setspell` both use
   it, and `setspell` lists `GetAllSpells()`.
 - `spells` still reads `SpellMetadataRegistry`, so it shows a spell the character knows even when it can't be cast.
-- `ServerBootstrap.BuildRules` and `CheckFormulas` are internal, for the test of scenario 5.
-- `TestGame` takes `admin: true` to let its players use admin commands; `TestConnection.Account` names their account.
+- `ServerBootstrap.BuildRules` loads the rules, makes the one `EffectiveStats` and the catalog, and returns them with
+  the registries; the services register that `EffectiveStats`. `BuildRules` and `CheckFormulas` are internal, for the
+  test of scenario 5.
+- `TestGame` takes `admin: true` to let its players use admin commands, and `effects:` to add kinds for a test;
+  `Service<T>()` gives one of its services. `TestConnection.Account` names the players' account.
 - `docs/content-schema.md`: `effects`, the `heal` kind, what leaves a spell out, and how version 1 content is read.
 
 ## Different on purpose
@@ -181,7 +230,8 @@ An immortal can no longer grant an unsupported definition.
   content is like that.
 - The start of a name finds the lowest-numbered spell that can be cast, not the lowest-numbered defined one.
 - A formula error in a cure is named `cure light.effects[0].amount` instead of `cure light.healingFormula`.
-- A spell with a class of its own and `effects` in the content is left out; before, the class ignored `effects`.
+- A spell with a class of its own and `effects` in the content is left out; before, the class ignored `effects`. So is
+  one with a class and a `healingFormula`, which the loader now reads as a heal effect.
 - A heal whose amount comes out below 0 restores nothing. Before, a cure formula that did so took hit points away
   without an attack; none of the content's can.
 - A field of an effect that is `null` counts as not written, so `"amount": null` leaves the spell out like a missing
@@ -190,10 +240,11 @@ An immortal can no longer grant an unsupported definition.
 ## Left for later
 
 - Every other effect (damage, giving and removing affects), and more than one effect per spell, which legacy Heal needs.
-- How effects are registered. With one, `EffectSpell` knows `heal` directly; a second effect needs a catalog of kinds,
-  explicit or found at startup, which the vision notes leave open.
+- How kinds are found: one explicit line each in `GameEffects` for now. Scanning or generating them can come later
+  without changing the content or the contracts.
+- `EffectUse` names a spell as the source; generalise it beyond spells when skill effects arrive.
 - The five other spells still have classes and `mechanics` formulas.
-- Items supplying their own level (`HealAt(level)` already takes it), and a skill healing by an amount it works out.
+- Items supplying their own level (`EffectUse` already takes it), and a skill healing by an amount it works out.
 - Legacy's healing messages (self or other, partial or full, `lib/misc/messages:762–771`): the messages are still the
   ones this game had.
 - An `amount` written as a number (`"amount": 7`) is read as the formula `7`, which isn't Lua, so the server stops and

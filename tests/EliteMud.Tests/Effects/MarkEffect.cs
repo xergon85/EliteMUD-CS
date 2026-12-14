@@ -1,0 +1,35 @@
+using EliteMud.Application.Effects;
+using EliteMud.Application.Formulas;
+using EliteMud.Application.Skills;
+using EliteMud.Game;
+
+namespace EliteMud.Tests.Effects;
+
+/// <summary>Mark the target with this number: an effect only the tests have, to show a second one needs no new code.</summary>
+public readonly record struct Mark(int Value);
+
+/// <summary>The number a mark left.</summary>
+public readonly record struct Marked(int Value);
+
+/// <summary><c>test-mark</c>: its value is a formula at the level supplied.</summary>
+public sealed class MarkEffect : EffectKind<Mark, Marked>
+{
+    private static readonly NumberFormula<LevelInputs> Value = new("value", "the number to mark with");
+
+    public override string Kind => "test-mark";
+
+    public override string Purpose => "marks the target with a number";
+
+    protected override IReadOnlyList<IEffectField> Fields => [Value];
+
+    protected override Mark Resolve(BoundFields fields, EffectUse use) =>
+        new(fields.Evaluate(Value, new LevelInputs(use.Level)));
+
+    protected override IEnumerable<SkillMessage> Tell(Marked marked, EffectUse use) =>
+        [new(SkillMessageTarget.Actor, $"Your $t marks $N with {marked.Value}.", use.Target, use.Spell.Name)];
+}
+
+public sealed class MarkHandler : IEffectHandler<Mark, Marked>
+{
+    public Marked Apply(Mark mark, ICombatant target) => new(mark.Value);
+}

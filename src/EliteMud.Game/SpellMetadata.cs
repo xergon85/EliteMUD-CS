@@ -18,13 +18,26 @@ public sealed record SpellMetadata(
     Position MinimumPosition,
     IReadOnlyDictionary<string, ClassSpellRestriction> ClassRestrictions,
     SpellMechanics? Mechanics,
-    IReadOnlyList<SpellEffect>? Effects = null);
+    IReadOnlyList<SpellEffect>? Effects = null)
+{
+    /// <summary>What the content says that can't be read one way only; a spell with any can't be cast.</summary>
+    public IReadOnlyList<string> ContentProblems { get; init; } = [];
+}
 
 /// <summary>
 /// One thing a spell does, as the content writes it: its kind, such as heal, and its other fields, such as the heal's
 /// amount. Fields that aren't text are kept as their JSON.
 /// </summary>
-public sealed record SpellEffect(string? Kind, IReadOnlyDictionary<string, string> Parameters);
+/// <param name="At">Where it is in the spell: "effects[0]", or the older field it was adapted from</param>
+/// <param name="Adapted">Whether the loader made it from content written before effects, rather than read it</param>
+public sealed record SpellEffect(
+    string? Kind, IReadOnlyDictionary<string, string> Fields, string At, bool Adapted = false)
+{
+    /// <summary>
+    /// Where a field is: "effects[0].amount", or for an effect adapted from one older field, that field.
+    /// </summary>
+    public string Locate(string field) => Adapted ? At : $"{At}.{field}";
+}
 
 /// <summary>
 /// Class-specific restrictions for learning and casting a spell
@@ -41,7 +54,7 @@ public sealed record ClassSpellRestriction(
 public sealed class SpellMechanics
 {
     public string? DamageFormula { get; init; }
-    /// <summary>How content written before effects heals: read as one heal with this amount.</summary>
+    /// <summary>How content written before effects heals: the loader makes it one heal effect with this amount.</summary>
     public string? HealingFormula { get; init; }
     public string? DurationFormula { get; init; }
     public string? ArmorClassBonusFormula { get; init; }

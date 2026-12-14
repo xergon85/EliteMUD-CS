@@ -1,0 +1,46 @@
+using EliteMud.Game;
+using EliteMud.Scripting;
+
+namespace EliteMud.Application.Effects;
+
+/// <summary>An effect from the content, bound to its handler, or every reason it can't be.</summary>
+public sealed record EffectBinding(IBoundEffect? Effect, IReadOnlyList<string> Problems);
+
+/// <summary>
+/// The kinds of effect the content can name, each with its handler. The kinds the game has are added in
+/// <see cref="GameEffects"/>.
+/// </summary>
+public sealed class EffectCatalog(FormulaEvaluator formulas)
+{
+    private readonly Dictionary<string, (string Purpose, Func<SpellEffect, string, EffectBinding> Bind)> _kinds = new();
+
+    /// <summary>A kind and its handler: they must agree on the concrete effect and the result.</summary>
+    public EffectCatalog Add<TEffect, TResult>(
+        EffectKind<TEffect, TResult> kind, IEffectHandler<TEffect, TResult> handler)
+    {
+        if (!_kinds.TryAdd(kind.Kind, (kind.Purpose, (content, owner) => kind.Bind(content, owner, formulas, handler))))
+        {
+            throw new InvalidOperationException($"Effect kind '{kind.Kind}' is added twice.");
+        }
+
+        return this;
+    }
+
+    /// <summary>The content's effect, bound to its handler, or every reason it can't be.</summary>
+    /// <param name="owner">What error messages call the spell, e.g. "meadow mend"</param>
+    public EffectBinding Bind(SpellEffect content, string owner)
+    {
+        if (content.Kind != null && _kinds.TryGetValue(content.Kind, out var kind))
+        {
+            return kind.Bind(content, owner);
+        }
+
+        var known = string.Join("; ", _kinds.Select(known => $"{known.Key}, {known.Value.Purpose}"));
+        return new EffectBinding(null,
+        [
+            content.Kind == null
+                ? $"{content.At} has no kind"
+                : $"{content.At} has unknown kind '{content.Kind}' (there is: {known})"
+        ]);
+    }
+}
