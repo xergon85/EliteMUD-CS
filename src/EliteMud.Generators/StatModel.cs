@@ -21,6 +21,7 @@ internal sealed record StatModel(
     bool Adapted,
     bool Calculated,
     bool CalculateValid,
+    bool WritesResolve,
     EquatableArray<Input> Inputs)
 {
     public IEnumerable<string> Ways()

@@ -100,8 +100,12 @@ public sealed class StatGeneratorTests
         "Stat 'Odd' has no way to get its value; give it exactly one: a static Calculate method, IModifiableStat or IAdaptedStat")]
     [InlineData("ESTAT006", "public sealed partial class Odd : IStat { public static string Key => System.Guid.NewGuid().ToString(); static int Calculate() => 1; }",
         "Stat 'Odd' needs a constant, non-empty key: public static string Key => \"some_key\";")]
-    [InlineData("ESTAT007", "public sealed class Odd : IStat { public static string Key => \"odd\"; static int Calculate() => 1; public static int Resolve(StatReader s, ICombatant c) => 1; }",
-        "Stat 'Odd' must be a top-level, non-generic partial type so its Resolve can be generated")]
+    [InlineData("ESTAT007", "public sealed class Odd : IStat { public static string Key => \"odd\"; static int Calculate() => 1; }",
+        "Stat 'Odd' must be a top-level, non-generic, non-file-local partial type so its Resolve can be generated")]
+    [InlineData("ESTAT009", "public sealed partial class Odd : IStat { public static string Key => \"odd\"; static int Calculate() => 1; static int IStat.Resolve(StatReader s, ICombatant c) => 1; }",
+        "Stat 'Odd' writes Resolve, which the build generates from what the stat declares; remove it")]
+    [InlineData("ESTAT006", "public sealed partial class Odd : IStat { public static string Key { get; set; } = \"odd\"; static int Calculate() => 1; }",
+        "Stat 'Odd' needs a constant, non-empty key: public static string Key => \"some_key\";")]
     [InlineData("ESTAT008", "public sealed partial class Odd : IStat { public static string Key => \"odd\"; int Calculate() => 1; }",
         "Odd.Calculate must be one static method that returns int")]
     public void OtherDeclarationsThatCantBeWired_FailTheBuild(string id, string declaration, string message)

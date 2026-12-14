@@ -33,11 +33,15 @@ internal static class StatDiagnostics
 
     public static readonly DiagnosticDescriptor CantComplete = Error(
         "ESTAT007", "The generator can't complete the stat",
-        "Stat '{0}' must be a top-level, non-generic partial type so its Resolve can be generated");
+        "Stat '{0}' must be a top-level, non-generic, non-file-local partial type so its Resolve can be generated");
 
     public static readonly DiagnosticDescriptor CalculateShape = Error(
         "ESTAT008", "Calculate has the wrong shape",
         "{0}.Calculate must be one static method that returns int");
+
+    public static readonly DiagnosticDescriptor WrittenResolve = Error(
+        "ESTAT009", "A stat's Resolve is generated",
+        "Stat '{0}' writes Resolve, which the build generates from what the stat declares; remove it");
 
     private static DiagnosticDescriptor Error(string id, string title, string message) =>
         new(id, title, message, Category, DiagnosticSeverity.Error, isEnabledByDefault: true);

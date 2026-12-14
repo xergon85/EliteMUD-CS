@@ -10,15 +10,13 @@ namespace EliteMud.Application.Stats;
 public sealed class StatReader
 {
     private readonly RulesContent _rules;
+    private readonly EffectiveStats _existing;
 
     internal StatReader(RulesContent rules, EffectiveStats existing)
     {
         _rules = rules;
-        Existing = existing;
+        _existing = existing;
     }
-
-    /// <summary>The existing reads an <see cref="IAdaptedStat"/> takes its value from.</summary>
-    public EffectiveStats Existing { get; }
 
     public Effective<T> Read<T>(ICombatant combatant) where T : IStat => new(T.Resolve(this, combatant));
 
@@ -28,6 +26,9 @@ public sealed class StatReader
         var value = Base<T>(combatant) + LocationContributions.Of<T>(combatant).Sum(modifier => modifier.Amount);
         return T.Limit(value, combatant, _rules);
     }
+
+    /// <summary>An adapted stat: the existing read it names.</summary>
+    public int Adapted<T>(ICombatant combatant) where T : IAdaptedStat => T.Read(_existing, combatant);
 
     private static int Base<T>(ICombatant combatant) where T : IModifiableStat => combatant switch
     {
