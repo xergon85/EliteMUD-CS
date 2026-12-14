@@ -4,10 +4,15 @@
     <ProjectReference Include="..\EliteMud.Game\EliteMud.Game.csproj" />
     <ProjectReference Include="..\EliteMud.Data\EliteMud.Data.csproj" />
     <ProjectReference Include="..\EliteMud.Scripting\EliteMud.Scripting.csproj" />
+    <!-- Wires the stats while the game builds; nothing of it ships with the server -->
+    <ProjectReference Include="..\EliteMud.Generators\EliteMud.Generators.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- The generated stat wiring is written to obj/<configuration>/<framework>/generated, to read -->
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
   </PropertyGroup>
 
 </Project>
