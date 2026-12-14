@@ -233,6 +233,7 @@ Grouped by area. Checkboxes make this usable as a working list.
 - [ ] Lua hooks: `OnCombatStart`, `OnDamage`, `OnDeath`, `OnKill`
 
 ### Skills & Spells
+- [x] [Content-driven healing](vision/content-driven-spells.md) — builders can create Meadow Mend using the same effect as both cures (#178)
 - [ ] More skills: disarm, trip, circle, tumble, riposte, berserk, plus the rest of the legacy list
 - [ ] Debuffs: curse, weaken, slow, poison
 - [ ] Utility: detect magic, invisibility, teleport

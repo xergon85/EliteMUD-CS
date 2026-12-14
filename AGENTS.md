@@ -73,6 +73,7 @@ This file guides agentic coding assistants working in this repository.
 - The index never needs rebuilding unless the legacy source changes.
 
 ## Documentation
+- For spell architecture discussions, read `docs/vision/content-driven-spells.md` first and update its decisions and next question as the discussion moves on.
 - Keep roadmap in `docs/roadmap.md`.
 - Keep content schema in `docs/content-schema.md`.
 - EF Core migration procedure: `docs/database-migrations.md`.
