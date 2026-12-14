@@ -5,6 +5,7 @@ using EliteMud.Game;
 using EliteMud.Scripting;
 using EliteMud.Server;
 using EliteMud.Tests.Server;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace EliteMud.Tests.Scripting;
 
@@ -93,12 +94,21 @@ public class FormulaCheckerTests
             using var document = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(contentRoot, file)));
             foreach (var entry in document.RootElement.GetProperty(key).EnumerateArray())
             {
+                var name = entry.GetProperty("name").GetString();
+                if (entry.TryGetProperty("effects", out var effects))
+                {
+                    missing.AddRange(effects.EnumerateArray()
+                        .Select((effect, index) => (effect, index))
+                        .Where(effect => effect.effect.TryGetProperty("amount", out _))
+                        .Select(effect => $"{name}.effects[{effect.index}].amount")
+                        .Where(slotName => !slots.Contains(slotName)));
+                }
+
                 if (!entry.TryGetProperty("mechanics", out var mechanics) || mechanics.ValueKind != System.Text.Json.JsonValueKind.Object)
                 {
                     continue;
                 }
 
-                var name = entry.GetProperty("name").GetString();
                 missing.AddRange(mechanics.EnumerateObject()
                     .Where(field => field.Name.EndsWith("Formula", StringComparison.Ordinal)
                                     && field.Value.ValueKind == System.Text.Json.JsonValueKind.String
@@ -124,7 +134,9 @@ public class FormulaCheckerTests
     private List<FormulaSlot> AllSlots(string contentRoot)
     {
         var skills = new SkillRegistry(new SkillMetadataRegistry(ContentLoader.LoadSkills(contentRoot)), _evaluator);
-        var spells = new SpellRegistry(new SpellMetadataRegistry(ContentLoader.LoadSpells(contentRoot)), _evaluator);
+        var spells = new SpellRegistry(
+            new SpellMetadataRegistry(ContentLoader.LoadSpells(contentRoot)), _evaluator,
+            NullLogger<SpellRegistry>.Instance);
 
         return skills.GetAllActiveSkills().Cast<object>()
             .Concat(skills.GetAllPassiveSkills())

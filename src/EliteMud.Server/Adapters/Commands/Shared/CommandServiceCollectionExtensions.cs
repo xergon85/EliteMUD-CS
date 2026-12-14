@@ -1,5 +1,6 @@
 using EliteMud.Application.Combat;
 using EliteMud.Application.Commands.Shared;
+using EliteMud.Application.Effects;
 using EliteMud.Application.Session;
 using EliteMud.Application.Skills;
 using EliteMud.Application.Spells;
@@ -34,6 +35,7 @@ internal static class CommandServiceCollectionExtensions
             .AddSingleton<MeleeAttackExecutor>()
             .AddSingleton<BackstabSkillExecutor>()
             .AddSingleton<MagicWords>()
+            .AddSingleton<HealHandler>()
             .AddSingleton<SpellCasting>()
             
             // Infrastructure

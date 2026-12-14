@@ -17,7 +17,14 @@ public sealed record SpellMetadata(
     string TargetType,
     Position MinimumPosition,
     IReadOnlyDictionary<string, ClassSpellRestriction> ClassRestrictions,
-    SpellMechanics? Mechanics);
+    SpellMechanics? Mechanics,
+    IReadOnlyList<SpellEffect>? Effects = null);
+
+/// <summary>
+/// One thing a spell does, as the content writes it: its kind, such as heal, and its other fields, such as the heal's
+/// amount. Fields that aren't text are kept as their JSON.
+/// </summary>
+public sealed record SpellEffect(string? Kind, IReadOnlyDictionary<string, string> Parameters);
 
 /// <summary>
 /// Class-specific restrictions for learning and casting a spell
@@ -34,6 +41,7 @@ public sealed record ClassSpellRestriction(
 public sealed class SpellMechanics
 {
     public string? DamageFormula { get; init; }
+    /// <summary>How content written before effects heals: read as one heal with this amount.</summary>
     public string? HealingFormula { get; init; }
     public string? DurationFormula { get; init; }
     public string? ArmorClassBonusFormula { get; init; }

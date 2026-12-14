@@ -11,7 +11,7 @@ namespace EliteMud.Application.Commands;
 /// </summary>
 [Command("cast", Aliases = new[] { "c", "ca" })]
 public sealed class CastCommand(
-    SpellRegistry spells, SpellMetadataRegistry spellNames, TargetFinder targets, Attacks attacks, SpellCasting casting)
+    SpellRegistry spells, TargetFinder targets, Attacks attacks, SpellCasting casting)
     : ICommand
 {
     public void Run(CommandContext context)
@@ -30,15 +30,9 @@ public sealed class CastCommand(
             return;
         }
 
-        if (spellNames.Find(spellName) is not { } named)
+        if (spells.Find(spellName) is not { } spell)
         {
             context.Reply("Sim Sala Bim Bam Bom???");
-            return;
-        }
-
-        if (!spells.TryGetSpell(new SpellId(named.Id), out var spell) || spell == null)
-        {
-            context.Reply($"The spell '{named.Name}' is not implemented yet.");
             return;
         }
 

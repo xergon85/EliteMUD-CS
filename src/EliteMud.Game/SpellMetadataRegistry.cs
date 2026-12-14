@@ -30,22 +30,6 @@ public sealed class SpellMetadataRegistry
     }
 
     /// <summary>
-    /// The spell someone typed, by its number or its name. The start of a name works too; if several fit, the lowest
-    /// number wins (legacy search_block, interpreter.c:671).
-    /// </summary>
-    public SpellMetadata? Find(string typed)
-    {
-        if (int.TryParse(typed, out var number))
-        {
-            return Get(new SpellId(number));
-        }
-
-        return typed.Length == 0
-            ? null
-            : GetAll().FirstOrDefault(spell => spell.Name.StartsWith(typed, StringComparison.OrdinalIgnoreCase));
-    }
-
-    /// <summary>
     /// Get all spell metadata, by number
     /// </summary>
     public IEnumerable<SpellMetadata> GetAll()

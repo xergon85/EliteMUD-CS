@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "description": "Spell metadata for EliteMUD",
   "spells": [
     {
@@ -154,8 +154,10 @@
           "difficulty": 0
         }
       ],
+      "effects": [
+        { "kind": "heal", "amount": "return random(1, 8) + random(1, 8) + random(1, 8) + 3" }
+      ],
       "mechanics": {
-        "healingFormula": "return random(1, 8) + random(1, 8) + random(1, 8) + 3",
         "note": "Cure Critic heals 3d8 + 3 HP, at any level"
       }
     },
@@ -197,8 +199,10 @@
           "difficulty": 0
         }
       ],
+      "effects": [
+        { "kind": "heal", "amount": "return random(1, 8) + 1 + div(level, 16)" }
+      ],
       "mechanics": {
-        "healingFormula": "return random(1, 8) + 1 + div(level, 16)",
         "note": "Cure Light heals 1d8 + 1 + level/16 HP"
       }
     },

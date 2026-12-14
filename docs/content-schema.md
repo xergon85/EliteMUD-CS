@@ -433,14 +433,18 @@ Each skill has an array of 20 class restriction entries (one per class):
   "classRestrictions": [
     { "class": "cleric", "minLevel": 1, "maxProficiency": 95, "difficulty": 5 }
   ],
+  "effects": [
+    { "kind": "heal", "amount": "return random(1, 8) + 1 + div(level, 16)" }
+  ],
   "mechanics": {
-    "healingFormula": "return random(1, 8) + 1 + div(level, 16)",
     "note": "Cure Light heals 1d8 + 1 + level/16 HP"
   }
 }
 ```
 
-- `id` - the spell's legacy number (spells.h), which its spell class names. Players can type it (`cast 16`), scrolls,
+The file is at `"version": 2`, which added `effects`.
+
+- `id` - the spell's legacy number (spells.h). Players can type it (`cast 16`), scrolls,
   wands and potions refer to it, and a character's spells are saved by it. Renaming a spell keeps its `id`, so
   characters keep knowing it.
 - `name` - legacy's name (`spells[]`, spellconst.c), which players type between quotes (`cast 'cure light'`). The start of
@@ -453,8 +457,29 @@ Each skill has an array of 20 class restriction entries (one per class):
   no one is named.
 - `minimumPosition` - the lowest position to cast it in: `Fighting` or `Standing` (so not in a fight). Missing or
   misspelled: a warning, and `Standing`.
-- `mechanics` - the formulas for what the spell does: `damageFormula`, `healingFormula`, or `durationFormula` with the
-  bonuses of an affect. Whether a cast fails is no formula: it is the same roll for every spell (`SpellCasting`).
+- `effects` - what the spell does, made of effects the engine knows, so a spell needs no code of its own. For now a
+  spell can have one effect, `heal`, and only with `targetType` `SingleAlly`:
+
+  | Kind | What it does | Fields |
+  |---|---|---|
+  | `heal` | restores hit points, up to the target's maximum (legacy `mag_points`, magic.c:415) | `amount`: a formula with `LevelInputs`, the hit points to restore. Casting supplies the caster's level, and each cast rolls afresh. |
+
+  Cure light (16) and cure critic (15) are written this way. A spell that has `effects` can be cast only if the engine
+  can run all of them: an unknown `kind`, a field the kind doesn't take, a missing `amount`, more than one effect, or
+  another `targetType` leaves it out with a warning naming its number, name and why (`Spell 999 'meadow mend' can't be
+  cast: effects[0] has unknown kind 'sparkle' ...`). The rest of the content loads. A spell left out is still defined:
+  `spells` shows it to those who know it, and characters keep knowing it, but neither `cast` nor `setspell` offers it.
+  A broken `amount` formula on a spell that can be cast stops the server, as any formula does.
+- `mechanics` - the formulas of the spells written as a class in code (armor, bless, burning hands, lightning bolt,
+  magic missile): `damageFormula`, or `durationFormula` with the bonuses of an affect. A spell with a class of its own
+  can't have `effects`; it is left out with a warning. Whether a cast fails is no formula: it is the same roll for
+  every spell (`SpellCasting`).
+- A spell with neither `effects` nor a class can't be cast, and is left out with a warning.
+
+**Version 1 content.** Before `effects`, a heal was `mechanics.healingFormula`. A spell written that way, without
+`effects`, is still read as one `heal` with that `amount`, so older content keeps working; its formula is checked as
+`<name>.healingFormula`. A spell with both `effects` and a `healingFormula` is left out with a warning, since it says
+two things.
 
 Roll dice separately: 3d8 is `random(1, 8) + random(1, 8) + random(1, 8)`, not `random(3, 24)`.
 
@@ -465,7 +490,7 @@ Roll dice separately: 3d8 is `random(1, 8) + random(1, 8) + random(1, 8)`, not `
 
   | Inputs | Variables | Used by |
   |---|---|---|
-  | `LevelInputs` | `level` | damage, healing, duration and bonus formulas |
+  | `LevelInputs` | `level` | damage, duration and bonus formulas, and a heal's `amount` |
   | `SkillCheckInputs` | `skillPercent` | skill hit checks |
   | `DefenseCheckInputs` | `damage`, `skillPercent` | dodge/parry activation |
   | `DefenseEffectInputs` | `damage`, `level` | dodge/parry effect |

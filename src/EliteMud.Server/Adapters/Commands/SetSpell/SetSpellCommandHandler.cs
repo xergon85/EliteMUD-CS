@@ -1,4 +1,5 @@
 using EliteMud.Application.Commands.Shared;
+using EliteMud.Application.Spells;
 using EliteMud.Game;
 using EliteMud.Server.Adapters.Commands.Shared;
 
@@ -7,11 +8,11 @@ namespace EliteMud.Server.Adapters.Commands.SetSpell;
 [Command("setspell", Admin = true)]
 internal sealed class SetSpellCommandHandler : ICommandHandler
 {
-    private readonly SpellMetadataRegistry _metadataRegistry;
+    private readonly SpellRegistry _spells;
 
-    public SetSpellCommandHandler(SpellMetadataRegistry metadataRegistry)
+    public SetSpellCommandHandler(SpellRegistry spells)
     {
-        _metadataRegistry = metadataRegistry;
+        _spells = spells;
     }
 
     public async ValueTask<CommandOutcome> HandleAsync(
@@ -48,19 +49,19 @@ internal sealed class SetSpellCommandHandler : ICommandHandler
         // Parse spell name or ID (everything except last argument)
         var spellIdentifier = string.Join(' ', parts[..^1]).Trim('\'');
 
-        var metadata = _metadataRegistry.Find(spellIdentifier);
-        if (metadata == null)
+        var spell = _spells.Find(spellIdentifier);
+        if (spell == null)
         {
             await context.Session.SendLineAsync($"Unknown spell: {spellIdentifier}", cancellationToken);
             await context.Session.SendLineAsync(AvailableSpells(), cancellationToken);
             return CommandOutcome.Continue;
         }
 
-        context.Player.SetSpell(new SpellId(metadata.Id), proficiency);
-        await context.Session.SendLineAsync($"You set your '{metadata.Name}' spell to {proficiency}%.", cancellationToken);
+        context.Player.SetSpell(spell.Id, proficiency);
+        await context.Session.SendLineAsync($"You set your '{spell.Name}' spell to {proficiency}%.", cancellationToken);
         return CommandOutcome.Continue;
     }
 
     private string AvailableSpells() =>
-        "Available spells: " + string.Join(", ", _metadataRegistry.GetAll().Select(spell => $"{spell.Name} ({spell.Id})"));
+        "Available spells: " + string.Join(", ", _spells.GetAllSpells().Select(spell => $"{spell.Name} ({spell.Id.Value})"));
 }

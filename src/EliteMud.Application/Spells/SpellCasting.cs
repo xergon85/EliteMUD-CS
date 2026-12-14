@@ -1,4 +1,5 @@
 using EliteMud.Application.Combat;
+using EliteMud.Application.Effects;
 using EliteMud.Application.Skills;
 using EliteMud.Application.World;
 using EliteMud.Game;
@@ -11,7 +12,12 @@ namespace EliteMud.Application.Spells;
 /// <see cref="EliteMud.Application.Commands.CastCommand"/>.
 /// </summary>
 public sealed class SpellCasting(
-    CombatDamage combatDamage, EffectiveStats stats, IWorldState world, MagicWords magicWords, Random? random = null)
+    CombatDamage combatDamage,
+    EffectiveStats stats,
+    HealHandler healing,
+    IWorldState world,
+    MagicWords magicWords,
+    Random? random = null)
 {
     private readonly Random _random = random ?? Random.Shared;
 
@@ -58,8 +64,8 @@ public sealed class SpellCasting(
             throw new ArgumentException($"{spell.Name} is harmful: it takes an {nameof(Attack)}.", nameof(spell));
         }
 
-        return Cast(spell, caster, () => spell.CalculateHealing(caster, target) is { } healing
-            ? Heal(spell, caster, target, healing)
+        return Cast(spell, caster, () => spell.HealAt(caster.Level) is { } heal
+            ? Healed(spell, caster, target, healing.Apply(heal, target))
             : GiveAffect(spell, caster, target));
     }
 
@@ -122,14 +128,9 @@ public sealed class SpellCasting(
             spell.Name).Concat(outcome.Messages);
     }
 
-    private IEnumerable<SkillMessage> Heal(ISpellHandler spell, ICombatant caster, ICombatant target, int healing)
+    private static IEnumerable<SkillMessage> Healed(
+        ISpellHandler spell, ICombatant caster, ICombatant target, int healed)
     {
-        // A mob's maximum can be more than hit points can hold
-        var maximum = Math.Min(stats.Get(target, AffectLocation.MaxHit), short.MaxValue);
-        var before = target.HitPoints;
-        target.HitPoints = (short)Math.Min(before + healing, maximum);
-        var healed = target.HitPoints - before;
-
         return target == caster
             ?
             [

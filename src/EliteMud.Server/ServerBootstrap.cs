@@ -343,7 +343,7 @@ internal static class ServerBootstrap
     /// <summary>
     /// Load skill and spell metadata and create their handlers. Used by startup and by "--validate".
     /// </summary>
-    private static (SkillMetadataRegistry Skills, SpellMetadataRegistry Spells, FormulaEvaluator Formulas,
+    internal static (SkillMetadataRegistry Skills, SpellMetadataRegistry Spells, FormulaEvaluator Formulas,
         Application.Skills.SkillRegistry SkillRegistry, SpellRegistry SpellRegistry) BuildRules(string contentRoot)
     {
         var skillMetadataRegistry = new SkillMetadataRegistry(ContentLoader.LoadSkills(contentRoot));
@@ -355,13 +355,14 @@ internal static class ServerBootstrap
             spellMetadataRegistry,
             formulaEvaluator,
             new Application.Skills.SkillRegistry(skillMetadataRegistry, formulaEvaluator),
-            new SpellRegistry(spellMetadataRegistry, formulaEvaluator));
+            new SpellRegistry(
+                spellMetadataRegistry, formulaEvaluator, ServerLogging.Factory.CreateLogger<SpellRegistry>()));
     }
 
     /// <summary>
     /// Run every skill, spell and level-up formula once with sample inputs (syntax, unknown variables, result type).
     /// </summary>
-    private static IReadOnlyList<string> CheckFormulas(
+    internal static IReadOnlyList<string> CheckFormulas(
         FormulaEvaluator formulaEvaluator,
         Application.Skills.SkillRegistry skillRegistry,
         SpellRegistry spellRegistry,

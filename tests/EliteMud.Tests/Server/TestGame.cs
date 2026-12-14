@@ -10,6 +10,7 @@ using EliteMud.Server;
 using EliteMud.Server.Adapters.Commands.Shared;
 using EliteMud.Tests.Commands;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 
 namespace EliteMud.Tests.Server;
@@ -28,13 +29,14 @@ internal sealed class TestGame : IDisposable
     /// <param name="random">Dice for skill rolls, melee and the commands' own (default: real ones)</param>
     /// <param name="attackRules">What every attack must pass (default: the server's own rules)</param>
     /// <param name="spells">The spells there are, by id (default: the content's)</param>
+    /// <param name="admin">Whether players may use admin commands such as setspell</param>
     public TestGame(
         WorldState world, Random? random = null, AttackRules? attackRules = null,
-        IReadOnlyDictionary<int, SpellMetadata>? spells = null)
+        IReadOnlyDictionary<int, SpellMetadata>? spells = null, bool admin = false)
     {
         _world = world;
         _services = BuildServices(
-            world, random ?? Random.Shared, attackRules, spells ?? ContentLoader.LoadSpells(Content));
+            world, random ?? Random.Shared, attackRules, spells ?? ContentLoader.LoadSpells(Content), admin);
     }
 
     public void Dispose() => _services.Dispose();
@@ -105,7 +107,8 @@ internal sealed class TestGame : IDisposable
 
     // What ServerBootstrap registers, without the database and the network
     private static ServiceProvider BuildServices(
-        WorldState world, Random random, AttackRules? attackRules, IReadOnlyDictionary<int, SpellMetadata> spellsById)
+        WorldState world, Random random, AttackRules? attackRules, IReadOnlyDictionary<int, SpellMetadata> spellsById,
+        bool admin)
     {
         var skills = new SkillMetadataRegistry(ContentLoader.LoadSkills(Content));
         var spells = new SpellMetadataRegistry(spellsById);
@@ -113,14 +116,15 @@ internal sealed class TestGame : IDisposable
         var services = new ServiceCollection()
             .AddFakeLogging()
             .AddSingleton(random)
-            .AddSingleton(new AdminPolicy(Array.Empty<string>()))
+            .AddSingleton(new AdminPolicy(admin ? [TestConnection.Account] : []))
             .AddSingleton<IWorldState>(world)
             .AddSingleton<IScriptEngine>(new MockScriptEngine())
             .AddSingleton(skills)
             .AddSingleton(spells)
             .AddSingleton(formulas)
             .AddSingleton(new Application.Skills.SkillRegistry(skills, formulas))
-            .AddSingleton(new SpellRegistry(spells, formulas))
+            .AddSingleton(provider =>
+                new SpellRegistry(spells, formulas, provider.GetRequiredService<ILogger<SpellRegistry>>()))
             .AddSingleton(RulesContentLoader.Load(Content).Rules)
             .AddSingleton<ExperienceService>()
             .AddSingleton<PlayerProgression>()
