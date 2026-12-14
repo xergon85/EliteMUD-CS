@@ -99,7 +99,9 @@ called meadow mend, through `ContentLoader.LoadSpells`, from a temporary folder.
    evaluating `return level` with supplied levels 5 and 20 produces amounts 5 and 20.
    - Tests: `MeadowMendTests.MeadowMend_ByNumber_AtAnAlly_SaysWhatItRestored` (caster, ally and onlooker lines),
      `MeadowMendTests.AHeal_RestoresUpToTheMaximum_AndSaysHowMuch` (`HealHandler` with `Heal(7)`: 50 to 57 restores 7,
-     98 to 100 restores 2, 100 stays 100 and restores 0),
+     98 to 100 restores 2, 100 stays 100 and restores 0, 110 stays 110 and restores 0),
+     `MeadowMendTests.MeadowMend_AtAnAllyAboveTheirMaximum_LeavesThemThere` (an ally at 110/100 stays at 110, the
+     messages say 0 hit points, and the outcome is `Healed(0)`),
      `MeadowMendTests.AHeal_BelowNothingOrBeyondCounting_StaysBetweenWhereItWasAndTheMaximum` (`Heal(-5)` leaves 50,
      `Heal(int.MaxValue)` stops at 100),
      `MeadowMendTests.TheAmount_IsWorkedOutAtTheLevelSupplied` (with a handler that only notes what it is asked,
@@ -149,7 +151,7 @@ called meadow mend, through `ContentLoader.LoadSpells`, from a temporary folder.
      `Cast_ASpellRenamedInTheContent_IsTheSameSpell`), `CastDamageTests`, `ResistanceTests`, `MagicWordsTests`,
      `AffectTickTests`, `SpellsAndSkillsCommandTests`, `FormulaCheckerTests`. New:
      `CastCommandTests.Cast_AHealingSpell_ByAMob_HealsAtItsLevel` (a level 16 mob's cure light heals 3).
-   - The full suite: 1292 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
+   - The full suite: 1294 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
      `f672730` too (1257 of 1258 there). Build warnings are the same nine as at `f672730`.
    - The server started in the worktree, loaded 7 spell definitions without a warning and listened; `--validate` on
      the real content finds no spell or formula problem.
@@ -200,7 +202,8 @@ An immortal can no longer grant an unsupported definition.
   `meadow mend.effects[0].amount`.
 - Heal (`Effects/Heal.cs`): `Heal(int Amount)`, `Healed(int Restored)`, `HealEffect` with
   `Amount = new NumberFormula<LevelInputs>("amount", "hit points to restore")` and today's heal messages word for word,
-  and `HealHandler`, which heals up to the effective maximum, no further than hit points can hold, and nothing below 0.
+  and `HealHandler`, which heals up to the effective maximum, no further than hit points can hold, nothing below 0,
+  and never takes hit points away from a target above their maximum.
 - `GameEffects.Catalog(formulas, stats)` adds every kind the game has: `.Add(new HealEffect(), new HealHandler(stats))`.
 - `EffectSpell` is an `ISpellHandler` the content makes, and only generic: it binds the effects through the catalog,
   allows one, and takes only a `SingleAlly` spell for effects written as `effects`, or a `Self` or `SingleAlly` one for
@@ -236,8 +239,13 @@ An immortal can no longer grant an unsupported definition.
 - A spell with a class of its own and `effects` in the content is left out; before, the class ignored `effects`. So is
   one with a class and a `healingFormula`, which the loader now reads as a heal effect.
 - A version 1 heal on a `SingleEnemy` spell, or one whose `targetType` can't be read, is left out with a warning.
-  Before, the first spent mana and healed nobody, and the second threw when cast. A heal still brings a target above
-  its maximum down to it, as legacy `mag_points` does (magic.c:461).
+  Before, the first spent mana and healed nobody, and the second threw when cast.
+- A heal never lowers hit points. A target above their maximum (e.g. 110/100) keeps them and is told 0 healed. The
+  surviving legacy source clamps current hit points to the maximum (magic.c:461,
+  `GET_HIT(victim) = MIN(GET_MAX_HIT(victim), GET_HIT(victim) + hit)`), and so did the cures before this change. But the
+  owner remembers the live game's equipment swapping, regeneration gear on during the tick and fighting gear after, so
+  110/100 was a normal state, and decided healing preserves the excess: "The maximum limits how much healing can be
+  received. Healing must never remove existing hit points."
 - A heal whose amount comes out below 0 restores nothing. Before, a cure formula that did so took hit points away
   without an attack; none of the content's can.
 - A field of an effect that is `null` counts as not written, so `"amount": null` leaves the spell out like a missing

@@ -95,11 +95,39 @@ public sealed class MeadowMendTests : IDisposable
         Assert.Equal(100, ally.Context.Player.HitPoints);
     }
 
+    /// <summary>
+    /// Above the maximum, as after taking off regeneration gear, a heal takes nothing away: the maximum only limits
+    /// what it can give.
+    /// </summary>
+    [Fact]
+    public async Task MeadowMend_AtAnAllyAboveTheirMaximum_LeavesThemThere()
+    {
+        var game = Game(Spells(Heal("return 7")));
+        var caster = Player(game, "Caster");
+        var ally = Player(game, "Ally");
+        caster.Context.Player.SetSpell(MeadowMend, 100);
+        ally.Context.Player.HitPoints = 110;
+
+        await game.Type(caster, "cast 999 ally");
+
+        Assert.Equal(["You cast meadow mend on Ally, healing them for 0 hit points."], caster.Lines());
+        Assert.Equal(
+            [Heard("meadow mend"), "Caster casts meadow mend on you, healing you for 0 hit points."], ally.Lines());
+        Assert.Equal(110, ally.Context.Player.HitPoints);
+
+        var spell = game.Service<SpellRegistry>().Find("meadow mend")!;
+        var result = game.Service<SpellCasting>().Help(spell, caster.Context.Player, ally.Context.Player);
+
+        Assert.Equal(new Healed(0), Assert.IsType<EffectOutcome<Healed>>(result.Effect).Result);
+        Assert.Equal(110, ally.Context.Player.HitPoints);
+    }
+
     /// <summary>The handler knows nothing of Lua, spells or levels: only how much, and whom.</summary>
     [Theory]
     [InlineData(50, 57, 7)]
     [InlineData(98, 100, 2)]
     [InlineData(100, 100, 0)]
+    [InlineData(110, 110, 0)]
     public void AHeal_RestoresUpToTheMaximum_AndSaysHowMuch(int before, int after, int restored)
     {
         var target = new PlayerState(1, "Ally", Yard, level: 10, "cleric", "human", sex: 1)

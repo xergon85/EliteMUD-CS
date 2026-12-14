@@ -51,14 +51,16 @@ public sealed class HealEffect : EffectKind<Heal, Healed>
 public sealed class HealHandler(EffectiveStats stats) : IEffectHandler<Heal, Healed>
 {
     /// <summary>
-    /// Heals the target up to their maximum. A heal below 0 restores nothing: hurting someone takes an attack.
+    /// Heals the target up to their maximum. A heal never takes hit points away: below 0 it restores nothing, since
+    /// hurting someone takes an attack, and a target above their maximum, as after changing out of regeneration gear,
+    /// keeps what they have.
     /// </summary>
     public Healed Apply(Heal heal, ICombatant target)
     {
         // A mob's maximum can be more than hit points can hold
         var maximum = Math.Min(stats.Get(target, AffectLocation.MaxHit), short.MaxValue);
         var before = target.HitPoints;
-        target.HitPoints = (short)Math.Min((long)before + Math.Max(heal.Amount, 0), maximum);
+        target.HitPoints = (short)Math.Max(before, Math.Min((long)before + Math.Max(heal.Amount, 0), maximum));
         return new Healed(target.HitPoints - before);
     }
 }
