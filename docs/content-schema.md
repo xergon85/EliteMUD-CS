@@ -462,7 +462,7 @@ The file is at `"version": 2`, which added `effects`.
 
   | Kind | What it does | Fields |
   |---|---|---|
-  | `heal` | restores hit points, up to the target's maximum (legacy `mag_points`, magic.c:415) | `amount`: a formula with `LevelInputs`, the hit points to restore. Casting supplies the caster's level, and each cast rolls afresh. |
+  | `heal` | restores hit points, up to the target's maximum (legacy `mag_points`, magic.c:415); an amount below 0 restores nothing | `amount`: a formula with `LevelInputs`, the hit points to restore. Casting supplies the caster's level, and each cast rolls afresh. |
 
   Cure light (16) and cure critic (15) are written this way. A spell that has `effects` can be cast only if the engine
   can run all of them: an unknown `kind`, a field the kind doesn't take, a missing `amount`, more than one effect, or
@@ -477,8 +477,8 @@ The file is at `"version": 2`, which added `effects`.
 - A spell with neither `effects` nor a class can't be cast, and is left out with a warning.
 
 **Version 1 content.** Before `effects`, a heal was `mechanics.healingFormula`. A spell written that way, without
-`effects`, is still read as one `heal` with that `amount`, so older content keeps working; its formula is checked as
-`<name>.healingFormula`. A spell with both `effects` and a `healingFormula` is left out with a warning, since it says
+`effects`, is still read as one `heal` with that `amount`, whatever its `targetType`, so older content keeps working; its
+formula is checked as `<name>.healingFormula`. A spell with both `effects` and a `healingFormula` is left out with a warning, since it says
 two things.
 
 Roll dice separately: 3d8 is `random(1, 8) + random(1, 8) + random(1, 8)`, not `random(3, 24)`.

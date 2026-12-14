@@ -111,6 +111,22 @@ public sealed class MeadowMendTests : IDisposable
         Assert.Equal(after, target.HitPoints);
     }
 
+    /// <summary>A heal never hurts, and one too big to count stops at the maximum.</summary>
+    [Theory]
+    [InlineData(-5, 50)]
+    [InlineData(int.MaxValue, 100)]
+    public void AHeal_BelowNothingOrBeyondCounting_StaysBetweenWhereItWasAndTheMaximum(int amount, int after)
+    {
+        var target = new PlayerState(1, "Ally", Yard, level: 10, "cleric", "human", sex: 1)
+        {
+            MaxHitPoints = 100, HitPoints = 50
+        };
+
+        new HealHandler(new EffectiveStats(RulesContent.Empty)).Apply(new Heal(amount), target);
+
+        Assert.Equal(after, target.HitPoints);
+    }
+
     /// <summary>Whoever uses the spell supplies the level; casting supplies the caster's.</summary>
     [Theory]
     [InlineData(5)]
@@ -132,6 +148,7 @@ public sealed class MeadowMendTests : IDisposable
     [InlineData("""{"kind": "heal", "amount": "return 7"}, {"kind": "heal", "amount": "return 7"}""",
         "a spell has one effect for now, and this one has 2")]
     [InlineData("""{"kind": "heal"}""", "effects[0] (heal) has no amount, the hit points to restore")]
+    [InlineData("""{"kind": "heal", "amount": null}""", "effects[0] (heal) has no amount, the hit points to restore")]
     [InlineData("""{"kind": "heal", "amount": "return 7", "target": "caster"}""",
         "effects[0] (heal) has 'target', which heal doesn't take")]
     public async Task AnEffectTheEngineCantRun_LeavesTheSpellOut_AndCureLightWorks(string effects, string why)
@@ -259,7 +276,10 @@ public sealed class MeadowMendTests : IDisposable
         Assert.Contains("syntax error", error);
     }
 
-    /// <summary>Content written before effects: a healingFormula is a heal of that amount.</summary>
+    /// <summary>
+    /// Content written before effects: a healingFormula is a heal of that amount, whatever the spell's target, as the
+    /// cure classes were.
+    /// </summary>
     [Fact]
     public async Task AHealingFormula_TheOldWay_IsAHealOfThatAmount()
     {
@@ -267,6 +287,7 @@ public sealed class MeadowMendTests : IDisposable
         var spell = file["spells"]!.AsArray().Single(spell => (int)spell!["id"]! == 999)!.AsObject();
         spell.Remove("effects");
         spell["mechanics"] = JsonNode.Parse("""{"healingFormula": "return 7"}""");
+        spell["targetType"] = "Self";
         var game = Game(ContentLoader.LoadSpells(Folder(file)).ToDictionary());
         var caster = Player(game, "Caster");
         caster.Context.Player.SetSpell(MeadowMend, 100);

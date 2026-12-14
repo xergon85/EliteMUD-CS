@@ -558,7 +558,7 @@ internal static class ContentLoader
 
     /// <summary>
     /// A spell's effects with every field as written, so that what the engine can't run is reported rather than lost.
-    /// Null if the spell has none, as content written before effects.
+    /// Null if the spell has none, as content written before effects. A field that is null isn't there.
     /// </summary>
     private static IReadOnlyList<SpellEffect>? ReadEffects(JsonElement? effects) => effects switch
     {
@@ -573,7 +573,7 @@ internal static class ContentLoader
         var parameters = new Dictionary<string, string>();
         if (effect.ValueKind == JsonValueKind.Object)
         {
-            foreach (var field in effect.EnumerateObject())
+            foreach (var field in effect.EnumerateObject().Where(field => field.Value.ValueKind != JsonValueKind.Null))
             {
                 var value = field.Value.ValueKind == JsonValueKind.String
                     ? field.Value.GetString()!

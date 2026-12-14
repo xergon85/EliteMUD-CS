@@ -7,7 +7,8 @@ using EliteMud.Scripting;
 namespace EliteMud.Application.Spells;
 
 /// <summary>
-/// A spell the content makes of effects, with no class of its own. For now that is one heal, on a SingleAlly spell.
+/// A spell the content makes of effects, with no class of its own. For now that is one heal, on a SingleAlly spell, or a
+/// spell written before effects with a healingFormula, whatever its target.
 /// </summary>
 public sealed class EffectSpell : ISpellHandler, IFormulaSource
 {
@@ -70,7 +71,8 @@ public sealed class EffectSpell : ISpellHandler, IFormulaSource
             problems.Add($"a spell has one effect for now, and this one has {effects.Count}");
         }
 
-        if (!string.Equals(metadata.TargetType, nameof(SpellTargetType.SingleAlly), StringComparison.OrdinalIgnoreCase))
+        if (metadata.Effects != null
+            && !string.Equals(metadata.TargetType, nameof(SpellTargetType.SingleAlly), StringComparison.OrdinalIgnoreCase))
         {
             problems.Add($"effects are for targetType SingleAlly for now, not '{metadata.TargetType}'");
         }

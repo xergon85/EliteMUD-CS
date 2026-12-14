@@ -79,13 +79,15 @@ called meadow mend, through `ContentLoader.LoadSpells`, from a temporary folder.
    - Tests: `MeadowMendTests.MeadowMend_ByNumber_AtAnAlly_SaysWhatItRestored` (caster, ally and onlooker lines),
      `MeadowMendTests.AHeal_RestoresUpToTheMaximum_AndSaysHowMuch` (`HealHandler` with `Heal(7)`: 50 to 57 restores 7,
      98 to 100 restores 2, 100 stays 100 and restores 0),
+     `MeadowMendTests.AHeal_BelowNothingOrBeyondCounting_StaysBetweenWhereItWasAndTheMaximum` (`Heal(-5)` leaves 50,
+     `Heal(int.MaxValue)` stops at 100),
      `MeadowMendTests.TheAmount_IsWorkedOutAtTheLevelSupplied` (`HealAt(5)` is `Heal(5)`, `HealAt(20)` is `Heal(20)`)
 3. **Unsupported means unavailable.** Try an unknown kind, a heal plus an unsupported effect, then
    two heals. Each time retain 999, diagnose the reason and keep Cure Light usable. Neither command
    accepts 999 by name or number. No partial healing, mana cost, wait or proficiency changes.
    Omit it from the grant list. A lower-numbered unavailable prefix match cannot hide a playable one.
    - Tests: `MeadowMendTests.AnEffectTheEngineCantRun_LeavesTheSpellOut_AndCureLightWorks`, for the three cases and
-     two more: a heal without `amount`, and a heal with a field it doesn't take. Each checks the one warning, word for
+     three more: a heal without `amount`, one with `"amount": null`, and a heal with a field it doesn't take. Each checks the one warning, word for
      word; `setspell 999`, `setspell 'meadow mend'` and `setspell meadow` answering `Unknown spell` and listing the
      seven; `cast 'meadow mend'`, `cast 999` and `cast 999 caster` answering `Sim Sala Bim Bam Bom???`; hit points,
      mana, wait, the 80% and the gain times unchanged; `spells` still listing meadow mend; and cure light still healing.
@@ -111,7 +113,8 @@ called meadow mend, through `ContentLoader.LoadSpells`, from a temporary folder.
      with `Error	Broken formula	Lua syntax error in formula meadow mend.effects[0].amount ("return level +")` and the
      warning for 998; startup logs the same warning and stops with
      `Server not started: 1 content formula(s) are broken: Lua syntax error in formula meadow mend.effects[0].amount`.
-   - Content written before effects: `MeadowMendTests.AHealingFormula_TheOldWay_IsAHealOfThatAmount`.
+   - Content written before effects: `MeadowMendTests.AHealingFormula_TheOldWay_IsAHealOfThatAmount` (a copy with
+     `mechanics.healingFormula` and `targetType` `Self` heals 7).
 6. **Existing play stays the same.** Verify all seven spells retain their numbers, name and prefix
    lookup, targeting, formulas, messages, costs, failure paths and proficiency behaviour. Cover players
    and mobs, concentration failure and no-magic rooms. Run the full suite against the baseline and
@@ -124,7 +127,7 @@ called meadow mend, through `ContentLoader.LoadSpells`, from a temporary folder.
      `Cast_ASpellRenamedInTheContent_IsTheSameSpell`), `CastDamageTests`, `ResistanceTests`, `MagicWordsTests`,
      `AffectTickTests`, `SpellsAndSkillsCommandTests`, `FormulaCheckerTests`. New:
      `CastCommandTests.Cast_AHealingSpell_ByAMob_HealsAtItsLevel` (a level 16 mob's cure light heals 3).
-   - The full suite: 1280 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
+   - The full suite: 1283 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
      `f672730` too (1257 of 1258 there). Build warnings are the same nine as at `f672730`.
    - The server started in the worktree, loaded 7 spell definitions without a warning and listened; `--validate` on
      the real content finds no spell or formula problem.
@@ -149,9 +152,11 @@ An immortal can no longer grant an unsupported definition.
   `Amount.Slot` and casting evaluates it with `Amount.Evaluate`, which only takes a `LevelInputs`, so the two can't
   disagree.
 - `Heal(int Amount)` is the instruction one cast comes to. `HealHandler.Apply(heal, target)` heals any `ICombatant` up
-  to its effective maximum, and no further than hit points can hold, and returns what it restored.
+  to its effective maximum, and no further than hit points can hold, and returns what it restored. An amount below 0
+  restores nothing.
 - `EffectSpell` is an `ISpellHandler` the content makes. `EffectSpell.TryBind` checks the whole definition first and
-  says everything that's wrong with it; it binds only one `heal` on a `SingleAlly` spell. `CureLightWoundsSpell` and
+  says everything that's wrong with it; it binds only one `heal` on a `SingleAlly` spell. A spell written the version 1
+  way, with a `healingFormula` and no `effects`, is bound as one heal whatever its target, as the cure classes were. `CureLightWoundsSpell` and
   `CureCriticSpell` are gone.
 - `ISpellHandler.HealAt(level)` replaces `CalculateHealing(caster, target)`. `SpellCasting.Help` calls it with the
   caster's level once the cast has worked, gives the heal to `HealHandler`, and builds the same messages as before from
@@ -177,6 +182,10 @@ An immortal can no longer grant an unsupported definition.
 - The start of a name finds the lowest-numbered spell that can be cast, not the lowest-numbered defined one.
 - A formula error in a cure is named `cure light.effects[0].amount` instead of `cure light.healingFormula`.
 - A spell with a class of its own and `effects` in the content is left out; before, the class ignored `effects`.
+- A heal whose amount comes out below 0 restores nothing. Before, a cure formula that did so took hit points away
+  without an attack; none of the content's can.
+- A field of an effect that is `null` counts as not written, so `"amount": null` leaves the spell out like a missing
+  amount.
 
 ## Left for later
 

@@ -21,13 +21,16 @@ public static class HealEffect
 /// <summary>Applies a heal to anyone, players and mobs alike.</summary>
 public sealed class HealHandler(EffectiveStats stats)
 {
-    /// <summary>Heals the target up to their maximum. Returns the hit points it restored.</summary>
+    /// <summary>
+    /// Heals the target up to their maximum. Returns the hit points it restored. A heal below 0 restores nothing: hurting
+    /// someone takes an attack.
+    /// </summary>
     public int Apply(Heal heal, ICombatant target)
     {
         // A mob's maximum can be more than hit points can hold
         var maximum = Math.Min(stats.Get(target, AffectLocation.MaxHit), short.MaxValue);
         var before = target.HitPoints;
-        target.HitPoints = (short)Math.Min(before + heal.Amount, maximum);
+        target.HitPoints = (short)Math.Min((long)before + Math.Max(heal.Amount, 0), maximum);
         return target.HitPoints - before;
     }
 }
