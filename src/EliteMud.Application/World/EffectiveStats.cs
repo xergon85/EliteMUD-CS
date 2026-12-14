@@ -1,3 +1,4 @@
+using EliteMud.Application.Stats;
 using EliteMud.Game;
 
 namespace EliteMud.Application.World;
@@ -7,6 +8,7 @@ namespace EliteMud.Application.World;
 /// alike, kept within legacy's limits (stat_check, handler.c:219; #88). Ability scores stay between 0 and the race's
 /// maximum for a player, 0 and 25 for a mob (legacy row 0); max hit points are at least 1, max mana and movement at
 /// least 0. Armor class counts both the Armor and ArmorClass affect locations; lower is better.
+/// Strength and hitroll are stats of their own (<see cref="Read{T}"/>); reading them here by location reads those.
 /// The resistances (four saves and magic resistance) are each a percent chance, higher is better, and are rolled here.
 /// </summary>
 public sealed class EffectiveStats
@@ -16,25 +18,43 @@ public sealed class EffectiveStats
 
     private readonly RulesContent _rules;
     private readonly Random _random;
+    private readonly StatReader _reader;
 
-    public EffectiveStats(RulesContent rules, Random? random = null)
+    /// <param name="contributions">Where typed modifiers come from, besides the gear and affects with location codes</param>
+    public EffectiveStats(RulesContent rules, Random? random = null,
+        IReadOnlyList<IStatContributions>? contributions = null)
     {
         _rules = rules;
         _random = random ?? Random.Shared;
+        _reader = new StatReader(rules, new LegacyReads(this), [new LegacyLocations(), .. contributions ?? []]);
     }
+
+    /// <summary>A stat's effective value, by its type.</summary>
+    public Effective<T> Read<T>(ICombatant combatant) where T : IStat => _reader.Read<T>(combatant);
 
     /// <summary>
     /// The effective value of a stat: strength to charisma, hitroll, damroll, armor class, max hit points, mana,
     /// movement, a save or magic resistance.
     /// </summary>
-    public int Get(ICombatant combatant, AffectLocation stat)
+    public int Get(ICombatant combatant, AffectLocation stat) =>
+        LegacyLocations.TryRead(_reader, combatant, stat, out var value) ? value : ByLocation(combatant, stat);
+
+    /// <summary>A stat worked out here by its location code: never a stat that has a type of its own.</summary>
+    internal int ByLocation(ICombatant combatant, AffectLocation stat)
     {
         var value = Base(combatant, stat) + AffectBonus(combatant, stat) + GearBonus(combatant, stat);
         return stat switch
         {
-            AffectLocation.Strength or AffectLocation.Dexterity or AffectLocation.Intelligence
-                or AffectLocation.Wisdom or AffectLocation.Constitution or AffectLocation.Charisma =>
-                Math.Clamp(value, 0, AbilityMax(combatant, stat)),
+            AffectLocation.Dexterity or AffectLocation.Intelligence or AffectLocation.Wisdom
+                or AffectLocation.Constitution or AffectLocation.Charisma =>
+                Math.Clamp(value, 0, AbilityMax(combatant, _rules, max => stat switch
+                {
+                    AffectLocation.Dexterity => max.Dexterity,
+                    AffectLocation.Intelligence => max.Intelligence,
+                    AffectLocation.Wisdom => max.Wisdom,
+                    AffectLocation.Constitution => max.Constitution,
+                    _ => max.Charisma
+                })),
             AffectLocation.MaxHit => Math.Max(1, value),
             AffectLocation.MaxMana or AffectLocation.MaxMovement => Math.Max(0, value),
             _ => value
@@ -85,13 +105,11 @@ public sealed class EffectiveStats
     {
         PlayerState player => stat switch
         {
-            AffectLocation.Strength => player.Strength,
             AffectLocation.Dexterity => player.Dexterity,
             AffectLocation.Intelligence => player.Intelligence,
             AffectLocation.Wisdom => player.Wisdom,
             AffectLocation.Constitution => player.Constitution,
             AffectLocation.Charisma => player.Charisma,
-            AffectLocation.Hitroll => player.Hitroll,
             AffectLocation.Damroll => player.Damroll,
             AffectLocation.ArmorClass => player.ArmorClass,
             AffectLocation.MaxHit => player.MaxHitPoints,
@@ -101,13 +119,11 @@ public sealed class EffectiveStats
         },
         MobInstance mob => stat switch
         {
-            AffectLocation.Strength => mob.Definition.Stats.Strength,
             AffectLocation.Dexterity => mob.Definition.Stats.Dexterity,
             AffectLocation.Intelligence => mob.Definition.Stats.Intelligence,
             AffectLocation.Wisdom => mob.Definition.Stats.Wisdom,
             AffectLocation.Constitution => mob.Definition.Stats.Constitution,
             AffectLocation.Charisma => mob.Definition.Stats.Charisma,
-            AffectLocation.Hitroll => mob.Definition.Combat?.Hitroll ?? 0,
             AffectLocation.Damroll => mob.Definition.Combat?.Damroll ?? 0,
             AffectLocation.ArmorClass => mob.Definition.ArmorClass,
             AffectLocation.MaxHit => mob.Definition.MaxHitPoints,
@@ -122,23 +138,11 @@ public sealed class EffectiveStats
         _ => 0
     };
 
-    /// <summary>Legacy stat_check: a player's race maximum (25 for an unknown race), 25 for a mob.</summary>
-    private int AbilityMax(ICombatant combatant, AffectLocation stat)
-    {
-        if (combatant is not PlayerState player || !_rules.Races.TryGetValue(player.Race, out var race))
-        {
-            return MobAbilityMax;
-        }
-
-        var max = race.StatMax;
-        return stat switch
-        {
-            AffectLocation.Strength => max.Strength,
-            AffectLocation.Dexterity => max.Dexterity,
-            AffectLocation.Intelligence => max.Intelligence,
-            AffectLocation.Wisdom => max.Wisdom,
-            AffectLocation.Constitution => max.Constitution,
-            _ => max.Charisma
-        };
-    }
+    /// <summary>
+    /// Legacy stat_check: a player's race maximum of an ability, picked from the race's; 25 for an unknown race or a mob.
+    /// </summary>
+    internal static int AbilityMax(ICombatant combatant, RulesContent rules, Func<StatBlock, int> ability) =>
+        combatant is PlayerState player && rules.Races.TryGetValue(player.Race, out var race)
+            ? ability(race.StatMax)
+            : MobAbilityMax;
 }

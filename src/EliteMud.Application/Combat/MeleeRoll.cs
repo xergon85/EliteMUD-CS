@@ -1,4 +1,5 @@
 using EliteMud.Application.Skills;
+using EliteMud.Application.Stats;
 using EliteMud.Application.World;
 using EliteMud.Game;
 
@@ -55,7 +56,7 @@ public sealed class MeleeRoll
 
         return _calculator.AttackHits(
             _stats.Thac0(attacker),
-            ToHit(attacker),
+            _stats.Read<ToHit>(attacker).Value,
             _stats.Get(victim, AffectLocation.ArmorClass),
             _stats.Get(victim, AffectLocation.Dexterity),
             victimAwake: victim.Position > Position.Sleeping,
@@ -111,13 +112,6 @@ public sealed class MeleeRoll
         var attack = mob.Definition.Attacks[0];
         return _calculator.RollDice(attack.DamageDiceCount, attack.DamageDiceSides) + attack.DamageBonus;
     }
-
-    /// <summary>Legacy: str_app tohit + hitroll + (int − 13) / 3 + (wis − 13) / 3.</summary>
-    private int ToHit(ICombatant combatant) =>
-        StrengthApply.ToHit(_stats.Get(combatant, AffectLocation.Strength), _stats.StrengthAdd(combatant))
-        + _stats.Get(combatant, AffectLocation.Hitroll)
-        + (_stats.Get(combatant, AffectLocation.Intelligence) - 13) / 3
-        + (_stats.Get(combatant, AffectLocation.Wisdom) - 13) / 3;
 
     /// <summary>Legacy str_app[STRENGTH_APPLY_INDEX(ch)].todam.</summary>
     private int StrengthDamage(ICombatant combatant) =>
