@@ -69,7 +69,8 @@ public sealed class StatGenerator : IIncrementalGenerator
             declaration.Modifiers.Any(SyntaxKind.PartialKeyword)
             && type.ContainingType is null
             && type.TypeParameters.Length == 0
-            && !type.IsFileLocal,
+            && !type.IsFileLocal
+            && type.BaseType?.AllInterfaces.Any(contract => Is(contract, StatContract)) != true,
             ReadKey(type, syntax.SemanticModel, cancellation),
             Place.From(declaration.Identifier.GetLocation()),
             type.AllInterfaces.Any(contract => Is(contract, ModifiableContract)),
@@ -107,6 +108,13 @@ public sealed class StatGenerator : IIncrementalGenerator
     /// </summary>
     private static string? ReadKey(INamedTypeSymbol type, SemanticModel model, CancellationToken cancellation)
     {
+        // A key written for the interface alone could differ from the one read here
+        if (type.GetMembers().OfType<IPropertySymbol>()
+            .Any(member => member.ExplicitInterfaceImplementations.Any(contract => contract.Name == "Key")))
+        {
+            return null;
+        }
+
         var property = type.GetMembers("Key").OfType<IPropertySymbol>().FirstOrDefault(member => member.IsStatic);
         if (property?.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax(cancellation)
             is not PropertyDeclarationSyntax declaration)

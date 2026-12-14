@@ -25,10 +25,10 @@ public sealed class StatReader
     /// <summary>A modifiable stat: its base, plus what current gear and active affects add, within its limits.</summary>
     public int Modified<T>(ICombatant combatant) where T : IModifiableStat
     {
-        var value = Base<T>(combatant) + _contributions
+        var modifiers = _contributions
             .SelectMany(source => source.Of<T>(combatant))
-            .Sum(modifier => modifier.Amount);
-        return T.Limit(value, combatant, _rules);
+            .Sum(modifier => (long)modifier.Amount);
+        return T.Limit((int)(Base<T>(combatant) + modifiers), combatant, _rules);
     }
 
     /// <summary>An adapted stat: the existing read it names.</summary>

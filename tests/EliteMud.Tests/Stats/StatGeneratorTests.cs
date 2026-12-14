@@ -100,7 +100,11 @@ public sealed class StatGeneratorTests
     [InlineData("ESTAT006", "public sealed partial class Odd : IStat { public static string Key => System.Guid.NewGuid().ToString(); static int Calculate() => 1; }",
         "Stat 'Odd' needs a constant, non-empty key as an expression body, which nothing can change while the game runs: public static string Key => \"some_key\";")]
     [InlineData("ESTAT007", "public sealed class Odd : IStat { public static string Key => \"odd\"; static int Calculate() => 1; }",
-        "Stat 'Odd' must be a top-level, non-generic, non-file-local partial type so its Resolve can be generated")]
+        "Stat 'Odd' must be a top-level, non-generic, non-file-local partial type that derives from no other stat, so its Resolve can be generated")]
+    [InlineData("ESTAT007", "public sealed partial class Odd : Even { public static new string Key => \"odd\"; static int Calculate() => 20; } public partial class Even : IStat { public static string Key => \"even\"; static int Calculate() => 5; }",
+        "Stat 'Odd' must be a top-level, non-generic, non-file-local partial type that derives from no other stat, so its Resolve can be generated")]
+    [InlineData("ESTAT006", "public sealed partial class Odd : IStat { public static string Key => \"odd\"; static string IStat.Key => \"even\"; static int Calculate() => 1; }",
+        "Stat 'Odd' needs a constant, non-empty key as an expression body, which nothing can change while the game runs: public static string Key => \"some_key\";")]
     [InlineData("ESTAT009", "public sealed partial class Odd : IStat { public static string Key => \"odd\"; static int Calculate() => 1; static int IStat.Resolve(StatReader s, ICombatant c) => 1; }",
         "Stat 'Odd' writes Resolve, which the build generates from what the stat declares; remove it")]
     [InlineData("ESTAT006", "public sealed partial class Odd : IStat { public static string Key { get; set; } = \"odd\"; static int Calculate() => 1; }",

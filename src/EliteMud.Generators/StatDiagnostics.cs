@@ -33,7 +33,7 @@ internal static class StatDiagnostics
 
     public static readonly DiagnosticDescriptor CantComplete = Error(
         "ESTAT007", "The generator can't complete the stat",
-        "Stat '{0}' must be a top-level, non-generic, non-file-local partial type so its Resolve can be generated");
+        "Stat '{0}' must be a top-level, non-generic, non-file-local partial type that derives from no other stat, so its Resolve can be generated");
 
     public static readonly DiagnosticDescriptor CalculateShape = Error(
         "ESTAT008", "Calculate has the wrong shape",

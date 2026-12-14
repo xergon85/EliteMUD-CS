@@ -36,10 +36,13 @@ internal sealed class LegacyLocations : IStatContributions
     /// <summary>The typed read of the stat a code stands for; false when the code is on no stat yet.</summary>
     public static bool TryRead(StatReader stats, ICombatant combatant, AffectLocation code, out int value)
     {
-        foreach (var entry in Stats.Where(entry => entry.Code == code))
+        foreach (var entry in Stats)
         {
-            value = entry.Read(stats, combatant);
-            return true;
+            if (entry.Code == code)
+            {
+                value = entry.Read(stats, combatant);
+                return true;
+            }
         }
 
         value = 0;
