@@ -8,5 +8,5 @@ public sealed partial class StrengthAdd : IAdaptedStat
 {
     public static string Key => "strength_add";
 
-    public static int Read(EffectiveStats stats, ICombatant combatant) => stats.StrengthAdd(combatant);
+    public static int Read(LegacyReads legacy, ICombatant combatant) => legacy.StrengthAdd(combatant);
 }

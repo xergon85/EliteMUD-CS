@@ -60,14 +60,22 @@ static int Calculate(Effective<Strength> strength, Effective<StrengthAdd> except
   exceptional Strength and the table already represented by `StrengthApply`.
 - Builders need validation too. This job supplies queryable metadata. The migration will connect
   actual content fields to the shared startup and `--validate` checks once their mapping is settled.
-- **A stat names its own location code.** Gear and affects still say which stat they change with an `AffectLocation`,
-  and saves and items keep that format. So a modifiable stat declares the code its contributions carry
-  (`Strength.Location => AffectLocation.Strength`), and one adapter, `LocationContributions`, is the only shared code
-  that compares codes. A central code-to-stat table would have been a second edit for every stat. The test-only stat
-  in scenario 1 uses code 90, which no stat of the game's has.
-- **Thin inputs adapt the existing reads.** Intelligence, Wisdom and StrengthAdd are `IAdaptedStat`s: their `Read`
-  takes the `EffectiveStats` that already works them out (`Get(c, AffectLocation.Intelligence)`,
-  `StrengthAdd(c)`), with no other stat to call. They are read-only in the catalog for now.
+- **A stat knows no location code.** In the owner's words: "A newly introduced stat should have no knowledge of legacy
+  location codes." A stat defines its identity, base, limits and capabilities; a modifier (`StatModifier<T>`) names the
+  stat it adds to; the reader gathers modifiers from every `IStatContributions` and applies the limits. Gear and
+  affects still say which stat they change with an `AffectLocation`, and saves and items keep that format, so one
+  adapter, `LegacyLocations`, lists the stats that have a code (Strength and Hitroll) and turns gear and affects with
+  those codes into their modifiers. A new stat needs no entry there. A first version had each modifiable stat declare
+  its own code, and the test-only Luck an invented code 90; that was taken out.
+- **Thin inputs adapt the existing reads, and read no stat.** Intelligence, Wisdom and StrengthAdd are `IAdaptedStat`s.
+  Their `Read` gets `LegacyReads`: intelligence, wisdom and exceptional strength as `EffectiveStats` works them out by
+  location code, and nothing that reads a stat by its type, so an adapted stat can't depend on a stat the generator
+  doesn't see. A first version gave it the whole `EffectiveStats`, through which a calculated stat A reading an
+  adapted B could have B read A, a cycle no build would catch. Exceptional strength needs no effective Strength: it
+  is the player's stored 18/xx, at most 100. They are read-only in the catalog for now.
+- **The key is a constant expression body.** `public static string Key => "luck";` is the only way to write one, and
+  the catalog holds the key the build read, not the property. A key set in a static constructor, or by a getter with
+  a body, could differ while the game runs from the one checked for duplicates.
 
 ## Scenarios
 
@@ -79,18 +87,26 @@ own, as the game is built. Every die in the melee tests shows the same number.
    then 6 after removing the gear. Discover it by key in the fixture. Verify its absence from
    production. No edits to generator, resolver, aggregation or registration list. Include an
    architecture test or equivalent executable guard against hard-coded stat dispatch.
-   - Tests: `OneFileStatTests.AStatInOneFile_IsFound_AndCountsGearAndAffectsOnce_WithinItsLimit` (Luck, one file, read
-     through `EffectiveStats.Read<Luck>`: 8 for a player and a mob, 6 without the charm; the fixture's
+   - Tests: `OneFileStatTests.AStatInOneFile_IsFound_AndCountsGearAndAffectsOnce_WithinItsLimit` (Luck in one file,
+     with no location code. The test's own `IStatContributions` attaches `StatModifier<Luck>(3)` to a charm and
+     `StatModifier<Luck>(2)` to an affect, counted while the charm is worn and the affect lasts, and is given to
+     `new EffectiveStats(rules, contributions: [...])`. 8 for a player and a mob, 6 without the charm; the fixture's
      `StatCatalog.Find("luck")` is Luck and modifiable; the game's catalog has no `luck` and only its own stats).
-   - `StatRuleTests.TheReader_KnowsNoStat`: `StatReader`, `Effective<T>`, `StatModifier<T>`, `StatInfo` and `IStat`
-     depend on no stat, on `StrengthApply` or on `AffectLocation`. The stats are the types in the generated catalog,
-     not found by name.
-   - `StatRuleTests.TheGeneratorAndSharedCode_NameNoStat`: no file of the generator, nor `StatReader.cs`,
-     `LocationContributions.cs`, `Effective.cs` or `IStat.cs`, names a stat of the catalog or its key, or
-     `StrengthApply`; the generator references no game assembly.
-     Checked by hand: a `typeof(T) == typeof(Strength)` branch in `StatReader.Read` fails both.
+   - `StatRuleTests.TheReaderAndTheContracts_KnowNoStatAndNoLocationCode`: `StatReader`, `Effective<T>`,
+     `StatModifier<T>`, `StatInfo`, `IStat`, `IModifiableStat`, `IAdaptedStat` and `IStatContributions` depend on no
+     stat, on `StrengthApply` or on `AffectLocation`. The stats are the types in the generated catalog, not found by
+     name.
+   - `StatRuleTests.TheGeneratorAndSharedCode_NameNoStat`: read as syntax, no file of the generator, nor
+     `StatReader.cs`, `Effective.cs` or `IStat.cs`, has a stat's name (or `StrengthApply`) as an identifier or its key
+     as a string, with a stat Level and its key `level` added to show that "top-level" in a message doesn't count; the
+     generator references no game assembly. Checked by hand: a `typeof(T) == typeof(Strength)` branch in
+     `StatReader.Read` fails this test and the one before.
    - `StatRuleTests.TheGame_DoesntDependOnTheGeneratorOrTheCompiler`: Game, Application and Server reference neither
      the generator nor Microsoft.CodeAnalysis.
+   - `StatRuleTests.TheLegacyReads_ReadNoStatByItsType` and
+     `StatGeneratorTests.AnAdaptedStat_CantReadStatsBehindTheGeneratorsBack` (the cycle above, with an adapted Charm
+     reading the calculated Fortune through what it is given, doesn't build). Checked by hand: `LegacyReads` reading
+     intelligence through `EffectiveStats.Get`, or reading `ToHit`, fails the architecture test.
 2. **Expiry and gear order.** Use a player fixture with base Strength 13 and racial maximum 20.
    Gear +7 and an affect +5 yield 20. Expire the affect first and still get 20. From the same
    starting state remove gear first and get 18. Removing both leaves 13 either way. Base stays
@@ -133,9 +149,11 @@ own, as the game is built. Every die in the melee tests shows the same number.
      `StatGeneratorTests.StatsDependingOnEachOther_FailTheBuild_WithTheCycle` (ESTAT004 at both:
      `Stat 'Fate' depends on itself: Fate -> Fortune -> Fate`, and the same from Fortune),
      `StatGeneratorTests.OtherDeclarationsThatCantBeWired_FailTheBuild` (ESTAT005 no way or two ways to a value,
-     ESTAT006 a key that isn't a constant, has a setter or a getter of its own, ESTAT007 not a top-level, non-generic, non-file-local partial
+     ESTAT006 a key that isn't a constant expression body, ESTAT007 not a top-level, non-generic, non-file-local partial
      type, ESTAT008 a Calculate that isn't one static, non-generic method returning int, ESTAT009 a `Resolve` written by hand,
-     even explicitly), and
+     even explicitly),
+     `StatGeneratorTests.AKeySetWhileTheGameRuns_FailsTheBuild` (ESTAT006 for `Key { get; } = "luck"` set to
+     `"hitroll"` in a static constructor), and
      `StatGeneratorTests.ACalculationOfSeveralStats_IsWiredWhenItBuilds` (Fortune from Luck 4 and Grace 5 is 13, and
      its generated `Resolve` reads both).
 6. **Compatibility.** Keep existing `EffectiveStats`, progression, gear, affect expiry and melee
@@ -144,7 +162,7 @@ own, as the game is built. Every die in the melee tests shows the same number.
    in the review. No content or save edits required.
    - Tests, unchanged: all of `EffectiveStatsTests`, `MeleeRollTests`, `CombatTickTests`, `AffectTickTests`,
      `ExperienceServiceTests`, `StatCommandTests` and the bash tests, which read strength by location.
-   - The full suite: 1322 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
+   - The full suite: 1325 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
      `15a0d50` too (1293 of 1294 there). Build warnings are the same nine as there.
    - `--validate` exits 0 with no error; the server started in the worktree, logged no warning and listened.
 
@@ -180,26 +198,31 @@ error at that type, or its Calculate parameter, when it can't be wired.
 
 - `EliteMud.Generators` (new, netstandard2.0, as the compiler needs): `StatGenerator`, an incremental source
   generator. It finds the concrete types in the compilation that implement `IStat`, reads each one's `Key` as a
-  constant, and writes the stat's `Resolve` and a `StatCatalog` for the assembly. The build errors are in
+  constant, and writes the stat's `Resolve` and a `StatCatalog` for the assembly, which holds the keys it read. The build errors are in
   `StatDiagnostics`, ESTAT001 to ESTAT009. Application takes it as an analyzer only
   (`OutputItemType="Analyzer" ReferenceOutputAssembly="false"`) and writes the generated files to its `obj` folder
   (`EmitCompilerGeneratedFiles`). Microsoft.CodeAnalysis is a private build-time package of the generator.
 - Application, `Stats/`:
-  - `IStat` (`static abstract Key`, and `Resolve`, which the generator writes), `IModifiableStat` (`Location`,
-    `Base(PlayerState)`, `Base(MobInstance)`, `Limit(value, combatant, rules)`) and `IAdaptedStat`
-    (`Read(EffectiveStats, combatant)`). A stat gets its value in exactly one way: a static `Calculate` taking
+  - `IStat` (`static abstract Key`, and `Resolve`, which the generator writes), `IModifiableStat`
+    (`Base(PlayerState)`, `Base(MobInstance)`, `Limit(value, combatant, rules)`), `IAdaptedStat`
+    (`Read(LegacyReads, combatant)`) and `IStatContributions` (`Of<T>(combatant)`: a character's modifiers of a
+    stat). A stat gets its value in exactly one way: a static `Calculate` taking
     `Effective<TStat>` parameters, `IModifiableStat` or `IAdaptedStat`.
   - `Effective<T>` (a stat's effective value), `StatModifier<T>` (only for an `IModifiableStat`) and `StatInfo` (key,
     type, modifiable), which the catalog lists.
   - `StatReader`: `Read<T>` calls `T.Resolve`; `Modified<T>` is the base plus every contribution once, then the stat's
-    `Limit`; `Adapted<T>` calls `T.Read` with the `EffectiveStats`. `LocationContributions` turns the affects and worn gear whose location code is the stat's into
-    `StatModifier<T>`s.
+    `Limit`; `Adapted<T>` calls `T.Read` with the `LegacyReads`.
+  - `LegacyLocations`, the compatibility adapter: one list of the stats with a location code (Strength and Hitroll).
+    As an `IStatContributions` it turns worn gear and active affects with a stat's code into that stat's modifiers;
+    `TryRead` turns a read by code into the stat's typed read.
+  - `LegacyReads`: intelligence, wisdom and exceptional strength, as `EffectiveStats` works them out.
   - The stats: `Strength` (player or mob base, 0 to the race's maximum, 25 for a mob or an unknown race), `Hitroll`
     (player or mob base, no limit), `StrengthAdd`, `Intelligence` and `Wisdom` (adapted), and `ToHit` (calculated, the
     formula above). Keys: `strength`, `hitroll`, `strength_add`, `intelligence`, `wisdom`, `to_hit`.
   - The generated `EliteMud.Application.StatCatalog`: `All`, and `Find(key)`, null for an unknown key.
-- `EffectiveStats` makes the one `StatReader` and gives `Read<T>`. `Get` by `AffectLocation.Strength` or
-  `AffectLocation.Hitroll` is `Read<Strength>` or `Read<Hitroll>`; their cases are gone from its base and limit
+- `EffectiveStats` makes the one `StatReader`, with `LegacyLocations` and any `contributions` it is given, and gives
+  `Read<T>`. `Get` by `AffectLocation.Strength` or `AffectLocation.Hitroll` is `Read<Strength>` or `Read<Hitroll>`,
+  through `LegacyLocations`; the rest is `ByLocation`, as before; their cases are gone from its base and limit
   switches, so strength's limits are only in `Strength`. The race maximum lookup is `AbilityMax(combatant, rules,
   ability)`, shared by `Strength` and the other abilities. `BuildRules` still makes the one `EffectiveStats` the
   services share; nothing else in composition changed.
@@ -220,9 +243,10 @@ error at that type, or its Calculate parameter, when it can't be wired.
   it).
 - The other abilities, damroll, armor class, maximums and saves as stats of their own, and with them the rest of
   `EffectiveStats.Get`'s switches. Intelligence and Wisdom would then be modifiable.
-- An adapted stat's `Read` gets the whole `EffectiveStats`, so it could read another stat the generator doesn't see.
-  The three adapted ones read only their own; they go when Intelligence and Wisdom become stats of their own.
-- Two modifiable stats claiming one location code would both count its contributions; the generator doesn't check
-  that yet.
+- A stat is calculated or modifiable, not both. A stat that works out its base from other stats and also takes
+  modifiers, such as a carry capacity from strength raised by gear, needs both at once.
+- Content and items naming a stat by its key with a typed modifier, instead of a location code. Only tests attach
+  typed modifiers yet; `LegacyLocations` goes once nothing carries a code.
+- `LegacyReads` and the adapted stats go when Intelligence and Wisdom become stats of their own.
 - The stat display (`score`, `StatCommand`) still sums gear and affect bonuses by location, for its breakdown.
 - Damage's strength bonus (`StrengthApply.ToDamage`) and bash's could become calculated stats like ToHit.

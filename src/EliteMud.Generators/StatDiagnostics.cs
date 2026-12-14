@@ -29,7 +29,7 @@ internal static class StatDiagnostics
 
     public static readonly DiagnosticDescriptor NoConstantKey = Error(
         "ESTAT006", "A stat's key must be known at build time",
-        "Stat '{0}' needs a constant, non-empty key: public static string Key => \"some_key\";");
+        "Stat '{0}' needs a constant, non-empty key as an expression body, which nothing can change while the game runs: public static string Key => \"some_key\";");
 
     public static readonly DiagnosticDescriptor CantComplete = Error(
         "ESTAT007", "The generator can't complete the stat",

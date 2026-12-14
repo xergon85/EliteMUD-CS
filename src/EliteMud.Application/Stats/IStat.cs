@@ -20,14 +20,11 @@ public interface IStat
 }
 
 /// <summary>
-/// A stat that gear and affects change: its base, plus what they add, once, kept within its limits
-/// (<see cref="StatReader.Modified{T}"/>). Only a modifiable stat can take a <see cref="StatModifier{T}"/>.
+/// A stat that gear and affects change: its base, plus their <see cref="StatModifier{T}"/>s, once, kept within its
+/// limits (<see cref="StatReader.Modified{T}"/>). Only a modifiable stat can take a modifier.
 /// </summary>
 public interface IModifiableStat : IStat
 {
-    /// <summary>The location code its gear and affects carry today (legacy APPLY_*).</summary>
-    static abstract AffectLocation Location { get; }
-
     static abstract int Base(PlayerState player);
 
     static abstract int Base(MobInstance mob);
@@ -36,8 +33,17 @@ public interface IModifiableStat : IStat
     static abstract int Limit(int value, ICombatant combatant, RulesContent rules);
 }
 
-/// <summary>A stat whose value is still worked out by an existing <see cref="EffectiveStats"/> read.</summary>
+/// <summary>
+/// A stat whose value is still worked out the existing way, by one of the <see cref="LegacyReads"/>, which read no
+/// stat by its type.
+/// </summary>
 public interface IAdaptedStat : IStat
 {
-    static abstract int Read(EffectiveStats stats, ICombatant combatant);
+    static abstract int Read(LegacyReads legacy, ICombatant combatant);
+}
+
+/// <summary>Where a character's modifiers come from: worn gear and active affects, as typed modifiers.</summary>
+public interface IStatContributions
+{
+    IEnumerable<StatModifier<T>> Of<T>(ICombatant combatant) where T : IModifiableStat;
 }

@@ -10,12 +10,14 @@ namespace EliteMud.Application.Stats;
 public sealed class StatReader
 {
     private readonly RulesContent _rules;
-    private readonly EffectiveStats _existing;
+    private readonly LegacyReads _legacy;
+    private readonly IReadOnlyList<IStatContributions> _contributions;
 
-    internal StatReader(RulesContent rules, EffectiveStats existing)
+    internal StatReader(RulesContent rules, LegacyReads legacy, IReadOnlyList<IStatContributions> contributions)
     {
         _rules = rules;
-        _existing = existing;
+        _legacy = legacy;
+        _contributions = contributions;
     }
 
     public Effective<T> Read<T>(ICombatant combatant) where T : IStat => new(T.Resolve(this, combatant));
@@ -23,12 +25,14 @@ public sealed class StatReader
     /// <summary>A modifiable stat: its base, plus what current gear and active affects add, within its limits.</summary>
     public int Modified<T>(ICombatant combatant) where T : IModifiableStat
     {
-        var value = Base<T>(combatant) + LocationContributions.Of<T>(combatant).Sum(modifier => modifier.Amount);
+        var value = Base<T>(combatant) + _contributions
+            .SelectMany(source => source.Of<T>(combatant))
+            .Sum(modifier => modifier.Amount);
         return T.Limit(value, combatant, _rules);
     }
 
     /// <summary>An adapted stat: the existing read it names.</summary>
-    public int Adapted<T>(ICombatant combatant) where T : IAdaptedStat => T.Read(_existing, combatant);
+    public int Adapted<T>(ICombatant combatant) where T : IAdaptedStat => T.Read(_legacy, combatant);
 
     private static int Base<T>(ICombatant combatant) where T : IModifiableStat => combatant switch
     {

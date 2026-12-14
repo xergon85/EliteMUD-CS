@@ -10,8 +10,6 @@ public sealed partial class Strength : IModifiableStat
 {
     public static string Key => "strength";
 
-    public static AffectLocation Location => AffectLocation.Strength;
-
     public static int Base(PlayerState player) => player.Strength;
 
     public static int Base(MobInstance mob) => mob.Definition.Stats.Strength;

@@ -20,11 +20,13 @@ public sealed class EffectiveStats
     private readonly Random _random;
     private readonly StatReader _reader;
 
-    public EffectiveStats(RulesContent rules, Random? random = null)
+    /// <param name="contributions">Where typed modifiers come from, besides the gear and affects with location codes</param>
+    public EffectiveStats(RulesContent rules, Random? random = null,
+        IReadOnlyList<IStatContributions>? contributions = null)
     {
         _rules = rules;
         _random = random ?? Random.Shared;
-        _reader = new StatReader(rules, this);
+        _reader = new StatReader(rules, new LegacyReads(this), [new LegacyLocations(), .. contributions ?? []]);
     }
 
     /// <summary>A stat's effective value, by its type.</summary>
@@ -34,14 +36,11 @@ public sealed class EffectiveStats
     /// The effective value of a stat: strength to charisma, hitroll, damroll, armor class, max hit points, mana,
     /// movement, a save or magic resistance.
     /// </summary>
-    public int Get(ICombatant combatant, AffectLocation stat) => stat switch
-    {
-        AffectLocation.Strength => Read<Strength>(combatant).Value,
-        AffectLocation.Hitroll => Read<Hitroll>(combatant).Value,
-        _ => ByLocation(combatant, stat)
-    };
+    public int Get(ICombatant combatant, AffectLocation stat) =>
+        LegacyLocations.TryRead(_reader, combatant, stat, out var value) ? value : ByLocation(combatant, stat);
 
-    private int ByLocation(ICombatant combatant, AffectLocation stat)
+    /// <summary>A stat worked out here by its location code: never a stat that has a type of its own.</summary>
+    internal int ByLocation(ICombatant combatant, AffectLocation stat)
     {
         var value = Base(combatant, stat) + AffectBonus(combatant, stat) + GearBonus(combatant, stat);
         return stat switch

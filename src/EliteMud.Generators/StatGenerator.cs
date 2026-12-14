@@ -101,24 +101,20 @@ public sealed class StatGenerator : IIncrementalGenerator
         return new Input(parameter.Name, InputKind.Unsupported, written, written, place);
     }
 
-    /// <summary>The value of the stat's Key, when the compiler can work it out without running anything.</summary>
+    /// <summary>
+    /// The stat's Key when it is a constant expression body (<c>Key => "luck"</c>), which nothing can change while the
+    /// game runs; otherwise null.
+    /// </summary>
     private static string? ReadKey(INamedTypeSymbol type, SemanticModel model, CancellationToken cancellation)
     {
         var property = type.GetMembers("Key").OfType<IPropertySymbol>().FirstOrDefault(member => member.IsStatic);
-        if (property is not { SetMethod: null }
-            || property.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax(cancellation)
+        if (property?.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax(cancellation)
             is not PropertyDeclarationSyntax declaration)
         {
             return null;
         }
 
-        // The initializer is the key only when the getter is automatic; a getter of its own decides otherwise
-        var getter = declaration.AccessorList?.Accessors
-            .FirstOrDefault(accessor => accessor.IsKind(SyntaxKind.GetAccessorDeclaration));
-        var value = declaration.ExpressionBody?.Expression
-                    ?? (getter is { Body: null, ExpressionBody: null }
-                        ? declaration.Initializer?.Value
-                        : getter?.ExpressionBody?.Expression);
+        var value = declaration.ExpressionBody?.Expression;
         if (value is null)
         {
             return null;
@@ -264,7 +260,7 @@ public sealed class StatGenerator : IIncrementalGenerator
         foreach (var stat in stats.OrderBy(stat => stat.Key, System.StringComparer.Ordinal))
         {
             source.Append(
-                $"        new({stat.FullName}.Key, typeof({stat.FullName}), Modifiable: {(stat.Modifiable ? "true" : "false")}),\n");
+                $"        new({SymbolDisplay.FormatLiteral(stat.Key!, quote: true)}, typeof({stat.FullName}), Modifiable: {(stat.Modifiable ? "true" : "false")}),\n");
         }
 
         source.Append("    ];\n\n");

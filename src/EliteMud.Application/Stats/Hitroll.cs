@@ -8,8 +8,6 @@ public sealed partial class Hitroll : IModifiableStat
 {
     public static string Key => "hitroll";
 
-    public static AffectLocation Location => AffectLocation.Hitroll;
-
     public static int Base(PlayerState player) => player.Hitroll;
 
     public static int Base(MobInstance mob) => mob.Definition.Combat?.Hitroll ?? 0;
