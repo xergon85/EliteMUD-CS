@@ -44,7 +44,7 @@ public sealed class ItemModifierContentTests : IDisposable
 
         var (objects, findings) = _zones.Load();
 
-        Assert.Equal([new ItemModifier(typeof(Hitroll), 3)], Assert.Single(objects).Modifiers);
+        Assert.Equal([new StatModifier<Hitroll>(3)], Assert.Single(objects).Modifiers);
         Assert.Equal(
         [
             new ContentFinding(ContentSeverity.Error, "Unknown item modifier", $"{Ring}, modifiers[1]",
@@ -80,8 +80,8 @@ public sealed class ItemModifierContentTests : IDisposable
         {
             Assert.Equal(
             [
-                new ItemModifier(typeof(Hitroll), 3), new ItemModifier(typeof(MaxMana), 10),
-                new ItemModifier(typeof(ArmorClass), -1), new ItemModifier(typeof(MagicResistance), 5)
+                new StatModifier<Hitroll>(3), new StatModifier<MaxMana>(10),
+                new StatModifier<ArmorClass>(-1), new StatModifier<MagicResistance>(5)
             ], Assert.Single(objects).Modifiers);
             Assert.Equal(
             [
@@ -108,7 +108,7 @@ public sealed class ItemModifierContentTests : IDisposable
 
         var (objects, findings) = _zones.Load();
 
-        Assert.Equal([new ItemModifier(typeof(Hitroll), 3), new ItemModifier(typeof(ArmorClass), -9)],
+        Assert.Equal([new StatModifier<Hitroll>(3), new StatModifier<ArmorClass>(-9)],
             Assert.Single(objects).Modifiers);
         Assert.Equal(
             new ContentFinding(ContentSeverity.Error, "Mixed item modifier formats",
@@ -128,7 +128,7 @@ public sealed class ItemModifierContentTests : IDisposable
 
         var (objects, findings) = _zones.Load();
 
-        Assert.Equal([new ItemModifier(typeof(ArmorClass), -9)], Assert.Single(objects).Modifiers);
+        Assert.Equal([new StatModifier<ArmorClass>(-9)], Assert.Single(objects).Modifiers);
         Assert.Equal(["Mixed item modifier formats", "Unknown item modifier"],
             findings.Select(finding => finding.Category).Order());
     }
@@ -263,8 +263,8 @@ public sealed class ItemModifierContentTests : IDisposable
         {
             Assert.Equal(
             [
-                new ItemModifier(typeof(Hitroll), 2), new ItemModifier(typeof(SavingMagic), 5),
-                new ItemModifier(typeof(ArmorClass), -3)
+                new StatModifier<Hitroll>(2), new StatModifier<SavingMagic>(5),
+                new StatModifier<ArmorClass>(-3)
             ], Assert.Single(objects).Modifiers);
             Assert.Equal(
             [
@@ -298,8 +298,8 @@ public sealed class ItemModifierContentTests : IDisposable
         {
             Assert.Equal(
             [
-                new ItemModifier(typeof(Hitroll), 2), new ItemModifier(typeof(SavingMagic), 5),
-                new ItemModifier(typeof(ArmorClass), -3), new ItemModifier(typeof(ArmorClass), -1)
+                new StatModifier<Hitroll>(2), new StatModifier<SavingMagic>(5),
+                new StatModifier<ArmorClass>(-3), new StatModifier<ArmorClass>(-1)
             ], Assert.Single(objects).Modifiers);
             Assert.Equal(["Affects[4]", "Affects[5]"], findings.Select(finding => Field(finding).Field));
             Assert.All(findings, finding => Assert.Equal(ContentSeverity.Warning, finding.Severity));
@@ -335,9 +335,9 @@ public sealed class ItemModifierContentTests : IDisposable
         Assert.EndsWith("Affects[4]", typo.Location);
     }
 
-    private static readonly ItemModifier[] ThinkingCap =
+    private static readonly IStatModifier[] ThinkingCap =
     [
-        new(typeof(Intelligence), 2), new(typeof(Wisdom), 2), new(typeof(MaxMana), 40)
+        new StatModifier<Intelligence>(2), new StatModifier<Wisdom>(2), new StatModifier<MaxMana>(40)
     ];
 
     /// <summary>
@@ -360,7 +360,7 @@ public sealed class ItemModifierContentTests : IDisposable
 
         foreach (var (objects, findings) in new[] { _zones.Load(), _zones.LoadStandalone(item) })
         {
-            Assert.Equal([new ItemModifier(typeof(Damroll), 0), new ItemModifier(typeof(Hitroll), 3)],
+            Assert.Equal([new StatModifier<Damroll>(0), new StatModifier<Hitroll>(3)],
                 Assert.Single(objects).Modifiers);
             Assert.Equal(
             [
@@ -394,7 +394,7 @@ public sealed class ItemModifierContentTests : IDisposable
 
         Assert.Equal([CharacterStart.StartRoom, 3002], world!.Rooms.Keys.Order());
         Assert.Equal(3000, Assert.Single(mobs).Id);
-        Assert.Equal([new ItemModifier(typeof(Hitroll), 3)], objects.Single(o => o.Id == 3050).Modifiers);
+        Assert.Equal([new StatModifier<Hitroll>(3)], objects.Single(o => o.Id == 3050).Modifiers);
         Assert.Contains(objects, o => o.Id == 3051);
         Assert.Equal(
         [
@@ -406,7 +406,7 @@ public sealed class ItemModifierContentTests : IDisposable
         Assert.Equal(2, ContentValidationReport.CountErrors(_zones.Validate()));
 
         var standalone = _zones.LoadStandalone(item);
-        Assert.Equal([new ItemModifier(typeof(Hitroll), 3)], Assert.Single(standalone.Objects).Modifiers);
+        Assert.Equal([new StatModifier<Hitroll>(3)], Assert.Single(standalone.Objects).Modifiers);
         Assert.Equal(findings.Select(Field), standalone.Findings.Select(Field));
     }
 
@@ -421,7 +421,7 @@ public sealed class ItemModifierContentTests : IDisposable
 
         foreach (var (objects, findings) in new[] { _zones.Load(), _zones.LoadStandalone(item) })
         {
-            Assert.Equal([new ItemModifier(typeof(Hitroll), 3)], Assert.Single(objects).Modifiers);
+            Assert.Equal([new StatModifier<Hitroll>(3)], Assert.Single(objects).Modifiers);
             Assert.Equal(
                 [("Malformed item modifier", "Affects[0]", "\"Modifier\" is \"x\", not a whole number; skipped")],
                 findings.Select(Field));
@@ -440,29 +440,117 @@ public sealed class ItemModifierContentTests : IDisposable
         _zones.With(Item("""
             "modifiers": [ { "stat": "age", "modifier": 40 } ]
             """));
-        var catalog = StatCatalog.All.Append(new StatInfo("age", typeof(Charisma), Modifiable: true)).ToList();
+        var catalog = StatCatalog.All.Append(new ModifiableStatInfo<Charisma>("age")).ToList();
 
         var (objects, findings) = _zones.Load(catalog);
 
-        Assert.Equal([new ItemModifier(typeof(Charisma), 40)], Assert.Single(objects).Modifiers);
+        Assert.Equal([new StatModifier<Charisma>(40)], Assert.Single(objects).Modifiers);
         Assert.Empty(findings);
         Assert.Equal("Inactive item modifier", Assert.Single(_zones.Load().Findings).Category);
     }
 
     /// <summary>
-    /// The standalone loader wears an item where its "WearSlots" say, before the old "WearFlags"; the armor rating's
-    /// slot factor comes from the same list: body armor of rating 3 is −9.
+    /// Both loaders read an object the same way: worn where its "WearSlots" say, else its legacy "WearFlags", and its
+    /// armor rating scaled by those same slots. The same breakdplate is worn on the body for −9 either way.
+    /// </summary>
+    [Theory]
+    [InlineData("WearSlots")]
+    [InlineData("WearFlags")]
+    public void BothLoaders_WearAnItemAlike_AndScaleItsArmorBySlotsTheSame(string field)
+    {
+        var item = $$"""
+            { "Id": 3060, "Name": "breastplate", "ShortDescription": "a breastplate", "Type": "Armor",
+              "{{field}}": [ "Take", "Body" ], "Details": { "Armor": { "ArmorClass": 3, "HitPoints": 0 } } }
+            """;
+        _zones.With(item);
+
+        var zone = Assert.Single(_zones.Load().Objects);
+        var standalone = Assert.Single(_zones.LoadStandalone(item).Objects);
+
+        Assert.Equal(["Take", "Body"], zone.WearSlots);
+        Assert.Equal(zone.WearSlots, standalone.WearSlots);
+        Assert.Equal([new StatModifier<ArmorClass>(-9)], zone.Modifiers);
+        Assert.Equal(zone.Modifiers, standalone.Modifiers);
+    }
+
+    /// <summary>
+    /// A list of bonuses that isn't a list, such as one bonus without its brackets, is an error at the list. The item
+    /// still loads, without the old list's bonuses, and so does the rest of its zone; --validate fails.
     /// </summary>
     [Fact]
-    public void StandaloneBodyArmor_ScalesByTheSlotsItIsWornIn()
+    public void AModifiersListThatIsntAList_IsAnError_AndDoesntBringTheOldOneBack()
     {
-        var (objects, findings) = _zones.LoadStandalone("""
-            { "Id": 3060, "Name": "breastplate", "ShortDescription": "a breastplate", "Type": "Armor",
-              "WearSlots": [ "Take", "Body" ], "Details": { "Armor": { "ArmorClass": 3, "HitPoints": 0 } } }
+        var item = Armor("""
+            "Affects": [ { "Location": "Hitroll", "Modifier": 2 } ],
+            "modifiers": { "stat": "hitroll", "modifier": 3 }
             """);
+        _zones.With(
+            rooms: ["""{ "Id": 3002, "Name": "Hall", "Description": "A hall.", "Exits": [] }"""],
+            mobs: ["""{ "Id": 3000, "Name": "guard", "Level": 10 }"""],
+            objects: [item, """{ "Id": 3051, "Name": "stone", "ShortDescription": "a stone", "Type": "Trash" }"""]);
 
-        Assert.Equal([new ItemModifier(typeof(ArmorClass), -9)], Assert.Single(objects).Modifiers);
-        Assert.Empty(findings);
+        var (world, mobs, objects, findings) = _zones.LoadAll();
+
+        Assert.Equal([CharacterStart.StartRoom, 3002], world!.Rooms.Keys.Order());
+        Assert.Equal(3000, Assert.Single(mobs).Id);
+        Assert.Contains(objects, o => o.Id == 3051);
+        Assert.Equal([new StatModifier<ArmorClass>(-9)], objects.Single(o => o.Id == 3060).Modifiers);
+        const string Breastplate = "zones/zone_030_Test.json, object 3060 (a breastplate)";
+        Assert.Equal(
+        [
+            new ContentFinding(ContentSeverity.Error, "Mixed item modifier formats", Breastplate,
+                "has both 'modifiers' and 'Affects'; only 'modifiers' counts, 'Affects' is skipped"),
+            new ContentFinding(ContentSeverity.Error, "Malformed item modifier", $"{Breastplate}, modifiers",
+                "is { \"stat\": \"hitroll\", \"modifier\": 3 }, not a list; skipped")
+        ], findings);
+        Assert.Equal(2, ContentValidationReport.CountErrors(_zones.Validate()));
+
+        var standalone = _zones.LoadStandalone(item);
+        Assert.Equal([new StatModifier<ArmorClass>(-9)], Assert.Single(standalone.Objects).Modifiers);
+        Assert.Equal(findings.Select(Field), standalone.Findings.Select(Field));
+    }
+
+    /// <summary>The old list the same: "Affects" that isn't a list is an error at it, and the item still loads.</summary>
+    [Fact]
+    public void AnAffectsListThatIsntAList_IsAnError_AndTheItemStillLoads()
+    {
+        var item = Armor("""
+            "Affects": { "Location": "Hitroll", "Modifier": 2 }
+            """);
+        _zones.With(item);
+
+        foreach (var (objects, findings) in new[] { _zones.Load(), _zones.LoadStandalone(item) })
+        {
+            Assert.Equal([new StatModifier<ArmorClass>(-9)], Assert.Single(objects).Modifiers);
+            Assert.Equal(
+                [("Malformed item modifier", "Affects", "is { \"Location\": \"Hitroll\", \"Modifier\": 2 }, not a list; skipped")],
+                findings.Select(Field));
+        }
+
+        Assert.Equal(1, ContentValidationReport.CountErrors(_zones.Validate()));
+    }
+
+    /// <summary>
+    /// An empty old list beside the new one is allowed (the legacy import wrote "Affects": [] on every item): no
+    /// finding, and the new list counts. A populated old list is the mixed-format error
+    /// (<see cref="BothLists_AreAnError_AndOnlyTheNewOneCounts"/>).
+    /// </summary>
+    [Fact]
+    public void AnEmptyOldList_BesideTheNewOne_IsAllowed()
+    {
+        var item = Item("""
+            "Affects": [],
+            "modifiers": [ { "stat": "hitroll", "modifier": 3 } ]
+            """);
+        _zones.With(item);
+
+        foreach (var (objects, findings) in new[] { _zones.Load(), _zones.LoadStandalone(item) })
+        {
+            Assert.Equal([new StatModifier<Hitroll>(3)], Assert.Single(objects).Modifiers);
+            Assert.Empty(findings);
+        }
+
+        Assert.Equal(0, ContentValidationReport.CountErrors(_zones.Validate()));
     }
 
     private static (string Category, string Field, string Message) Field(ContentFinding finding) =>

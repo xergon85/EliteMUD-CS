@@ -721,7 +721,7 @@ public class MobAiServiceTests
             Values: new List<int> { 0, 0, 0, 0 },
             Weight: 1,
             Cost: cost,
-            Modifiers: new List<ItemModifier>()
+            Modifiers: new List<IStatModifier>()
         );
         
         return new ObjectInstance(instanceId, def);

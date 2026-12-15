@@ -110,5 +110,5 @@ public sealed class ContentInActMessagesTests : IDisposable
         new(id, new ObjectDefinition(
             id, name, shortDescription, $"{shortDescription} is here.", "Desc", type,
             Array.Empty<string>(), Array.Empty<string>(), details, new[] { 100, 0, 0, 0 }, 1, 10,
-            Array.Empty<ItemModifier>()));
+            Array.Empty<IStatModifier>()));
 }

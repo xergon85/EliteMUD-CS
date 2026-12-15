@@ -53,13 +53,13 @@ public class MeleeRollTests
             new Dictionary<int, MobDefinition> { [100] = mobDefinition },
             new Dictionary<int, ObjectDefinition>
             {
-                [Plate] = Worn(Plate, "plate", new ItemModifier(typeof(ArmorClass), -100)),
-                [RingOfDamage] = Worn(RingOfDamage, "ring", new ItemModifier(typeof(Damroll), 5)),
+                [Plate] = Worn(Plate, "plate", new StatModifier<ArmorClass>(-100)),
+                [RingOfDamage] = Worn(RingOfDamage, "ring", new StatModifier<Damroll>(5)),
                 [Sword] = Weapon(Sword, "sword", weight: 40, diceSides: 4),
                 [Dagger] = Weapon(Dagger, "dagger", weight: 16, diceSides: 6),
                 [Axe] = Weapon(Axe, "axe", weight: 64, diceSides: 8),
                 [FlamingSword] = Weapon(FlamingSword, "sword", weight: 40, diceSides: 4) with { Flags = ["Flame"] },
-                [Wand] = Worn(Wand, "wand", new ItemModifier(typeof(Hitroll), 0)) with
+                [Wand] = Worn(Wand, "wand", new StatModifier<Hitroll>(0)) with
                 {
                     Type = "Wand", Weight = 12
                 }
@@ -443,11 +443,11 @@ public class MeleeRollTests
         new(id, name, name, $"A {name} lies here.", "Desc", "Weapon",
             new List<string>(), new List<string>(),
             new ObjectDetails { Weapon = new ObjectWeapon(1, diceSides, 0, 0) },
-            new List<int>(), weight, 100, new List<ItemModifier>());
+            new List<int>(), weight, 100, new List<IStatModifier>());
 
-    private static ObjectDefinition Worn(int id, string name, ItemModifier modifier) =>
+    private static ObjectDefinition Worn(int id, string name, IStatModifier modifier) =>
         new(id, name, name, $"A {name} lies here.", "Desc", "Worn",
-            new List<string>(), new List<string>(), null, new List<int>(), 1, 100, new List<ItemModifier> { modifier });
+            new List<string>(), new List<string>(), null, new List<int>(), 1, 100, new List<IStatModifier> { modifier });
 }
 
 /// <summary>Dice that roll the given values in order, then repeat the last one.</summary>

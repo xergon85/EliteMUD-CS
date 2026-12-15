@@ -174,10 +174,10 @@ public class ContentValidatorTests
         new(30, "Midgaard", new RoomRange(0, 9999), "", resets);
 
     private static ObjectDefinition Key(int id) =>
-        new(id, "key", "a large key", "", "", "Key", new List<string>(), new List<string>(), null, new List<int>(), 1, 0, new List<ItemModifier>());
+        new(id, "key", "a large key", "", "", "Key", new List<string>(), new List<string>(), null, new List<int>(), 1, 0, new List<IStatModifier>());
 
     private static ObjectDefinition Portal(int id) =>
-        new(id, "entrance", "an entrance", "", "", "Portal", new List<string>(), new List<string>(), null, new List<int> { 12070, 0, -1, -1, -1, -1 }, 0, 0, new List<ItemModifier>());
+        new(id, "entrance", "an entrance", "", "", "Portal", new List<string>(), new List<string>(), null, new List<int> { 12070, 0, -1, -1, -1, -1 }, 0, 0, new List<IStatModifier>());
 
     private static string FindRepositoryRoot()
     {

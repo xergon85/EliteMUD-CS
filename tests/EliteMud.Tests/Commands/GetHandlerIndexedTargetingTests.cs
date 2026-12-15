@@ -187,7 +187,7 @@ public class GetHandlerIndexedTargetingTests
             Values: new List<int> { 0, 0, 0, 1 }, // value[3]=1 for NPC corpse
             Weight: 50,
             Cost: 0,
-            Modifiers: new List<ItemModifier>()
+            Modifiers: new List<IStatModifier>()
         );
         return new ObjectInstance(instanceId, def);
     }
@@ -207,7 +207,7 @@ public class GetHandlerIndexedTargetingTests
             Values: new List<int> { 0, 0, 0, 0 },
             Weight: 10,
             Cost: 100,
-            Modifiers: new List<ItemModifier>()
+            Modifiers: new List<IStatModifier>()
         );
         return new ObjectInstance(instanceId, def);
     }

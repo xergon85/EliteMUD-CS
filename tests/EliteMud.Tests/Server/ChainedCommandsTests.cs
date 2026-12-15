@@ -45,7 +45,7 @@ public sealed class ChainedCommandsTests : IDisposable
         player.Equip(new ObjectInstance(++_ids, new ObjectDefinition(
             900, "shield", "a shield", "A shield is here.", "Desc", "Armor",
             new List<string> { "Take", "Shield" }, new List<string>(), null, new List<int>(), 1, 10,
-            new List<ItemModifier>())), EquipmentSlot.Shield);
+            new List<IStatModifier>())), EquipmentSlot.Shield);
         _player = _game.Connect(player);
         _guard = Mob("guard", hitPoints: 1000);
     }

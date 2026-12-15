@@ -29,12 +29,13 @@ public sealed class StatRuleTests
     private static readonly Type[] Stats = StatCatalog.All.Select(stat => stat.Stat).ToArray();
 
     private static readonly ArchUnitNET.Domain.Architecture Application =
-        new ArchLoader().LoadAssemblies(typeof(IStat).Assembly, typeof(ItemModifier).Assembly).Build();
+        new ArchLoader().LoadAssemblies(typeof(IStat).Assembly, typeof(IStatModifier).Assembly).Build();
 
     /// <summary>What reads stats for everyone, and what a stat is made of: no stat, formula or location code.</summary>
     private static readonly Type[] Machinery =
     [
-        typeof(StatReader), typeof(Effective<>), typeof(StatModifier<>), typeof(StatInfo), typeof(IStat),
+        typeof(StatReader), typeof(Effective<>), typeof(StatModifier<>), typeof(StatInfo), typeof(ModifiableStatInfo<>),
+        typeof(IStat),
         typeof(IModifiableStat), typeof(IAdaptedStat), typeof(IStatContributions), typeof(StatBreakdown),
         typeof(ModifierSource), typeof(WornItem), typeof(ActiveAffect)
     ];
@@ -44,7 +45,7 @@ public sealed class StatRuleTests
     /// items (WornItems, internal). The game's own item, too, holds a stat and an amount, and no location code.
     /// </summary>
     private static readonly Type[] Equipment =
-        [typeof(ItemModifierBinder), typeof(ContentValidator), typeof(ItemModifier), typeof(ObjectDefinition)];
+        [typeof(ItemModifierBinder), typeof(ContentValidator), typeof(IStatModifier), typeof(ObjectDefinition)];
 
     private const string WornItems = "EliteMud.Application.Stats.WornItems";
 
@@ -112,6 +113,30 @@ public sealed class StatRuleTests
     /// the catalog's metadata (key, type, modifiable), not by name, not by their interfaces, not by location code and
     /// not by scanning assemblies. The stats themselves know no location code either.
     /// </summary>
+    /// <summary>
+    /// Game holds modifiers as <see cref="IStatModifier"/> without knowing a stat; the only implementation is
+    /// Application's <see cref="StatModifier{T}"/>, whose type argument must be a modifiable stat, so no game code makes a
+    /// modifier of anything else. Game doesn't depend on Application to hold them.
+    /// </summary>
+    [Fact]
+    public void AModifier_IsAlwaysAModifiableStats_AndGameKnowsNoStat()
+    {
+        var implementations = new[]
+            {
+                typeof(IStatModifier).Assembly, typeof(IStat).Assembly, typeof(ServerBootstrap).Assembly,
+                typeof(EliteMud.Legacy.Import.LegacyContentImporter).Assembly
+            }
+            .SelectMany(assembly => assembly.GetTypes())
+            .Where(type => type != typeof(IStatModifier) && typeof(IStatModifier).IsAssignableFrom(type)
+                || type.IsGenericTypeDefinition && type.GetInterfaces().Contains(typeof(IStatModifier)))
+            .Distinct()
+            .ToList();
+
+        Assert.Equal([typeof(StatModifier<>)], implementations);
+        Assert.DoesNotContain(typeof(IStatModifier).Assembly.GetReferencedAssemblies(),
+            reference => reference.Name == typeof(IStat).Assembly.GetName().Name);
+    }
+
     [Fact]
     public void ItemBonuses_AreBoundAndCounted_ByTheCatalogAlone()
     {

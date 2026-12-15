@@ -321,5 +321,5 @@ public sealed class AliasCommandTests : IDisposable
         1, name, $"a {name}", "It is here.", "Desc", "Weapon",
         new List<string> { "Take" }, new List<string>(),
         new ObjectDetails { Weapon = new ObjectWeapon(5, 1, 11, 10) },
-        new List<int>(), 1, 10, new List<ItemModifier>()));
+        new List<int>(), 1, 10, new List<IStatModifier>()));
 }

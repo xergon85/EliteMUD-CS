@@ -41,8 +41,8 @@ public sealed class StatCatalogTests
         var stats = new EffectiveStats(RulesContentLoader.Load(Path.Combine(RealWorld.RepositoryRoot, "content")).Rules);
         var player = new PlayerState(1, "Tester", 3001, level: 1, "warrior", "human", sex: 1) { Hitroll = 4 };
 
-        Assert.Equal(new StatInfo(Hitroll.Key, typeof(Hitroll), Modifiable: true), StatCatalog.Find("hitroll"));
-        Assert.Equal(new StatInfo(ToHit.Key, typeof(ToHit), Modifiable: false), StatCatalog.Find("to_hit"));
+        Assert.Equal(new ModifiableStatInfo<Hitroll>(Hitroll.Key), StatCatalog.Find("hitroll"));
+        Assert.Equal(new StatInfo(ToHit.Key, typeof(ToHit)), StatCatalog.Find("to_hit"));
         Assert.Equal(new Effective<Hitroll>(4), stats.Read<Hitroll>(player));
         Assert.Equal(StatCatalog.All.Count, StatCatalog.All.Select(stat => stat.Key).Distinct().Count());
     }

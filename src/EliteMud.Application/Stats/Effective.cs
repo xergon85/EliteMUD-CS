@@ -8,10 +8,34 @@ public readonly record struct Effective<T>(int Value) where T : IStat;
 /// <summary>
 /// An amount gear or an affect adds to a stat, and where it comes from; only a modifiable stat takes one.
 /// </summary>
-public readonly record struct StatModifier<T>(int Amount, ModifierSource? Source = null) where T : IModifiableStat;
+/// <remarks>
+/// The one <see cref="IStatModifier"/>: <c>new StatModifier&lt;ToHit&gt;(3)</c> or <c>new StatModifier&lt;string&gt;(3)</c>
+/// doesn't compile (CS0311), so no modifier names a stat that can't take one. Content gets one by key from the
+/// catalog (<see cref="StatInfo.Modifier"/>).
+/// </remarks>
+public readonly record struct StatModifier<T>(int Amount, ModifierSource? Source = null) : IStatModifier
+    where T : IModifiableStat;
 
-/// <summary>A stat as the catalog lists it: its key, its type, and whether gear and affects can change it.</summary>
-public sealed record StatInfo(string Key, Type Stat, bool Modifiable);
+/// <summary>
+/// A stat as the catalog lists it: its key and its type. A read-only stat takes no modifier; a modifiable one is a
+/// <see cref="ModifiableStatInfo{T}"/>.
+/// </summary>
+public record StatInfo(string Key, Type Stat)
+{
+    /// <summary>Whether gear and affects can change the stat.</summary>
+    public virtual bool Modifiable => false;
+
+    /// <summary>A modifier of this stat by that amount; null when the stat takes none.</summary>
+    public virtual IStatModifier? Modifier(int amount) => null;
+}
+
+/// <summary>A modifiable stat as the catalog lists it, which makes its modifiers.</summary>
+public sealed record ModifiableStatInfo<T>(string Key) : StatInfo(Key, typeof(T)) where T : IModifiableStat
+{
+    public override bool Modifiable => true;
+
+    public override IStatModifier Modifier(int amount) => new StatModifier<T>(amount);
+}
 
 /// <summary>Where a modifier comes from, for a breakdown.</summary>
 public abstract record ModifierSource;

@@ -252,7 +252,7 @@ public class TargetParserTests
             Values: new List<int> { 0, 0, 0, 0 },
             Weight: 10,
             Cost: 100,
-            Modifiers: new List<ItemModifier>()
+            Modifiers: new List<IStatModifier>()
         );
         return new ObjectInstance(instanceId, def);
     }

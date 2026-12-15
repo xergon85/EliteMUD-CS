@@ -215,7 +215,7 @@ public sealed class InformationCommandTests : IDisposable
     private static ObjectInstance Item(int instanceId, int id, string name) =>
         new(instanceId, new ObjectDefinition(
             id, name, name, $"{name} lies here.", "", "Other", new List<string>(), new List<string>(), null,
-            new List<int>(), 1, 1, new List<ItemModifier>()));
+            new List<int>(), 1, 1, new List<IStatModifier>()));
 
     // Only the player who typed it sees anything; expected text is written with the game's #X color codes
     private async Task Shows(string line, string expected)

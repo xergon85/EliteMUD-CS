@@ -257,10 +257,15 @@ public sealed record MobDefinition(
 }
 
 /// <summary>
-/// What an item adds to a stat while it is worn: the stat, by its type as the stat catalog lists it, and the amount.
-/// Bound to the stat once, when the item is loaded. Examples: +2 hitroll from a sword, −9 armor class from body armor.
+/// An amount added to one stat, such as +2 hitroll from a sword or −9 armor class from body armor. Game knows no
+/// stat, so it holds modifiers only through this interface; the stat is in the type of the one implementation,
+/// EliteMud.Application's <c>StatModifier&lt;T&gt;</c>, which only a modifiable stat can be. Items carry them, bound when
+/// the item is loaded; active affects are to carry them the same way.
 /// </summary>
-public sealed record ItemModifier(Type Stat, int Amount);
+public interface IStatModifier
+{
+    int Amount { get; }
+}
 
 public sealed record ObjectDefinition(
     int Id,
@@ -275,7 +280,7 @@ public sealed record ObjectDefinition(
     IReadOnlyList<int> Values,
     int Weight,
     int Cost,
-    IReadOnlyList<ItemModifier> Modifiers)
+    IReadOnlyList<IStatModifier> Modifiers)
 {
     // Clean string properties on construction
     public string Name { get; init; } = TextCleaner.Clean(Name);

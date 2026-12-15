@@ -55,22 +55,25 @@ internal static partial class ContentLoader
     /// then what its armor and weapon details give. What can't be bound is skipped with a finding at its field.
     /// </summary>
     /// <param name="wearFlags">Where the item is worn, as the loader reads it, for the armor rating's slot factor</param>
-    private static List<ItemModifier> ReadModifiers(ObjectContent obj, IReadOnlyCollection<string> wearFlags,
+    private static List<IStatModifier> ReadModifiers(ObjectContent obj, IReadOnlyCollection<string> wearFlags,
         string source, ItemModifierBinder binder, List<ContentFinding> findings)
     {
         var item = $"{source}, object {obj.Id} ({obj.ShortDescription})";
-        var modifiers = new List<ItemModifier>();
-        if (obj.Modifiers is not null)
+        var modifiers = new List<IStatModifier>();
+        if (obj.Modifiers is { ValueKind: not JsonValueKind.Null } written)
         {
-            if (obj.Affects is { Count: > 0 })
+            // An empty old list beside the new one is allowed: the legacy import wrote one for every item
+            if (obj.Affects is { ValueKind: not JsonValueKind.Null } old
+                && !(old.ValueKind == JsonValueKind.Array && old.GetArrayLength() == 0))
             {
                 ItemModifierBinder.Mixed(item, "modifiers", "Affects", findings);
             }
 
-            for (var index = 0; index < obj.Modifiers.Count; index++)
+            var entries = List(written, $"{item}, modifiers", findings);
+            for (var index = 0; index < entries.Count; index++)
             {
                 var field = $"{item}, modifiers[{index}]";
-                if (Entry(obj.Modifiers[index], field, "stat", "modifier", findings) is not var (stat, amount))
+                if (Entry(entries[index], field, "stat", "modifier", findings) is not var (stat, amount))
                 {
                     continue;
                 }
@@ -89,14 +92,15 @@ internal static partial class ContentLoader
                 }
             }
         }
-        else if (obj.Affects is not null)
+        else if (obj.Affects is { ValueKind: not JsonValueKind.Null } old)
         {
-            for (var index = 0; index < obj.Affects.Count; index++)
+            var entries = List(old, $"{item}, Affects", findings);
+            for (var index = 0; index < entries.Count; index++)
             {
                 var field = $"{item}, Affects[{index}]";
-                if (Entry(obj.Affects[index], field, "Location", "Modifier", findings) is var (written, amount))
+                if (Entry(entries[index], field, "Location", "Modifier", findings) is var (writtenLocation, amount))
                 {
-                    var location = written ?? "";
+                    var location = writtenLocation ?? "";
                     var key = location.ToLowerInvariant();
                     Bind(field, location, OldSpellings.GetValueOrDefault(key, key), amount ?? 0);
                 }
@@ -143,6 +147,21 @@ internal static partial class ContentLoader
                 modifiers.Add(modifier);
             }
         }
+    }
+
+    /// <summary>
+    /// The entries of a list of bonuses; none, with an error at the list, when it isn't a JSON array (such as one bonus
+    /// written without its brackets).
+    /// </summary>
+    private static IReadOnlyList<JsonElement> List(JsonElement list, string field, List<ContentFinding> findings)
+    {
+        if (list.ValueKind == JsonValueKind.Array)
+        {
+            return [.. list.EnumerateArray()];
+        }
+
+        ItemModifierBinder.Malformed(field, $"is {list.GetRawText()}, not a list", findings);
+        return [];
     }
 
     /// <summary>

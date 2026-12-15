@@ -70,6 +70,19 @@ A new item and future legacy imports use this format for explicit bonuses.
   report a validation error and use only the new list for explicit bonuses.
 - Split equipment from active affects so each change can be reviewed and tested on its
   own. The player can wear migrated equipment and keep existing buffs throughout.
+- After review, the owner asked that a modifier of something that isn't a modifiable stat be impossible to write, in
+  this change, since active affects will build on it: `new ItemModifier(typeof(string), 3)` and
+  `new ItemModifier(typeof(ToHit), 3)` compiled. Game now holds a modifier only as `IStatModifier` (its amount), and
+  the one implementation is Application's `StatModifier<T> where T : IModifiableStat`, the type the stat reader
+  already summed: the stat is the type argument, so the compiler rejects any other (CS0311, CS0315 for a value
+  type). Content gets one from the generated catalog by key: a modifiable stat's entry is a
+  `ModifiableStatInfo<T>`, whose `Modifier(amount)` makes a `StatModifier<T>`; a read-only stat's entry makes none.
+  Nothing takes a stat as a `Type` to make a modifier, there is no reflection or registration, and a new modifiable
+  stat still needs only its file. Active affects can later carry `IStatModifier`s the same way, in place of a location
+  code and an amount.
+- Also from review: the old list may be empty beside the new one, as the legacy import wrote `"Affects": []` on every
+  item; a populated one is the mixed-format error. Both loaders read an object the same way, `WearSlots` before
+  `WearFlags`, for where it is worn and for its armor rating.
 
 ## Scenarios
 
@@ -88,7 +101,7 @@ Items in the tests are loaded from zone files in a folder of their own (`ZoneFol
      `new EffectiveStats(rules).Read<FireResistance>` in the fixture reads 0, 10, 0 for a player and a mob; the game's
      catalog has no `fire_resistance`).
    - `StatRuleTests.ItemBonuses_AreBoundAndCounted_ByTheCatalogAlone`: `ItemModifierBinder`, `ContentValidator`,
-     `WornItems`, Game's `ItemModifier` and `ObjectDefinition` depend on no stat, on `StrengthApply`, on `AffectLocation`
+     `WornItems`, Game's `IStatModifier` and `ObjectDefinition` depend on no stat, on `StrengthApply`, on `AffectLocation`
      or on `Assembly`; the binder and the validator depend on neither `IStat` nor `IModifiableStat` (whether an item can
      change a stat is the catalog's `Modifiable`); no stat depends on `AffectLocation`.
    - `StatRuleTests.OnlyAStatAndTheOldVocabularies_NameAStatByItsKey`: read as syntax, a stat's key is a string literal
@@ -100,6 +113,15 @@ Items in the tests are loaded from zone files in a folder of their own (`ZoneFol
    - Checked by hand: `typeof(IModifiableStat).IsAssignableFrom(stat.Stat) && key != "hitroll"` in the binder fails the
      three tests above; `typeof(T) != typeof(Damroll)` in `WornItems` fails
      `ItemBonuses_AreBoundAndCounted_ByTheCatalogAlone` and `TheGeneratorAndSharedCode_NameNoStat`.
+   - A modifier can't name anything but a modifiable stat, in isolated compilations (`StatCompilation`):
+     `StatModifierCompilationTests.AModifierOfAModifiableStat_Compiles` (`new StatModifier<Hitroll>(3)` and
+     `<SavingMagic>` as `IStatModifier`: no error), `AModifierOfAnythingElse_DoesntCompile` (`StatModifier<string>`,
+     `<ToHit>` and `<StrengthAdd>`: exactly one error, CS0311, at the type argument, naming `IModifiableStat`;
+     `<int>`: CS0315), `ACatalogEntryForAReadOnlyStat_DoesntCompile` (`ModifiableStatInfo<ToHit>`: CS0311),
+     `TheCatalog_MakesModifiersOnlyOfModifiableStats` (`hitroll`'s entry makes `StatModifier<Hitroll>(3)`, `to_hit`'s
+     none, and every entry makes one exactly when it is modifiable).
+     `StatRuleTests.AModifier_IsAlwaysAModifiableStats_AndGameKnowsNoStat`: in Game, Application, Server and Legacy,
+     `StatModifier<>` is the only implementation of `IStatModifier`, and Game references no Application.
 2. **Old spell and new gear.** Base hitroll 1, a +3 ring and existing Bless +2 give 6.
    Removing the ring first leaves 3. Expiring Bless first leaves 4. Both gone leaves 1.
    Check the effective read, the breakdown and the existing display. Equip two identical
@@ -177,8 +199,17 @@ Items in the tests are loaded from zone files in a folder of their own (`ZoneFol
      `has both 'modifiers' and 'Affects'; only 'modifiers' counts, 'Affects' is skipped`),
      `ItemModifierContentTests.AMistakeInTheNewList_DoesntBringTheOldOneBack` (`hitrol`: armor class −9 only, a mixed
      and an unknown error).
-   - `ItemModifierContentTests.StandaloneBodyArmor_ScalesByTheSlotsItIsWornIn`: in `content/objects/objects.json`, an
-     item's slot factor comes from the list it is worn by, `WearSlots` before `WearFlags`: rating 3 on the body, −9.
+   - `ItemModifierContentTests.BothLoaders_WearAnItemAlike_AndScaleItsArmorBySlotsTheSame`: the same breastplate,
+     `[ "Take", "Body" ]` as `WearSlots` or as `WearFlags`, through the zone loader and the standalone one: the same
+     wear slots and −9 either way (with only `WearFlags` read by the zone loader, the `WearSlots` case fails).
+   - `ItemModifierContentTests.AModifiersListThatIsntAList_IsAnError_AndDoesntBringTheOldOneBack`
+     (`"modifiers": { "stat": "hitroll", "modifier": 3 }` beside a populated `Affects`, in a zone with a second room,
+     a mob and a second item: a mixed-format error and `Malformed item modifier` at `..., modifiers`:
+     `is { "stat": "hitroll", "modifier": 3 }, not a list; skipped`; the breastplate keeps its −9 and gets neither
+     hitroll; both rooms, the mob and both items load; the check counts 2 errors; the standalone loader gives the
+     same), `AnAffectsListThatIsntAList_IsAnError_AndTheItemStillLoads` (the old list, through both loaders),
+     `AnEmptyOldList_BesideTheNewOne_IsAllowed` (`"Affects": []` beside `modifiers`: no finding, hitroll 3, through
+     both loaders).
 7. **Import and compatibility.** Import legacy object indices 18 (+2 hitroll), 22
    (+5 saving magic), 17 (flat armor) and 9 (Age). Check emitted JSON and reload it
    through the server. Compare with old-format fixtures through both loaders. C index
@@ -202,7 +233,7 @@ Items in the tests are loaded from zone files in a folder of their own (`ZoneFol
      still open: `ItemModifierContentTests.AnAcceptedItem_StillFailsOnAFreshTypo` (the cap with an `Inteligence` added
      at `Affects[4]`, checked with the real accepted list).
 
-The full suite: 1371 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
+The full suite: 1383 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
 `9d3171f` too (1326 of 1327 there). Build warnings are the same nine.
 `--validate` exits 0 with the 34 item findings accepted; the server started in the worktree, logged no warning and
 listened.
@@ -219,8 +250,8 @@ partial class MaxMana
 
 ## What changed
 
-- Game: an item's bonuses are `ObjectDefinition.Modifiers`, a list of `ItemModifier(Type Stat, int Amount)`: the stat
-  as the catalog lists it, and no location code. `ObjectAffect` is gone.
+- Game: an item's bonuses are `ObjectDefinition.Modifiers`, a list of `IStatModifier` (an amount; the stat is in the
+  implementation's type), with no location code. `ObjectAffect` is gone.
 - Application, `Stats/`:
   - New modifiable stats, each with its player and mob base and its limits: `Dexterity`, `Constitution`, `Charisma`
     (0 to the race's maximum, 25 for a mob), `Intelligence` and `Wisdom` (the same; they were adapted reads),
@@ -230,7 +261,10 @@ partial class MaxMana
     `dexterity`, `constitution`, `charisma`, `intelligence`, `wisdom`, `damroll`, `armor_class`, `max_hit`,
     `max_mana`, `max_movement`, `saving_physical`, `saving_mental`, `saving_magic`, `saving_poison`,
     `magic_resistance`. `StrengthAdd` and `ToHit` stay read-only.
-  - `WornItems`, the source of worn items' modifiers: each worn item's `ItemModifier`s of the stat read, with the item
+  - `StatModifier<T>` implements `IStatModifier`. The catalog lists a modifiable stat as `ModifiableStatInfo<T>`, which
+    makes its modifiers (`Modifier(amount)`), and a read-only one as a `StatInfo`, which makes none; `Modifiable` is
+    which of the two it is.
+  - `WornItems`, the source of worn items' modifiers: each worn item's `StatModifier<T>`s of the stat read, with the item
     and its slot. `LegacyLocations` lists every location code's stat (Armor and ArmorClass both armor class) and turns
     only active affects into modifiers. `LegacyReads` keeps only exceptional strength.
   - A modifier carries where it comes from (`WornItem(slot, item)` or `ActiveAffect(affect)`).
@@ -245,7 +279,9 @@ partial class MaxMana
   `Mixed item modifier formats` error. `ContentValidator.Validate` takes what loading found and applies the accepted
   findings to it.
 - Server: the content adapter, `ContentLoader.ItemModifiers.cs`, reads `modifiers`, or else `Affects` with its old
-  spellings, then the armor and weapon details, as before. Both item loaders (`LoadFromZoneFiles`, including its
+  spellings, then the armor and weapon details, as before. It reads both lists, and each bonus in them, as written
+  (`JsonElement`), so a list or a bonus of the wrong JSON type is a finding, not a zone file that fails to load. Both
+  loaders read an object with the same `ParseObjectDefinition`. Both item loaders (`LoadFromZoneFiles`, including its
   standalone `objects.json`, and `LoadObjects`) use it and return its findings, at
   `<folder>/<file>, object <id> (<short description>), <field>[<index>]`. Startup puts them in the content check
   summary; `--validate` lists them. The loaders take the catalog, the game's by default.
@@ -266,7 +302,14 @@ partial class MaxMana
 - `None` with an amount other than 0 is now an inactive warning; before it was nothing, silently.
 - A `modifiers` entry with no `stat` or no `modifier`, or a `null` one, is an error and skipped; a missing amount is
   not taken as 0. A bonus of the wrong JSON type (`"modifier": "3"`, `"stat": 5`), in either list, is an error at its
-  field and skipped, as written; before, it made the whole zone file fail to load, with only a log line. A legacy name such as `age` stays inactive only while the catalog has no stat with that key.
+  field and skipped, as written, and so is a list that isn't a list (`"modifiers": { ... }`), whose item keeps its
+  other bonuses and not the old list's; before, either made the whole zone file fail to load, with only a log line.
+  A legacy name such as `age` stays inactive only while the catalog has no stat with that key.
+- The zone loader now reads where an object is worn from `WearSlots`, else `WearFlags`, as the standalone loader did,
+  and both scale the armor rating by those slots. The two objects of the test zone 999 (99901, 99902) have only
+  `WearSlots`, so they can now be held and worn as a shield. The standalone loader now also reads `Flags` before
+  `ExtraFlags`, as before, skips an object without a name (none in `objects.json`), and gives one without a type
+  `Unknown`, as the zone loader does.
 - `Get`, `AffectBonus` and `GearBonus` by `AffectLocation.Armor` now read armor class, as `ArmorClass` does. Before,
   they summed only what carried the Armor code, without a base. Nothing called them with it.
 - The legacy importer writes `modifiers` instead of `Affects`. The checked-in zone files are unchanged.
@@ -281,7 +324,7 @@ partial class MaxMana
 - An object in more than one zone file (such as 13115, in zones 64 and 131) is the one from the file read last, in the
   order the file system lists them.
 - A player's saves and magic resistance start at 0 and a mob's max mana and movement at 0, as before.
-- Any other part of a zone file of the wrong JSON type, `modifiers` itself not a list included, still makes the whole
+- Any other part of a zone file of the wrong JSON type, outside the bonus lists, still makes the whole
   file fail to load with a log line and no finding, so `--validate` doesn't fail on it.
 - `--validate` reads only `zones/`; without it, it exits 1 as before, though startup's standalone fallback now
   reports item findings in its log.

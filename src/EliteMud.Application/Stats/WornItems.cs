@@ -4,7 +4,7 @@ namespace EliteMud.Application.Stats;
 
 /// <summary>
 /// The modifiers of the items a character wears, each bound to its stat when the item was loaded
-/// (<see cref="ItemModifier"/>). Every worn item counts on its own, with its slot.
+/// (<see cref="StatModifier{T}"/>). Every worn item counts on its own, with its slot.
 /// </summary>
 internal sealed class WornItems : IStatContributions
 {
@@ -14,9 +14,9 @@ internal sealed class WornItems : IStatContributions
         {
             foreach (var modifier in item.Definition.Modifiers)
             {
-                if (modifier.Stat == typeof(T))
+                if (modifier is StatModifier<T> typed)
                 {
-                    yield return new StatModifier<T>(modifier.Amount, new WornItem(slot, item));
+                    yield return typed with { Source = new WornItem(slot, item) };
                 }
             }
         }

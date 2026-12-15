@@ -122,5 +122,5 @@ public sealed class ToHitTests
 
     private static ObjectInstance Ring(int hitroll) => new(1, new ObjectDefinition(
         1, "ring", "a ring", "A ring lies here.", "Desc", "Worn",
-        [], [], null, [], 1, 100, [new ItemModifier(typeof(Hitroll), hitroll)]));
+        [], [], null, [], 1, 100, [new StatModifier<Hitroll>(hitroll)]));
 }

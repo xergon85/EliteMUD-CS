@@ -240,24 +240,10 @@ internal static partial class ContentLoader
         var objects = new List<ObjectDefinition>();
         foreach (var obj in file.Objects)
         {
-            // Use WearSlots if present, otherwise fallback to WearFlags (legacy JSON format)
-            var wearSlots = obj.WearSlots ?? obj.WearFlags ?? new List<string>();
-            var flags = obj.Flags ?? obj.ExtraFlags ?? new List<string>();
-
-            objects.Add(new ObjectDefinition(
-                obj.Id,
-                obj.Name ?? string.Empty,
-                obj.ShortDescription ?? string.Empty,
-                obj.LongDescription ?? string.Empty,
-                obj.Description ?? string.Empty,
-                obj.Type ?? string.Empty,
-                wearSlots,
-                flags,
-                obj.Details,
-                obj.Values ?? new List<int>(),
-                obj.Weight,
-                obj.Cost,
-                ReadModifiers(obj, wearSlots, source, binder, findings)));
+            if (ParseObjectDefinition(obj, source, binder, findings) is { } objectDef)
+            {
+                objects.Add(objectDef);
+            }
         }
 
         return (objects, findings);
@@ -1019,6 +1005,10 @@ internal static partial class ContentLoader
         }
     }
 
+    /// <summary>
+    /// An object as both loaders read it (zone files and content/objects/objects.json): worn where its WearSlots say,
+    /// else its WearFlags (the legacy format), with the same slots for its armor rating; null without a name.
+    /// </summary>
     private static ObjectDefinition? ParseObjectDefinition(
         ObjectContent obj, string source, ItemModifierBinder binder, List<ContentFinding> findings)
     {
@@ -1027,6 +1017,7 @@ internal static partial class ContentLoader
             return null;
         }
 
+        var wearSlots = obj.WearSlots ?? obj.WearFlags ?? [];
         return new ObjectDefinition(
             obj.Id,
             obj.Name,
@@ -1034,13 +1025,13 @@ internal static partial class ContentLoader
             obj.LongDescription ?? string.Empty,
             obj.Description ?? string.Empty,
             obj.Type ?? "Unknown",
-            obj.WearFlags ?? new List<string>(),
-            obj.ExtraFlags ?? new List<string>(),
+            wearSlots,
+            obj.Flags ?? obj.ExtraFlags ?? [],
             obj.Details, // Details are already deserialized from JSON
-            obj.Values ?? new List<int>(),
+            obj.Values ?? [],
             obj.Weight,
             obj.Cost,
-            ReadModifiers(obj, obj.WearFlags ?? [], source, binder, findings));
+            ReadModifiers(obj, wearSlots, source, binder, findings));
     }
 
     /// <summary>A content file as findings name it: its folder and name, e.g. "zones/zone_018_The Chessboard.json".</summary>
@@ -1377,9 +1368,10 @@ internal static partial class ContentLoader
         public ObjectDetails? Details { get; set; }
         public int Weight { get; set; }
         public int Cost { get; set; }
-        // Each bonus is read as written, so one of the wrong type is a finding at its field, not a file that fails to load
-        public List<JsonElement>? Modifiers { get; set; }
-        public List<JsonElement>? Affects { get; set; } // Legacy format
+        // Bonuses are read as written, so a list or a bonus of the wrong type is a finding at its field, not a file that
+        // fails to load (ReadModifiers); null when the field is missing or null
+        public JsonElement? Modifiers { get; set; }
+        public JsonElement? Affects { get; set; } // Legacy format
     }
 
     private sealed class ZonesFile

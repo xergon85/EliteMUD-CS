@@ -491,7 +491,7 @@ public sealed class BashCommandTests : IDisposable
             new ObjectInstance(1, new ObjectDefinition(
                 1, "shield", "a shield", "A shield is here.", "Desc", "Armor",
                 new List<string> { "Take", "Shield" }, new List<string>(), null, new List<int>(), 1, 10,
-                new List<ItemModifier>())),
+                new List<IStatModifier>())),
             EquipmentSlot.Shield);
         return basher;
     }

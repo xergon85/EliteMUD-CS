@@ -5,7 +5,7 @@ namespace EliteMud.Application.World.Validation;
 
 /// <summary>
 /// Binds the bonuses an item's content names to the stats they change, once, when the item is loaded: a key the stat
-/// catalog lists as modifiable becomes an <see cref="ItemModifier"/>; anything else is skipped with a finding that
+/// catalog lists as modifiable becomes that stat's modifier (<see cref="StatInfo.Modifier"/>); anything else is skipped with a finding that
 /// says where it is (file, item, field) and what was written. Startup and --validate load items the same way, so they
 /// see the same findings, and the game the same modifiers.
 /// </summary>
@@ -24,12 +24,12 @@ public sealed class ItemModifierBinder(IReadOnlyList<StatInfo> catalog)
     /// <summary>The modifier for the stat with that key; null, with an error, when no modifiable stat has it.</summary>
     /// <param name="location">The item and field, e.g. "zones/zone_018_The Chessboard.json, object 1820 (a thinking cap), modifiers[0]"</param>
     /// <param name="written">What the content says, for the message: the key, or an old spelling of it</param>
-    public ItemModifier? Bind(string location, string written, string key, int amount, ICollection<ContentFinding> findings)
+    public IStatModifier? Bind(string location, string written, string key, int amount, ICollection<ContentFinding> findings)
     {
         var stat = catalog.FirstOrDefault(stat => stat.Key == key);
-        if (stat is { Modifiable: true })
+        if (stat?.Modifier(amount) is { } modifier)
         {
-            return new ItemModifier(stat.Stat, amount);
+            return modifier;
         }
 
         findings.Add(stat is null

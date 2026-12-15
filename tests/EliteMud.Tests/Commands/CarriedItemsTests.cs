@@ -141,12 +141,12 @@ public class CarriedItemsTests
         new(id, new ObjectDefinition(
             id, name, $"a {name}", $"A {name} is here.", "Desc", "Armor",
             new List<string>(wearSlots) { "Take" }, new List<string>(), null, new List<int>(), 1, 10,
-            new List<ItemModifier>()));
+            new List<IStatModifier>()));
 
     private static ObjectInstance Bag(int id) =>
         new(id, new ObjectDefinition(
             id, "bag", "a bag", "A bag is here.", "Desc", "container",
             new List<string> { "Take" }, new List<string>(),
             new ObjectDetails { Container = new ObjectContainer(100, new List<string>(), 0, 0, 0, 0) },
-            new List<int> { 100, 0, 0, 0 }, 5, 10, new List<ItemModifier>()));
+            new List<int> { 100, 0, 0, 0 }, 5, 10, new List<IStatModifier>()));
 }

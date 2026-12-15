@@ -247,7 +247,7 @@ public sealed class BackstabCommandTests : IDisposable
                 1, "blade", "a blade", "A blade is here.", "Desc", "Weapon",
                 new List<string> { "Take", "Wield" }, new List<string>(),
                 new ObjectDetails { Weapon = new ObjectWeapon(5, 1, damageType, 10) },
-                new List<int>(), 1, 10, new List<ItemModifier>())), EquipmentSlot.Wield);
+                new List<int>(), 1, 10, new List<IStatModifier>())), EquipmentSlot.Wield);
         }
 
         return thief;

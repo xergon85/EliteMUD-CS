@@ -104,7 +104,7 @@ public sealed class OneFileStatTests
         }
 
         var found = (StatInfo?)fixture.GetType("Fixture.StatCatalog")!.GetMethod("Find")!.Invoke(null, ["luck"]);
-        Assert.Equal(new StatInfo("luck", fixture.GetType("Fixture.Luck")!, Modifiable: true), found);
+        Assert.Equal(("luck", fixture.GetType("Fixture.Luck"), true), (found!.Key, found.Stat, found.Modifiable));
         Assert.Null(EliteMud.Application.StatCatalog.Find("luck"));
         Assert.All(EliteMud.Application.StatCatalog.All,
             stat => Assert.Equal(typeof(IStat).Assembly, stat.Stat.Assembly));

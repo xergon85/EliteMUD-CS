@@ -41,9 +41,9 @@ public class EffectiveStatsTests
             new Dictionary<int, ObjectDefinition>
             {
                 [Gauntlets] = Item(Gauntlets, "gauntlets",
-                    new ItemModifier(typeof(Strength), 2), new ItemModifier(typeof(Hitroll), 1)),
+                    new StatModifier<Strength>(2), new StatModifier<Hitroll>(1)),
                 [Plate] = Item(Plate, "plate",
-                    new ItemModifier(typeof(ArmorClass), -30), new ItemModifier(typeof(SavingMagic), -2))
+                    new StatModifier<ArmorClass>(-30), new StatModifier<SavingMagic>(-2))
             },
             new Dictionary<int, List<MobInstance>> { [Room] = new() { _mob } },
             new Dictionary<int, List<ObjectInstance>> { [Room] = new() },
@@ -214,7 +214,7 @@ public class EffectiveStatsTests
         DurationHours = 10
     };
 
-    private static ObjectDefinition Item(int id, string name, params ItemModifier[] modifiers) =>
+    private static ObjectDefinition Item(int id, string name, params IStatModifier[] modifiers) =>
         new(id, name, name, $"A {name} lies here.", "Desc", "Armor",
             new List<string>(), new List<string>(), null, new List<int>(), 10, 100, modifiers.ToList());
 }
