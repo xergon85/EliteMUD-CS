@@ -10,15 +10,15 @@ public sealed class AffectList
 
     public IReadOnlyList<Affect> All => _affects;
 
-    /// <summary>Adds one cast's affects together, replacing any earlier ones of the same types (no stacking).</summary>
-    public void Add(IReadOnlyCollection<Affect> affects)
+    /// <summary>Adds an affect, replacing the one of the same source, if any (no stacking).</summary>
+    public void Add(Affect affect)
     {
-        _affects.RemoveAll(a => affects.Any(added => added.Type == a.Type));
-        _affects.AddRange(affects);
+        _affects.RemoveAll(a => a.Source == affect.Source);
+        _affects.Add(affect);
     }
 
-    /// <summary>Removes every affect of that type. False if there was none.</summary>
-    public bool Remove(AffectType type) => _affects.RemoveAll(a => a.Type == type) > 0;
+    /// <summary>Removes the affect of that source. False if there was none.</summary>
+    public bool Remove(AffectSource source) => _affects.RemoveAll(a => a.Source == source) > 0;
 
     /// <summary>
     /// One game hour: counts each affect down while it is 1 or more, and removes it on the tick after it reached 0, so

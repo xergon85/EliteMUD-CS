@@ -1,8 +1,9 @@
 using EliteMud.Application.Commands;
+using EliteMud.Application.Stats;
 using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Tests.Server;
-
+using EliteMud.Tests.Spells;
 namespace EliteMud.Tests.Commands;
 
 /// <summary>A mob can carry out the same commands as a player (docs/intents/03-commands-for-any-character.md).</summary>
@@ -101,13 +102,7 @@ public sealed class MobCommandTests : IDisposable
     [Fact]
     public void Affects_ShowsTheSpellsOnTheMob()
     {
-        _rat.AddAffect(new Affect
-        {
-            Type = AffectType.Armor,
-            Location = AffectLocation.ArmorClass,
-            Modifier = -20,
-            DurationHours = 24
-        });
+        _rat.AddAffect(TestAffects.Armor(hours: 24));
 
         Assert.Contains("#CSpell:#N Armor", _game.Run<AffectsCommand>(_rat));
     }

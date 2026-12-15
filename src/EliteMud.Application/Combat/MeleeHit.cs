@@ -1,4 +1,5 @@
 using EliteMud.Application.Skills;
+using EliteMud.Application.Stats;
 using EliteMud.Application.World;
 using EliteMud.Game;
 
@@ -34,7 +35,7 @@ public sealed class MeleeHit(
 
         // Before the hit: a death moves the victim's gear, and its bonuses, into the corpse, and a respawn heals
         var hitPointsBefore = victim.HitPoints;
-        var maxHitPoints = stats.Get(victim, AffectLocation.MaxHit);
+        var maxHitPoints = stats.Read<MaxHit>(victim).Value;
         var outcome = combatDamage.Apply(attack, defended?.Damage ?? 0);
 
         var messages = new List<SkillMessage>();

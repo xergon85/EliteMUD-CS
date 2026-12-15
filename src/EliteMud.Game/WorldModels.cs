@@ -77,57 +77,77 @@ public sealed record RoomDefinition(
 public sealed record ScriptDefinition(string Id, string Hook, string Body, int? RoomId);
 
 /// <summary>
-/// Represents a timed effect that modifies character stats.
-/// Examples: Armor spell (-20 AC), Bless (+2 hitroll), Poison (periodic damage)
-/// Duration measured in MUD hours (75 seconds per hour via PULSE_REGEN).
+/// One timed affect on a character: what is active (its <see cref="Source"/>), the typed bonuses it grants and one
+/// remaining duration they share. A character has at most one affect per source (<see cref="AffectList"/>). Its bonuses
+/// and messages come from the source's definition, both when it is given and when a saved one is restored; a save holds
+/// only what it takes to rebuild it.
 /// </summary>
 public sealed class Affect
 {
-    /// <summary>
-    /// Type of affect (for identification and stacking rules).
-    /// </summary>
-    public required AffectType Type { get; init; }
-    
-    /// <summary>
-    /// Stat/attribute being modified.
-    /// </summary>
-    public required AffectLocation Location { get; init; }
-    
-    /// <summary>
-    /// Amount to modify the stat (+/-).
-    /// Example: -20 for Armor (better AC), +2 for Bless (better hitroll)
-    /// </summary>
-    public required int Modifier { get; init; }
-    
+    /// <summary>What is active, such as spell 3 (bless): one affect per source on a character.</summary>
+    public required AffectSource Source { get; init; }
+
+    /// <summary>Its name, as affects and stat show it, such as "Bless".</summary>
+    public required string Name { get; init; }
+
+    /// <summary>What it adds to stats, all for as long as it lasts.</summary>
+    public IReadOnlyList<IStatModifier> Modifiers { get; init; } = [];
+
     /// <summary>
     /// Duration remaining in MUD hours (75 seconds each).
     /// Decremented each game hour while it is 1 or more; 0 is the last hour (<see cref="AffectList.Tick"/>).
     /// </summary>
     public required int DurationHours { get; set; }
-    
+
+    /// <summary>The level it was given at, which its bonuses may depend on; null when an old save didn't say.</summary>
+    public int? InvocationLevel { get; init; }
+
+    /// <summary>What last gave it, such as a cast of bless or a potion; null when an old save didn't say.</summary>
+    public AffectOrigin? Origin { get; init; }
+
     /// <summary>
-    /// Optional source of the affect for display purposes.
-    /// Examples: "armor", "sword of flames", null for item-based affects
+    /// Bonuses an old save held whose amount depends on a level it didn't hold: kept as saved, until the affect ends or
+    /// is given again. Also in <see cref="Modifiers"/>.
     /// </summary>
-    public string? Source { get; init; }
-    
-    /// <summary>
-    /// Message shown to the character when this affect is applied.
-    /// Example: "You feel someone protecting you."
-    /// </summary>
-    public string? ToCharMessage { get; init; }
-    
-    /// <summary>
-    /// Message shown to the room when this affect is applied.
-    /// Example: "$n is surrounded by a white aura."
-    /// </summary>
-    public string? ToRoomMessage { get; init; }
-    
+    public IReadOnlyList<IStatModifier> SavedAmounts { get; init; } = [];
+
+    /// <summary>The legacy affected_by flag it sets (AFF_*), such as "sanctuary"; null if it only changes stats.</summary>
+    public string? Flag { get; init; }
+
     /// <summary>
     /// Message shown to the character when this affect wears off.
     /// Example: "You feel less protected."
     /// </summary>
     public string? WearOffMessage { get; init; }
+}
+
+/// <summary>What an affect is, by a stable id of its kind: spell 1 is armor.</summary>
+public readonly record struct AffectSource(string Kind, int Id)
+{
+    public static AffectSource Spell(SpellId spell) => new("spell", spell.Value);
+
+    public override string ToString() => $"{Kind} {Id}";
+}
+
+/// <summary>
+/// What last gave an affect, for debugging and telemetry: a cast of a spell, or an object such as a potion. Not part of
+/// what makes it the same affect.
+/// </summary>
+public readonly record struct AffectOrigin(string Kind, int Id)
+{
+    public static AffectOrigin Cast(SpellId spell) => new("cast", spell.Value);
+
+    public override string ToString() => $"{Kind} {Id}";
+}
+
+/// <summary>
+/// A player's saved affects that the game can't use now, kept as they were saved so the next save writes them back
+/// once: entries it can't read or whose source it doesn't know (in the format they were saved in), and a whole field it
+/// couldn't read. None of them grants anything or counts down.
+/// </summary>
+public sealed record KeptAffects(IReadOnlyList<string> Entries, IReadOnlyList<string> OldEntries, string? Unreadable)
+{
+    public bool IsEmpty => Entries.Count == 0 && OldEntries.Count == 0 && Unreadable is null;
 }
 
 public sealed record StatBlock(
@@ -260,7 +280,7 @@ public sealed record MobDefinition(
 /// An amount added to one stat, such as +2 hitroll from a sword or −9 armor class from body armor. Game knows no
 /// stat, so it holds modifiers only through this interface; the stat is in the type of the one implementation,
 /// EliteMud.Application's <c>StatModifier&lt;T&gt;</c>, which only a modifiable stat can be. Items carry them, bound when
-/// the item is loaded; active affects are to carry them the same way.
+/// the item is loaded, and active affects carry them the same way.
 /// </summary>
 public interface IStatModifier
 {
@@ -709,13 +729,14 @@ public sealed class PlayerState : ICombatant
 
     public IReadOnlyList<Affect> Affects => _affects.All;
 
-    public void AddAffect(Affect affect) => _affects.Add([affect]);
+    public void AddAffect(Affect affect) => _affects.Add(affect);
 
-    public void AddAffects(IReadOnlyCollection<Affect> affects) => _affects.Add(affects);
-
-    public bool RemoveAffect(AffectType type) => _affects.Remove(type);
+    public bool RemoveAffect(AffectSource source) => _affects.Remove(source);
 
     public List<Affect> TickAffects() => _affects.Tick();
+
+    /// <summary>Saved affects that couldn't be used, written back by the next save.</summary>
+    public KeptAffects? KeptAffects { get; set; }
     
     
     

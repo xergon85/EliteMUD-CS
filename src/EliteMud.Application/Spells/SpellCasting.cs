@@ -138,11 +138,13 @@ public sealed class SpellCasting(
 
     private static IEnumerable<SkillMessage> GiveAffect(ISpellHandler spell, ICombatant caster, ICombatant target)
     {
-        var affects = spell.CreateAffects(caster, target);
-        target.AddAffects(affects);
+        var affect = spell.Affect;
+        if (affect != null)
+        {
+            target.AddAffect(affect.Give(caster.Level, AffectOrigin.Cast(spell.Id)));
+        }
 
-        // An affect without a text of its own is told as a cast; a spell with several tells its first one's
-        var affect = affects.FirstOrDefault();
+        // An affect without a text of its own is told as a cast
         var (felt, seen) = (affect?.ToCharMessage, affect?.ToRoomMessage);
         if (target == caster)
         {

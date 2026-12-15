@@ -3,7 +3,7 @@ using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Server;
 using EliteMud.Tests.Server;
-
+using EliteMud.Tests.Spells;
 namespace EliteMud.Tests.Stats;
 
 /// <summary>
@@ -90,12 +90,9 @@ public sealed class OneFileStatTests
         foreach (var character in new ICombatant[] { player, mob })
         {
             var charm = LuckyCharm();
-            var blessing = new Affect
-            {
-                Type = AffectType.Bless, Location = AffectLocation.None, Modifier = 0, DurationHours = 5
-            };
+            var blessing = TestAffects.Of();
             Equip(character, charm);
-            character.AddAffects([blessing]);
+            character.AddAffect(blessing);
 
             Assert.Equal(8, read.Invoke(null, [Rules, character, charm, blessing])); // 4 + 3 + 2 = 9, at most 8
 

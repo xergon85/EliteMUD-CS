@@ -60,6 +60,22 @@ public sealed class StatModifierCompilationTests
         Assert.All(StatCatalog.All, stat => Assert.Equal(stat.Modifiable, stat.Modifier(1) is not null));
     }
 
+    /// <summary>
+    /// Scenario 7 of docs/intents/23-active-affects.md: what a spell's damage is saved against is a saving throw, so
+    /// the same line with hitroll in it fails at the type argument, for not being one.
+    /// </summary>
+    [Fact]
+    public void ASaveAgainstASavingThrow_Compiles_AndAgainstHitroll_DoesntCompile()
+    {
+        Assert.Empty(Build("SavingThrow save = new SavingThrow<SavingMagic>();").Errors);
+
+        var diagnostic = Assert.Single(Build("SavingThrow save = new SavingThrow<Hitroll>();").Errors);
+
+        Assert.Equal("CS0311", diagnostic.Id);
+        Assert.Contains("ISavingThrow", diagnostic.GetMessage());
+        Assert.Equal("Hitroll", diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan));
+    }
+
     private static StatCompilation Build(string statements) => StatCompilation.Of(("Use.cs", $$"""
         using EliteMud.Application.Stats;
         using EliteMud.Game;

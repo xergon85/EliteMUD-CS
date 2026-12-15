@@ -1,7 +1,7 @@
 using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Tests.Server;
-
+using EliteMud.Tests.Spells;
 namespace EliteMud.Tests.Game;
 
 /// <summary>
@@ -58,7 +58,7 @@ public class WorldPopulationMobTests
     {
         var cat = Mob(_cat);
         Population.Enter(cat, Temple);
-        _firstRat.AddAffect(Affect(AffectType.Sanctuary));
+        _firstRat.AddAffect(Sanctuary());
 
         var plainRat = Mob(_rat);
         Population.Enter(plainRat, Temple);
@@ -66,7 +66,7 @@ public class WorldPopulationMobTests
         Assert.Equal(new[] { plainRat, cat, _firstRat }, Population.MobsIn(Temple));
 
         var armoredCat = Mob(_cat);
-        armoredCat.AddAffect(Affect(AffectType.Armor));
+        armoredCat.AddAffect(TestAffects.Armor(hours: 5));
         Population.Enter(armoredCat, Temple);
 
         Assert.Equal(new[] { plainRat, armoredCat, cat, _firstRat }, Population.MobsIn(Temple));
@@ -227,8 +227,8 @@ public class WorldPopulationMobTests
         new List<string>(), new StatBlock(10, 10, 10, 10, 10, 10),
         new List<string>(), 10, 10, 0, new List<MobAttack>(), null);
 
-    private static Affect Affect(AffectType type) =>
-        new() { Type = type, Location = AffectLocation.None, Modifier = 0, DurationHours = 5 };
+    private static Affect Sanctuary() =>
+        new() { Source = new AffectSource("spell", 36), Name = "Sanctuary", Flag = "sanctuary", DurationHours = 5 };
 
     private static PlayerState Player() => new(1, "Tester", Temple, level: 5, "warrior", "human", sex: 1);
 }

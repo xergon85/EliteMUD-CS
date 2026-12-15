@@ -119,18 +119,15 @@ public interface ICombatant
     
     /// <summary>
     /// Add an affect to the combatant.
-    /// If an affect of the same type already exists, it will be replaced (refreshed).
+    /// If an affect of the same source already exists, it will be replaced (refreshed).
     /// </summary>
     void AddAffect(Affect affect);
-
-    /// <summary>Add one cast's affects together, replacing any earlier ones of the same types (no stacking).</summary>
-    void AddAffects(IReadOnlyCollection<Affect> affects);
     
     /// <summary>
-    /// Remove an affect by type.
+    /// Remove an affect by its source.
     /// Returns true if an affect was removed, false if none existed.
     /// </summary>
-    bool RemoveAffect(AffectType type);
+    bool RemoveAffect(AffectSource source);
     
     /// <summary>
     /// One game hour of the affects (<see cref="AffectList.Tick"/>). Returns the affects that wore off.

@@ -1,5 +1,6 @@
 using EliteMud.Application.Formulas;
 using EliteMud.Application.Skills;
+using EliteMud.Application.Stats;
 using EliteMud.Application.World;
 using EliteMud.Game;
 
@@ -58,7 +59,7 @@ public sealed class HealHandler(EffectiveStats stats) : IEffectHandler<Heal, Hea
     public Healed Apply(Heal heal, ICombatant target)
     {
         // A mob's maximum can be more than hit points can hold
-        var maximum = Math.Min(stats.Get(target, AffectLocation.MaxHit), short.MaxValue);
+        var maximum = Math.Min(stats.Read<MaxHit>(target).Value, short.MaxValue);
         var before = target.HitPoints;
         target.HitPoints = (short)Math.Max(before, Math.Min((long)before + Math.Max(heal.Amount, 0), maximum));
         return new Healed(target.HitPoints - before);

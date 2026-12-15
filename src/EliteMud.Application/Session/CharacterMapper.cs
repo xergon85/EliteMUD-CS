@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using EliteMud.Application.Affects;
 using EliteMud.Application.Progression;
 using EliteMud.Application.World;
 using EliteMud.Data.Entities;
@@ -20,10 +21,12 @@ public static class CharacterMapper
     /// <param name="character">The character entity from database</param>
     /// <param name="connectionId">The connection ID for this session</param>
     /// <param name="worldState">The world state to create object instances</param>
+    /// <param name="affectDefinitions">What saved affects are restored from</param>
     /// <param name="log">Where warnings about saved data that can't be read go</param>
     /// <returns>A PlayerState ready for gameplay</returns>
     public static PlayerState ToPlayerState(
-        Character character, int connectionId, IWorldState worldState, ILogger log)
+        Character character, int connectionId, IWorldState worldState, AffectDefinitions affectDefinitions,
+        ILogger log)
     {
         ArgumentNullException.ThrowIfNull(character);
 
@@ -112,21 +115,10 @@ public static class CharacterMapper
         LoadByNumber<SpellId, DateTime>(saved, character.LastSpellgainTimes, nameof(character.LastSpellgainTimes),
             "spell", ReadSpell, player.SetSpellgainTime);
 
-        // Only affects that haven't worn off yet (0 hours is the last), all at once: a spell may have several (bless)
-        player.AddAffects((saved.Read<List<AffectDto>>(character.Affects, nameof(character.Affects)) ?? [])
-            .Where(dto => dto.DurationHours >= 0)
-            .Select(dto => new Affect
-            {
-                Type = dto.Type,
-                Location = dto.Location,
-                Modifier = dto.Modifier,
-                DurationHours = dto.DurationHours,
-                Source = dto.Source,
-                ToCharMessage = dto.ToCharMessage,
-                ToRoomMessage = dto.ToRoomMessage,
-                WearOffMessage = dto.WearOffMessage
-            })
-            .ToList());
+        // Only affects that haven't worn off yet (0 hours is the last), restored from their definitions
+        var (affects, keptAffects) = SavedAffects.Load(character.Affects, affectDefinitions, saved.Warn);
+        affects.ForEach(player.AddAffect);
+        player.KeptAffects = keptAffects;
 
         foreach (var alias in saved.Read<List<Alias?>>(character.Aliases, nameof(character.Aliases)) ?? [])
         {
@@ -243,27 +235,7 @@ public static class CharacterMapper
         character.LastSpellgainTimes =
             SaveByNumber(playerState.GetAllSpellgainTimes(), character.LastSpellgainTimes, ReadSpell, Number);
 
-        // Affects - serialize to JSON
-        var affects = playerState.Affects;
-        if (affects.Count > 0)
-        {
-            var affectDtos = affects.Select(a => new AffectDto
-            {
-                Type = a.Type,
-                Location = a.Location,
-                Modifier = a.Modifier,
-                DurationHours = a.DurationHours,
-                Source = a.Source,
-                ToCharMessage = a.ToCharMessage,
-                ToRoomMessage = a.ToRoomMessage,
-                WearOffMessage = a.WearOffMessage
-            }).ToList();
-            character.Affects = JsonSerializer.Serialize(affectDtos);
-        }
-        else
-        {
-            character.Affects = null;
-        }
+        character.Affects = SavedAffects.Save(playerState.Affects, playerState.KeptAffects);
 
         character.Aliases = playerState.Aliases.All.Count > 0
             ? JsonSerializer.Serialize(playerState.Aliases.All)
@@ -483,22 +455,6 @@ public static class CharacterMapper
             Contents = contents
         };
     }
-}
-
-/// <summary>
-/// DTO for serializing/deserializing Affect to JSON.
-/// Needed because Affect uses required init properties which don't serialize well.
-/// </summary>
-internal sealed record AffectDto
-{
-    public AffectType Type { get; init; }
-    public AffectLocation Location { get; init; }
-    public int Modifier { get; init; }
-    public int DurationHours { get; init; }
-    public string? Source { get; init; }
-    public string? ToCharMessage { get; init; }
-    public string? ToRoomMessage { get; init; }
-    public string? WearOffMessage { get; init; }
 }
 
 /// <summary>

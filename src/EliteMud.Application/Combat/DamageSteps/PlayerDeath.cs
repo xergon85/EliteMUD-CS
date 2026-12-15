@@ -1,5 +1,6 @@
 using EliteMud.Application.Progression;
 using EliteMud.Application.Skills;
+using EliteMud.Application.Stats;
 using EliteMud.Application.World;
 using EliteMud.Game;
 
@@ -32,9 +33,9 @@ public sealed class PlayerDeath : IDamageStep
         _worldState.CreatePlayerCorpse(victim, victim.RoomId);
         var penalty = _combatExperience.Died(victim);
 
-        victim.HitPoints = (short)_stats.Get(victim, AffectLocation.MaxHit);
-        victim.Mana = (short)_stats.Get(victim, AffectLocation.MaxMana);
-        victim.Movement = (short)_stats.Get(victim, AffectLocation.MaxMovement);
+        victim.HitPoints = (short)_stats.Read<MaxHit>(victim).Value;
+        victim.Mana = (short)_stats.Read<MaxMana>(victim).Value;
+        victim.Movement = (short)_stats.Read<MaxMovement>(victim).Value;
         victim.Position = Position.Standing;
         _worldState.Population.Move(victim, CharacterStart.StartRoom);
         victim.SaveRequested = true;

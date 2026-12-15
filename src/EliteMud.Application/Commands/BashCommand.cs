@@ -1,5 +1,6 @@
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Skills;
+using EliteMud.Application.Stats;
 using EliteMud.Application.World;
 using EliteMud.Game;
 
@@ -86,7 +87,7 @@ public sealed class BashCommand(
         }
 
         var chance = actor.GetSkill(SkillType.Bash) + StrengthApply.BashDoor(
-            stats.Get(actor, AffectLocation.Strength), stats.StrengthAdd(actor));
+            stats.Read<Strength>(actor).Value, stats.StrengthAdd(actor));
         if (_random.Next(1, 1001) > chance || exit.Bashproof)
         {
             // It hurts, but never kills
