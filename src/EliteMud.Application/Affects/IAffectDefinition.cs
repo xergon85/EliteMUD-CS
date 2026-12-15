@@ -88,13 +88,24 @@ public interface IAffectDefinition
     }
 }
 
-/// <summary>One bonus of an affect: its stat, and its amount for the level the affect was given at.</summary>
-/// <param name="Amount">The amount at a level; with no level (null), null if it depends on one</param>
-public sealed record AffectBonus(StatInfo Stat, Func<int?, int?> Amount)
+/// <summary>
+/// One bonus of an affect: its stat, and its amount for the level the affect was given at. Made only by
+/// <see cref="Of{T}"/>, so its stat is one that takes modifiers: a read-only stat or another type doesn't compile, and
+/// there is no constructor, settable property or <c>with</c> to give it another.
+/// </summary>
+public sealed class AffectBonus
 {
+    private readonly Func<int?, int?> _amount;
+
+    private AffectBonus(StatInfo stat, Func<int?, int?> amount) => (Stat, _amount) = (stat, amount);
+
+    /// <summary>The stat it changes, as the catalog lists it.</summary>
+    public StatInfo Stat { get; }
+
+    /// <param name="amount">The amount at a level; with no level (null), null if it depends on one</param>
     public static AffectBonus Of<T>(Func<int?, int?> amount) where T : IModifiableStat =>
         new(new ModifiableStatInfo<T>(T.Key), amount);
 
     /// <summary>The modifier at that level; null if it depends on a level and there is none.</summary>
-    public IStatModifier? At(int? level) => Amount(level) is { } amount ? Stat.Modifier(amount) : null;
+    public IStatModifier? At(int? level) => _amount(level) is { } amount ? Stat.Modifier(amount) : null;
 }
