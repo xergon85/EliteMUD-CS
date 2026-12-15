@@ -127,10 +127,10 @@ public sealed class SavedAffectsTests : IDisposable
     [Theory]
     [InlineData(2, 5, 5, "has rows with different times left; restored with the longest, 5 hours")]
     [InlineData(5, 2, 5, "has rows with different times left; restored with the longest, 5 hours")]
-    [InlineData(5, null, 5, "has 1 active row(s) of the 2 it had; restored whole")]
-    [InlineData(null, 5, 5, "has 1 active row(s) of the 2 it had; restored whole")]
-    [InlineData(0, null, 0, "has 1 active row(s) of the 2 it had; restored whole")]
-    [InlineData(-1, 3, 3, "has 1 active row(s) of the 2 it had; restored whole")]
+    [InlineData(5, null, 5, "has 1 of the 2 bonuses it had; restored whole")]
+    [InlineData(null, 5, 5, "has 1 of the 2 bonuses it had; restored whole")]
+    [InlineData(0, null, 0, "has 1 of the 2 bonuses it had; restored whole")]
+    [InlineData(-1, 3, 3, "has 1 of the 2 bonuses it had; restored whole")]
     [InlineData(-1, -1, null, null)]
     public void OldBlessRows_ComeBackAsOneWholeBless(int? hitroll, int? saves, int? hours, string? warning)
     {
@@ -164,6 +164,17 @@ public sealed class SavedAffectsTests : IDisposable
         _log = new FakeLogger();
         Load(character);
         Assert.Empty(Warnings());
+    }
+
+    /// <summary>Two hitroll rows are still only one of bless's two bonuses, and are warned about as that.</summary>
+    [Fact]
+    public void TwoOldRowsOfOneBonus_AreWarnedAboutAsOneBonusOfTwo()
+    {
+        var player = Load(Character(
+            """[{"Type":16,"Location":18,"Modifier":2,"DurationHours":5},{"Type":16,"Location":18,"Modifier":2,"DurationHours":5}]"""));
+
+        Assert.Equal([("hitroll", 2), ("saving_magic", 5)], TestAffects.Bonuses(Assert.Single(player.Affects)));
+        Assert.Equal(["Affects: old type 16 (spell 3) has 1 of the 2 bonuses it had; restored whole"], Warnings());
     }
 
     /// <summary>A lone row at 0 hours is bless with both bonuses for one last tick.</summary>
@@ -516,9 +527,8 @@ public sealed class SavedAffectsTests : IDisposable
     }
 
     /// <summary>
-    /// Armor kept because it couldn't be read is replaced by a new armor, as a cast replaces one: it isn't saved again
-    /// (or, an old row, whose source wasn't read, is dropped at the next load, with a word, when it is mended), so it
-    /// can't come back after the new one ends.
+    /// Armor kept because it couldn't be read, in either format, is replaced by a new armor, as a cast replaces one: it
+    /// isn't saved again, so it can't come back after the new one ends.
     /// </summary>
     [Theory]
     [InlineData("""{"Source":{"Kind":"spell","Id":1},"Hours":"invalid"}""", false)]
@@ -529,7 +539,7 @@ public sealed class SavedAffectsTests : IDisposable
         var player = Load(character);
         player.AddAffect(Armor.Give(30, AffectOrigin.Cast(new SpellId(1))));
         Save(character, player);
-        Assert.Equal(old ? 1 : 0, Occurrences(character.Affects!, broken));
+        Assert.Equal(0, Occurrences(character.Affects!, broken));
         character.Affects = character.Affects!.Replace("\"invalid\"", "3");
         _log = new FakeLogger();
 
@@ -537,8 +547,25 @@ public sealed class SavedAffectsTests : IDisposable
 
         var armor = Assert.Single(loaded.Affects);
         Assert.Equal((24, 30), (armor.DurationHours, armor.InvocationLevel));
-        Assert.Equal(old ? ["Affects has spell 1 more than once; the first saved is on, the other dropped"] : [],
-            Warnings());
+        Assert.Empty(Warnings());
+    }
+
+    /// <summary>
+    /// An old armor row with a duration that isn't a number, then armor cast and ended: mending the row in the save
+    /// brings back no armor.
+    /// </summary>
+    [Fact]
+    public void AnOldRowThatCouldntBeRead_GivenAnewAndEnded_DoesntComeBackWhenMended()
+    {
+        var character = Character($"[{ArmorWithAnInvalidDuration}]");
+        var player = Load(character);
+        player.AddAffect(Armor.Give(30, AffectOrigin.Cast(new SpellId(1))));
+        player.Affects[0].DurationHours = 0;
+        player.TickAffects();
+        Save(character, player);
+        character.Affects = character.Affects?.Replace("\"invalid\"", "11");
+
+        Assert.Empty(Load(character).Affects);
     }
 
     /// <summary>Armor kept because the game doesn't have it, then given anew and ended, doesn't come back.</summary>

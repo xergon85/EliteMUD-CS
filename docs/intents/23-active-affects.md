@@ -202,9 +202,9 @@ The goal is one active Bless per recipient with two bonuses sharing one lifetime
      saves with a wrong version or list: login with no affects and one warning; the text kept once in `Unreadable`
      through an empty save, a bless given, ticked, saved and reloaded at 5, and its expiry.
    - `SavedAffectsTests.NothingSaved_IsNoAffects` (null, empty, `null`, `[]`).
-   - From the review: `SavedAffectsTests.AKeptEntry_DoesntOutliveANewerOne` (a kept armor is replaced by a new cast;
-     an old row, whose source wasn't read, loses to the new one when mended, with a warning),
-     `AnAffectTheGameDidntHave_GivenAnewAndEnded_DoesntComeBack`, `AnAffectWhoseFormulaFailsNow_IsKept_AndTheOthersLoad`,
+   - From the review: `SavedAffectsTests.AKeptEntry_DoesntOutliveANewerOne` (a kept armor, new entry or old row, is
+     replaced by a new cast), `AnOldRowThatCouldntBeRead_GivenAnewAndEnded_DoesntComeBackWhenMended`,
+     `AnAffectTheGameDidntHave_GivenAnewAndEnded_DoesntComeBack`, `TwoOldRowsOfOneBonus_AreWarnedAboutAsOneBonusOfTwo`, `AnAffectWhoseFormulaFailsNow_IsKept_AndTheOthersLoad`,
      `AnOldRowWhoseFormulaFails_IsKept_NotTakenForAMissingLevel`, `ANameThatCantBeDecoded_IsAnEntryThatCantBeRead` and
      `AKeptTextThatCantBeDecoded_MakesTheFieldUnreadable`, `AFormulaReadingTheLevelBeforeItsOwnLocal_KeepsTheSavedAmount`,
      `ADeepOldRow_IsKept_AndTheSaveStillLoads`; a version 2 save without an `Affects` list is unreadable.
@@ -245,8 +245,9 @@ Use disposable fixtures. Never modify real player saves to demonstrate migration
   `Name`, its typed `Modifiers` (`IStatModifier`), one `DurationHours`, the `InvocationLevel` it was given at, its
   `Origin` (`AffectOrigin`, a kind and an id: `cast 3`, `potion 3050`), the `SavedAmounts` an old save kept, its `Flag`
   and wear-off text. `AffectList.Add` replaces the affect of the same source; `Remove` takes a source. `AddAffects`,
-  `AffectType` and `AffectLocation` are gone. `PlayerState.KeptAffects` holds what a save had that couldn't be used, each entry with its source when it could
-  be read; a new affect of that source replaces it.
+  `AffectType` and `AffectLocation` are gone. `PlayerState.KeptAffects` holds what a save had that couldn't be used,
+  each entry with its source when it could be read (an old row's from its type); a new affect of that source replaces
+  it.
 - Application, `Affects/`: `IAffectDefinition` is what a source gives: its name, messages, duration and `AffectBonus`es
   (a stat and an amount by level). `Give` makes a fresh affect; `Restore` rebuilds a saved one, with no caster, from the
   same amount rule, and keeps the saved amount of a bonus that needs a level the save hasn't. `AffectDefinitions`

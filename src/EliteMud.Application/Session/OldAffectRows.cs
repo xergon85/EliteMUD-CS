@@ -45,8 +45,9 @@ internal static class OldAffectRows
             var row = rows[index];
             if (Problem(row, out var type, out var modifier, out var hours) is { } problem)
             {
+                // A row whose type was read is its affect's, which a new one of it replaces
                 warn($"{field}[{index}] {problem}; kept as it was, granting nothing");
-                kept.Add(new KeptAffect(row.GetRawText()));
+                kept.Add(new KeptAffect(row.GetRawText(), Types.TryGetValue(type, out var known) ? known.Source : null));
             }
             else if (hours >= 0)
             {
@@ -68,9 +69,14 @@ internal static class OldAffectRows
             }
 
             var stats = locations.Values.Select(make => make(0).GetType()).Distinct().Count();
-            if (group.Count != stats || group.Select(row => row.Modifier.GetType()).Distinct().Count() != stats)
+            var bonuses = group.Select(row => row.Modifier.GetType()).Distinct().Count();
+            if (bonuses != stats)
             {
-                warn($"{name} has {group.Count} active row(s) of the {stats} it had; restored whole");
+                warn($"{name} has {bonuses} of the {stats} bonuses it had; restored whole");
+            }
+            else if (group.Count != stats)
+            {
+                warn($"{name} has {group.Count} rows for its {stats} bonuses; restored whole");
             }
 
             var hours = group.Max(row => row.Hours);
@@ -110,6 +116,7 @@ internal static class OldAffectRows
 
         if (WholeNumber(row, "Type", out type) is { } typeProblem)
         {
+            type = 0; // read as no type
             return typeProblem;
         }
 
