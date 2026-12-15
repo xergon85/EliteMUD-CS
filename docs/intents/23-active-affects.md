@@ -225,7 +225,8 @@ The goal is one active Bless per recipient with two bonuses sharing one lifetime
      - Unresolved records with no live counterpart keep their recovery:
        `AnAffectTheGameDoesntHave_IsKept_WithItsTimeFrozen_UntilItDoes` and
        `AnEntryThatCantBeRead_IsKeptAsItWas_AndTheOthersWork`. A `Retired` that isn't what a save writes makes the field
-       unreadable (`AFieldThatCantBeRead_IsKeptApart_AndNewAffectsWork`).
+       unreadable (`AFieldThatCantBeRead_IsKeptApart_AndNewAffectsWork`, including a misspelled list in it), and a row as deep as an
+       old list can be is still loadable once retired (`ADeepRetiredRow_IsKept_AndTheSaveStillLoads`).
    - From the review: `TwoOldRowsOfOneBonus_AreWarnedAboutAsOneBonusOfTwo`, `AnAffectWhoseFormulaFailsNow_IsKept_AndTheOthersLoad`,
      `AnOldRowWhoseFormulaFails_IsKept_NotTakenForAMissingLevel`, `ANameThatCantBeDecoded_IsAnEntryThatCantBeRead` and
      `AKeptTextThatCantBeDecoded_MakesTheFieldUnreadable`, `AFormulaReadingTheLevelBeforeItsOwnLocal_KeepsTheSavedAmount`,

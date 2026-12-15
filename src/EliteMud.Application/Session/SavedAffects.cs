@@ -38,9 +38,9 @@ internal static class SavedAffects
         JsonElement root;
         try
         {
-            // An old list's rows are kept one level deeper, in OldAffects, so a save may be one level deeper than a
-            // list can be
-            using var document = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = MaxListDepth + 1 });
+            // An old list's rows are kept one level deeper, in OldAffects, and retired ones one more, in Retired, so a
+            // save may be two levels deeper than a list can be
+            using var document = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = MaxListDepth + 2 });
             root = document.RootElement.Clone();
             if (root.ValueKind == JsonValueKind.Array)
             {
@@ -298,7 +298,11 @@ internal static class SavedAffects
             return ([], []);
         }
 
+        // Only what a save writes: one or both lists, and nothing else, so a misspelled list isn't taken for none
         return retired.ValueKind == JsonValueKind.Object
+               && retired.EnumerateObject().Any()
+               && retired.EnumerateObject().All(list =>
+                   list.Name is "Affects" or "OldAffects" && list.Value.ValueKind == JsonValueKind.Array)
                && List(retired, "Affects") is { } entries && List(retired, "OldAffects") is { } oldEntries
             ? ([.. entries.Select(entry => entry.GetRawText())], [.. oldEntries.Select(entry => entry.GetRawText())])
             : null;

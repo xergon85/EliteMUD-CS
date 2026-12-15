@@ -496,6 +496,8 @@ public sealed class SavedAffectsTests : IDisposable
     [InlineData("""{"Version":2,"Affects":[],"Unreadable":5}""", "is neither a list of affects nor saved affects of this version")]
     [InlineData("""{"Version":2,"Affects":[],"Retired":5}""", "is neither a list of affects nor saved affects of this version")]
     [InlineData("""{"Version":2,"Affects":[],"Retired":{"Affects":{}}}""", "is neither a list of affects nor saved affects of this version")]
+    [InlineData("""{"Version":2,"Affects":[],"Retired":{"Affect":[{"Type":16}]}}""", "is neither a list of affects nor saved affects of this version")]
+    [InlineData("""{"Version":2,"Affects":[],"Retired":{}}""", "is neither a list of affects nor saved affects of this version")]
     public void AFieldThatCantBeRead_IsKeptApart_AndNewAffectsWork(string saved, string problem)
     {
         var character = Character(saved);
@@ -636,7 +638,7 @@ public sealed class SavedAffectsTests : IDisposable
     /// <summary>The save's retired part holds that entry once, in the list of its format, and nothing else does.</summary>
     private static void AssertRetiredOnce(Character character, string entry, bool newFormat)
     {
-        using var document = JsonDocument.Parse(character.Affects!);
+        using var document = JsonDocument.Parse(character.Affects!, new JsonDocumentOptions { MaxDepth = 128 });
         var retired = document.RootElement.GetProperty("Retired");
         Assert.Equal([entry],
             retired.GetProperty(newFormat ? "Affects" : "OldAffects").EnumerateArray().Select(e => e.GetRawText()));
@@ -715,6 +717,26 @@ public sealed class SavedAffectsTests : IDisposable
         Assert.StartsWith("OldAffects[0] is ", Assert.Single(Warnings()));
         Save(character, player);
         Assert.Equal(1, Occurrences(character.Affects!, deep));
+    }
+
+    /// <summary>
+    /// A row as deep as an old list can be, retired beside its affect, is kept two levels deeper, and that save still
+    /// loads with its affect.
+    /// </summary>
+    [Fact]
+    public void ADeepRetiredRow_IsKept_AndTheSaveStillLoads()
+    {
+        var deep = """{"Type":16,"Location":22,"Modifier":5,"DurationHours":"invalid","X":""" +
+                   new string('[', 62) + new string(']', 62) + "}";
+        var character = Character($$"""[{{deep}},{"Type":16,"Location":18,"Modifier":2,"DurationHours":5}]""");
+        Save(character, Load(character));
+        _log = new FakeLogger();
+
+        var player = Load(character);
+
+        Assert.Equal(TestAffects.BlessSource, Assert.Single(player.Affects).Source);
+        Save(character, player);
+        AssertRetiredOnce(character, deep, newFormat: false);
     }
 
     /// <summary>A name with half a surrogate pair escaped in it is an entry that can't be read, not a failed login.</summary>
