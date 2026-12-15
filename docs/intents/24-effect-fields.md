@@ -123,7 +123,9 @@ Mend (999, a copy of cure light) in `MeadowMendTests`, and test ward (997, a `Si
      is left out, cure light binds, and the handler is never asked),
      `EffectFieldsTests.AMessageOfTheWrongShape_LeavesTheSpellOut_NamingItsPath` (a number and a boolean for text, no
      recipient, a list, an object as text), `EffectFieldsTests.EveryProblem_IsToldAtOnce` (an unknown field, a
-     fractional duration and an unknown stat, in one warning, in declaration order).
+     fractional duration and an unknown stat, in one warning, in declaration order),
+     `EffectFieldsTests.ANullField_IsNotWritten_AtAnyDepth` (an extra `null` in a modifier and a `null` room bind,
+     the room taking its default).
    - Startup and `--validate` read spells through the same `ServerBootstrap.BuildRules`:
      `EffectFieldsTests.AHealOfTheWrongShape_IsLeftOut_AtStartupAndValidation` (`true`, `2.5` and an object as a
      heal's amount: left out, cure light kept, no formula error). Checked by hand: `--validate` with cure critic's
@@ -148,8 +150,8 @@ Mend (999, a copy of cure light) in `MeadowMendTests`, and test ward (997, a `Si
    ordinary deterministic level formula in the same suite.
    - Tests: `EffectFieldsTests.ABrokenModifierFormula_IsNamedByItsPath` (through `FormulaChecker.Check`, as startup
      and `--validate` run it, one error naming `formula test ward.effects[0].modifiers[1].modifier (` for each: the
-     random branch, `local m = math; return m.random(1, 6)` and `_G.math.random(1, 6)` with `uses random, which it
-     can't`; `math["ran" .. "dom"](1, 6)` with `random isn't allowed here`, from the sample run; `return level +`,
+     random branch, `local m = math; return m.random(1, 6)`, `_G.math.random(1, 6)`, `math["random"]` and
+     `math.randomseed` in a branch the sample doesn't take, with `uses random, which it can't`; `math["ran" .. "dom"](1, 6)` with `random isn't allowed here`, from the sample run; `return level +`,
      `return victimAC` and `return level > 10`),
      `EffectFieldsTests.ADeterministicModifierFormula_PassesTheCheck_AndWorks` (`1 + div(level, 10)`,
      `math.max(1, div(level, 4))` and a local set in a branch: no error, and their amounts at level 20),
@@ -173,7 +175,7 @@ handler, concrete effect or result, the tests' included) and `EffectRuleTests.Th
 `ReadEffects` and `ReadEffect`). Checked by hand that a `"amount"` literal in `EffectFields.cs` and a `HealEffect`
 property in `FieldReader` each fail them. `EffectRuleTests.Casting_KnowsNoKindOfEffect` is unchanged.
 
-The full suite: 1,537 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
+The full suite: 1,540 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
 `b2a0a05` too (1,485 of 1,486 there). Build warnings are the same nine. `--validate` on the real content finds no
 spell or formula problem, and the server starts with the seven spells and no warning.
 
@@ -250,8 +252,9 @@ public sealed class FieldsEffect : EffectKind<Fielded, Fielded>
 - A problem's path is where it is in the spell (`effects[0].modifiers[1].modifier`), as the heal's problems already
   were; the warning names the spell before it. A formula is named with the spell in front
   (`test ward.effects[0].modifiers[1].modifier`), as before.
-- A field declared without random is refused for any formula that names `random`, even as a local variable or a
-  table field of its own: the check reads names, not meaning.
+- A field declared without random is refused for any formula that names `random` or `randomseed`, even as a local
+  variable, a table field of its own or text: the check reads names, not meaning.
+- An object whose own fields have problems is never made: its kind's code sees only objects that read whole.
 
 ## Left for later
 

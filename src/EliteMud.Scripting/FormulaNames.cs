@@ -28,10 +28,10 @@ public static partial class FormulaNames
     }
 
     /// <summary>
-    /// Whether the formula names random anywhere outside its strings and comments: as random, math.random or any other
-    /// way to reach it by that name. A name built at run time is refused when the formula runs.
+    /// Whether the formula names random or randomseed anywhere outside its comments: as random, math.random,
+    /// math["random"] or any other way to reach it by that name. A name built at run time is refused when it runs.
     /// </summary>
-    public static bool ReadsRandom(string formula) => Random().IsMatch(StripStringsAndComments(formula));
+    public static bool ReadsRandom(string formula) => Random().IsMatch(StripComments(formula));
 
     /// <summary>Names a formula introduces: locals, function parameters, loop variables and assignment targets.</summary>
     private static HashSet<string> DefinedNames(string code)
@@ -48,10 +48,12 @@ public static partial class FormulaNames
         return defined;
     }
 
+    private static string StripComments(string formula) =>
+        LineComment().Replace(LongComment().Replace(formula, " "), " ");
+
     private static string StripStringsAndComments(string formula)
     {
-        var code = LongComment().Replace(formula, " ");
-        code = LineComment().Replace(code, " ");
+        var code = StripComments(formula);
         code = LongString().Replace(code, " \"\" ");
         return QuotedString().Replace(code, " \"\" ");
     }
@@ -67,7 +69,7 @@ public static partial class FormulaNames
                     + @"|(?<![.:]\s*)(?<names>\b[A-Za-z_]\w*)\s*=(?!=)")]
     private static partial Regex Definitions();
 
-    [GeneratedRegex(@"\brandom\b")]
+    [GeneratedRegex(@"\brandom(?:seed)?\b")]
     private static partial Regex Random();
 
     [GeneratedRegex(@"--\[(=*)\[.*?\]\1\]", RegexOptions.Singleline)]

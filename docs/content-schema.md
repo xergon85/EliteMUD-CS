@@ -523,7 +523,8 @@ The file is at `"version": 2`, which added `effects`.
   (`meadow mend.effects[0].amount`). `true`, an object or a list is the wrong type. A kind says for each number
   whether its formula may use `random`; one whose number is kept and worked out again later, such as a bonus, may
   not, and the check refuses it by any name (`random`, `math.random`, `local m = math; m.random`), saying the formula
-  `uses random, which it can't`; a name built while it runs (`math["ran" .. "dom"]`) fails when it runs.
+  `uses random, which it can't`; so does `randomseed`, and `math["random"]`; a name built while it runs
+  (`math["ran" .. "dom"]`) fails when it runs.
 - `mechanics` - the formulas of the spells written as a class in code (armor, bless, burning hands, lightning bolt,
   magic missile): `damageFormula`, or `durationFormula` with the bonuses of an affect. A spell with a class of its own
   can't have `effects`; it is left out with a warning. Whether a cast fails is no formula: it is the same roll for

@@ -160,11 +160,19 @@ public sealed class ObjectField<T>(string name, string purpose, Func<BoundFields
         _ => $"an object with {string.Join(", ", parts[..^1].Select(part => part.Name))} and {parts[^1].Name}"
     };
 
-    internal override T Read(JsonElement value, string at, FieldReader reader) =>
-        value.ValueKind == JsonValueKind.Object
-            ? make(reader.Object(value.EnumerateObject().Select(field => KeyValuePair.Create(field.Name, field.Value)),
-                at, field => $"{at}.{field}", parts))
-            : reader.Malformed<T>(at, value, Takes);
+    internal override T Read(JsonElement value, string at, FieldReader reader)
+    {
+        if (value.ValueKind != JsonValueKind.Object)
+        {
+            return reader.Malformed<T>(at, value, Takes);
+        }
+
+        var problems = reader.Problems.Count;
+        var fields = reader.Object(
+            value.EnumerateObject().Select(field => KeyValuePair.Create(field.Name, field.Value)), at,
+            field => $"{at}.{field}", parts);
+        return reader.Problems.Count == problems ? make(fields) : default!;
+    }
 }
 
 /// <summary>A list, each entry of which is read as <paramref name="entry"/>.</summary>
@@ -235,7 +243,7 @@ internal sealed class FieldReader(string kind, string owner, FormulaEvaluator fo
         IReadOnlyList<EffectField> fields)
     {
         var values = new Dictionary<string, JsonElement>();
-        foreach (var (name, value) in written)
+        foreach (var (name, value) in written.Where(field => field.Value.ValueKind != JsonValueKind.Null))
         {
             values[name] = value;
         }
@@ -248,8 +256,7 @@ internal sealed class FieldReader(string kind, string owner, FormulaEvaluator fo
         var bound = new Dictionary<EffectField, object?>();
         foreach (var field in fields)
         {
-            if (values.TryGetValue(field.Name, out var value) && value.ValueKind != JsonValueKind.Null
-                                                              && !field.Blank(value))
+            if (values.TryGetValue(field.Name, out var value) && !field.Blank(value))
             {
                 bound[field] = field.ReadValue(value, locate(field.Name), this);
             }

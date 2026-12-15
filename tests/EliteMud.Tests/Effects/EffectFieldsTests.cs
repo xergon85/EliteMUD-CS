@@ -80,6 +80,19 @@ public sealed class EffectFieldsTests : IDisposable
             Use(Registry(withRoom).Find("test ward")!).Messages);
     }
 
+    /// <summary>A null field counts as not written, inside an object as at the top.</summary>
+    [Fact]
+    public void ANullField_IsNotWritten_AtAnyDepth()
+    {
+        var spell = Registry(WardWith(effect =>
+        {
+            effect["modifiers"]![0]!["unused"] = null;
+            effect["messages"]!["room"] = null;
+        })).Find("test ward")!;
+
+        Assert.Equal(new FieldMessages("You feel {ready^steady}.", ""), Use(spell).Messages);
+    }
+
     /// <summary>What a builder is told about the kind comes from its one declaration.</summary>
     [Fact]
     public void TheDeclaration_TellsBuildersEveryField()
@@ -286,6 +299,8 @@ public sealed class EffectFieldsTests : IDisposable
     [InlineData("if level > 10 then return random(1, 6) end return 2", "uses random, which it can't")]
     [InlineData("local m = math; return m.random(1, 6)", "uses random, which it can't")]
     [InlineData("return _G.math.random(1, 6)", "uses random, which it can't")]
+    [InlineData("if level > 10 then return math[\"random\"](1, 6) end return 2", "uses random, which it can't")]
+    [InlineData("if level > 10 then math.randomseed(1) end return 2", "uses random, which it can't")]
     [InlineData("return math[\"ran\" .. \"dom\"](1, 6)", "random isn't allowed here")]
     [InlineData("return level +", "syntax error")]
     [InlineData("return victimAC", "unknown variable(s) 'victimAC'")]
