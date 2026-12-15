@@ -1,5 +1,6 @@
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Progression;
+using EliteMud.Application.Stats;
 using EliteMud.Application.World;
 using EliteMud.Game;
 using System.Text;
@@ -39,9 +40,9 @@ public sealed class ScoreCommand(RulesContent rules, EffectiveStats stats) : ICo
         //   output.AppendLine($"You are the devout worshipper of {player.Deity}.");
         
         // Line 3: HP, Mana, Movement
-        var effectiveMaxHP = stats.Get(player, AffectLocation.MaxHit);
-        var effectiveMaxMana = stats.Get(player, AffectLocation.MaxMana);
-        var effectiveMaxMove = stats.Get(player, AffectLocation.MaxMovement);
+        var effectiveMaxHP = stats.Read<MaxHit>(player).Value;
+        var effectiveMaxMana = stats.Read<MaxMana>(player).Value;
+        var effectiveMaxMove = stats.Read<MaxMovement>(player).Value;
         output.AppendLine($"You have #R{player.HitPoints}#N(#G{effectiveMaxHP}#N) hp, #C{player.Mana}#N(#B{effectiveMaxMana}#N) mana and #Y{player.Movement}#N(#G{effectiveMaxMove}#N) movement points.");
         
         // Line 4: Alignment

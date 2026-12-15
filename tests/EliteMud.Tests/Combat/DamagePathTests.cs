@@ -4,6 +4,7 @@ using EliteMud.Application.Combat.DamageSteps;
 using EliteMud.Application.Commands;
 using EliteMud.Application.Progression;
 using EliteMud.Application.Skills;
+using EliteMud.Application.Stats;
 using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Scripting;
@@ -165,7 +166,7 @@ public class DamagePathTests
         Assert.Equal(Temple, victim.RoomId);
         Assert.True(victim.SaveRequested);
         Assert.Equal(Position.Standing, victim.Position);
-        Assert.Equal(fixture.Stats.Get(victim, AffectLocation.MaxHit), victim.HitPoints);
+        Assert.Equal(fixture.Stats.Read<MaxHit>(victim).Value, victim.HitPoints);
         Assert.Equal(5000 - 3333, victim.Experience);
         Assert.True(fixture.Attacker.Experience >= killerExperience + 1250);
         Assert.Null(fixture.Attacker.Fighting);
@@ -276,7 +277,7 @@ public class DamagePathTests
         Assert.Equal(Temple, victim.RoomId);
         Assert.True(victim.SaveRequested);
         Assert.Equal(Position.Standing, victim.Position);
-        Assert.Equal(fixture.Stats.Get(victim, AffectLocation.MaxHit), victim.HitPoints);
+        Assert.Equal(fixture.Stats.Read<MaxHit>(victim).Value, victim.HitPoints);
         Assert.Equal(5000 - 3333, victim.Experience);
         Assert.True(fixture.Attacker.Experience >= killerExperience + 1250);
         Assert.Null(fixture.Attacker.Fighting);

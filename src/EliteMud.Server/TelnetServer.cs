@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
+using EliteMud.Application.Affects;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Session;
 using EliteMud.Application.Session.Authentication;
@@ -25,6 +26,7 @@ internal sealed class TelnetServer
     private readonly IServiceProvider _serviceProvider;
     private readonly IpBanService _ipBanService;
     private readonly IWorldState _worldState;
+    private readonly AffectDefinitions _affects;
     private readonly CharacterSaveQueue _saveQueue;
     private readonly ILogger<TelnetServer> _log;
     private readonly ILogger<TelnetSession> _sessionLog;
@@ -39,6 +41,7 @@ internal sealed class TelnetServer
         IServiceProvider serviceProvider,
         IpBanService ipBanService,
         IWorldState worldState,
+        AffectDefinitions affects,
         CharacterSaveQueue saveQueue,
         GameStateGate gate,
         ILogger<TelnetServer> log,
@@ -55,6 +58,7 @@ internal sealed class TelnetServer
         _serviceProvider = serviceProvider;
         _ipBanService = ipBanService;
         _worldState = worldState;
+        _affects = affects;
         _saveQueue = saveQueue;
     }
 
@@ -231,7 +235,7 @@ internal sealed class TelnetServer
             // Entering the game changes game state: one thing at a time (#61)
             using (await _gate.EnterAsync(cancellationToken))
             {
-                var player = CharacterMapper.ToPlayerState(character, connectionId, _worldState, _log);
+                var player = CharacterMapper.ToPlayerState(character, connectionId, _worldState, _affects, _log);
                 _worldState.Population.Enter(player, player.RoomId);
 
                 context = new ConnectionContext(

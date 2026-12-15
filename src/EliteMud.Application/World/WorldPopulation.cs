@@ -247,6 +247,6 @@ public sealed class WorldPopulation
     private static bool IsTwin(MobInstance mob, MobInstance other) =>
         mob.Definition.Id == other.Definition.Id && AffectedFlags(mob).SetEquals(AffectedFlags(other));
 
-    private static HashSet<AffectType> AffectedFlags(MobInstance mob) =>
-        mob.Affects.Select(affect => affect.Type).Where(type => type.SetsAffectedFlag()).ToHashSet();
+    private static HashSet<string> AffectedFlags(MobInstance mob) =>
+        mob.Affects.Select(affect => affect.Flag).OfType<string>().ToHashSet();
 }

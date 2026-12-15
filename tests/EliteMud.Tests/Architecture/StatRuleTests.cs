@@ -21,8 +21,9 @@ namespace EliteMud.Tests.Architecture;
 /// <summary>
 /// A stat describes itself; nothing shared knows one (docs/intents/21-stat-foundation.md). The generator, the reader
 /// that resolves every stat and the sum of the modifiers gear and affects bring know stats only through IStat and
-/// IModifiableStat, so a new stat changes none of them, and no stat contract knows location codes: only the
-/// LegacyLocations adapter does. The stats are found through the generated catalog, not by name.
+/// IModifiableStat, so a new stat changes none of them. Location codes are gone from the game: only the reader of old
+/// saved affects knows them (docs/intents/23-active-affects.md). The stats are found through the generated catalog,
+/// not by name.
 /// </summary>
 public sealed class StatRuleTests
 {
@@ -45,9 +46,14 @@ public sealed class StatRuleTests
     /// items (WornItems, internal). The game's own item, too, holds a stat and an amount, and no location code.
     /// </summary>
     private static readonly Type[] Equipment =
-        [typeof(ItemModifierBinder), typeof(ContentValidator), typeof(IStatModifier), typeof(ObjectDefinition)];
+        [
+            typeof(ItemModifierBinder), typeof(ContentValidator), typeof(IStatModifier), typeof(ObjectDefinition),
+            typeof(Affect)
+        ];
 
     private const string WornItems = "EliteMud.Application.Stats.WornItems";
+
+    private const string ActiveAffects = "EliteMud.Application.Stats.ActiveAffects";
 
     private static readonly string[] MachinerySources =
     [
@@ -55,7 +61,9 @@ public sealed class StatRuleTests
         .. new[]
             {
                 "Stats/StatReader.cs", "Stats/Effective.cs", "Stats/IStat.cs", "Stats/WornItems.cs",
-                "World/Validation/ItemModifierBinder.cs", "World/Validation/ContentValidator.cs"
+                "Stats/ActiveAffects.cs", "Affects/IAffectDefinition.cs", "Affects/AffectDefinitions.cs",
+                "Session/SavedAffects.cs", "World/Validation/ItemModifierBinder.cs",
+                "World/Validation/ContentValidator.cs"
             }
             .Select(file => Path.Combine(RealWorld.RepositoryRoot, "src", "EliteMud.Application", file))
     ];
@@ -77,7 +85,7 @@ public sealed class StatRuleTests
         Assert.Contains(typeof(ToHit), Stats);
 
         IArchRule rule = Types().That().Are(Machinery)
-            .Should().NotDependOnAny([.. Stats, typeof(StrengthApply), typeof(AffectLocation)])
+            .Should().NotDependOnAny([.. Stats, typeof(StrengthApply)])
             .Because("a stat declares its own base, limits and inputs; adding one changes nothing shared");
 
         rule.Check(Application);
@@ -140,19 +148,14 @@ public sealed class StatRuleTests
     [Fact]
     public void ItemBonuses_AreBoundAndCounted_ByTheCatalogAlone()
     {
-        IArchRule equipment = Types().That().Are(Equipment).Or().HaveFullName(WornItems)
-            .Should().NotDependOnAny([.. Stats, typeof(StrengthApply), typeof(AffectLocation), typeof(Assembly)])
-            .Because("a new stat is given by items through the catalog, with no edit here");
+        IArchRule equipment = Types().That().Are(Equipment).Or().HaveFullName(WornItems).Or().HaveFullName(ActiveAffects)
+            .Should().NotDependOnAny([.. Stats, typeof(StrengthApply), typeof(Assembly)])
+            .Because("a new stat is given by items and affects through the catalog, with no edit here");
         IArchRule eligibility = Types().That().Are(typeof(ItemModifierBinder), typeof(ContentValidator))
             .Should().NotDependOnAny(typeof(IStat), typeof(IModifiableStat))
             .Because("whether an item can change a stat is the catalog's Modifiable, which the build worked out");
-        IArchRule stats = Types().That().Are(Stats)
-            .Should().NotDependOnAny(typeof(AffectLocation))
-            .Because("only the LegacyLocations adapter knows location codes");
-
         equipment.Check(Application);
         eligibility.Check(Application);
-        stats.Check(Application);
     }
 
     /// <summary>

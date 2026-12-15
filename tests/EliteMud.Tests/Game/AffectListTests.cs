@@ -1,5 +1,5 @@
 using EliteMud.Game;
-
+using EliteMud.Tests.Spells;
 namespace EliteMud.Tests.Game;
 
 /// <summary>
@@ -13,8 +13,8 @@ public sealed class AffectListTests
     [Fact]
     public void Tick_CountsDownToZero_AndRemovesTheAffectOnTheTickAfter()
     {
-        var armor = Affect(AffectType.Armor, AffectLocation.ArmorClass, hours: 2);
-        _affects.Add([armor]);
+        var armor = TestAffects.Armor(hours: 2);
+        _affects.Add(armor);
 
         Assert.Empty(_affects.Tick());
         Assert.Equal(1, armor.DurationHours);
@@ -27,50 +27,42 @@ public sealed class AffectListTests
     }
 
     [Fact]
-    public void Tick_ASpellsAffects_ExpireTogether()
+    public void Tick_ASpellsBonuses_ExpireTogether()
     {
-        _affects.Add(Bless(hours: 0));
-        var armor = Affect(AffectType.Armor, AffectLocation.ArmorClass, hours: 5);
-        _affects.Add([armor]);
+        var bless = TestAffects.Bless(hours: 0);
+        _affects.Add(bless);
+        var armor = TestAffects.Armor(hours: 5);
+        _affects.Add(armor);
 
         var expired = _affects.Tick();
 
-        Assert.Equal([AffectType.Bless, AffectType.Bless], expired.Select(affect => affect.Type));
+        Assert.Same(bless, Assert.Single(expired));
         Assert.Same(armor, Assert.Single(_affects.All));
     }
 
     [Fact]
-    public void Add_ReplacesTheEarlierAffectsOfTheSameTypes_AndKeepsTheRest()
+    public void Add_ReplacesTheEarlierAffectOfTheSameSource_AndKeepsTheRest()
     {
-        var armor = Affect(AffectType.Armor, AffectLocation.ArmorClass, hours: 5);
-        _affects.Add([armor]);
-        _affects.Add(Bless(hours: 3));
+        var armor = TestAffects.Armor(hours: 5);
+        _affects.Add(armor);
+        _affects.Add(TestAffects.Bless(hours: 3));
 
-        var again = Bless(hours: 6);
+        var again = TestAffects.Bless(hours: 6);
         _affects.Add(again);
 
-        Assert.Equal([armor, again[0], again[1]], _affects.All);
+        Assert.Equal([armor, again], _affects.All);
     }
 
     [Fact]
-    public void Remove_TakesEveryAffectOfThatType()
+    public void Remove_TakesTheAffectOfThatSource()
     {
-        var armor = Affect(AffectType.Armor, AffectLocation.ArmorClass, hours: 5);
-        _affects.Add([armor]);
-        _affects.Add(Bless(hours: 3));
+        var armor = TestAffects.Armor(hours: 5);
+        _affects.Add(armor);
+        _affects.Add(TestAffects.Bless(hours: 3));
 
-        Assert.True(_affects.Remove(AffectType.Bless));
-        Assert.False(_affects.Remove(AffectType.Bless));
+        Assert.True(_affects.Remove(TestAffects.BlessSource));
+        Assert.False(_affects.Remove(TestAffects.BlessSource));
 
         Assert.Same(armor, Assert.Single(_affects.All));
     }
-
-    private static Affect[] Bless(int hours) =>
-    [
-        Affect(AffectType.Bless, AffectLocation.Hitroll, hours),
-        Affect(AffectType.Bless, AffectLocation.SavingMagic, hours)
-    ];
-
-    private static Affect Affect(AffectType type, AffectLocation location, int hours) =>
-        new() { Type = type, Location = location, Modifier = 1, DurationHours = hours };
 }

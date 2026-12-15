@@ -1,4 +1,5 @@
 using EliteMud.Application.Formulas;
+using EliteMud.Application.Stats;
 using EliteMud.Game;
 using EliteMud.Scripting;
 
@@ -20,7 +21,7 @@ public sealed class MagicMissileSpell : ISpellHandler, IFormulaSource
 
     public SpellMetadata Metadata { get; }
 
-    public AffectLocation? DamageSave => AffectLocation.SavingMagic;
+    public SavingThrow DamageSave => new SavingThrow<SavingMagic>();
 
     public int? CalculateDamage(ICombatant caster, ICombatant target)
     {

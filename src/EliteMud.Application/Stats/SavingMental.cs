@@ -7,7 +7,7 @@ namespace EliteMud.Application.Stats;
 /// The save against mental harm, a percent chance, higher is better, with no limit. A player's starts at 0 (legacy db.c:3191); a mob's is its
 /// own, from its R line (db.c:1688), else level / 2 (db.c:1669).
 /// </summary>
-public sealed partial class SavingMental : IModifiableStat
+public sealed partial class SavingMental : ISavingThrow
 {
     public static string Key => "saving_mental";
 

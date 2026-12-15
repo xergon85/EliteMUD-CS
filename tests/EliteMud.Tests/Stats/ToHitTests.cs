@@ -7,7 +7,7 @@ using EliteMud.Scripting;
 using EliteMud.Server;
 using EliteMud.Tests.Ai;
 using EliteMud.Tests.Server;
-
+using EliteMud.Tests.Spells;
 namespace EliteMud.Tests.Stats;
 
 /// <summary>
@@ -40,13 +40,9 @@ public sealed class ToHitTests
         attacker.StrengthAdd = 51;
         attacker.Hitroll = 1;
         attacker.Equip(Ring(3), EquipmentSlot.FingerRight);
-        attacker.AddAffect(new Affect
-        {
-            Type = AffectType.Bless, Location = AffectLocation.Hitroll, Modifier = 2, DurationHours = 0
-        });
+        attacker.AddAffect(TestAffects.Lasting(0, new StatModifier<Hitroll>(2)));
 
         Assert.Equal(6, _stats.Read<Hitroll>(attacker).Value);
-        Assert.Equal(6, _stats.Get(attacker, AffectLocation.Hitroll));
         AssertToHit(attacker, 9);
 
         attacker.Unequip(EquipmentSlot.FingerRight);
@@ -74,10 +70,7 @@ public sealed class ToHitTests
     public void AnInputBeyondItsLimit_CountsAtTheLimit()
     {
         var attacker = Player("human", strength: 13, intelligence: 18, wisdom: 13);
-        attacker.AddAffect(new Affect
-        {
-            Type = AffectType.Bless, Location = AffectLocation.Intelligence, Modifier = 6, DurationHours = 5
-        });
+        attacker.AddAffect(TestAffects.Lasting(5, new StatModifier<Intelligence>(6)));
 
         Assert.Equal(1, _stats.Read<ToHit>(attacker).Value);
     }

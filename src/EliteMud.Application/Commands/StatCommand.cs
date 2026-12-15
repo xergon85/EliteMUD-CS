@@ -157,11 +157,11 @@ public sealed class StatCommand(RulesContent rules, EffectiveStats stats) : ICom
 
         // Line 5: Saving throws and magic resistance - all values in red
         // TODO: Implement saving throw fields in PlayerState
-        var savingPhysical = stats.Get(player, AffectLocation.SavingPhysical);
-        var savingMental = stats.Get(player, AffectLocation.SavingMental);
-        var savingMagic = stats.Get(player, AffectLocation.SavingMagic);
-        var savingPoison = stats.Get(player, AffectLocation.SavingPoison);
-        var magicResist = stats.Get(player, AffectLocation.MagicResistance);
+        var savingPhysical = stats.Read<SavingPhysical>(player).Value;
+        var savingMental = stats.Read<SavingMental>(player).Value;
+        var savingMagic = stats.Read<SavingMagic>(player).Value;
+        var savingPoison = stats.Read<SavingPoison>(player).Value;
+        var magicResist = stats.Read<MagicResistance>(player).Value;
 
         output.AppendLine($"Saves[Physical: #R{savingPhysical}#N / Mental: #R{savingMental}#N / Magic: #R{savingMagic}#N / Poison: #R{savingPoison}#N] Magic Resistance[#R{magicResist}#N]");
 
@@ -175,30 +175,13 @@ public sealed class StatCommand(RulesContent rules, EffectiveStats stats) : ICom
 
         // Lines 8+: Magic abilities - spell names in cyan
         // Show active affects
-        if (player.Affects.Count > 0)
+        // One line per bonus, as each used to be an affect of its own
+        foreach (var affect in player.Affects)
         {
-            foreach (var affect in player.Affects)
+            var hoursText = affect.DurationHours == 1 ? "hour" : "hours";
+            foreach (var _ in affect.Modifiers.DefaultIfEmpty())
             {
-                var affectName = GetAffectName(affect.Type);
-                
-                // Determine source label based on affect source
-                string sourceLabel;
-                if (affect.Source == "item")
-                {
-                    sourceLabel = "from item";
-                }
-                else if (affect.Source == "innate" || affect.Source == "racial")
-                {
-                    sourceLabel = "innate";
-                }
-                else
-                {
-                    // Spell affects show duration in hours
-                    var hoursText = affect.DurationHours == 1 ? "hour" : "hours";
-                    sourceLabel = $"{affect.DurationHours} {hoursText}";
-                }
-                
-                output.AppendLine($"Magic: ({sourceLabel})    #C{affectName.ToLower()}#N");
+                output.AppendLine($"Magic: ({affect.DurationHours} {hoursText})    #C{affect.Name.ToLower()}#N");
             }
         }
 
@@ -242,24 +225,5 @@ public sealed class StatCommand(RulesContent rules, EffectiveStats stats) : ICom
         
         // Otherwise just show simple modifier
         return $"[#C{effectiveValue}#N (#C{baseValue}#N{totalModifier:+0;-#})]";
-    }
-
-    /// <summary>
-    /// Get friendly name for affect type.
-    /// </summary>
-    private static string GetAffectName(AffectType type)
-    {
-        return type switch
-        {
-            AffectType.Armor => "Armor",
-            AffectType.Bless => "Bless",
-            AffectType.Curse => "Curse",
-            AffectType.Poison => "Poison",
-            AffectType.DetectInvisibility => "Detect Invisibility",
-            AffectType.DetectMagic => "Detect Magic",
-            AffectType.DetectPoison => "Detect Poison",
-            AffectType.Sanctuary => "Sanctuary",
-            _ => type.ToString()
-        };
     }
 }

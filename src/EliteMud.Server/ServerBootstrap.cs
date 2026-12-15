@@ -1,4 +1,5 @@
 using System.Net;
+using EliteMud.Application.Affects;
 using EliteMud.Application.Ai;
 using EliteMud.Application.Combat;
 using EliteMud.Application.Commands.Shared;
@@ -148,6 +149,7 @@ internal static class ServerBootstrap
             .AddSingleton(spellMetadataRegistry)
             .AddSingleton(skillRegistry)
             .AddSingleton(spellRegistry)
+            .AddSingleton(AffectDefinitions.Of(spellRegistry))
             .AddSingleton(formulaEvaluator)
             .AddSingleton(rulesContent)
             .AddSingleton<ExperienceService>()
@@ -199,7 +201,8 @@ internal static class ServerBootstrap
         var saveQueue = services.GetRequiredService<CharacterSaveQueue>();
 
         var server = new TelnetServer(IPAddress.Any, port, promptCatalog, commandRouter, connectionRegistry,
-            authHandler, services, ipBanService, worldState, saveQueue, services.GetRequiredService<GameStateGate>(),
+            authHandler, services, ipBanService, worldState, services.GetRequiredService<AffectDefinitions>(), saveQueue,
+            services.GetRequiredService<GameStateGate>(),
             services.GetRequiredService<ILogger<TelnetServer>>(), services.GetRequiredService<ILogger<TelnetSession>>());
         return (server, tickService, services.GetRequiredService<InputPulse>());
     }

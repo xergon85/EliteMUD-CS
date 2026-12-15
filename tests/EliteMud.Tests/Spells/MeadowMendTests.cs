@@ -270,7 +270,7 @@ public sealed class MeadowMendTests : IDisposable
 
         foreach (var spells in new[] { Spells("""{"kind": "sparkle"}"""), RealSpells() })
         {
-            var player = CharacterMapper.ToPlayerState(character, 1, _world, NullLogger.Instance);
+            var player = CharacterMapper.ToPlayerState(character, 1, _world, TestAffects.Definitions, NullLogger.Instance);
             var game = Game(spells);
             var caster = Join(game, player);
 
@@ -283,7 +283,7 @@ public sealed class MeadowMendTests : IDisposable
             Assert.Equal("""{"999":"2026-01-23T12:34:56Z"}""", character.LastSpellgainTimes);
         }
 
-        var restored = CharacterMapper.ToPlayerState(character, 1, _world, NullLogger.Instance);
+        var restored = CharacterMapper.ToPlayerState(character, 1, _world, TestAffects.Definitions, NullLogger.Instance);
         Assert.Equal(80, restored.GetSpell(MeadowMend));
         Assert.Equal(Time, restored.GetAllSpellgainTimes()[MeadowMend]);
         var supported = Game(Spells(Heal("return 7")));

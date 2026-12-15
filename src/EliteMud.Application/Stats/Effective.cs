@@ -27,6 +27,9 @@ public record StatInfo(string Key, Type Stat)
 
     /// <summary>A modifier of this stat by that amount; null when the stat takes none.</summary>
     public virtual IStatModifier? Modifier(int amount) => null;
+
+    /// <summary>Whether the modifier is one of this stat's.</summary>
+    public virtual bool Makes(IStatModifier modifier) => false;
 }
 
 /// <summary>A modifiable stat as the catalog lists it, which makes its modifiers.</summary>
@@ -35,6 +38,21 @@ public sealed record ModifiableStatInfo<T>(string Key) : StatInfo(Key, typeof(T)
     public override bool Modifiable => true;
 
     public override IStatModifier Modifier(int amount) => new StatModifier<T>(amount);
+
+    public override bool Makes(IStatModifier modifier) => modifier is StatModifier<T>;
+}
+
+/// <summary>A save a character may make, such as against a spell's damage: only a saving throw can be one.</summary>
+public abstract record SavingThrow
+{
+    /// <summary>The victim's chance, in percent.</summary>
+    internal abstract int Chance(StatReader stats, ICombatant victim);
+}
+
+/// <summary>The save against <typeparamref name="T"/>; <c>new SavingThrow&lt;Hitroll&gt;()</c> doesn't compile.</summary>
+public sealed record SavingThrow<T> : SavingThrow where T : ISavingThrow
+{
+    internal override int Chance(StatReader stats, ICombatant victim) => stats.Read<T>(victim).Value;
 }
 
 /// <summary>Where a modifier comes from, for a breakdown.</summary>
@@ -43,7 +61,7 @@ public abstract record ModifierSource;
 /// <summary>An item worn in a slot: two identical rings are two sources.</summary>
 public sealed record WornItem(EquipmentSlot Slot, ObjectInstance Item) : ModifierSource;
 
-/// <summary>An active affect, such as a spell's.</summary>
+/// <summary>An active affect, such as a spell's, by its source (<see cref="Affect.Source"/>).</summary>
 public sealed record ActiveAffect(Affect Affect) : ModifierSource;
 
 /// <summary>

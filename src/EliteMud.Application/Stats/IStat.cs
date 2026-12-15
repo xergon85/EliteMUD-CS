@@ -34,6 +34,12 @@ public interface IModifiableStat : IStat
 }
 
 /// <summary>
+/// A saving throw: a percent chance, higher is better, rolled by <see cref="EliteMud.Application.World.EffectiveStats.Saves"/>.
+/// What a spell saves against is a <see cref="SavingThrow{T}"/>, so naming any other stat there doesn't compile.
+/// </summary>
+public interface ISavingThrow : IModifiableStat;
+
+/// <summary>
 /// A stat whose value is still worked out the existing way, by one of the <see cref="LegacyReads"/>, which read no
 /// stat by its type.
 /// </summary>

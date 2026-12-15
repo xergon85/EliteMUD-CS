@@ -1,4 +1,5 @@
 using EliteMud.Application.Commands.Shared;
+using EliteMud.Application.Stats;
 using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Server.Adapters.Commands.Shared;
@@ -71,7 +72,7 @@ internal sealed class WimpyCommandHandler : ICommandHandler
         }
 
         // Max wimpy is 25% of effective max HP (legacy: act.other.c:901-905)
-        var effectiveMaxHP = _stats.Get(player, AffectLocation.MaxHit);
+        var effectiveMaxHP = _stats.Read<MaxHit>(player).Value;
         var maxWimpy = effectiveMaxHP / 4;
         if (wimpyLevel > maxWimpy)
         {

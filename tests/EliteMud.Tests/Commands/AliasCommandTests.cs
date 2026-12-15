@@ -4,7 +4,7 @@ using EliteMud.Game;
 using EliteMud.Server.Adapters.Commands.Shared;
 using EliteMud.Tests.Ai;
 using EliteMud.Tests.Server;
-
+using EliteMud.Tests.Spells;
 namespace EliteMud.Tests.Commands;
 
 /// <summary>
@@ -227,7 +227,7 @@ public sealed class AliasCommandTests : IDisposable
 
         await _game.Type(_player, "cast 'armor' z");
 
-        Assert.Equal(AffectType.Armor, Assert.Single(zugerunerweisen.Affects).Type);
+        Assert.Equal(TestAffects.ArmorSource, Assert.Single(zugerunerweisen.Affects).Source);
     }
 
     [Fact]

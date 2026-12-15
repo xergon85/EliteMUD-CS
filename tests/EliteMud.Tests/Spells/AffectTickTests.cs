@@ -1,3 +1,4 @@
+using EliteMud.Application.Stats;
 using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Tests.Ai;
@@ -47,17 +48,17 @@ public sealed class AffectTickTests : IDisposable
         var onlooker = Player("Onlooker");
         var guard = Guard(Yard);
         var stats = new EffectiveStats(RulesContent.Empty);
-        var armorClass = stats.Get(guard, AffectLocation.ArmorClass);
+        var armorClass = stats.Read<ArmorClass>(guard).Value;
         guard.AddAffect(Armor(hours: 2));
 
         _game.Regenerate();
         _game.Regenerate();
-        Assert.Equal(armorClass - 20, stats.Get(guard, AffectLocation.ArmorClass));
+        Assert.Equal(armorClass - 20, stats.Read<ArmorClass>(guard).Value);
 
         _game.Regenerate();
 
         Assert.Empty(guard.Affects);
-        Assert.Equal(armorClass, stats.Get(guard, AffectLocation.ArmorClass));
+        Assert.Equal(armorClass, stats.Read<ArmorClass>(guard).Value);
         Assert.Empty(onlooker.Lines());
     }
 
@@ -88,7 +89,7 @@ public sealed class AffectTickTests : IDisposable
         caster.Context.Player.WaitState = 0;
         await _game.Type(caster, "cast 'bless' guard");
         caster.Lines();
-        Assert.Equal(2, guard.Affects.Count);
+        Assert.Equal(2, Assert.Single(guard.Affects).Modifiers.Count);
         foreach (var affect in caster.Context.Player.Affects.Concat(guard.Affects))
         {
             affect.DurationHours = 0;
@@ -147,7 +148,7 @@ public sealed class AffectTickTests : IDisposable
         var broken = Guard(Pit);
         var guard = Guard(Pit);
         guard.AddAffect(Armor(hours: 0));
-        broken.AddAffects([null!]); // its tick throws, before the other guard's
+        broken.AddAffect(null!); // its tick throws, before the other guard's
 
         _game.Regenerate();
 
@@ -158,14 +159,7 @@ public sealed class AffectTickTests : IDisposable
         Assert.IsType<NullReferenceException>(error.Exception);
     }
 
-    private static Affect Armor(int hours) => new()
-    {
-        Type = AffectType.Armor,
-        Location = AffectLocation.ArmorClass,
-        Modifier = -20,
-        DurationHours = hours,
-        WearOffMessage = "You feel less protected."
-    };
+    private static Affect Armor(int hours) => TestAffects.Armor(hours);
 
     private TestConnection Caster(string spell)
     {

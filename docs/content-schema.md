@@ -512,7 +512,10 @@ The file is at `"version": 2`, which added `effects`.
 - `mechanics` - the formulas of the spells written as a class in code (armor, bless, burning hands, lightning bolt,
   magic missile): `damageFormula`, or `durationFormula` with the bonuses of an affect. A spell with a class of its own
   can't have `effects`; it is left out with a warning. Whether a cast fails is no formula: it is the same roll for
-  every spell (`SpellCasting`).
+  every spell (`SpellCasting`). A character's saved affect holds its time left and the level it was cast at, not its
+  bonuses: they are worked out again from these formulas when the character logs in, so a changed bonus reaches
+  characters who have the affect, for the time they had left. An affect saved before saves held the level keeps its
+  saved amount for a bonus whose formula reads `level`.
 - A spell with neither `effects` nor a class can't be cast, and is left out with a warning.
 
 **Version 1 content.** Before `effects`, a heal was `mechanics.healingFormula`. A spell written that way, without

@@ -8,8 +8,8 @@ using EliteMud.Server;
 using EliteMud.Tests.Ai;
 using EliteMud.Tests.Commands;
 using EliteMud.Tests.Server;
+using EliteMud.Tests.Spells;
 using Microsoft.Extensions.Logging.Abstractions;
-
 namespace EliteMud.Tests.Stats;
 
 /// <summary>
@@ -41,12 +41,11 @@ public sealed class EquipmentModifierTests : IDisposable
         var ring = _zones.With(Ring(3050, "hitroll", 3)).Load(3050);
         var player = Player();
         player.Equip(new ObjectInstance(1, ring), EquipmentSlot.FingerRight);
-        player.AddAffects(Bless());
+        player.AddAffect(Bless());
 
         var both = _stats.Breakdown<Hitroll>(player);
         Assert.Equal((1, 3, 2, 6), (both.Base, both.Gear, both.Affects, both.Value));
         Assert.Equal(6, _stats.Read<Hitroll>(player).Value);
-        Assert.Equal(6, _stats.Get(player, AffectLocation.Hitroll));
         Assert.Contains("Hitroll[#R6#N  Mod: #w5#N (#wEq: 3, Spell: 2#N)]", TestCommand.Run(_stat, player));
 
         if (ringFirst)
@@ -81,7 +80,7 @@ public sealed class EquipmentModifierTests : IDisposable
         var player = Player();
         player.Equip(right, EquipmentSlot.FingerRight);
         player.Equip(left, EquipmentSlot.FingerLeft);
-        player.AddAffects(Bless());
+        player.AddAffect(Bless());
 
         Assert.Equal(7, _stats.Read<Hitroll>(player).Value);
 
@@ -106,10 +105,10 @@ public sealed class EquipmentModifierTests : IDisposable
         {
             Name = "Tester", Race = "human", CharacterClass = "warrior", Sex = "Male", Level = 30, RoomId = Room,
             Hitroll = 1, HitPoints = 100, MaxHitPoints = 100, CreatedAt = DateTime.UtcNow,
-            Affects = $$"""[{"Type":{{(int)AffectType.Bless}},"Location":18,"Modifier":2,"DurationHours":5}]"""
+            Affects = $$"""[{"Type":16,"Location":18,"Modifier":2,"DurationHours":5}]"""
         };
 
-        var player = CharacterMapper.ToPlayerState(character, 1, world, NullLogger.Instance);
+        var player = CharacterMapper.ToPlayerState(character, 1, world, TestAffects.Definitions, NullLogger.Instance);
         player.Equip(world.CreateObjectInstance(3050)!, EquipmentSlot.FingerRight);
 
         var hitroll = _stats.Breakdown<Hitroll>(player);
@@ -142,14 +141,11 @@ public sealed class EquipmentModifierTests : IDisposable
             """).Load(3060);
         var player = Player();
         player.Equip(new ObjectInstance(1, plate), EquipmentSlot.Body);
-        player.AddAffect(new Affect
-        {
-            Type = AffectType.Armor, Location = AffectLocation.ArmorClass, Modifier = -20, DurationHours = 0
-        });
+        player.AddAffect(TestAffects.Lasting(0, new StatModifier<ArmorClass>(-20)));
 
         var armor = _stats.Breakdown<ArmorClass>(player);
         Assert.Equal((100, -11, -20, 69), (armor.Base, armor.Gear, armor.Affects, armor.Value));
-        Assert.Equal(69, _stats.Get(player, AffectLocation.ArmorClass));
+        Assert.Equal(69, _stats.Read<ArmorClass>(player).Value);
         Assert.Contains("AC[#R69/10#N  Mod: #w-31/10#N (#wEq: -11/10, Spell: -20/10#N)]", TestCommand.Run(_stat, player));
 
         player.Unequip(EquipmentSlot.Body);
@@ -176,28 +172,28 @@ public sealed class EquipmentModifierTests : IDisposable
     }
 
     /// <summary>
-    /// Scenario 4, the limits each stat kept from before, read by type and by location code alike: a human's
+    /// Scenario 4, the limits each stat kept from before, read by type: a human's
     /// abilities between 0 and 18, a mob's up to 25; max hit points at least 1, mana and movement at least 0 (a mob's
     /// start at 0); saves may go below 0 (a mob's start at level / 2); magic resistance has no limit of its own.
     /// </summary>
     [Theory]
-    [InlineData(AffectLocation.Strength, 30, 18, 25)]
-    [InlineData(AffectLocation.Dexterity, 30, 18, 25)]
-    [InlineData(AffectLocation.Intelligence, 30, 18, 25)]
-    [InlineData(AffectLocation.Wisdom, -30, 0, 0)]
-    [InlineData(AffectLocation.Constitution, -30, 0, 0)]
-    [InlineData(AffectLocation.Charisma, 30, 18, 25)]
-    [InlineData(AffectLocation.MaxHit, -500, 1, 1)]
-    [InlineData(AffectLocation.MaxMana, -500, 0, 0)]
-    [InlineData(AffectLocation.MaxMovement, 7, 107, 7)]
-    [InlineData(AffectLocation.SavingPhysical, -7, -7, 3)]
-    [InlineData(AffectLocation.SavingMental, -7, -7, 3)]
-    [InlineData(AffectLocation.SavingMagic, -7, -7, 3)]
-    [InlineData(AffectLocation.SavingPoison, -7, -7, 3)]
-    [InlineData(AffectLocation.MagicResistance, 120, 120, 120)]
-    [InlineData(AffectLocation.Hitroll, -7, -7, -7)]
-    [InlineData(AffectLocation.Damroll, 7, 7, 7)]
-    public void EveryStat_KeepsItsLimits_ForPlayersAndMobs(AffectLocation code, int modifier, int player, int mob)
+    [InlineData("strength", 30, 18, 25)]
+    [InlineData("dexterity", 30, 18, 25)]
+    [InlineData("intelligence", 30, 18, 25)]
+    [InlineData("wisdom", -30, 0, 0)]
+    [InlineData("constitution", -30, 0, 0)]
+    [InlineData("charisma", 30, 18, 25)]
+    [InlineData("max_hit", -500, 1, 1)]
+    [InlineData("max_mana", -500, 0, 0)]
+    [InlineData("max_movement", 7, 107, 7)]
+    [InlineData("saving_physical", -7, -7, 3)]
+    [InlineData("saving_mental", -7, -7, 3)]
+    [InlineData("saving_magic", -7, -7, 3)]
+    [InlineData("saving_poison", -7, -7, 3)]
+    [InlineData("magic_resistance", 120, 120, 120)]
+    [InlineData("hitroll", -7, -7, -7)]
+    [InlineData("damroll", 7, 7, 7)]
+    public void EveryStat_KeepsItsLimits_ForPlayersAndMobs(string stat, int modifier, int player, int mob)
     {
         var human = Player();
         human.Hitroll = 0;
@@ -207,12 +203,9 @@ public sealed class EquipmentModifierTests : IDisposable
 
         foreach (var (character, expected) in new (ICombatant, int)[] { (human, player), (rat, mob) })
         {
-            character.AddAffect(new Affect
-            {
-                Type = AffectType.Bless, Location = code, Modifier = modifier, DurationHours = 5
-            });
+            character.AddAffect(TestAffects.Of(TestAffects.Bonus(stat, modifier)));
 
-            Assert.Equal(expected, _stats.Get(character, code));
+            Assert.Equal(expected, _stats.Read(character, stat));
         }
     }
 
@@ -238,9 +231,5 @@ public sealed class EquipmentModifierTests : IDisposable
         """;
 
     /// <summary>Bless as the spell makes it: hitroll +2 and the magic save +5, ending at the next tick.</summary>
-    private static Affect[] Bless() =>
-    [
-        new() { Type = AffectType.Bless, Location = AffectLocation.Hitroll, Modifier = 2, DurationHours = 0 },
-        new() { Type = AffectType.Bless, Location = AffectLocation.SavingMagic, Modifier = 5, DurationHours = 0 }
-    ];
+    private static Affect Bless() => TestAffects.Bless(hours: 0);
 }

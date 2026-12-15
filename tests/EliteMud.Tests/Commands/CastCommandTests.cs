@@ -9,11 +9,11 @@ using EliteMud.Server;
 using EliteMud.Server.Adapters.Commands.SetSpell;
 using EliteMud.Tests.Ai;
 using EliteMud.Tests.Server;
+using EliteMud.Tests.Spells;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Testing;
-
 namespace EliteMud.Tests.Commands;
 
 /// <summary>
@@ -176,7 +176,7 @@ public sealed class CastCommandTests : IDisposable
         await game.Type(caster, "cast 'curse' guard");
 
         Assert.Equal(new[] { "You cast curse on a guard." }, caster.Lines());
-        Assert.Equal(AffectLocation.ArmorClass, Assert.Single(guard.Affects).Location);
+        Assert.Equal([("armor_class", -20)], TestAffects.Bonuses(Assert.Single(guard.Affects)));
         Assert.Null(caster.Context.Player.Fighting);
         Assert.Null(guard.Fighting);
         Assert.Equal(guard.MaxHitPoints, guard.HitPoints);
@@ -280,8 +280,8 @@ public sealed class CastCommandTests : IDisposable
         Assert.Equal(new[] { Heard("armor"), Heard("armor"), "You feel someone protecting you." }, rival.Lines());
 
         Assert.Equal(new[] { Heard("armor"), Heard("armor") }, onlooker.Lines());
-        Assert.Equal(AffectType.Armor, Assert.Single(caster.Context.Player.Affects).Type);
-        Assert.Equal(AffectType.Armor, Assert.Single(rival.Context.Player.Affects).Type);
+        Assert.Equal(TestAffects.ArmorSource, Assert.Single(caster.Context.Player.Affects).Source);
+        Assert.Equal(TestAffects.ArmorSource, Assert.Single(rival.Context.Player.Affects).Source);
     }
 
     [Theory]
@@ -451,12 +451,12 @@ public sealed class CastCommandTests : IDisposable
     }
 
     [Theory]
-    [InlineData("armor", 1, AffectLocation.ArmorClass, -20, 24, 12)]
-    [InlineData("armor", 100, AffectLocation.ArmorClass, -20, 24, 12)]
-    [InlineData("bless", 1, AffectLocation.Hitroll, 2, 6, 8)]
-    [InlineData("bless", 100, AffectLocation.Hitroll, 2, 6, 8)]
+    [InlineData("armor", 1, "armor_class", -20, 24, 12)]
+    [InlineData("armor", 100, "armor_class", -20, 24, 12)]
+    [InlineData("bless", 1, "hitroll", 2, 6, 8)]
+    [InlineData("bless", 100, "hitroll", 2, 6, 8)]
     public async Task Cast_AProtectiveSpell_LastsAsLongAsLegacy(
-        string spell, int level, AffectLocation location, int modifier, int hours, int mana)
+        string spell, int level, string stat, int modifier, int hours, int mana)
     {
         var game = Game();
         var caster = Caster(game);
@@ -465,8 +465,8 @@ public sealed class CastCommandTests : IDisposable
 
         await game.Type(caster, $"cast '{spell}'");
 
-        var affect = caster.Context.Player.Affects[0]; // bless's save comes second: ResistanceTests
-        Assert.Equal((location, modifier, hours), (affect.Location, affect.Modifier, affect.DurationHours));
+        var affect = Assert.Single(caster.Context.Player.Affects); // bless's save comes second: ResistanceTests
+        Assert.Equal((stat, modifier, hours), (TestAffects.Bonuses(affect)[0].Stat, TestAffects.Bonuses(affect)[0].Amount, affect.DurationHours));
         Assert.Equal(100 - mana, caster.Context.Player.Mana);
         Assert.Equal(1, caster.Context.Player.WaitState);
     }

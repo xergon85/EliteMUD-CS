@@ -1,4 +1,6 @@
+using EliteMud.Application.Affects;
 using EliteMud.Application.Effects;
+using EliteMud.Application.Stats;
 using EliteMud.Game;
 
 namespace EliteMud.Application.Spells;
@@ -46,11 +48,11 @@ public interface ISpellHandler
     int? CalculateDamage(ICombatant caster, ICombatant target) => null;
 
     /// <summary>The save that halves its damage, if any (legacy mag_damage savetype).</summary>
-    AffectLocation? DamageSave => null;
+    SavingThrow? DamageSave => null;
 
     /// <summary>The effect the content made it of, or null for a spell written as a class.</summary>
     IBoundEffect? Effect => null;
 
-    /// <summary>The affects it gives, if any.</summary>
-    List<Affect> CreateAffects(ICombatant caster, ICombatant target) => [];
+    /// <summary>The affect it gives, if any.</summary>
+    IAffectDefinition? Affect => null;
 }

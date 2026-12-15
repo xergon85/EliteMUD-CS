@@ -1,4 +1,3 @@
-using EliteMud.Application.Stats;
 using EliteMud.Application.Ai;
 using EliteMud.Application.Combat;
 using EliteMud.Application.Combat.DamageSteps;
@@ -6,6 +5,7 @@ using EliteMud.Application.Commands;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Progression;
 using EliteMud.Application.Skills;
+using EliteMud.Application.Stats;
 using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Scripting;
@@ -14,11 +14,11 @@ using EliteMud.Server.Adapters.Commands.Look;
 using EliteMud.Server.Adapters.Commands.Shared;
 using EliteMud.Tests.Ai;
 using EliteMud.Tests.Server;
+using EliteMud.Tests.Spells;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Testing;
-
 namespace EliteMud.Tests.Combat;
 
 /// <summary>
@@ -481,14 +481,7 @@ public sealed class CombatTickTests : IDisposable
     [Fact]
     public void ASpellThatWearsOff_TellsOnlyThatPlayer()
     {
-        Fighter.AddAffect(new Affect
-        {
-            Type = AffectType.Armor,
-            Location = AffectLocation.Armor,
-            Modifier = -20,
-            DurationHours = 0,
-            WearOffMessage = "You feel less protected."
-        });
+        Fighter.AddAffect(TestAffects.Armor(hours: 0));
 
         _tick.ProcessAffects();
 

@@ -60,7 +60,58 @@ public sealed class StatModifierCompilationTests
         Assert.All(StatCatalog.All, stat => Assert.Equal(stat.Modifiable, stat.Modifier(1) is not null));
     }
 
+    /// <summary>
+    /// Scenario 7 of docs/intents/23-active-affects.md: what a spell's damage is saved against is a saving throw, so
+    /// the same line with hitroll in it fails at the type argument, for not being one.
+    /// </summary>
+    [Fact]
+    public void ASaveAgainstASavingThrow_Compiles_AndAgainstHitroll_DoesntCompile()
+    {
+        Assert.Empty(Build("SavingThrow save = new SavingThrow<SavingMagic>();").Errors);
+
+        var diagnostic = Assert.Single(Build("SavingThrow save = new SavingThrow<Hitroll>();").Errors);
+
+        Assert.Equal("CS0311", diagnostic.Id);
+        Assert.Contains("ISavingThrow", diagnostic.GetMessage());
+        Assert.Equal("Hitroll", diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan));
+    }
+
+    /// <summary>An affect's bonus of a modifiable stat, made the one way there is, compiles.</summary>
+    [Fact]
+    public void AnAffectBonusOfAModifiableStat_Compiles()
+    {
+        Assert.Empty(Build("AffectBonus bonus = AffectBonus.Of<Hitroll>(_ => 3);").Errors);
+    }
+
+    /// <summary>
+    /// An affect's bonus is made only by <c>AffectBonus.Of&lt;T&gt;</c>, whose stat must take modifiers: the stat can't be
+    /// given as a <see cref="StatInfo"/> through a constructor, an initializer or <c>with</c>, and a read-only stat or
+    /// an unrelated type is the broken constraint, at the type argument.
+    /// </summary>
+    [Theory]
+    [InlineData("""new AffectBonus(new StatInfo("to_hit", typeof(ToHit)), _ => 3)""",
+        "CS1729 AffectBonus: 'AffectBonus' does not contain a constructor that takes 2 arguments")]
+    [InlineData("""AffectBonus.Of<Hitroll>(_ => 3) with { Stat = new StatInfo("to_hit", typeof(ToHit)) }""",
+        "CS8858 AffectBonus.Of<Hitroll>(_ => 3): The receiver type 'AffectBonus' is not a valid record type and is not a struct type.",
+        "CS0200 Stat: Property or indexer 'AffectBonus.Stat' cannot be assigned to -- it is read only")]
+    [InlineData("""new AffectBonus { Stat = new StatInfo("to_hit", typeof(ToHit)) }""",
+        "CS1729 AffectBonus: 'AffectBonus' does not contain a constructor that takes 0 arguments",
+        "CS0200 Stat: Property or indexer 'AffectBonus.Stat' cannot be assigned to -- it is read only")]
+    [InlineData("AffectBonus.Of<ToHit>(_ => 3)",
+        "CS0311 Of<ToHit>: The type 'EliteMud.Application.Stats.ToHit' cannot be used as type parameter 'T' in the generic type or method 'AffectBonus.Of<T>(Func<int?, int?>)'. There is no implicit reference conversion from 'EliteMud.Application.Stats.ToHit' to 'EliteMud.Application.Stats.IModifiableStat'.")]
+    [InlineData("AffectBonus.Of<string>(_ => 3)",
+        "CS0311 Of<string>: The type 'string' cannot be used as type parameter 'T' in the generic type or method 'AffectBonus.Of<T>(Func<int?, int?>)'. There is no implicit reference conversion from 'string' to 'EliteMud.Application.Stats.IModifiableStat'.")]
+    public void AnAffectBonusOfAnythingElse_DoesntCompile(string expression, params string[] errors)
+    {
+        var build = Build($"AffectBonus bonus = {expression};");
+
+        Assert.Equal(errors, build.Errors.Select(diagnostic =>
+            $"{diagnostic.Id} {diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan)}: " +
+            diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture)));
+    }
+
     private static StatCompilation Build(string statements) => StatCompilation.Of(("Use.cs", $$"""
+        using EliteMud.Application.Affects;
         using EliteMud.Application.Stats;
         using EliteMud.Game;
 

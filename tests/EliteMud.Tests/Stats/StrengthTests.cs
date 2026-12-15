@@ -3,7 +3,7 @@ using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Server;
 using EliteMud.Tests.Server;
-
+using EliteMud.Tests.Spells;
 namespace EliteMud.Tests.Stats;
 
 /// <summary>
@@ -68,25 +68,17 @@ public sealed class StrengthTests
 
         foreach (var character in new ICombatant[] { mob, stranger })
         {
-            character.AddAffects([StrengthAffect(10, hoursLeft: 5)]);
+            character.AddAffect(StrengthAffect(10, hoursLeft: 5));
             Assert.Equal(25, Read(character));
         }
     }
 
-    /// <summary>One authority: a read by location code is the typed read.</summary>
-    private int Read(ICombatant character)
-    {
-        var strength = _stats.Read<Strength>(character).Value;
-        Assert.Equal(strength, _stats.Get(character, AffectLocation.Strength));
-        return strength;
-    }
+    private int Read(ICombatant character) => _stats.Read<Strength>(character).Value;
 
     private static ObjectInstance Gauntlets(int strength) => new(1, new ObjectDefinition(
         1, "gauntlets", "some gauntlets", "Some gauntlets lie here.", "Desc", "Armor",
         [], [], null, [], 10, 100, [new StatModifier<Strength>(strength)]));
 
-    private static Affect StrengthAffect(int modifier, int hoursLeft) => new()
-    {
-        Type = AffectType.Bless, Location = AffectLocation.Strength, Modifier = modifier, DurationHours = hoursLeft
-    };
+    private static Affect StrengthAffect(int modifier, int hoursLeft) =>
+        TestAffects.Lasting(hoursLeft, new StatModifier<Strength>(modifier));
 }
