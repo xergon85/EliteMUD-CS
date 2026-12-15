@@ -516,18 +516,20 @@ public sealed class SavedAffectsTests : IDisposable
     }
 
     /// <summary>
-    /// Armor kept because it couldn't be read, then cast again, then mended in the save: the newer armor stays on and the
-    /// mended one is dropped, with a word, in the new list and in the old one.
+    /// Armor kept because it couldn't be read is replaced by a new armor, as a cast replaces one: it isn't saved again
+    /// (or, an old row, whose source wasn't read, is dropped at the next load, with a word, when it is mended), so it
+    /// can't come back after the new one ends.
     /// </summary>
     [Theory]
     [InlineData("""{"Source":{"Kind":"spell","Id":1},"Hours":"invalid"}""", false)]
     [InlineData(ArmorWithAnInvalidDuration, true)]
-    public void AMendedEntry_DoesntReplaceANewerOne(string broken, bool old)
+    public void AKeptEntry_DoesntOutliveANewerOne(string broken, bool old)
     {
         var character = Character(old ? $"[{broken}]" : $$"""{"Version":2,"Affects":[{{broken}}]}""");
         var player = Load(character);
         player.AddAffect(Armor.Give(30, AffectOrigin.Cast(new SpellId(1))));
         Save(character, player);
+        Assert.Equal(old ? 1 : 0, Occurrences(character.Affects!, broken));
         character.Affects = character.Affects!.Replace("\"invalid\"", "3");
         _log = new FakeLogger();
 
@@ -535,7 +537,22 @@ public sealed class SavedAffectsTests : IDisposable
 
         var armor = Assert.Single(loaded.Affects);
         Assert.Equal((24, 30), (armor.DurationHours, armor.InvocationLevel));
-        Assert.Equal(["Affects has spell 1 more than once; the first saved is on, the other dropped"], Warnings());
+        Assert.Equal(old ? ["Affects has spell 1 more than once; the first saved is on, the other dropped"] : [],
+            Warnings());
+    }
+
+    /// <summary>Armor kept because the game doesn't have it, then given anew and ended, doesn't come back.</summary>
+    [Fact]
+    public void AnAffectTheGameDidntHave_GivenAnewAndEnded_DoesntComeBack()
+    {
+        var character = Character("""{"Version":2,"Affects":[{"Source":{"Kind":"spell","Id":1},"Hours":11}]}""");
+        var player = Load(character, new AffectDefinitions([Bless]));
+        player.AddAffect(Armor.Give(30, AffectOrigin.Cast(new SpellId(1))));
+        player.Affects[0].DurationHours = 0;
+        player.TickAffects();
+        Save(character, player);
+
+        Assert.Null(character.Affects);
     }
 
     /// <summary>

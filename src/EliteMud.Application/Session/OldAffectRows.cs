@@ -35,10 +35,10 @@ internal static class OldAffectRows
     /// The affects the rows make, and the rows kept as they were: those that can't be read, and those of an affect the
     /// game has no definition for now. Rows below 0 hours have worn off and are dropped.
     /// </summary>
-    public static (List<Affect> Affects, List<string> Kept) Read(
+    public static (List<Affect> Affects, List<KeptAffect> Kept) Read(
         IReadOnlyList<JsonElement> rows, string field, AffectDefinitions definitions, Action<string> warn)
     {
-        var kept = new List<string>();
+        var kept = new List<KeptAffect>();
         var byType = new Dictionary<int, List<Row>>();
         for (var index = 0; index < rows.Count; index++)
         {
@@ -46,7 +46,7 @@ internal static class OldAffectRows
             if (Problem(row, out var type, out var modifier, out var hours) is { } problem)
             {
                 warn($"{field}[{index}] {problem}; kept as it was, granting nothing");
-                kept.Add(row.GetRawText());
+                kept.Add(new KeptAffect(row.GetRawText()));
             }
             else if (hours >= 0)
             {
@@ -63,7 +63,7 @@ internal static class OldAffectRows
             if (definitions.Find(source) is not { } definition)
             {
                 warn($"{name} is an affect the game doesn't have now; kept as it was, granting nothing");
-                kept.AddRange(group.Select(row => row.Raw));
+                kept.AddRange(group.Select(row => new KeptAffect(row.Raw, source)));
                 continue;
             }
 
@@ -84,7 +84,7 @@ internal static class OldAffectRows
             if (restored is not { } affect)
             {
                 warn($"{name} {failure}; kept as it was, granting nothing");
-                kept.AddRange(group.Select(row => row.Raw));
+                kept.AddRange(group.Select(row => new KeptAffect(row.Raw, source)));
                 continue;
             }
 

@@ -145,10 +145,23 @@ public readonly record struct AffectOrigin(string Kind, int Id)
 /// once: entries it can't read or whose source it doesn't know (in the format they were saved in), and a whole field it
 /// couldn't read. None of them grants anything or counts down.
 /// </summary>
-public sealed record KeptAffects(IReadOnlyList<string> Entries, IReadOnlyList<string> OldEntries, string? Unreadable)
+public sealed record KeptAffects(
+    IReadOnlyList<KeptAffect> Entries, IReadOnlyList<KeptAffect> OldEntries, string? Unreadable)
 {
     public bool IsEmpty => Entries.Count == 0 && OldEntries.Count == 0 && Unreadable is null;
+
+    /// <summary>Without the entries of that source, which a new affect of it replaces; null if nothing is left.</summary>
+    public KeptAffects? Without(AffectSource source)
+    {
+        var left = new KeptAffects(
+            [.. Entries.Where(entry => entry.Source != source)], [.. OldEntries.Where(entry => entry.Source != source)],
+            Unreadable);
+        return left.IsEmpty ? null : left;
+    }
 }
+
+/// <summary>A saved entry kept as it was, and its source when it could be read.</summary>
+public sealed record KeptAffect(string Raw, AffectSource? Source = null);
 
 public sealed record StatBlock(
     int Strength,
@@ -729,7 +742,12 @@ public sealed class PlayerState : ICombatant
 
     public IReadOnlyList<Affect> Affects => _affects.All;
 
-    public void AddAffect(Affect affect) => _affects.Add(affect);
+    /// <summary>Adds an affect, replacing the one of its source, and any kept from a save, which it supersedes.</summary>
+    public void AddAffect(Affect affect)
+    {
+        _affects.Add(affect);
+        KeptAffects = KeptAffects?.Without(affect.Source);
+    }
 
     public bool RemoveAffect(AffectSource source) => _affects.Remove(source);
 

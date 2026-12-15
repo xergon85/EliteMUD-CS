@@ -77,7 +77,7 @@ internal static class SavedAffects
         }
 
         var affects = new List<Affect>();
-        var kept = new List<string>();
+        var kept = new List<KeptAffect>();
         for (var index = 0; index < entries.Count; index++)
         {
             var entry = entries[index];
@@ -86,7 +86,7 @@ internal static class SavedAffects
                 { } problem)
             {
                 warn($"{name} {problem}; kept as it was, granting nothing");
-                kept.Add(entry.GetRawText());
+                kept.Add(new KeptAffect(entry.GetRawText(), source == default ? null : source));
             }
             else if (hours < 0)
             {
@@ -96,12 +96,12 @@ internal static class SavedAffects
             {
                 warn($"{name} ({source}) is an affect the game doesn't have now; kept as it was, granting nothing, " +
                      $"with its {hours} hours");
-                kept.Add(entry.GetRawText());
+                kept.Add(new KeptAffect(entry.GetRawText(), source));
             }
             else if (Restore(definition, hours, level, origin, amounts) is (var failure, var affect) && failure != null)
             {
                 warn($"{name} ({source}) {failure}; kept as it was, granting nothing");
-                kept.Add(entry.GetRawText());
+                kept.Add(new KeptAffect(entry.GetRawText(), source));
             }
             else
             {
@@ -178,7 +178,7 @@ internal static class SavedAffects
 
             foreach (var entry in kept.Entries)
             {
-                writer.WriteRawValue(entry);
+                writer.WriteRawValue(entry.Raw);
             }
 
             writer.WriteEndArray();
@@ -187,7 +187,7 @@ internal static class SavedAffects
                 writer.WriteStartArray("OldAffects");
                 foreach (var entry in kept.OldEntries)
                 {
-                    writer.WriteRawValue(entry);
+                    writer.WriteRawValue(entry.Raw);
                 }
 
                 writer.WriteEndArray();
@@ -252,7 +252,7 @@ internal static class SavedAffects
         return ([], new KeptAffects([], [], json));
     }
 
-    private static KeptAffects? Kept(List<string> entries, List<string> oldEntries, string? unreadable)
+    private static KeptAffects? Kept(List<KeptAffect> entries, List<KeptAffect> oldEntries, string? unreadable)
     {
         var kept = new KeptAffects(entries, oldEntries, unreadable);
         return kept.IsEmpty ? null : kept;
