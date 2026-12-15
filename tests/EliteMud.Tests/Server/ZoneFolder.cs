@@ -21,18 +21,34 @@ internal sealed class ZoneFolder : IDisposable
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
     /// <summary>Writes the zone file with these objects, each a JSON object.</summary>
-    public ZoneFolder With(params string[] objects)
+    public ZoneFolder With(params string[] objects) => With([], [], objects);
+
+    /// <summary>Writes the zone file with these rooms besides the Temple, mobs and objects, each a JSON object.</summary>
+    public ZoneFolder With(string[] rooms, string[] mobs, string[] objects)
     {
         Directory.CreateDirectory(Zones);
+        string[] allRooms =
+        [
+            $$"""{ "Id": {{CharacterStart.StartRoom}}, "Name": "Temple", "Description": "A temple.", "Exits": [] }""",
+            .. rooms
+        ];
         System.IO.File.WriteAllText(Path.Combine(_root, File), $$"""
             {
               "Zone": { "Id": 30, "Name": "Test", "RoomRange": { "Min": 3000, "Max": 3099 }, "ResetCommands": [] },
-              "Rooms": [ { "Id": {{CharacterStart.StartRoom}}, "Name": "Temple", "Description": "A temple.", "Exits": [] } ],
-              "Mobs": [],
+              "Rooms": [ {{string.Join(",\n", allRooms)}} ],
+              "Mobs": [ {{string.Join(",\n", mobs)}} ],
               "Objects": [ {{string.Join(",\n", objects)}} ]
             }
             """);
         return this;
+    }
+
+    /// <summary>What the server loads from the folder, rooms and mobs too.</summary>
+    public (WorldDefinition? World, IReadOnlyList<MobDefinition> Mobs, IReadOnlyList<ObjectDefinition> Objects,
+        IReadOnlyList<ContentFinding> Findings) LoadAll()
+    {
+        var loaded = ContentLoader.LoadFromZoneFiles(Zones);
+        return (loaded.World, loaded.Mobs, loaded.Objects, loaded.Findings);
     }
 
     public (IReadOnlyList<ObjectDefinition> Objects, IReadOnlyList<ContentFinding> Findings) Load(

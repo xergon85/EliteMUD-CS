@@ -162,7 +162,13 @@ Items in the tests are loaded from zone files in a folder of their own (`ZoneFol
      `ItemModifierContentTests.AnIncompleteBonus_IsAnErrorAtItsField_AndTheOthersCount` (through both loaders: a `null`
      entry and one with no `stat` are `Incomplete item modifier` errors, `has no "stat"; skipped`; one with
      `"modifer": 3` is `has no "modifier"; skipped`, not a bonus of 0; `"modifier": 0` written out is damroll 0; the
-     good hitroll 3 counts).
+     good hitroll 3 counts),
+     `ItemModifierContentTests.ABonusOfTheWrongType_IsAnErrorAtItsField_AndTheZoneStillLoads` (`"modifier": "3"` and
+     `"stat": 5` beside a good +3 hitroll, in a zone with a second room, a mob and a second item: two
+     `Malformed item modifier` errors, `"modifier" is "3", not a whole number; skipped` and `"stat" is 5, not a name;
+     skipped`; the check counts 2 errors; both rooms, the mob, both items and the +3 load; the standalone loader gives
+     the same), `ItemModifierContentTests.AnOldBonusOfTheWrongType_IsAnErrorAtItsField_AndTheZoneStillLoads`
+     (`"Modifier": "x"` in `Affects`, through both loaders).
 6. **Both lists.** Old +2 hitroll and new +3 on the same item produce a specific mixed
    format error and exactly +3 at runtime. A separate body rating 3 still contributes
    −9 AC once. An invalid entry in the new list must not revive the old list.
@@ -196,7 +202,7 @@ Items in the tests are loaded from zone files in a folder of their own (`ZoneFol
      still open: `ItemModifierContentTests.AnAcceptedItem_StillFailsOnAFreshTypo` (the cap with an `Inteligence` added
      at `Affects[4]`, checked with the real accepted list).
 
-The full suite: 1369 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
+The full suite: 1371 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
 `9d3171f` too (1326 of 1327 there). Build warnings are the same nine.
 `--validate` exits 0 with the 34 item findings accepted; the server started in the worktree, logged no warning and
 listened.
@@ -259,7 +265,8 @@ partial class MaxMana
   every item: `"Affects": []` beside `modifiers` is no mixed-format error.
 - `None` with an amount other than 0 is now an inactive warning; before it was nothing, silently.
 - A `modifiers` entry with no `stat` or no `modifier`, or a `null` one, is an error and skipped; a missing amount is
-  not taken as 0. A legacy name such as `age` stays inactive only while the catalog has no stat with that key.
+  not taken as 0. A bonus of the wrong JSON type (`"modifier": "3"`, `"stat": 5`), in either list, is an error at its
+  field and skipped, as written; before, it made the whole zone file fail to load, with only a log line. A legacy name such as `age` stays inactive only while the catalog has no stat with that key.
 - `Get`, `AffectBonus` and `GearBonus` by `AffectLocation.Armor` now read armor class, as `ArmorClass` does. Before,
   they summed only what carried the Armor code, without a base. Nothing called them with it.
 - The legacy importer writes `modifiers` instead of `Affects`. The checked-in zone files are unchanged.
@@ -274,6 +281,8 @@ partial class MaxMana
 - An object in more than one zone file (such as 13115, in zones 64 and 131) is the one from the file read last, in the
   order the file system lists them.
 - A player's saves and magic resistance start at 0 and a mob's max mana and movement at 0, as before.
+- Any other part of a zone file of the wrong JSON type, `modifiers` itself not a list included, still makes the whole
+  file fail to load with a log line and no finding, so `--validate` doesn't fail on it.
 - `--validate` reads only `zones/`; without it, it exits 1 as before, though startup's standalone fallback now
   reports item findings in its log.
 - A stat that is both calculated and modifiable, and Damage's strength bonus as a stat, as in #179.

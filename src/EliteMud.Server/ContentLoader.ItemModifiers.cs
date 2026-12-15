@@ -1,3 +1,4 @@
+using System.Text.Json;
 using EliteMud.Application.World.Validation;
 using EliteMud.Game;
 
@@ -69,17 +70,22 @@ internal static partial class ContentLoader
             for (var index = 0; index < obj.Modifiers.Count; index++)
             {
                 var field = $"{item}, modifiers[{index}]";
-                if (obj.Modifiers[index] is not { Stat: { } stat } entry)
+                if (Entry(obj.Modifiers[index], field, "stat", "modifier", findings) is not var (stat, amount))
+                {
+                    continue;
+                }
+
+                if (stat is null)
                 {
                     ItemModifierBinder.Incomplete(field, "\"stat\"", findings);
                 }
-                else if (entry.Modifier is not { } amount)
+                else if (amount is null)
                 {
                     ItemModifierBinder.Incomplete(field, "\"modifier\"", findings);
                 }
                 else
                 {
-                    Bind(field, stat, stat, amount);
+                    Bind(field, stat, stat, amount.Value);
                 }
             }
         }
@@ -87,10 +93,13 @@ internal static partial class ContentLoader
         {
             for (var index = 0; index < obj.Affects.Count; index++)
             {
-                var location = obj.Affects[index]?.Location ?? "";
-                var key = location.ToLowerInvariant();
-                Bind($"{item}, Affects[{index}]", location, OldSpellings.GetValueOrDefault(key, key),
-                    obj.Affects[index]?.Modifier ?? 0);
+                var field = $"{item}, Affects[{index}]";
+                if (Entry(obj.Affects[index], field, "Location", "Modifier", findings) is var (written, amount))
+                {
+                    var location = written ?? "";
+                    var key = location.ToLowerInvariant();
+                    Bind(field, location, OldSpellings.GetValueOrDefault(key, key), amount ?? 0);
+                }
             }
         }
 
@@ -134,5 +143,58 @@ internal static partial class ContentLoader
                 modifiers.Add(modifier);
             }
         }
+    }
+
+    /// <summary>
+    /// One bonus as written: its stat (or location) and amount, each null when missing; or nothing, with an error at its
+    /// field, when the entry or one of the two is of the wrong JSON type. Nothing is converted: "3" is not 3.
+    /// </summary>
+    private static (string? Stat, int? Amount)? Entry(JsonElement entry, string field, string statName,
+        string amountName, List<ContentFinding> findings)
+    {
+        if (entry.ValueKind == JsonValueKind.Null)
+        {
+            return (null, null);
+        }
+
+        if (entry.ValueKind != JsonValueKind.Object)
+        {
+            ItemModifierBinder.Malformed(field, $"is {entry.GetRawText()}, not a bonus", findings);
+            return null;
+        }
+
+        string? stat = null;
+        int? amount = null;
+        foreach (var property in entry.EnumerateObject())
+        {
+            var value = property.Value;
+            if (property.Name.Equals(statName, StringComparison.OrdinalIgnoreCase))
+            {
+                if (value.ValueKind == JsonValueKind.String)
+                {
+                    stat = value.GetString();
+                }
+                else if (value.ValueKind != JsonValueKind.Null)
+                {
+                    ItemModifierBinder.Malformed(field, $"\"{statName}\" is {value.GetRawText()}, not a name", findings);
+                    return null;
+                }
+            }
+            else if (property.Name.Equals(amountName, StringComparison.OrdinalIgnoreCase))
+            {
+                if (value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number))
+                {
+                    amount = number;
+                }
+                else if (value.ValueKind != JsonValueKind.Null)
+                {
+                    ItemModifierBinder.Malformed(field, $"\"{amountName}\" is {value.GetRawText()}, not a whole number",
+                        findings);
+                    return null;
+                }
+            }
+        }
+
+        return (stat, amount);
     }
 }

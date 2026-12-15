@@ -1377,20 +1377,9 @@ internal static partial class ContentLoader
         public ObjectDetails? Details { get; set; }
         public int Weight { get; set; }
         public int Cost { get; set; }
-        public List<ObjectModifierContent>? Modifiers { get; set; }
-        public List<ObjectAffectContent>? Affects { get; set; } // Legacy format
-    }
-
-    private sealed class ObjectModifierContent
-    {
-        public string? Stat { get; set; }
-        public int? Modifier { get; set; } // null when missing: an error, not a bonus of 0
-    }
-
-    private sealed class ObjectAffectContent
-    {
-        public string? Location { get; set; }
-        public int Modifier { get; set; }
+        // Each bonus is read as written, so one of the wrong type is a finding at its field, not a file that fails to load
+        public List<JsonElement>? Modifiers { get; set; }
+        public List<JsonElement>? Affects { get; set; } // Legacy format
     }
 
     private sealed class ZonesFile

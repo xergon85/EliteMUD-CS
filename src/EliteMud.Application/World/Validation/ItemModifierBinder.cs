@@ -16,6 +16,7 @@ public sealed class ItemModifierBinder(IReadOnlyList<StatInfo> catalog)
     public const string InactiveModifier = "Inactive item modifier";
     public const string MixedFormats = "Mixed item modifier formats";
     public const string IncompleteModifier = "Incomplete item modifier";
+    public const string MalformedModifier = "Malformed item modifier";
 
     /// <summary>Whether the catalog has a stat with that key, modifiable or not.</summary>
     public bool Lists(string key) => catalog.Any(stat => stat.Key == key);
@@ -53,6 +54,10 @@ public sealed class ItemModifierBinder(IReadOnlyList<StatInfo> catalog)
     public static void Incomplete(string location, string missing, ICollection<ContentFinding> findings) =>
         findings.Add(new ContentFinding(ContentSeverity.Error, IncompleteModifier, location,
             $"has no {missing}; skipped"));
+
+    /// <summary>A bonus, or its stat or amount, of the wrong JSON type, such as "3" for 3: an error.</summary>
+    public static void Malformed(string location, string problem, ICollection<ContentFinding> findings) =>
+        findings.Add(new ContentFinding(ContentSeverity.Error, MalformedModifier, location, $"{problem}; skipped"));
 
     /// <summary>The modifiable key closest to a misspelled one, if one is close enough.</summary>
     private string Suggestion(string key)

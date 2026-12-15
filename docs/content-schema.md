@@ -224,7 +224,8 @@ What an item adds to a stat while it is worn. Each entry names a stat by its key
   to the catalog can be used here at once.
 - A key that isn't a stat is an error (`Unknown item modifier`, with the closest key when one is near), and so is a
   stat items can't change, such as `to_hit` (`Read-only item modifier`), and so is an entry with no `stat` or no
-  `modifier` (`Incomplete item modifier`; `0` written out is a bonus of 0). A legacy bonus the game doesn't have yet
+  `modifier` (`Incomplete item modifier`; `0` written out is a bonus of 0), or one of the wrong JSON type, such as
+  `"modifier": "3"` (`Malformed item modifier`; nothing is converted). A legacy bonus the game doesn't have yet
   (`age`, `weight`, `height`, `gold`, `experience`, `class`, `level`, the skill bonuses `jump` to `dive`,
   `bitvector2`) is a warning (`Inactive item modifier`) until the catalog has a stat with that key; `none` with 0 is
   nothing. The server still starts, without

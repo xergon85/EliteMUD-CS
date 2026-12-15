@@ -1,5 +1,6 @@
 using System.Text.Json;
 using EliteMud.Application;
+using EliteMud.Application.Progression;
 using EliteMud.Application.Stats;
 using EliteMud.Application.World;
 using EliteMud.Application.World.Validation;
@@ -368,6 +369,65 @@ public sealed class ItemModifierContentTests : IDisposable
                 ("Incomplete item modifier", "modifiers[2]", "has no \"modifier\"; skipped")
             ], findings.Select(Field));
         }
+    }
+
+    /// <summary>
+    /// A bonus of the wrong JSON type, a stat that is a number or an amount that is a string, is an error at its field,
+    /// as written ("3" is not taken as 3). The rest of the item, and the rest of its zone file, still load.
+    /// </summary>
+    [Fact]
+    public void ABonusOfTheWrongType_IsAnErrorAtItsField_AndTheZoneStillLoads()
+    {
+        var item = Item("""
+            "modifiers": [
+              { "stat": "hitroll", "modifier": "3" },
+              { "stat": 5, "modifier": 3 },
+              { "stat": "hitroll", "modifier": 3 }
+            ]
+            """);
+        _zones.With(
+            rooms: ["""{ "Id": 3002, "Name": "Hall", "Description": "A hall.", "Exits": [] }"""],
+            mobs: ["""{ "Id": 3000, "Name": "guard", "Level": 10 }"""],
+            objects: [item, """{ "Id": 3051, "Name": "stone", "ShortDescription": "a stone", "Type": "Trash" }"""]);
+
+        var (world, mobs, objects, findings) = _zones.LoadAll();
+
+        Assert.Equal([CharacterStart.StartRoom, 3002], world!.Rooms.Keys.Order());
+        Assert.Equal(3000, Assert.Single(mobs).Id);
+        Assert.Equal([new ItemModifier(typeof(Hitroll), 3)], objects.Single(o => o.Id == 3050).Modifiers);
+        Assert.Contains(objects, o => o.Id == 3051);
+        Assert.Equal(
+        [
+            new ContentFinding(ContentSeverity.Error, "Malformed item modifier", $"{Ring}, modifiers[0]",
+                "\"modifier\" is \"3\", not a whole number; skipped"),
+            new ContentFinding(ContentSeverity.Error, "Malformed item modifier", $"{Ring}, modifiers[1]",
+                "\"stat\" is 5, not a name; skipped")
+        ], findings);
+        Assert.Equal(2, ContentValidationReport.CountErrors(_zones.Validate()));
+
+        var standalone = _zones.LoadStandalone(item);
+        Assert.Equal([new ItemModifier(typeof(Hitroll), 3)], Assert.Single(standalone.Objects).Modifiers);
+        Assert.Equal(findings.Select(Field), standalone.Findings.Select(Field));
+    }
+
+    /// <summary>The old "Affects" list too: an amount of the wrong type is an error, and the zone still loads.</summary>
+    [Fact]
+    public void AnOldBonusOfTheWrongType_IsAnErrorAtItsField_AndTheZoneStillLoads()
+    {
+        var item = Item("""
+            "Affects": [ { "Location": "Hitroll", "Modifier": "x" }, { "Location": "Hitroll", "Modifier": 3 } ]
+            """);
+        _zones.With(item);
+
+        foreach (var (objects, findings) in new[] { _zones.Load(), _zones.LoadStandalone(item) })
+        {
+            Assert.Equal([new ItemModifier(typeof(Hitroll), 3)], Assert.Single(objects).Modifiers);
+            Assert.Equal(
+                [("Malformed item modifier", "Affects[0]", "\"Modifier\" is \"x\", not a whole number; skipped")],
+                findings.Select(Field));
+        }
+
+        Assert.Equal(1, ContentValidationReport.CountErrors(_zones.Validate()));
     }
 
     /// <summary>
