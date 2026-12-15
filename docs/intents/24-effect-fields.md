@@ -155,10 +155,12 @@ Mend (999, a copy of cure light) in `MeadowMendTests`, and test ward (997, a `Si
    - Tests: `EffectFieldsTests.ABrokenModifierFormula_IsNamedByItsPath` (through `FormulaChecker.Check`, as startup
      and `--validate` run it, one error naming `formula test ward.effects[0].modifiers[1].modifier (` for each: the
      random branch, `local m = math; return m.random(1, 6)`, `_G.math.random(1, 6)`, `math["random"]` and
-     `math.randomseed` in a branch the sample doesn't take, with `uses random, which it can't`; `math["ran" .. "dom"](1, 6)` with `random isn't allowed here`, from the sample run; `return level +`,
+     `math.randomseed` in a branch the sample doesn't take, and the random branch after a `"--"`, `'--'` or `[[--]]`
+     string, with `uses random, which it can't`; `local n = "--"; return victimAC` with `unknown variable(s)
+     'victimAC'`; `math["ran" .. "dom"](1, 6)` with `random isn't allowed here`, from the sample run; `return level +`,
      `return victimAC` and `return level > 10`),
      `EffectFieldsTests.ADeterministicModifierFormula_PassesTheCheck_AndWorks` (`1 + div(level, 10)`,
-     `math.max(1, div(level, 4))` and a local set in a branch: no error, and their amounts at level 20),
+     `math.max(1, div(level, 4))`, a local set in a branch and `return 2 -- random(1, 6)`: no error, and their amounts at level 20),
      `EffectFieldsTests.RandomInAModifier_FailsWhenItRuns_BeforeTheHandler` (the built name and the plain random
      branch, never checked: 2 at level 5, then at 20 a `FormulaEvaluationException` naming the path and `random isn't
      allowed here`, with the handler asked once, for level 5).
@@ -179,7 +181,7 @@ handler, concrete effect or result, the tests' included) and `EffectRuleTests.Th
 `ReadEffects` and `ReadEffect`). Checked by hand that a `"amount"` literal in `EffectFields.cs` and a `HealEffect`
 property in `FieldReader` each fail them. `EffectRuleTests.Casting_KnowsNoKindOfEffect` is unchanged.
 
-The full suite: 1,544 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
+The full suite: 1,549 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
 `b2a0a05` too (1,485 of 1,486 there). Build warnings are the same nine. `--validate` on the real content finds no
 spell or formula problem, and the server starts with the seven spells and no warning.
 
@@ -216,6 +218,9 @@ spell or formula problem, and the server starts with the seven spells and no war
   here: this formula must come out the same every time`. `FormulaChecker` refuses a forbidden slot that names
   `random` anywhere (`FormulaNames.ReadsRandom`) before its other checks, and runs the sample the same way. Every
   existing formula is allowed random, as before.
+- `FormulaNames` reads comments and strings in one pass, left to right as Lua does, so `--` inside a string
+  (`"--"`, `'--'`, `[[--]]`) starts no comment and hides nothing after it from the random check or the unknown-name
+  check that every formula already had. The random check keeps the strings' text, so `math["random"]` still counts.
 - Tests: `FieldsEffect`, `FieldsHandler`, `Fielded` and the `Luck` stat, only in the tests; `MarkEffect` declares its
   field the new way.
 - `docs/content-schema.md`: a number field's two forms, the wrong-type warnings and formulas that can't use random.

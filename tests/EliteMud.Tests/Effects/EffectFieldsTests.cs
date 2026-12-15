@@ -345,6 +345,10 @@ public sealed class EffectFieldsTests : IDisposable
     [InlineData("return _G.math.random(1, 6)", "uses random, which it can't")]
     [InlineData("if level > 10 then return math[\"random\"](1, 6) end return 2", "uses random, which it can't")]
     [InlineData("if level > 10 then math.randomseed(1) end return 2", "uses random, which it can't")]
+    [InlineData("local note = \"--\"; if level > 10 then return random(1, 6) end return 2", "uses random, which it can't")]
+    [InlineData("local note = '--'; if level > 10 then return random(1, 6) end return 2", "uses random, which it can't")]
+    [InlineData("local n = [[--]]; if level > 10 then return random(1, 6) end return 2", "uses random, which it can't")]
+    [InlineData("local n = \"--\"; return victimAC", "unknown variable(s) 'victimAC'")]
     [InlineData("return math[\"ran\" .. \"dom\"](1, 6)", "random isn't allowed here")]
     [InlineData("return level +", "syntax error")]
     [InlineData("return victimAC", "unknown variable(s) 'victimAC'")]
@@ -363,6 +367,7 @@ public sealed class EffectFieldsTests : IDisposable
     [InlineData("return 1 + div(level, 10)", 3)]
     [InlineData("return math.max(1, div(level, 4))", 5)]
     [InlineData("local bonus = 2; if level > 10 then bonus = 3 end return bonus", 3)]
+    [InlineData("return 2 -- random(1, 6)", 2)]
     public void ADeterministicModifierFormula_PassesTheCheck_AndWorks(string formula, int atLevel20)
     {
         var spell = Registry(WardWith(effect => effect["modifiers"]![1]!["modifier"] = formula)).Find("test ward")!;
