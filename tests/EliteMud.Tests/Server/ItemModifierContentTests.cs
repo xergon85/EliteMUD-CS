@@ -1,4 +1,5 @@
 using System.Text.Json;
+using EliteMud.Application;
 using EliteMud.Application.Stats;
 using EliteMud.Application.World;
 using EliteMud.Application.World.Validation;
@@ -337,6 +338,72 @@ public sealed class ItemModifierContentTests : IDisposable
     [
         new(typeof(Intelligence), 2), new(typeof(Wisdom), 2), new(typeof(MaxMana), 40)
     ];
+
+    /// <summary>
+    /// An entry with no stat, no amount (a misspelled "modifier"), or nothing at all is an error at its field, not a
+    /// bonus of 0 or a file that fails to load; an amount of 0 written out is a bonus of 0. The other bonuses count.
+    /// </summary>
+    [Fact]
+    public void AnIncompleteBonus_IsAnErrorAtItsField_AndTheOthersCount()
+    {
+        var item = Item("""
+            "modifiers": [
+              null,
+              { "modifier": 2 },
+              { "stat": "hitroll", "modifer": 3 },
+              { "stat": "damroll", "modifier": 0 },
+              { "stat": "hitroll", "modifier": 3 }
+            ]
+            """);
+        _zones.With(item);
+
+        foreach (var (objects, findings) in new[] { _zones.Load(), _zones.LoadStandalone(item) })
+        {
+            Assert.Equal([new ItemModifier(typeof(Damroll), 0), new ItemModifier(typeof(Hitroll), 3)],
+                Assert.Single(objects).Modifiers);
+            Assert.Equal(
+            [
+                ("Incomplete item modifier", "modifiers[0]", "has no \"stat\"; skipped"),
+                ("Incomplete item modifier", "modifiers[1]", "has no \"stat\"; skipped"),
+                ("Incomplete item modifier", "modifiers[2]", "has no \"modifier\"; skipped")
+            ], findings.Select(Field));
+        }
+    }
+
+    /// <summary>
+    /// A legacy bonus the game doesn't have yet is inactive only until a stat with its key exists: a stat named age
+    /// counts as soon as the catalog lists it, with no change to the loader.
+    /// </summary>
+    [Fact]
+    public void ALegacyBonus_CountsOnceTheCatalogHasItsStat()
+    {
+        _zones.With(Item("""
+            "modifiers": [ { "stat": "age", "modifier": 40 } ]
+            """));
+        var catalog = StatCatalog.All.Append(new StatInfo("age", typeof(Charisma), Modifiable: true)).ToList();
+
+        var (objects, findings) = _zones.Load(catalog);
+
+        Assert.Equal([new ItemModifier(typeof(Charisma), 40)], Assert.Single(objects).Modifiers);
+        Assert.Empty(findings);
+        Assert.Equal("Inactive item modifier", Assert.Single(_zones.Load().Findings).Category);
+    }
+
+    /// <summary>
+    /// The standalone loader wears an item where its "WearSlots" say, before the old "WearFlags"; the armor rating's
+    /// slot factor comes from the same list: body armor of rating 3 is −9.
+    /// </summary>
+    [Fact]
+    public void StandaloneBodyArmor_ScalesByTheSlotsItIsWornIn()
+    {
+        var (objects, findings) = _zones.LoadStandalone("""
+            { "Id": 3060, "Name": "breastplate", "ShortDescription": "a breastplate", "Type": "Armor",
+              "WearSlots": [ "Take", "Body" ], "Details": { "Armor": { "ArmorClass": 3, "HitPoints": 0 } } }
+            """);
+
+        Assert.Equal([new ItemModifier(typeof(ArmorClass), -9)], Assert.Single(objects).Modifiers);
+        Assert.Empty(findings);
+    }
 
     private static (string Category, string Field, string Message) Field(ContentFinding finding) =>
         (finding.Category, finding.Location[(finding.Location.LastIndexOf(", ", StringComparison.Ordinal) + 2)..],

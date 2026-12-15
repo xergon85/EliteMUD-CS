@@ -223,9 +223,11 @@ What an item adds to a stat while it is worn. Each entry names a stat by its key
   `max_movement`, `saving_physical`, `saving_mental`, `saving_magic`, `saving_poison`, `magic_resistance`. A stat added
   to the catalog can be used here at once.
 - A key that isn't a stat is an error (`Unknown item modifier`, with the closest key when one is near), and so is a
-  stat items can't change, such as `to_hit` (`Read-only item modifier`). A legacy bonus the game doesn't have yet
+  stat items can't change, such as `to_hit` (`Read-only item modifier`), and so is an entry with no `stat` or no
+  `modifier` (`Incomplete item modifier`; `0` written out is a bonus of 0). A legacy bonus the game doesn't have yet
   (`age`, `weight`, `height`, `gold`, `experience`, `class`, `level`, the skill bonuses `jump` to `dive`,
-  `bitvector2`) is a warning (`Inactive item modifier`); `none` with 0 is nothing. The server still starts, without
+  `bitvector2`) is a warning (`Inactive item modifier`) until the catalog has a stat with that key; `none` with 0 is
+  nothing. The server still starts, without
   that one bonus; `--validate` reports each at its file, object and field, e.g.
   `zones/zone_030_Test.json, object 3050 (a ring), modifiers[1]`.
 - Armor class from body armor isn't written here: an `Armor` item's `details.armor.armorClass` counts times its slot's

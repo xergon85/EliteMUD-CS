@@ -257,7 +257,7 @@ internal static partial class ContentLoader
                 obj.Values ?? new List<int>(),
                 obj.Weight,
                 obj.Cost,
-                ReadModifiers(obj, source, binder, findings)));
+                ReadModifiers(obj, wearSlots, source, binder, findings)));
         }
 
         return (objects, findings);
@@ -1040,7 +1040,7 @@ internal static partial class ContentLoader
             obj.Values ?? new List<int>(),
             obj.Weight,
             obj.Cost,
-            ReadModifiers(obj, source, binder, findings));
+            ReadModifiers(obj, obj.WearFlags ?? [], source, binder, findings));
     }
 
     /// <summary>A content file as findings name it: its folder and name, e.g. "zones/zone_018_The Chessboard.json".</summary>
@@ -1384,7 +1384,7 @@ internal static partial class ContentLoader
     private sealed class ObjectModifierContent
     {
         public string? Stat { get; set; }
-        public int Modifier { get; set; }
+        public int? Modifier { get; set; } // null when missing: an error, not a bonus of 0
     }
 
     private sealed class ObjectAffectContent

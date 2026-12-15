@@ -53,8 +53,9 @@ internal static partial class ContentLoader
     /// An item's bonuses: its "modifiers", or else its old "Affects" (both is an error, and only "modifiers" count),
     /// then what its armor and weapon details give. What can't be bound is skipped with a finding at its field.
     /// </summary>
-    private static List<ItemModifier> ReadModifiers(
-        ObjectContent obj, string source, ItemModifierBinder binder, List<ContentFinding> findings)
+    /// <param name="wearFlags">Where the item is worn, as the loader reads it, for the armor rating's slot factor</param>
+    private static List<ItemModifier> ReadModifiers(ObjectContent obj, IReadOnlyCollection<string> wearFlags,
+        string source, ItemModifierBinder binder, List<ContentFinding> findings)
     {
         var item = $"{source}, object {obj.Id} ({obj.ShortDescription})";
         var modifiers = new List<ItemModifier>();
@@ -67,18 +68,29 @@ internal static partial class ContentLoader
 
             for (var index = 0; index < obj.Modifiers.Count; index++)
             {
-                var stat = obj.Modifiers[index].Stat ?? "";
-                Bind($"{item}, modifiers[{index}]", stat, stat, obj.Modifiers[index].Modifier);
+                var field = $"{item}, modifiers[{index}]";
+                if (obj.Modifiers[index] is not { Stat: { } stat } entry)
+                {
+                    ItemModifierBinder.Incomplete(field, "\"stat\"", findings);
+                }
+                else if (entry.Modifier is not { } amount)
+                {
+                    ItemModifierBinder.Incomplete(field, "\"modifier\"", findings);
+                }
+                else
+                {
+                    Bind(field, stat, stat, amount);
+                }
             }
         }
         else if (obj.Affects is not null)
         {
             for (var index = 0; index < obj.Affects.Count; index++)
             {
-                var location = obj.Affects[index].Location ?? "";
+                var location = obj.Affects[index]?.Location ?? "";
                 var key = location.ToLowerInvariant();
                 Bind($"{item}, Affects[{index}]", location, OldSpellings.GetValueOrDefault(key, key),
-                    obj.Affects[index].Modifier);
+                    obj.Affects[index]?.Modifier ?? 0);
             }
         }
 
@@ -86,7 +98,6 @@ internal static partial class ContentLoader
         // the head and legs 2, all others 1, here from the wear flags. Lower armor class is better.
         if (obj.Details?.Armor is { ArmorClass: not 0 } armor)
         {
-            var wearFlags = obj.WearFlags ?? [];
             var factor = wearFlags.Contains("Body", StringComparer.OrdinalIgnoreCase) ? 3
                 : wearFlags.Contains("Head", StringComparer.OrdinalIgnoreCase) ? 2
                 : wearFlags.Contains("Legs", StringComparer.OrdinalIgnoreCase) ? 2
@@ -113,7 +124,8 @@ internal static partial class ContentLoader
                 return;
             }
 
-            if (Inactive.Contains(key))
+            // A stat the catalog has counts, even under a legacy name such as age
+            if (Inactive.Contains(key) && !binder.Lists(key))
             {
                 ItemModifierBinder.Inactive(location, written, amount, findings);
             }

@@ -15,6 +15,10 @@ public sealed class ItemModifierBinder(IReadOnlyList<StatInfo> catalog)
     public const string ReadOnlyStat = "Read-only item modifier";
     public const string InactiveModifier = "Inactive item modifier";
     public const string MixedFormats = "Mixed item modifier formats";
+    public const string IncompleteModifier = "Incomplete item modifier";
+
+    /// <summary>Whether the catalog has a stat with that key, modifiable or not.</summary>
+    public bool Lists(string key) => catalog.Any(stat => stat.Key == key);
 
     /// <summary>The modifier for the stat with that key; null, with an error, when no modifiable stat has it.</summary>
     /// <param name="location">The item and field, e.g. "zones/zone_018_The Chessboard.json, object 1820 (a thinking cap), modifiers[0]"</param>
@@ -44,6 +48,11 @@ public sealed class ItemModifierBinder(IReadOnlyList<StatInfo> catalog)
     public static void Mixed(string location, string newField, string oldField, ICollection<ContentFinding> findings) =>
         findings.Add(new ContentFinding(ContentSeverity.Error, MixedFormats, location,
             $"has both '{newField}' and '{oldField}'; only '{newField}' counts, '{oldField}' is skipped"));
+
+    /// <summary>A bonus with no stat or no amount, which can't be guessed: an error.</summary>
+    public static void Incomplete(string location, string missing, ICollection<ContentFinding> findings) =>
+        findings.Add(new ContentFinding(ContentSeverity.Error, IncompleteModifier, location,
+            $"has no {missing}; skipped"));
 
     /// <summary>The modifiable key closest to a misspelled one, if one is close enough.</summary>
     private string Suggestion(string key)
