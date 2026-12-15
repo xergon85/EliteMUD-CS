@@ -134,7 +134,7 @@ public class ContentValidatorTests
     public void Validate_RealZones_HaveNoOpenErrorsOrWarnings()
     {
         var root = FindRepositoryRoot();
-        var (world, mobs, objects, zones) = ContentLoader.LoadFromZoneFiles(Path.Combine(root, "zones"));
+        var (world, mobs, objects, zones, loaded) = ContentLoader.LoadFromZoneFiles(Path.Combine(root, "zones"));
         Assert.NotNull(world);
 
         var findings = ContentValidator.Validate(
@@ -142,7 +142,8 @@ public class ContentValidatorTests
             mobs.GroupBy(mob => mob.Id).ToDictionary(group => group.Key, group => group.First()),
             objects.GroupBy(obj => obj.Id).ToDictionary(group => group.Key, group => group.First()),
             zones,
-            ContentLoader.LoadAcceptedFindings(Path.Combine(root, "content")));
+            ContentLoader.LoadAcceptedFindings(Path.Combine(root, "content")),
+            loaded);
 
         var open = findings
             .Where(f => !f.IsAccepted && f.Severity != ContentSeverity.Info)
@@ -173,10 +174,10 @@ public class ContentValidatorTests
         new(30, "Midgaard", new RoomRange(0, 9999), "", resets);
 
     private static ObjectDefinition Key(int id) =>
-        new(id, "key", "a large key", "", "", "Key", new List<string>(), new List<string>(), null, new List<int>(), 1, 0, new List<ObjectAffect>());
+        new(id, "key", "a large key", "", "", "Key", new List<string>(), new List<string>(), null, new List<int>(), 1, 0, new List<ItemModifier>());
 
     private static ObjectDefinition Portal(int id) =>
-        new(id, "entrance", "an entrance", "", "", "Portal", new List<string>(), new List<string>(), null, new List<int> { 12070, 0, -1, -1, -1, -1 }, 0, 0, new List<ObjectAffect>());
+        new(id, "entrance", "an entrance", "", "", "Portal", new List<string>(), new List<string>(), null, new List<int> { 12070, 0, -1, -1, -1, -1 }, 0, 0, new List<ItemModifier>());
 
     private static string FindRepositoryRoot()
     {

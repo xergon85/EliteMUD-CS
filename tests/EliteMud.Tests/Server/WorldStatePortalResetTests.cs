@@ -68,7 +68,7 @@ public class WorldStatePortalResetTests
         var portalDef = new ObjectDefinition(
             PortalId, "entrance circus", "Circus Maximus entrance", "Long", "Desc", "Portal",
             new List<string>(), new List<string>(), null, new List<int> { 12070, 2, 12038, -1, -1, -1 },
-            0, 0, new List<ObjectAffect>());
+            0, 0, new List<ItemModifier>());
 
         var zone = new ZoneDefinition(120, "Rome", new RoomRange(12000, 12199), "ResetAlways", resets);
 

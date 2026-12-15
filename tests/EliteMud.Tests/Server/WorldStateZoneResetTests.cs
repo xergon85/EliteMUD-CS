@@ -204,7 +204,7 @@ public class WorldStateZoneResetTests
 
     private static ObjectDefinition Object(int id, string name, params string[] flags) => new(
         id, name, $"a {name}", "Long", "Desc", "Other",
-        new List<string>(), flags.ToList(), null, new List<int>(), 1, 1, new List<ObjectAffect>());
+        new List<string>(), flags.ToList(), null, new List<int>(), 1, 1, new List<ItemModifier>());
 
     private static PlayerState Player() => new(1, "Tester", First, level: 5, "warrior", "human", sex: 1);
 }

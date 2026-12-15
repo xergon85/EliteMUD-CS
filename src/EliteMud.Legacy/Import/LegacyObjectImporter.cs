@@ -73,11 +73,11 @@ internal static class LegacyObjectImporter
                 var details = BuildObjectDetails(LegacyImportLookup.ItemTypeFromIndex(type), values);
 
                 var extras = new List<ExtraDescriptionContent>();
-                var affects = new List<ObjectAffectContent>();
+                var modifiers = new List<ObjectModifierContent>();
                 var bitvectors = new List<string>();
                 string? specialProc = null;
 
-                ParseObjectExtensions(parser, extras, affects, bitvectors, ref specialProc, log, $"{source.Name} #{vnum}");
+                ParseObjectExtensions(parser, extras, modifiers, bitvectors, ref specialProc, log, $"{source.Name} #{vnum}");
 
                 var typeName = LegacyImportLookup.ItemTypeFromIndex(type);
                 var wearFlagsList = LegacyImportLookup.ItemWearFlags(wearFlags);
@@ -100,7 +100,7 @@ internal static class LegacyObjectImporter
                     Cost = cost,
                     CostPerDay = costPerDay,
                     ExtraDescriptions = extras,
-                    Affects = affects,
+                    Modifiers = modifiers,
                     Bitvectors = bitvectors,
                     SpecialProc = specialProc
                 }, source);
@@ -205,7 +205,7 @@ internal static class LegacyObjectImporter
     private static void ParseObjectExtensions(
         LegacyImportParser parser,
         List<ExtraDescriptionContent> extras,
-        List<ObjectAffectContent> affects,
+        List<ObjectModifierContent> modifiers,
         List<string> bitvectors,
         ref string? specialProc,
         LegacyImportLog log,
@@ -237,7 +237,13 @@ internal static class LegacyObjectImporter
             {
                 var location = parser.ReadNumber();
                 var modifier = parser.ReadNumber();
-                affects.Add(new ObjectAffectContent(LegacyImportLookup.ApplyFromIndex(location), modifier));
+                var stat = LegacyImportLookup.ModifierFromApply(location);
+                if (stat.StartsWith("apply_", StringComparison.Ordinal))
+                {
+                    log.Warn("Object modifiers", source, $"A {location} {modifier}: no such apply; kept as '{stat}'");
+                }
+
+                modifiers.Add(new ObjectModifierContent(stat, modifier));
                 continue;
             }
 

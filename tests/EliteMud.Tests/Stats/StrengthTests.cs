@@ -83,7 +83,7 @@ public sealed class StrengthTests
 
     private static ObjectInstance Gauntlets(int strength) => new(1, new ObjectDefinition(
         1, "gauntlets", "some gauntlets", "Some gauntlets lie here.", "Desc", "Armor",
-        [], [], null, [], 10, 100, [new ObjectAffect(AffectLocation.Strength, strength)]));
+        [], [], null, [], 10, 100, [new ItemModifier(typeof(Strength), strength)]));
 
     private static Affect StrengthAffect(int modifier, int hoursLeft) => new()
     {

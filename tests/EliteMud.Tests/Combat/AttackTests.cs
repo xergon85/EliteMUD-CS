@@ -106,13 +106,13 @@ public sealed class AttackTests
     private static ObjectInstance Shield() => new(1, new ObjectDefinition(
         1, "shield", "a shield", "A shield is here.", "Desc", "Armor",
         new List<string> { "Take", "Shield" }, new List<string>(), null, new List<int>(), 1, 10,
-        new List<ObjectAffect>()));
+        new List<ItemModifier>()));
 
     private static ObjectInstance Dagger() => new(2, new ObjectDefinition(
         2, "dagger", "a dagger", "A dagger is here.", "Desc", "Weapon",
         new List<string> { "Take", "Wield" }, new List<string>(),
         new ObjectDetails { Weapon = new ObjectWeapon(1, 4, DamageType: 11, 10) }, new List<int>(), 1, 10,
-        new List<ObjectAffect>()));
+        new List<ItemModifier>()));
 
     private sealed class NotOnASunday : IAttackRule
     {

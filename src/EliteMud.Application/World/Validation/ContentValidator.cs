@@ -12,14 +12,16 @@ public static class ContentValidator
 
     private const int NoRoom = -1;
 
+    /// <param name="loaded">What loading the content found, such as the item bonuses <see cref="ItemModifierBinder"/> skipped</param>
     public static IReadOnlyList<ContentFinding> Validate(
         WorldDefinition world,
         IReadOnlyDictionary<int, MobDefinition> mobs,
         IReadOnlyDictionary<int, ObjectDefinition> objects,
         IReadOnlyList<ZoneDefinition> zones,
-        IReadOnlyList<AcceptedFinding>? accepted = null)
+        IReadOnlyList<AcceptedFinding>? accepted = null,
+        IReadOnlyList<ContentFinding>? loaded = null)
     {
-        var findings = new List<ContentFinding>();
+        var findings = new List<ContentFinding>(loaded ?? []);
         var zoneOfRoom = BuildRoomZoneLookup(world, zones);
 
         CheckExits(world, objects, zoneOfRoom, findings);

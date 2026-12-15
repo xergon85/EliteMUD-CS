@@ -360,7 +360,7 @@ public class ContainerSystemTests
             Values: new[] { capacity, closed ? 2 : 0, 0, 0 },
             Weight: 5,
             Cost: 10,
-            Affects: Array.Empty<ObjectAffect>()
+            Modifiers: Array.Empty<ItemModifier>()
         );
 
         return new ObjectInstance(instanceId, def);
@@ -390,7 +390,7 @@ public class ContainerSystemTests
             Values: new[] { 200, 0, 0, 1 },
             Weight: 100,
             Cost: 0,
-            Affects: Array.Empty<ObjectAffect>()
+            Modifiers: Array.Empty<ItemModifier>()
         );
 
         return new ObjectInstance(instanceId, def);
@@ -411,7 +411,7 @@ public class ContainerSystemTests
             Values: new[] { 1, 6, 3, 0 },
             Weight: weight,
             Cost: 100,
-            Affects: Array.Empty<ObjectAffect>()
+            Modifiers: Array.Empty<ItemModifier>()
         );
 
         return new ObjectInstance(instanceId, def);

@@ -25,14 +25,35 @@ public sealed class StatReader
     /// <summary>A modifiable stat: its base, plus what current gear and active affects add, within its limits.</summary>
     public int Modified<T>(ICombatant combatant) where T : IModifiableStat
     {
+        long modifiers = 0;
+        foreach (var source in _contributions)
+        {
+            foreach (var modifier in source.Of<T>(combatant))
+            {
+                modifiers += modifier.Amount;
+            }
+        }
+
+        return Limited<T>(combatant, Base<T>(combatant) + modifiers);
+    }
+
+    /// <summary>The same value as <see cref="Read{T}"/>, with the base and every modifier that makes it.</summary>
+    public StatBreakdown Breakdown<T>(ICombatant combatant) where T : IModifiableStat
+    {
         var modifiers = _contributions
             .SelectMany(source => source.Of<T>(combatant))
-            .Sum(modifier => (long)modifier.Amount);
-        return T.Limit((int)(Base<T>(combatant) + modifiers), combatant, _rules);
+            .Select(modifier => (modifier.Source, modifier.Amount))
+            .ToList();
+        var value = Base<T>(combatant);
+        return new StatBreakdown(value, modifiers,
+            Limited<T>(combatant, value + modifiers.Sum(modifier => (long)modifier.Amount)));
     }
 
     /// <summary>An adapted stat: the existing read it names.</summary>
     public int Adapted<T>(ICombatant combatant) where T : IAdaptedStat => T.Read(_legacy, combatant);
+
+    private int Limited<T>(ICombatant combatant, long value) where T : IModifiableStat =>
+        T.Limit((int)value, combatant, _rules);
 
     private static int Base<T>(ICombatant combatant) where T : IModifiableStat => combatant switch
     {

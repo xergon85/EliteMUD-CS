@@ -193,8 +193,8 @@ content/
           "description": "The edge is blunted from practice."
         }
       ],
-      "affects": [
-        { "location": "Strength", "modifier": 1 }
+      "modifiers": [
+        { "stat": "strength", "modifier": 1 }
       ],
       "bitvectors": [],
       "specialProc": null
@@ -206,6 +206,37 @@ content/
 ### Notes
 - `extraFlags` maps to legacy `extra_flags` bits.
 - `wearFlags` maps to legacy `wear_flags` bits.
+
+### Bonuses (`modifiers`)
+What an item adds to a stat while it is worn. Each entry names a stat by its key and gives the amount:
+
+```json
+"modifiers": [
+  { "stat": "hitroll", "modifier": 3 },
+  { "stat": "saving_magic", "modifier": 5 }
+]
+```
+
+- `stat` is a key from the stat catalog (`EliteMud.Application.StatCatalog`, generated from the stats in
+  `src/EliteMud.Application/Stats`), written exactly: `strength`, `dexterity`, `intelligence`, `wisdom`,
+  `constitution`, `charisma`, `hitroll`, `damroll`, `armor_class` (flat; lower is better), `max_hit`, `max_mana`,
+  `max_movement`, `saving_physical`, `saving_mental`, `saving_magic`, `saving_poison`, `magic_resistance`. A stat added
+  to the catalog can be used here at once.
+- A key that isn't a stat is an error (`Unknown item modifier`, with the closest key when one is near), and so is a
+  stat items can't change, such as `to_hit` (`Read-only item modifier`). A legacy bonus the game doesn't have yet
+  (`age`, `weight`, `height`, `gold`, `experience`, `class`, `level`, the skill bonuses `jump` to `dive`,
+  `bitvector2`) is a warning (`Inactive item modifier`); `none` with 0 is nothing. The server still starts, without
+  that one bonus; `--validate` reports each at its file, object and field, e.g.
+  `zones/zone_030_Test.json, object 3050 (a ring), modifiers[1]`.
+- Armor class from body armor isn't written here: an `Armor` item's `details.armor.armorClass` counts times its slot's
+  factor (body 3, head and legs 2, others 1, from `wearFlags`), and `details.armor.hitPoints` and
+  `details.weapon.hitPoints` add to `max_hit`, as before.
+- The legacy import writes `modifiers`. The zone files it wrote before list bonuses as `affects`
+  (`{ "location": "Hitroll", "modifier": 2 }`), which still load, with these spellings besides the keys (any case):
+  `Str`, `Dex`, `Int`, `Wis`, `Con`, `Cha`, `Armor`/`AC`/`ArmorClass` (flat armor class), `SavingPhysical`,
+  `SavingMental`, `SavingMagic`, `SavingPoison`, `MagicResistance`, `Hit`/`HP`/`MaxHit`, `Mana`/`MaxMana`,
+  `Move`/`Movement`/`MaxMovement`. A number is not a location. An item with both lists is an error
+  (`Mixed item modifier formats`) and only `modifiers` counts.
 
 ## Zones (Resets/Spawns)
 **File:** `content/zones/zones.json`
@@ -262,8 +293,8 @@ This config covers what the index can't decide:
 ### Content check (`content/meta/accepted-findings.json`)
 The server checks the loaded world at startup and prints a summary (warning mode).
 `dotnet run --project src/EliteMud.Server -- --validate` prints every finding and exits with the number of errors.
-It reports broken references (exits, door keys, every reset type, portals), door keys nothing creates, and zones that
-can't be reached from the Temple. Findings that were looked at and accepted go in `accepted-findings.json`, each with
+It reports broken references (exits, door keys, every reset type, portals), door keys nothing creates, zones that
+can't be reached from the Temple, and item bonuses that can't be bound to a stat (see Objects). Findings that were looked at and accepted go in `accepted-findings.json`, each with
 a reason; an entry matches by category plus text in the location and message. An entry that matches nothing is
 reported. A test fails on any open error or warning.
 

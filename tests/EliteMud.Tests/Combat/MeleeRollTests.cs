@@ -1,3 +1,4 @@
+using EliteMud.Application.Stats;
 using EliteMud.Application.Combat;
 using EliteMud.Application.Skills;
 using EliteMud.Application.World;
@@ -52,13 +53,13 @@ public class MeleeRollTests
             new Dictionary<int, MobDefinition> { [100] = mobDefinition },
             new Dictionary<int, ObjectDefinition>
             {
-                [Plate] = Worn(Plate, "plate", new ObjectAffect(AffectLocation.ArmorClass, -100)),
-                [RingOfDamage] = Worn(RingOfDamage, "ring", new ObjectAffect(AffectLocation.Damroll, 5)),
+                [Plate] = Worn(Plate, "plate", new ItemModifier(typeof(ArmorClass), -100)),
+                [RingOfDamage] = Worn(RingOfDamage, "ring", new ItemModifier(typeof(Damroll), 5)),
                 [Sword] = Weapon(Sword, "sword", weight: 40, diceSides: 4),
                 [Dagger] = Weapon(Dagger, "dagger", weight: 16, diceSides: 6),
                 [Axe] = Weapon(Axe, "axe", weight: 64, diceSides: 8),
                 [FlamingSword] = Weapon(FlamingSword, "sword", weight: 40, diceSides: 4) with { Flags = ["Flame"] },
-                [Wand] = Worn(Wand, "wand", new ObjectAffect(AffectLocation.Hitroll, 0)) with
+                [Wand] = Worn(Wand, "wand", new ItemModifier(typeof(Hitroll), 0)) with
                 {
                     Type = "Wand", Weight = 12
                 }
@@ -442,11 +443,11 @@ public class MeleeRollTests
         new(id, name, name, $"A {name} lies here.", "Desc", "Weapon",
             new List<string>(), new List<string>(),
             new ObjectDetails { Weapon = new ObjectWeapon(1, diceSides, 0, 0) },
-            new List<int>(), weight, 100, new List<ObjectAffect>());
+            new List<int>(), weight, 100, new List<ItemModifier>());
 
-    private static ObjectDefinition Worn(int id, string name, ObjectAffect affect) =>
+    private static ObjectDefinition Worn(int id, string name, ItemModifier modifier) =>
         new(id, name, name, $"A {name} lies here.", "Desc", "Worn",
-            new List<string>(), new List<string>(), null, new List<int>(), 1, 100, new List<ObjectAffect> { affect });
+            new List<string>(), new List<string>(), null, new List<int>(), 1, 100, new List<ItemModifier> { modifier });
 }
 
 /// <summary>Dice that roll the given values in order, then repeat the last one.</summary>

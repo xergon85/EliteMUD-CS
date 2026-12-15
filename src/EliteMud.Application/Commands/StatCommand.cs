@@ -1,5 +1,6 @@
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Progression;
+using EliteMud.Application.Stats;
 using EliteMud.Application.World;
 using EliteMud.Game;
 using System.Text;
@@ -53,51 +54,34 @@ public sealed class StatCommand(RulesContent rules, EffectiveStats stats) : ICom
         output.AppendLine($"#G{age} year old {sex} {raceClass} player#N");
 
         // Line 3: Stats - values in cyan
-        var strSpellMod = stats.AffectBonus(player, AffectLocation.Strength);
-        var strEquipMod = stats.GearBonus(player, AffectLocation.Strength);
-        
-        var intSpellMod = stats.AffectBonus(player, AffectLocation.Intelligence);
-        var intEquipMod = stats.GearBonus(player, AffectLocation.Intelligence);
-        
-        var wisSpellMod = stats.AffectBonus(player, AffectLocation.Wisdom);
-        var wisEquipMod = stats.GearBonus(player, AffectLocation.Wisdom);
-        
-        var dexSpellMod = stats.AffectBonus(player, AffectLocation.Dexterity);
-        var dexEquipMod = stats.GearBonus(player, AffectLocation.Dexterity);
-        
-        var conSpellMod = stats.AffectBonus(player, AffectLocation.Constitution);
-        var conEquipMod = stats.GearBonus(player, AffectLocation.Constitution);
-        
-        var chaSpellMod = stats.AffectBonus(player, AffectLocation.Charisma);
-        var chaEquipMod = stats.GearBonus(player, AffectLocation.Charisma);
-
-        var strDisplay = FormatStatWithModifier(player.Strength, stats.Get(player, AffectLocation.Strength), strEquipMod, strSpellMod);
-        var intDisplay = FormatStatWithModifier(player.Intelligence, stats.Get(player, AffectLocation.Intelligence), intEquipMod, intSpellMod);
-        var wisDisplay = FormatStatWithModifier(player.Wisdom, stats.Get(player, AffectLocation.Wisdom), wisEquipMod, wisSpellMod);
-        var dexDisplay = FormatStatWithModifier(player.Dexterity, stats.Get(player, AffectLocation.Dexterity), dexEquipMod, dexSpellMod);
-        var conDisplay = FormatStatWithModifier(player.Constitution, stats.Get(player, AffectLocation.Constitution), conEquipMod, conSpellMod);
-        var chaDisplay = FormatStatWithModifier(player.Charisma, stats.Get(player, AffectLocation.Charisma), chaEquipMod, chaSpellMod);
+        var strDisplay = FormatStatWithModifier(player.Strength, stats.Breakdown<Strength>(player));
+        var intDisplay = FormatStatWithModifier(player.Intelligence, stats.Breakdown<Intelligence>(player));
+        var wisDisplay = FormatStatWithModifier(player.Wisdom, stats.Breakdown<Wisdom>(player));
+        var dexDisplay = FormatStatWithModifier(player.Dexterity, stats.Breakdown<Dexterity>(player));
+        var conDisplay = FormatStatWithModifier(player.Constitution, stats.Breakdown<Constitution>(player));
+        var chaDisplay = FormatStatWithModifier(player.Charisma, stats.Breakdown<Charisma>(player));
 
         output.AppendLine($"Str: {strDisplay}  Int: {intDisplay}  Wis: {wisDisplay}  Dex: {dexDisplay}  Con: {conDisplay}  Cha: {chaDisplay}");
 
         // Line 4: AC, Hitroll, Damroll, THAC0 - all values in red
         var baseAC = player.ArmorClass;
-        var acSpellMod = stats.AffectBonus(player, AffectLocation.ArmorClass); // Armor and ArmorClass both
-        var acEquipMod = stats.GearBonus(player, AffectLocation.ArmorClass);
+        var ac = stats.Breakdown<ArmorClass>(player);
+        var acSpellMod = ac.Affects;
+        var acEquipMod = ac.Gear;
         var acTotalMod = acSpellMod + acEquipMod;
-        var effectiveAC = stats.Get(player, AffectLocation.ArmorClass);
-        
-        var baseHitroll = player.Hitroll;
-        var hitrollSpellMod = stats.AffectBonus(player, AffectLocation.Hitroll);
-        var hitrollEquipMod = stats.GearBonus(player, AffectLocation.Hitroll);
+        var effectiveAC = ac.Value;
+
+        var hitroll = stats.Breakdown<Hitroll>(player);
+        var hitrollSpellMod = hitroll.Affects;
+        var hitrollEquipMod = hitroll.Gear;
         var hitrollTotalMod = hitrollSpellMod + hitrollEquipMod;
-        var effectiveHitroll = stats.Get(player, AffectLocation.Hitroll);
-        
-        var baseDamroll = player.Damroll;
-        var damrollSpellMod = stats.AffectBonus(player, AffectLocation.Damroll);
-        var damrollEquipMod = stats.GearBonus(player, AffectLocation.Damroll);
+        var effectiveHitroll = hitroll.Value;
+
+        var damroll = stats.Breakdown<Damroll>(player);
+        var damrollSpellMod = damroll.Affects;
+        var damrollEquipMod = damroll.Gear;
         var damrollTotalMod = damrollSpellMod + damrollEquipMod;
-        var effectiveDamroll = stats.Get(player, AffectLocation.Damroll);
+        var effectiveDamroll = damroll.Value;
 
         // Legacy do_stat shows get_thaco(): the class's THAC0, the same one combat uses
         var thac0 = stats.Thac0(player);
@@ -240,8 +224,9 @@ public sealed class StatCommand(RulesContent rules, EffectiveStats stats) : ICom
     /// Examples: "[20]" or "[22 (20+2)]" or "[18 (20-2)]" or "[23 (20+3 Eq:+2 Spell:+1)]"
     /// Legacy format: stat values in cyan (#C)
     /// </summary>
-    private static string FormatStatWithModifier(sbyte baseValue, int effectiveValue, int equipModifier, int spellModifier)
+    private static string FormatStatWithModifier(sbyte baseValue, StatBreakdown stat)
     {
+        var (effectiveValue, equipModifier, spellModifier) = (stat.Value, stat.Gear, stat.Affects);
         var totalModifier = equipModifier + spellModifier;
         if (totalModifier == 0 && effectiveValue == baseValue)
         {

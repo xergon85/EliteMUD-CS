@@ -1,0 +1,394 @@
+using System.Text.Json;
+using EliteMud.Application.Stats;
+using EliteMud.Application.World;
+using EliteMud.Application.World.Validation;
+using EliteMud.Game;
+using EliteMud.Legacy.Import;
+using EliteMud.Server;
+
+namespace EliteMud.Tests.Server;
+
+/// <summary>
+/// An item's bonuses as content gives them (docs/intents/22-equipment-modifiers.md): the new "modifiers" list names
+/// stats by their keys; the old "Affects" list still loads through the content adapter's spellings. Each is bound to
+/// its stat once, when the item loads; what can't be bound is skipped with a finding at its field, the same at startup
+/// and in --validate, and from either loader.
+/// </summary>
+public sealed class ItemModifierContentTests : IDisposable
+{
+    private const string Ring = "zones/zone_030_Test.json, object 3050 (a ring)";
+
+    private static readonly RulesContent Rules =
+        RulesContentLoader.Load(Path.Combine(RealWorld.RepositoryRoot, "content")).Rules;
+
+    private readonly ZoneFolder _zones = new();
+
+    public void Dispose() => _zones.Dispose();
+
+    /// <summary>
+    /// Scenario 5: a good +3 hitroll beside a misspelled stat and a stat items can't change. Each mistake is an error of
+    /// its own at its field, so --validate fails; the server still starts with the item and its +3.
+    /// </summary>
+    [Fact]
+    public void ABuildersMistakes_AreErrorsAtTheirField_AndTheGoodBonusStillCounts()
+    {
+        _zones.With(Item("""
+            "modifiers": [
+              { "stat": "hitroll", "modifier": 3 },
+              { "stat": "Inteligence", "modifier": 2 },
+              { "stat": "to_hit", "modifier": 1 }
+            ]
+            """));
+
+        var (objects, findings) = _zones.Load();
+
+        Assert.Equal([new ItemModifier(typeof(Hitroll), 3)], Assert.Single(objects).Modifiers);
+        Assert.Equal(
+        [
+            new ContentFinding(ContentSeverity.Error, "Unknown item modifier", $"{Ring}, modifiers[1]",
+                "'Inteligence' is not a stat (did you mean 'intelligence'?); skipped"),
+            new ContentFinding(ContentSeverity.Error, "Read-only item modifier", $"{Ring}, modifiers[2]",
+                "'to_hit' is a stat items can't change; skipped")
+        ], findings);
+        Assert.Equal(2, ContentValidationReport.CountErrors(_zones.Validate()));
+    }
+
+    /// <summary>
+    /// Scenario 5 in the old format: the same mistakes, a number that is no stat (the standalone loader used to take
+    /// any number as a location code) and the old spellings that still mean a stat (Mana, AC, MagicResistance).
+    /// </summary>
+    [Fact]
+    public void TheOldFormat_HasTheSameChecks_AndKeepsItsSpellings()
+    {
+        var item = Item("""
+            "Affects": [
+              { "Location": "Hitroll", "Modifier": 3 },
+              { "Location": "Inteligence", "Modifier": 2 },
+              { "Location": "to_hit", "Modifier": 1 },
+              { "Location": "99", "Modifier": 4 },
+              { "Location": "18", "Modifier": 4 },
+              { "Location": "Mana", "Modifier": 10 },
+              { "Location": "AC", "Modifier": -1 },
+              { "Location": "MagicResistance", "Modifier": 5 }
+            ]
+            """);
+        _zones.With(item);
+
+        foreach (var (objects, findings) in new[] { _zones.Load(), _zones.LoadStandalone(item) })
+        {
+            Assert.Equal(
+            [
+                new ItemModifier(typeof(Hitroll), 3), new ItemModifier(typeof(MaxMana), 10),
+                new ItemModifier(typeof(ArmorClass), -1), new ItemModifier(typeof(MagicResistance), 5)
+            ], Assert.Single(objects).Modifiers);
+            Assert.Equal(
+            [
+                ("Unknown item modifier", "Affects[1]", "'Inteligence' is not a stat (did you mean 'intelligence'?); skipped"),
+                ("Read-only item modifier", "Affects[2]", "'to_hit' is a stat items can't change; skipped"),
+                ("Unknown item modifier", "Affects[3]", "'99' is not a stat; skipped"),
+                ("Unknown item modifier", "Affects[4]", "'18' is not a stat; skipped")
+            ], findings.Select(Field));
+            Assert.All(findings, finding => Assert.Equal(ContentSeverity.Error, finding.Severity));
+        }
+    }
+
+    /// <summary>
+    /// Scenario 6: both lists on one item is an error, and only the new one counts: +3, not +2 or +5. The body armor
+    /// rating isn't a bonus of either list, so it still gives −9 armor class, once.
+    /// </summary>
+    [Fact]
+    public void BothLists_AreAnError_AndOnlyTheNewOneCounts()
+    {
+        _zones.With(Armor("""
+            "Affects": [ { "Location": "Hitroll", "Modifier": 2 } ],
+            "modifiers": [ { "stat": "hitroll", "modifier": 3 } ]
+            """));
+
+        var (objects, findings) = _zones.Load();
+
+        Assert.Equal([new ItemModifier(typeof(Hitroll), 3), new ItemModifier(typeof(ArmorClass), -9)],
+            Assert.Single(objects).Modifiers);
+        Assert.Equal(
+            new ContentFinding(ContentSeverity.Error, "Mixed item modifier formats",
+                "zones/zone_030_Test.json, object 3060 (a breastplate)",
+                "has both 'modifiers' and 'Affects'; only 'modifiers' counts, 'Affects' is skipped"),
+            Assert.Single(findings));
+    }
+
+    /// <summary>Scenario 6: a mistake in the new list doesn't bring the old list back.</summary>
+    [Fact]
+    public void AMistakeInTheNewList_DoesntBringTheOldOneBack()
+    {
+        _zones.With(Armor("""
+            "Affects": [ { "Location": "Hitroll", "Modifier": 2 } ],
+            "modifiers": [ { "stat": "hitrol", "modifier": 3 } ]
+            """));
+
+        var (objects, findings) = _zones.Load();
+
+        Assert.Equal([new ItemModifier(typeof(ArmorClass), -9)], Assert.Single(objects).Modifiers);
+        Assert.Equal(["Mixed item modifier formats", "Unknown item modifier"],
+            findings.Select(finding => finding.Category).Order());
+    }
+
+    /// <summary>
+    /// Scenario 3: Malthus' thinking cap (The Chessboard, object 1820) gives intelligence +2, wisdom +2 and max mana
+    /// +40. Its age +40 does nothing in the port, as before (legacy moves the birth time, handler.c:148): a warning at
+    /// the file, item and field, accepted in content/meta/accepted-findings.json.
+    /// </summary>
+    [Fact]
+    public void MalthusThinkingCap_GivesItsBonuses_AndWarnsOfItsAge()
+    {
+        var (_, _, objects, _, findings) = ContentLoader.LoadFromZoneFiles(Path.Combine(RealWorld.RepositoryRoot, "zones"));
+
+        Assert.Equal(ThinkingCap, objects.Single(item => item.Id == 1820).Modifiers);
+        Assert.Equal(
+            new ContentFinding(ContentSeverity.Warning, "Inactive item modifier",
+                "zones/zone_018_The Chessboard.json, object 1820 (a thinking cap), Affects[2]",
+                "'Age' +40 does nothing in this game yet; skipped"),
+            Assert.Single(findings, finding => finding.Location.Contains("object 1820 ")));
+    }
+
+    /// <summary>
+    /// Scenario 3: worn by a player whose race leaves room for it, the cap raises intelligence, wisdom and max mana, and
+    /// leaves their mana as it is. With the age warning alone, --validate succeeds.
+    /// </summary>
+    [Fact]
+    public void ThinkingCap_RaisesMaxMana_ButNotMana_AndItsWarningAloneDoesntFailValidation()
+    {
+        _zones.With(RealObject(1820));
+        var stats = new EffectiveStats(Rules);
+        var player = new PlayerState(1, "Tester", 3001, level: 30, "mage", "human", sex: 1)
+        {
+            Intelligence = 13, Wisdom = 13, MaxMana = 100, Mana = 50
+        };
+
+        player.Equip(new ObjectInstance(1, _zones.Load(1820)), EquipmentSlot.Head);
+        Assert.Equal((15, 15, 140, 50), (stats.Read<Intelligence>(player).Value, stats.Read<Wisdom>(player).Value,
+            stats.Read<MaxMana>(player).Value, (int)player.Mana));
+
+        player.Unequip(EquipmentSlot.Head);
+        Assert.Equal((13, 13, 100, 50), (stats.Read<Intelligence>(player).Value, stats.Read<Wisdom>(player).Value,
+            stats.Read<MaxMana>(player).Value, (int)player.Mana));
+
+        var findings = _zones.Validate();
+        Assert.Equal("Inactive item modifier", Assert.Single(findings, finding => finding.Location.Contains("object 1820")).Category);
+        Assert.Equal(0, ContentValidationReport.CountErrors(findings));
+    }
+
+    /// <summary>
+    /// Scenario 3 after a reimport: the legacy record of the cap (18.obj) comes out in the new format, with age kept,
+    /// and loads to the same bonuses and the same warning, at its new field.
+    /// </summary>
+    [Fact]
+    public async Task ThinkingCap_Reimported_LoadsTheSame()
+    {
+        var imported = await Import("""
+            #1820
+            cap malthus malthus' thinking~
+            a thinking cap~
+            Malthus' thinking cap is laying here.~
+            ~
+            11 40 cdhklnops gk ae
+            0 0 0 0 0 0
+            5 8000 2667
+            E
+            cap malthus malthus' thinking~
+            It'll help you think.
+            ~
+            A
+            3 2
+            A
+            4 2
+            A
+            9 40
+            A
+            12 40
+            #99999
+            """);
+
+        _zones.With(imported);
+        foreach (var (objects, findings) in new[] { _zones.Load(), _zones.LoadStandalone(imported) })
+        {
+            Assert.Equal(ThinkingCap, Assert.Single(objects).Modifiers);
+            Assert.Equal(("Inactive item modifier", "modifiers[2]", "'age' +40 does nothing in this game yet; skipped"),
+                Field(Assert.Single(findings)));
+        }
+    }
+
+    /// <summary>
+    /// Scenario 7: legacy A lines are written as modifiers by stat key: 18 hitroll, 22 saving magic, 17 armor class
+    /// (flat, no slot factor), 9 age, kept though the port has no age. C index 15 is gold (APPLY_GOLD), which is
+    /// not the C# location code 15 (Armor) a saved affect may carry. "A 0 0" (APPLY_NONE) is kept and changes nothing.
+    /// </summary>
+    [Fact]
+    public async Task ImportedBonuses_AreWrittenByStatKey_AndLoadThroughTheServer()
+    {
+        var imported = await Import("""
+            #3070
+            ring legacy~
+            a legacy ring~
+            A legacy ring lies here.~
+            ~
+            11 0 0 0 ab
+            0 0 0 0 0 0
+            1 100 10
+            A
+            18 2
+            A
+            22 5
+            A
+            17 -3
+            A
+            9 40
+            A
+            15 100
+            A
+            0 0
+            #99999
+            """);
+
+        using (var document = JsonDocument.Parse(imported))
+        {
+            Assert.False(document.RootElement.TryGetProperty("Affects", out _));
+            Assert.Equal(
+                """[{"stat":"hitroll","modifier":2},{"stat":"saving_magic","modifier":5},{"stat":"armor_class","modifier":-3},{"stat":"age","modifier":40},{"stat":"gold","modifier":100},{"stat":"none","modifier":0}]""",
+                JsonSerializer.Serialize(document.RootElement.GetProperty("modifiers")));
+        }
+
+        _zones.With(imported);
+        foreach (var (objects, findings) in new[] { _zones.Load(), _zones.LoadStandalone(imported) })
+        {
+            Assert.Equal(
+            [
+                new ItemModifier(typeof(Hitroll), 2), new ItemModifier(typeof(SavingMagic), 5),
+                new ItemModifier(typeof(ArmorClass), -3)
+            ], Assert.Single(objects).Modifiers);
+            Assert.Equal(
+            [
+                ("Inactive item modifier", "modifiers[3]", "'age' +40 does nothing in this game yet; skipped"),
+                ("Inactive item modifier", "modifiers[4]", "'gold' +100 does nothing in this game yet; skipped")
+            ], findings.Select(Field));
+        }
+    }
+
+    /// <summary>
+    /// Scenario 7: the same bonuses in the old format load the same through both loaders: Armor and ArmorClass are
+    /// flat armor class, Age and Gold do nothing, and a None of 0 is no bonus and no finding.
+    /// </summary>
+    [Fact]
+    public void TheOldFormat_LoadsTheSameAsTheImport_ThroughBothLoaders()
+    {
+        var item = Item("""
+            "Affects": [
+              { "Location": "Hitroll", "Modifier": 2 },
+              { "Location": "SavingMagic", "Modifier": 5 },
+              { "Location": "Armor", "Modifier": -3 },
+              { "Location": "ArmorClass", "Modifier": -1 },
+              { "Location": "Age", "Modifier": 40 },
+              { "Location": "Gold", "Modifier": 100 },
+              { "Location": "None", "Modifier": 0 }
+            ]
+            """);
+        _zones.With(item);
+
+        foreach (var (objects, findings) in new[] { _zones.Load(), _zones.LoadStandalone(item) })
+        {
+            Assert.Equal(
+            [
+                new ItemModifier(typeof(Hitroll), 2), new ItemModifier(typeof(SavingMagic), 5),
+                new ItemModifier(typeof(ArmorClass), -3), new ItemModifier(typeof(ArmorClass), -1)
+            ], Assert.Single(objects).Modifiers);
+            Assert.Equal(["Affects[4]", "Affects[5]"], findings.Select(finding => Field(finding).Field));
+            Assert.All(findings, finding => Assert.Equal(ContentSeverity.Warning, finding.Severity));
+        }
+    }
+
+    /// <summary>
+    /// The real zones: every inactive bonus (age, height, weight) is accepted item by item, so an item's new mistake is
+    /// still an open error.
+    /// </summary>
+    [Fact]
+    public void AnAcceptedItem_StillFailsOnAFreshTypo()
+    {
+        var cap = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(RealObject(1820))!;
+        var affects = cap["Affects"].EnumerateArray().Select(affect => affect.GetRawText())
+            .Append("""{ "Location": "Inteligence", "Modifier": 1 }""");
+        cap["Affects"] = JsonDocument.Parse($"[{string.Join(",", affects)}]").RootElement;
+        var chessboard = Path.Combine(_zones.Zones, "zone_018_The Chessboard.json");
+        Directory.CreateDirectory(_zones.Zones);
+        var zone = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
+            File.ReadAllText(Path.Combine(RealWorld.RepositoryRoot, "zones", "zone_018_The Chessboard.json")))!;
+        zone["Objects"] = JsonDocument.Parse($"[{JsonSerializer.Serialize(cap)}]").RootElement;
+        File.WriteAllText(chessboard, JsonSerializer.Serialize(zone));
+
+        var (world, mobs, objects, zones, loaded) = ContentLoader.LoadFromZoneFiles(_zones.Zones);
+        var findings = ContentValidator.Validate(world!, mobs.ToDictionary(mob => mob.Id), objects.ToDictionary(item => item.Id),
+            zones, ContentLoader.LoadAcceptedFindings(Path.Combine(RealWorld.RepositoryRoot, "content")), loaded);
+
+        var cap1820 = findings.Where(finding => finding.Location.Contains("object 1820 ")).ToList();
+        Assert.True(Assert.Single(cap1820, finding => finding.Category == "Inactive item modifier").IsAccepted);
+        var typo = Assert.Single(cap1820, finding => finding.Category == "Unknown item modifier");
+        Assert.False(typo.IsAccepted);
+        Assert.EndsWith("Affects[4]", typo.Location);
+    }
+
+    private static readonly ItemModifier[] ThinkingCap =
+    [
+        new(typeof(Intelligence), 2), new(typeof(Wisdom), 2), new(typeof(MaxMana), 40)
+    ];
+
+    private static (string Category, string Field, string Message) Field(ContentFinding finding) =>
+        (finding.Category, finding.Location[(finding.Location.LastIndexOf(", ", StringComparison.Ordinal) + 2)..],
+            finding.Message);
+
+    private static string Item(string modifiers) => $$"""
+        { "Id": 3050, "Name": "ring", "ShortDescription": "a ring", "Type": "Worn", "WearFlags": [ "Take", "Finger" ],
+          {{modifiers}} }
+        """;
+
+    /// <summary>Body armor of rating 3: −9 armor class (the slot factor of the body is 3).</summary>
+    private static string Armor(string modifiers) => $$"""
+        { "Id": 3060, "Name": "breastplate", "ShortDescription": "a breastplate", "Type": "Armor",
+          "WearFlags": [ "Take", "Body" ], "Details": { "Armor": { "ArmorClass": 3, "HitPoints": 0 } },
+          {{modifiers}} }
+        """;
+
+    /// <summary>An object as the real zone files have it.</summary>
+    private static string RealObject(int id)
+    {
+        foreach (var file in Directory.GetFiles(Path.Combine(RealWorld.RepositoryRoot, "zones"), "zone_*.json"))
+        {
+            using var zone = JsonDocument.Parse(File.ReadAllText(file));
+            foreach (var item in zone.RootElement.GetProperty("Objects").EnumerateArray())
+            {
+                if (item.GetProperty("Id").GetInt32() == id)
+                {
+                    return item.GetRawText();
+                }
+            }
+        }
+
+        throw new InvalidOperationException($"No object {id} in zones/.");
+    }
+
+    /// <summary>One legacy object file imported, as the importer writes the object: its JSON.</summary>
+    private static async Task<string> Import(string objectFile)
+    {
+        var root = Directory.CreateTempSubdirectory("elitemud-legacy-").FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(root, "wld")); // the importer's sign of a legacy world folder
+            Directory.CreateDirectory(Path.Combine(root, "obj"));
+            await File.WriteAllTextAsync(Path.Combine(root, "obj", "1.obj"), objectFile.ReplaceLineEndings("\n") + "\n$~\n");
+            await new LegacyContentImporter().ImportAsync(root, Path.Combine(root, "out"), CancellationToken.None,
+                new LegacyImportOptions(IncludeRooms: false, IncludeZones: false, IncludeMobs: false));
+            using var objects = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(root, "out", "objects", "objects.json")));
+            return Assert.Single(objects.RootElement.GetProperty("objects").EnumerateArray()).GetRawText();
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+}

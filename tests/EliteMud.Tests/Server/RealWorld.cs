@@ -29,7 +29,7 @@ internal static class RealWorld
 
     private static WorldState Load()
     {
-        var (world, mobs, objects, zones) = ContentLoader.LoadFromZoneFiles(Path.Combine(RepositoryRoot, "zones"));
+        var (world, mobs, objects, zones, _) = ContentLoader.LoadFromZoneFiles(Path.Combine(RepositoryRoot, "zones"));
         if (world is null)
         {
             throw new InvalidOperationException("No zone content found.");

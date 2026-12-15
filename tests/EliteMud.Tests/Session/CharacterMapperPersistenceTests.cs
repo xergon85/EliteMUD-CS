@@ -1032,7 +1032,7 @@ public class CharacterMapperPersistenceTests : IDisposable
             Values: new[] { 100, 0, 0, 0 },
             Weight: 5,
             Cost: 10,
-            Affects: Array.Empty<ObjectAffect>()
+            Modifiers: Array.Empty<ItemModifier>()
         );
     }
 
@@ -1060,7 +1060,7 @@ public class CharacterMapperPersistenceTests : IDisposable
             Values: new[] { 200, 0, 0, 0 },
             Weight: 50,
             Cost: 100,
-            Affects: Array.Empty<ObjectAffect>()
+            Modifiers: Array.Empty<ItemModifier>()
         );
     }
 
@@ -1079,7 +1079,7 @@ public class CharacterMapperPersistenceTests : IDisposable
             Values: new[] { 0, 0, 0, 0 },
             Weight: 10,
             Cost: 5,
-            Affects: Array.Empty<ObjectAffect>()
+            Modifiers: Array.Empty<ItemModifier>()
         );
     }
 }

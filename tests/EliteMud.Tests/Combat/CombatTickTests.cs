@@ -1,3 +1,4 @@
+using EliteMud.Application.Stats;
 using EliteMud.Application.Ai;
 using EliteMud.Application.Combat;
 using EliteMud.Application.Combat.DamageSteps;
@@ -40,7 +41,7 @@ public sealed class CombatTickTests : IDisposable
     private static readonly ObjectDefinition RingOfLife = new(
         Ring, "ring", "a ring of life", "A ring lies here.", "Desc", "Worn",
         new List<string>(), new List<string>(), null, new List<int>(), 1, 100,
-        new List<ObjectAffect> { new(AffectLocation.MaxHit, 50) });
+        new List<ItemModifier> { new(typeof(MaxHit), 50) });
     private const int Temple = CharacterStart.StartRoom;
 
     private static readonly string Content = Path.Combine(RealWorld.RepositoryRoot, "content");
@@ -581,7 +582,7 @@ public sealed class CombatTickTests : IDisposable
         new(id, name, name, $"{name} lies here.", "Desc", "Weapon",
             new List<string>(), new List<string>(),
             new ObjectDetails { Weapon = new ObjectWeapon(1, 4, 0, 0) },
-            new List<int>(), weight, 100, new List<ObjectAffect>());
+            new List<int>(), weight, 100, new List<ItemModifier>());
 }
 
 /// <summary>Dice that roll one value, which a test can change.</summary>

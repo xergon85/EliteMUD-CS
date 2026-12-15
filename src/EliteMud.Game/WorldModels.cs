@@ -257,12 +257,10 @@ public sealed record MobDefinition(
 }
 
 /// <summary>
-/// Represents a stat modification applied by an object when equipped.
-/// Examples: +2 hitroll from a sword, -10 AC from armor, +1 STR from gauntlets
+/// What an item adds to a stat while it is worn: the stat, by its type as the stat catalog lists it, and the amount.
+/// Bound to the stat once, when the item is loaded. Examples: +2 hitroll from a sword, −9 armor class from body armor.
 /// </summary>
-public sealed record ObjectAffect(
-    AffectLocation Location,
-    int Modifier);
+public sealed record ItemModifier(Type Stat, int Amount);
 
 public sealed record ObjectDefinition(
     int Id,
@@ -277,7 +275,7 @@ public sealed record ObjectDefinition(
     IReadOnlyList<int> Values,
     int Weight,
     int Cost,
-    IReadOnlyList<ObjectAffect> Affects)
+    IReadOnlyList<ItemModifier> Modifiers)
 {
     // Clean string properties on construction
     public string Name { get; init; } = TextCleaner.Clean(Name);
