@@ -64,7 +64,7 @@ internal static class SavedAffects
         }
 
         var unreadable = default(JsonElement);
-        if (root.ValueKind != JsonValueKind.Object
+        if (root.ValueKind != JsonValueKind.Object || HasRepeatedNames(root)
             || !root.TryGetProperty(nameof(Version), out var version) || version.ValueKind != JsonValueKind.Number
             || !version.TryGetInt32(out var number) || number != Version
             || !root.TryGetProperty(field, out var list) || list.ValueKind != JsonValueKind.Array
@@ -278,17 +278,37 @@ internal static class SavedAffects
     /// </summary>
     private static KeptAffects? Kept(IReadOnlyList<Affect> on, KeptAffects kept, Action<string> warn)
     {
+        // The entries were warned about as they were read; this tells, once per affect, what became of them
         foreach (var source in on.Select(affect => affect.Source))
         {
-            foreach (var entry in kept.Entries.Concat(kept.OldEntries).Where(entry => entry.Source == source))
+            var count = kept.Entries.Concat(kept.OldEntries).Count(entry => entry.Source == source);
+            if (count > 0)
             {
-                warn($"Affects keeps an entry of {source}, which is on; retired, never restored: {entry.Raw}");
+                warn($"Affects kept {count} {(count == 1 ? "entry" : "entries")} of {source}, which is on; retired, " +
+                     "never restored");
             }
 
             kept = kept.Retire(source);
         }
 
         return kept.IsEmpty ? null : kept;
+    }
+
+    /// <summary>
+    /// Whether a name is in the object twice (a reader sees only the last, so the others would be lost) or can't be
+    /// decoded.
+    /// </summary>
+    private static bool HasRepeatedNames(JsonElement root)
+    {
+        try
+        {
+            var names = root.EnumerateObject().Select(property => property.Name).ToList();
+            return names.Distinct().Count() != names.Count;
+        }
+        catch (InvalidOperationException)
+        {
+            return true;
+        }
     }
 
     /// <summary>The retired entries and old rows: none if there is no Retired; null if it isn't what a save writes.</summary>

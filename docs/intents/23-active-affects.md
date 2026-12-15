@@ -105,8 +105,9 @@ The goal is one active Bless per recipient with two bonuses sharing one lifetime
   initializer or `with` can give it a read-only stat or any other type. Same principle as #179 and #180.
 - **Retired kept records (owner's review).** A preserved record never reactivates an affect whose lifetime has ended.
   A kept entry whose source has an affect on (restored beside it, or given later) belongs to that affect and is
-  retired at once: written back verbatim in a separate `Retired` part of the save, in its format's list, warned about
-  once per load, never restored. Whatever then ends the affect (expiry, removal, replacement followed by expiry),
+  retired at once: written back verbatim in a separate `Retired` part of the save, in its format's list, never
+  restored. The load that retires it warns about the entry's problem and once per affect that it was retired; later
+  loads warn once that the save holds retired entries. Whatever then ends the affect (expiry, removal, replacement followed by expiry),
   repairing the record brings nothing back. A kept entry with no live counterpart keeps the agreed recovery: a missing
   definition stays frozen and is restored once it exists, a malformed entry once it is repaired. An entry whose source
   couldn't be read can't be matched and stays recoverable. Malformed records never make other affects disappear.
@@ -225,7 +226,8 @@ The goal is one active Bless per recipient with two bonuses sharing one lifetime
      - Unresolved records with no live counterpart keep their recovery:
        `AnAffectTheGameDoesntHave_IsKept_WithItsTimeFrozen_UntilItDoes` and
        `AnEntryThatCantBeRead_IsKeptAsItWas_AndTheOthersWork`. A `Retired` that isn't what a save writes makes the field
-       unreadable (`AFieldThatCantBeRead_IsKeptApart_AndNewAffectsWork`, including a misspelled list in it), and a row as deep as an
+       unreadable (`AFieldThatCantBeRead_IsKeptApart_AndNewAffectsWork`, including a misspelled, repeated or undecodable list
+       in it, a repeated top-level name, and an entry too deep to be retired), and a row as deep as an
        old list can be is still loadable once retired (`ADeepRetiredRow_IsKept_AndTheSaveStillLoads`).
    - From the review: `TwoOldRowsOfOneBonus_AreWarnedAboutAsOneBonusOfTwo`, `AnAffectWhoseFormulaFailsNow_IsKept_AndTheOthersLoad`,
      `AnOldRowWhoseFormulaFails_IsKept_NotTakenForAMissingLevel`, `ANameThatCantBeDecoded_IsAnEntryThatCantBeRead` and

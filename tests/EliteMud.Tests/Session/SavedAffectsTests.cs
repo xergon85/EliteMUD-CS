@@ -498,6 +498,8 @@ public sealed class SavedAffectsTests : IDisposable
     [InlineData("""{"Version":2,"Affects":[],"Retired":{"Affects":{}}}""", "is neither a list of affects nor saved affects of this version")]
     [InlineData("""{"Version":2,"Affects":[],"Retired":{"Affect":[{"Type":16}]}}""", "is neither a list of affects nor saved affects of this version")]
     [InlineData("""{"Version":2,"Affects":[],"Retired":{}}""", "is neither a list of affects nor saved affects of this version")]
+    [InlineData("""{"Version":2,"Affects":[],"Retired":{"Affects":[{"Hours":3}]},"Retired":{"OldAffects":[]}}""", "is neither a list of affects nor saved affects of this version")]
+    [InlineData("""{"Version":2,"Affects":[{"Source":{"Kind":"spell","Id":3},"Hours":5}],"Affects":[]}""", "is neither a list of affects nor saved affects of this version")]
     [InlineData("""{"Version":2,"Affects":[],"Retired":{"\uD800":[]}}""", "is neither a list of affects nor saved affects of this version")]
     [InlineData("""{"Version":2,"Affects":[],"Retired":{"Affects":[{"Hours":3}],"Affects":[]}}""", "is neither a list of affects nor saved affects of this version")]
     [InlineData("""{"Version":2,"Affects":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}""", "is neither a list of affects nor saved affects of this version")]
@@ -557,7 +559,15 @@ public sealed class SavedAffectsTests : IDisposable
 
         var player = Load(character);
         Assert.Equal((2, 0), (_stats.Read<Hitroll>(player).Value, Assert.Single(player.Affects).DurationHours));
-        Assert.Contains(Warnings(), warning => warning.Contains("retired, never restored"));
+        Assert.Equal(
+            [
+                newFormat
+                    ? $"Affects[{(brokenFirst ? 0 : 1)}] has \"Hours\" \"invalid\", not a whole number; kept as it was, granting nothing"
+                    : $"Affects[{(brokenFirst ? 0 : 1)}] has \"DurationHours\" \"invalid\", not a whole number; kept as it was, granting nothing",
+                .. newFormat ? Array.Empty<string>() : ["Affects: old type 16 (spell 3) has 1 of the 2 bonuses it had; restored whole"],
+                "Affects kept 1 entry of spell 3, which is on; retired, never restored"
+            ],
+            Warnings());
         player.TickAffects();
         Save(character, player);
         AssertRetiredOnce(character, broken, newFormat);
