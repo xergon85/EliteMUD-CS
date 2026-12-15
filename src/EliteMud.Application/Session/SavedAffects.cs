@@ -58,6 +58,7 @@ internal static class SavedAffects
         if (root.ValueKind != JsonValueKind.Object
             || !root.TryGetProperty(nameof(Version), out var version) || version.ValueKind != JsonValueKind.Number
             || !version.TryGetInt32(out var number) || number != Version
+            || !root.TryGetProperty(field, out var list) || list.ValueKind != JsonValueKind.Array
             || List(root, field) is not { } entries || List(root, "OldAffects") is not { } oldEntries
             || root.TryGetProperty("Unreadable", out unreadable)
             && (unreadable.ValueKind is not (JsonValueKind.Null or JsonValueKind.String)

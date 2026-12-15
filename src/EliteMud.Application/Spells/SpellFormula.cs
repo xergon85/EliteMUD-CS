@@ -10,7 +10,7 @@ internal static class SpellFormula
 {
     /// <summary>
     /// The formula's amount at that level, or the default when the content has none. With no level, the amount if the
-    /// formula doesn't read the level, else null (a formula reading a name it isn't given fails).
+    /// formula doesn't read the level, else null.
     /// </summary>
     public static int? Amount(FormulaEvaluator formulas, string? formula, string name, int? level, int fallback)
     {
@@ -24,14 +24,10 @@ internal static class SpellFormula
             return formulas.EvaluateInt(formula, new LevelInputs(known), name);
         }
 
-        try
-        {
-            return formulas.EvaluateInt(formula, new NoInputs(), name);
-        }
-        catch (FormulaEvaluationException)
-        {
-            return null;
-        }
+        // Read as written, not run: a formula that fails for another reason fails here too
+        return FormulaNames.FindUnknown(formula, FormulaChecker.AllowedNames(typeof(NoInputs))).Count > 0
+            ? null
+            : formulas.EvaluateInt(formula, new NoInputs(), name);
     }
 
     /// <summary>The spell's name as affects shows it: "armor" is Armor.</summary>

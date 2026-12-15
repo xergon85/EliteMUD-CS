@@ -479,6 +479,8 @@ public sealed class SavedAffectsTests : IDisposable
     [InlineData("""{"Affects":[]}""", "is neither a list of affects nor saved affects of this version")]
     [InlineData("""{"Version":3,"Affects":[]}""", "is neither a list of affects nor saved affects of this version")]
     [InlineData("""{"Version":2,"Affects":{}}""", "is neither a list of affects nor saved affects of this version")]
+    [InlineData("""{"Version":2,"Affect":[{"Source":{"Kind":"spell","Id":1},"Hours":5}]}""", "is neither a list of affects nor saved affects of this version")]
+    [InlineData("""{"Version":2,"Affects":null}""", "is neither a list of affects nor saved affects of this version")]
     [InlineData("""{"Version":2,"Affects":[],"OldAffects":5}""", "is neither a list of affects nor saved affects of this version")]
     [InlineData("""{"Version":2,"Affects":[],"Unreadable":5}""", "is neither a list of affects nor saved affects of this version")]
     public void AFieldThatCantBeRead_IsKeptApart_AndNewAffectsWork(string saved, string problem)
@@ -555,6 +557,25 @@ public sealed class SavedAffectsTests : IDisposable
         Assert.EndsWith("; kept as it was, granting nothing", warning);
         Save(character, player);
         Assert.Equal(1, Occurrences(character.Affects!, armor));
+    }
+
+    /// <summary>
+    /// An old row's formula that fails for a reason other than the level it lacks is kept as it was, not given its
+    /// saved amount as if it only lacked the level.
+    /// </summary>
+    [Fact]
+    public void AnOldRowWhoseFormulaFails_IsKept_NotTakenForAMissingLevel()
+    {
+        var definitions = TestAffects.DefinitionsOf(Spells(armor: ("return div(1, 0)", "return 24")));
+        var character = Character("""[{"Type":15,"Location":17,"Modifier":-20,"DurationHours":5}]""");
+
+        var player = Load(character, definitions);
+
+        Assert.Empty(player.Affects);
+        var warning = Assert.Single(Warnings());
+        Assert.StartsWith("Affects: old type 15 (spell 1) can't be worked out now (", warning);
+        Save(character, player);
+        Assert.Contains("\"OldAffects\":[{\"Type\":15", character.Affects);
     }
 
     /// <summary>A name with half a surrogate pair escaped in it is an entry that can't be read, not a failed login.</summary>
