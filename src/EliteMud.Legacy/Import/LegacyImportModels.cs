@@ -172,9 +172,13 @@ internal sealed class ObjectContent
     public int Cost { get; init; }
     public int CostPerDay { get; init; }
     public IReadOnlyList<ExtraDescriptionContent> ExtraDescriptions { get; init; } = new List<ExtraDescriptionContent>();
-    public IReadOnlyList<ObjectAffectContent> Affects { get; init; } = new List<ObjectAffectContent>();
+    [JsonPropertyName("modifiers")]
+    public IReadOnlyList<ObjectModifierContent> Modifiers { get; init; } = new List<ObjectModifierContent>();
     public IReadOnlyList<string> Bitvectors { get; init; } = new List<string>();
     public string? SpecialProc { get; init; }
 }
 
-internal sealed record ObjectAffectContent(string Location, int Modifier);
+/// <summary>An object's bonus to a stat, named by the stat's key (docs/content-schema.md).</summary>
+internal sealed record ObjectModifierContent(
+    [property: JsonPropertyName("stat")] string Stat,
+    [property: JsonPropertyName("modifier")] int Modifier);

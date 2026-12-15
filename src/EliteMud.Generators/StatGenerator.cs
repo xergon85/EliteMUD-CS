@@ -25,6 +25,7 @@ public sealed class StatGenerator : IIncrementalGenerator
     private const string EffectiveType = Contracts + ".Effective<T>";
     private const string Reader = "global::" + Contracts + ".StatReader";
     private const string Info = "global::" + Contracts + ".StatInfo";
+    private const string ModifiableInfo = "global::" + Contracts + ".ModifiableStatInfo";
     private const string Combatant = "global::EliteMud.Game.ICombatant";
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -267,8 +268,10 @@ public sealed class StatGenerator : IIncrementalGenerator
         source.Append($"    public static global::System.Collections.Generic.IReadOnlyList<{Info}> All {{ get; }} =\n    [\n");
         foreach (var stat in stats.OrderBy(stat => stat.Key, System.StringComparer.Ordinal))
         {
-            source.Append(
-                $"        new({SymbolDisplay.FormatLiteral(stat.Key!, quote: true)}, typeof({stat.FullName}), Modifiable: {(stat.Modifiable ? "true" : "false")}),\n");
+            var key = SymbolDisplay.FormatLiteral(stat.Key!, quote: true);
+            source.Append(stat.Modifiable
+                ? $"        new {ModifiableInfo}<{stat.FullName}>({key}),\n"
+                : $"        new {Info}({key}, typeof({stat.FullName})),\n");
         }
 
         source.Append("    ];\n\n");

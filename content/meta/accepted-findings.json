@@ -68,6 +68,145 @@
       "reason": "Hand-made test zone, reached with goto."
     },
 
+    // ===== Item bonuses the port doesn't have yet (docs/intents/22-equipment-modifiers.md) =====
+    // One entry per item and field, so a new mistake on the same item is still reported.
+    {
+      "category": "Inactive item modifier", "location": "objects/objects.json, object 13100 (a camouflage pocket), Affects[1]", "message": "'Age'",
+      "reason": "Legacy APPLY_AGE moves the wearer's birth time (handler.c:148); the port has no age yet, so it does nothing, as before."
+    },
+    {
+      "category": "Inactive item modifier", "location": "objects/objects.json, object 2416 (the Hourglass), Affects[0]", "message": "'Age'",
+      "reason": "Legacy APPLY_AGE moves the wearer's birth time (handler.c:148); the port has no age yet, so it does nothing, as before."
+    },
+    {
+      "category": "Inactive item modifier", "location": "objects/objects.json, object 2445 (a rusty sword), Affects[0]", "message": "'Age'",
+      "reason": "Legacy APPLY_AGE moves the wearer's birth time (handler.c:148); the port has no age yet, so it does nothing, as before."
+    },
+    {
+      "category": "Inactive item modifier", "location": "zones/zone_017_The Gnome City.json, object 1735 (a yakherder hat), Affects[0]", "message": "'Age'",
+      "reason": "Legacy APPLY_AGE moves the wearer's birth time (handler.c:148); the port has no age yet, so it does nothing, as before."
+    },
+    {
+      "category": "Inactive item modifier", "location": "zones/zone_018_The Chessboard.json, object 1804 (a pearl crown), Affects[0]", "message": "'Age'",
+      "reason": "Legacy APPLY_AGE moves the wearer's birth time (handler.c:148); the port has no age yet, so it does nothing, as before."
+    },
+    {
+      "category": "Inactive item modifier", "location": "zones/zone_018_The Chessboard.json, object 1820 (a thinking cap), Affects[2]", "message": "'Age'",
+      "reason": "Legacy APPLY_AGE moves the wearer's birth time (handler.c:148); the port has no age yet, so it does nothing, as before."
+    },
+    {
+      "category": "Inactive item modifier", "location": "zones/zone_018_The Chessboard.json, object 1827 (an onyx crown), Affects[0]", "message": "'Age'",
+      "reason": "Legacy APPLY_AGE moves the wearer's birth time (handler.c:148); the port has no age yet, so it does nothing, as before."
+    },
+    {
+      "category": "Inactive item modifier", "location": "zones/zone_018_The Chessboard.json, object 1843 (a thinking cap), Affects[2]", "message": "'Age'",
+      "reason": "Legacy APPLY_AGE moves the wearer's birth time (handler.c:148); the port has no age yet, so it does nothing, as before."
+    },
+    {
+      "category": "Inactive item modifier", "location": "zones/zone_027_Ultima - upper levels.json, object 2645 (a rusty sword), Affects[0]", "message": "'Age'",
+      "reason": "Legacy APPLY_AGE moves the wearer's birth time (handler.c:148); the port has no age yet, so it does nothing, as before."
+    },
+    {
+      "category": "Inactive item modifier", "location": "zones/zone_046_The elven city of Illir.json, object 4604 (the hammer of the ages), Affects[0]", "message": "'Age'",
+      "reason": "Legacy APPLY_AGE moves the wearer's birth time (handler.c:148); the port has no age yet, so it does nothing, as before."
+    },
+    {
+      "category": "Inactive item modifier", "location": "zones/zone_051_Drow City.json, object 5114 (a small bright green hat), Affects[0]", "message": "'Age'",
+      "reason": "Legacy APPLY_AGE moves the wearer's birth time (handler.c:148); the port has no age yet, so it does nothing, as before."
+    },
+    {
+      "category": "Inactive item modifier", "location": "object 13115 (a harness of a dwarven mill guard), Affects[2]", "message": "'Age'",
+      "reason": "Legacy APPLY_AGE moves the wearer's birth time (handler.c:148); the port has no age yet, so it does nothing, as before."
+    },
+    {
+      "category": "Inactive item modifier", "location": "zones/zone_064_Great Underground Dwarven Empire.json, object 13168 (a heavy brush), Affects[2]", "message": "'Age'",
+      "reason": "Legacy APPLY_AGE moves the wearer's birth time (handler.c:148); the port has no age yet, so it does nothing, as before."
+    },
+    {
+      "category": "Inactive item modifier", "location": "zones/zone_066_Village of Tynstri.json, object 6682 (ring of celibacy), Affects[2]", "message": "'Age'",
+      "reason": "Legacy APPLY_AGE moves the wearer's birth time (handler.c:148); the port has no age yet, so it does nothing, as before."
+    },
+    {
+      "category": "Inactive item modifier", "location": "zones/zone_122_Ancient Battlefield.json, object 12234 (a pure white robe), Affects[0]", "message": "'Age'",
+      "reason": "Legacy APPLY_AGE moves the wearer's birth time (handler.c:148); the port has no age yet, so it does nothing, as before."
+    },
+    {
+      "category": "Inactive item modifier", "location": "zones/zone_127_Were-home.json, object 12710 (a beautiful bunch of flowers), Affects[1]", "message": "'Age'",
+      "reason": "Legacy APPLY_AGE moves the wearer's birth time (handler.c:148); the port has no age yet, so it does nothing, as before."
+    },
+    {
+      "category": "Inactive item modifier", "location": "zones/zone_131_Dwarf 'n Glob Iron Mill.json, object 13110 (a pair of slightly charred handprotections), Affects[1]", "message": "'Age'",
+      "reason": "Legacy APPLY_AGE moves the wearer's birth time (handler.c:148); the port has no age yet, so it does nothing, as before."
+    },
+    {
+      "category": "Inactive item modifier", "location": "zones/zone_131_Dwarf 'n Glob Iron Mill.json, object 13122 (some salt covered shackles), Affects[3]", "message": "'Age'",
+      "reason": "Legacy APPLY_AGE moves the wearer's birth time (handler.c:148); the port has no age yet, so it does nothing, as before."
+    },
+    {
+      "category": "Inactive item modifier", "location": "zones/zone_131_Dwarf 'n Glob Iron Mill.json, object 13133 (a flaming aura), Affects[3]", "message": "'Age'",
+      "reason": "Legacy APPLY_AGE moves the wearer's birth time (handler.c:148); the port has no age yet, so it does nothing, as before."
+    },
+    {
+      "category": "Inactive item modifier", "location": "zones/zone_131_Dwarf 'n Glob Iron Mill.json, object 13146 (a shopkeeper assistant assistants vest), Affects[1]", "message": "'Age'",
+      "reason": "Legacy APPLY_AGE moves the wearer's birth time (handler.c:148); the port has no age yet, so it does nothing, as before."
+    },
+    {
+      "category": "Inactive item modifier", "location": "zones/zone_131_Dwarf 'n Glob Iron Mill.json, object 13153 (a summoner's assistant's robe), Affects[3]", "message": "'Age'",
+      "reason": "Legacy APPLY_AGE moves the wearer's birth time (handler.c:148); the port has no age yet, so it does nothing, as before."
+    },
+    {
+      "category": "Inactive item modifier", "location": "zones/zone_132_Dwarfen Undermountain Harbour Town and Outshipping.json, object 13284 (a ninja priest robe), Affects[1]", "message": "'Age'",
+      "reason": "Legacy APPLY_AGE moves the wearer's birth time (handler.c:148); the port has no age yet, so it does nothing, as before."
+    },
+    {
+      "category": "Inactive item modifier", "location": "zones/zone_147_Ma Globs Dancing Parlor.json, object 14726 (the mimicry of a saddened face), Affects[0]", "message": "'Age'",
+      "reason": "Legacy APPLY_AGE moves the wearer's birth time (handler.c:148); the port has no age yet, so it does nothing, as before."
+    },
+    {
+      "category": "Inactive item modifier", "location": "zones/zone_147_Ma Globs Dancing Parlor.json, object 14735 (a Hulio Fan-club Pin), Affects[0]", "message": "'Age'",
+      "reason": "Legacy APPLY_AGE moves the wearer's birth time (handler.c:148); the port has no age yet, so it does nothing, as before."
+    },
+    {
+      "category": "Inactive item modifier", "location": "zones/zone_147_Ma Globs Dancing Parlor.json, object 14742 (a small whistle), Affects[1]", "message": "'Age'",
+      "reason": "Legacy APPLY_AGE moves the wearer's birth time (handler.c:148); the port has no age yet, so it does nothing, as before."
+    },
+    {
+      "category": "Inactive item modifier", "location": "zones/zone_147_Ma Globs Dancing Parlor.json, object 14744 (a pair of sacky trousers), Affects[1]", "message": "'Age'",
+      "reason": "Legacy APPLY_AGE moves the wearer's birth time (handler.c:148); the port has no age yet, so it does nothing, as before."
+    },
+    {
+      "category": "Inactive item modifier", "location": "zones/zone_147_Ma Globs Dancing Parlor.json, object 14746 (a hairy chest), Affects[1]", "message": "'Age'",
+      "reason": "Legacy APPLY_AGE moves the wearer's birth time (handler.c:148); the port has no age yet, so it does nothing, as before."
+    },
+    {
+      "category": "Inactive item modifier", "location": "zones/zone_147_Ma Globs Dancing Parlor.json, object 14760 (the evil grin of BOB), Affects[0]", "message": "'Age'",
+      "reason": "Legacy APPLY_AGE moves the wearer's birth time (handler.c:148); the port has no age yet, so it does nothing, as before."
+    },
+    {
+      "category": "Inactive item modifier", "location": "zones/zone_172_Minotaur Village.json, object 17234 (a billowing white cape), Affects[0]", "message": "'Age'",
+      "reason": "Legacy APPLY_AGE moves the wearer's birth time (handler.c:148); the port has no age yet, so it does nothing, as before."
+    },
+    {
+      "category": "Inactive item modifier", "location": "zones/zone_172_Minotaur Village.json, object 17238 (a banded ring), Affects[1]", "message": "'Age'",
+      "reason": "Legacy APPLY_AGE moves the wearer's birth time (handler.c:148); the port has no age yet, so it does nothing, as before."
+    },
+    {
+      "category": "Inactive item modifier", "location": "zones/zone_180_Elysium Faire.json, object 18004 (the Mighty Hammer of Justice), Affects[2]", "message": "'Age'",
+      "reason": "Legacy APPLY_AGE moves the wearer's birth time (handler.c:148); the port has no age yet, so it does nothing, as before."
+    },
+    {
+      "category": "Inactive item modifier", "location": "zones/zone_237_The Newbie Zoo.json, object 23702 (a bright red cap), Affects[0]", "message": "'Age'",
+      "reason": "Legacy APPLY_AGE moves the wearer's birth time (handler.c:148); the port has no age yet, so it does nothing, as before."
+    },
+    {
+      "category": "Inactive item modifier", "location": "zones/zone_131_Dwarf 'n Glob Iron Mill.json, object 13148 (a standard dwarven full plate), Affects[3]", "message": "'Height'",
+      "reason": "Legacy APPLY_CHAR_HEIGHT changes the wearer's height (handler.c:152); the port has no height yet, so it does nothing, as before."
+    },
+    {
+      "category": "Inactive item modifier", "location": "zones/zone_143_Heaven.json, object 14304 (a pair of wings), Affects[1]", "message": "'Weight'",
+      "reason": "Legacy APPLY_CHAR_WEIGHT changes the wearer's weight (handler.c:150); the port has no character weight yet, so it does nothing, as before."
+    },
+
     // ===== Groups =====
     {
       "category": "Exit leads nowhere", "location": "", "message": "",

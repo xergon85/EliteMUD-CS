@@ -159,5 +159,5 @@ public sealed class MobCommandTests : IDisposable
         new(id, new ObjectDefinition(
             id, "thing", shortDescription, "A thing is here.", "Desc", "Armor",
             new List<string> { "Take", "Head" }, new List<string>(), null, new List<int>(), 1, 10,
-            new List<ObjectAffect>()));
+            new List<IStatModifier>()));
 }

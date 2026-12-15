@@ -1,9 +1,11 @@
+using System.Reflection;
 using ArchUnitNET.Fluent;
 using ArchUnitNET.Loader;
 using ArchUnitNET.xUnit;
 using EliteMud.Application;
 using EliteMud.Application.Stats;
 using EliteMud.Application.World;
+using EliteMud.Application.World.Validation;
 using EliteMud.Game;
 using EliteMud.Generators;
 using EliteMud.Server;
@@ -27,20 +29,45 @@ public sealed class StatRuleTests
     private static readonly Type[] Stats = StatCatalog.All.Select(stat => stat.Stat).ToArray();
 
     private static readonly ArchUnitNET.Domain.Architecture Application =
-        new ArchLoader().LoadAssemblies(typeof(IStat).Assembly).Build();
+        new ArchLoader().LoadAssemblies(typeof(IStat).Assembly, typeof(IStatModifier).Assembly).Build();
 
     /// <summary>What reads stats for everyone, and what a stat is made of: no stat, formula or location code.</summary>
     private static readonly Type[] Machinery =
     [
-        typeof(StatReader), typeof(Effective<>), typeof(StatModifier<>), typeof(StatInfo), typeof(IStat),
-        typeof(IModifiableStat), typeof(IAdaptedStat), typeof(IStatContributions)
+        typeof(StatReader), typeof(Effective<>), typeof(StatModifier<>), typeof(StatInfo), typeof(ModifiableStatInfo<>),
+        typeof(IStat),
+        typeof(IModifiableStat), typeof(IAdaptedStat), typeof(IStatContributions), typeof(StatBreakdown),
+        typeof(ModifierSource), typeof(WornItem), typeof(ActiveAffect)
     ];
+
+    /// <summary>
+    /// What brings an item's bonuses to the stats: binding them when items load, checking them, and counting worn
+    /// items (WornItems, internal). The game's own item, too, holds a stat and an amount, and no location code.
+    /// </summary>
+    private static readonly Type[] Equipment =
+        [typeof(ItemModifierBinder), typeof(ContentValidator), typeof(IStatModifier), typeof(ObjectDefinition)];
+
+    private const string WornItems = "EliteMud.Application.Stats.WornItems";
 
     private static readonly string[] MachinerySources =
     [
         .. Directory.GetFiles(Path.Combine(RealWorld.RepositoryRoot, "src", "EliteMud.Generators"), "*.cs"),
-        .. new[] { "StatReader.cs", "Effective.cs", "IStat.cs" }
-            .Select(file => Path.Combine(RealWorld.RepositoryRoot, "src", "EliteMud.Application", "Stats", file))
+        .. new[]
+            {
+                "Stats/StatReader.cs", "Stats/Effective.cs", "Stats/IStat.cs", "Stats/WornItems.cs",
+                "World/Validation/ItemModifierBinder.cs", "World/Validation/ContentValidator.cs"
+            }
+            .Select(file => Path.Combine(RealWorld.RepositoryRoot, "src", "EliteMud.Application", file))
+    ];
+
+    /// <summary>
+    /// The only places that name a stat by its key: the stat itself, and the two places that translate an older
+    /// vocabulary into keys: the content adapter's old item spellings and the legacy importer's C apply numbers.
+    /// </summary>
+    private static readonly string[] KeyTranslations =
+    [
+        Path.Combine("EliteMud.Server", "ContentLoader.ItemModifiers.cs"),
+        Path.Combine("EliteMud.Legacy", "Import", "LegacyImportLookup.cs")
     ];
 
     [Fact]
@@ -78,6 +105,82 @@ public sealed class StatRuleTests
 
         Assert.DoesNotContain(typeof(StatGenerator).Assembly.GetReferencedAssemblies(),
             reference => reference.Name!.StartsWith("EliteMud"));
+    }
+
+    /// <summary>
+    /// A builder gives an item a bonus by the stat's key, and a developer adds a stat in one file
+    /// (docs/intents/22-equipment-modifiers.md): binding, checking and counting worn items know stats only through
+    /// the catalog's metadata (key, type, modifiable), not by name, not by their interfaces, not by location code and
+    /// not by scanning assemblies. The stats themselves know no location code either.
+    /// </summary>
+    /// <summary>
+    /// Game holds modifiers as <see cref="IStatModifier"/> without knowing a stat; the only implementation is
+    /// Application's <see cref="StatModifier{T}"/>, whose type argument must be a modifiable stat, so no game code makes a
+    /// modifier of anything else. Game doesn't depend on Application to hold them.
+    /// </summary>
+    [Fact]
+    public void AModifier_IsAlwaysAModifiableStats_AndGameKnowsNoStat()
+    {
+        var implementations = new[]
+            {
+                typeof(IStatModifier).Assembly, typeof(IStat).Assembly, typeof(ServerBootstrap).Assembly,
+                typeof(EliteMud.Legacy.Import.LegacyContentImporter).Assembly
+            }
+            .SelectMany(assembly => assembly.GetTypes())
+            .Where(type => type != typeof(IStatModifier) && typeof(IStatModifier).IsAssignableFrom(type)
+                || type.IsGenericTypeDefinition && type.GetInterfaces().Contains(typeof(IStatModifier)))
+            .Distinct()
+            .ToList();
+
+        Assert.Equal([typeof(StatModifier<>)], implementations);
+        Assert.DoesNotContain(typeof(IStatModifier).Assembly.GetReferencedAssemblies(),
+            reference => reference.Name == typeof(IStat).Assembly.GetName().Name);
+    }
+
+    [Fact]
+    public void ItemBonuses_AreBoundAndCounted_ByTheCatalogAlone()
+    {
+        IArchRule equipment = Types().That().Are(Equipment).Or().HaveFullName(WornItems)
+            .Should().NotDependOnAny([.. Stats, typeof(StrengthApply), typeof(AffectLocation), typeof(Assembly)])
+            .Because("a new stat is given by items through the catalog, with no edit here");
+        IArchRule eligibility = Types().That().Are(typeof(ItemModifierBinder), typeof(ContentValidator))
+            .Should().NotDependOnAny(typeof(IStat), typeof(IModifiableStat))
+            .Because("whether an item can change a stat is the catalog's Modifiable, which the build worked out");
+        IArchRule stats = Types().That().Are(Stats)
+            .Should().NotDependOnAny(typeof(AffectLocation))
+            .Because("only the LegacyLocations adapter knows location codes");
+
+        equipment.Check(Application);
+        eligibility.Check(Application);
+        stats.Check(Application);
+    }
+
+    /// <summary>
+    /// No key switch outside the translations of old vocabularies: read as syntax, a stat's key is a string only in
+    /// the stat's own file (once, as its Key) and in <see cref="KeyTranslations"/>.
+    /// </summary>
+    [Fact]
+    public void OnlyAStatAndTheOldVocabularies_NameAStatByItsKey()
+    {
+        var keys = StatCatalog.All.Select(stat => stat.Key).ToHashSet();
+        var source = Path.Combine(RealWorld.RepositoryRoot, "src");
+        var naming = new Dictionary<string, int>();
+        foreach (var file in Directory.GetFiles(source, "*.cs", SearchOption.AllDirectories)
+                     .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")))
+        {
+            var count = CSharpSyntaxTree.ParseText(File.ReadAllText(file)).GetRoot().DescendantNodes()
+                .OfType<LiteralExpressionSyntax>()
+                .Count(literal => literal.IsKind(SyntaxKind.StringLiteralExpression) && keys.Contains(literal.Token.ValueText));
+            if (count > 0)
+            {
+                naming[Path.GetRelativePath(source, file)] = count;
+            }
+        }
+
+        var statFiles = StatCatalog.All.Select(stat =>
+            Path.Combine("EliteMud.Application", "Stats", $"{stat.Stat.Name}.cs")).ToList();
+        Assert.All(statFiles, file => Assert.Equal(1, naming.GetValueOrDefault(file)));
+        Assert.Equal(statFiles.Concat(KeyTranslations).Order(StringComparer.Ordinal), naming.Keys.Order(StringComparer.Ordinal));
     }
 
     /// <summary>

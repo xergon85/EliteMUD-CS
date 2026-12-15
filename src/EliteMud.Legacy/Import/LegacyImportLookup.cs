@@ -68,43 +68,47 @@ internal static class LegacyImportLookup
         _ => $"Attack_{value}"
     };
 
-    public static string ApplyFromIndex(int value) => value switch
+    /// <summary>
+    /// The key an object's legacy A line (APPLY_*, structs.h:193–227) is written under in "modifiers": the stat's key
+    /// when the game has the stat, else the apply's own name, which the server loads with a warning.
+    /// </summary>
+    public static string ModifierFromApply(int value) => value switch
     {
-        0 => "None",
-        1 => "Strength",
-        2 => "Dexterity",
-        3 => "Intelligence",
-        4 => "Wisdom",
-        5 => "Constitution",
-        6 => "Charisma",
-        7 => "Class",
-        8 => "Level",
-        9 => "Age",
-        10 => "Weight",
-        11 => "Height",
-        12 => "Mana",
-        13 => "Hit",
-        14 => "Move",
-        15 => "Gold",
-        16 => "Experience",
-        17 => "Armor",
-        18 => "Hitroll",
-        19 => "Damroll",
-        20 => "SavingPhysical",
-        21 => "SavingMental",
-        22 => "SavingMagic",
-        23 => "SavingPoison",
-        24 => "MagicResistance",
-        25 => "Jump",
-        26 => "Steal",
-        27 => "Sneak",
-        28 => "Track",
-        29 => "Archery",
-        30 => "Throw",
-        31 => "Swim",
-        32 => "Dive",
-        33 => "Bitvector2",
-        _ => $"Apply_{value}"
+        0 => "none",
+        1 => "strength",
+        2 => "dexterity",
+        3 => "intelligence",
+        4 => "wisdom",
+        5 => "constitution",
+        6 => "charisma",
+        7 => "class",
+        8 => "level",
+        9 => "age",
+        10 => "weight",
+        11 => "height",
+        12 => "max_mana",
+        13 => "max_hit",
+        14 => "max_movement",
+        15 => "gold",
+        16 => "experience",
+        17 => "armor_class",
+        18 => "hitroll",
+        19 => "damroll",
+        20 => "saving_physical",
+        21 => "saving_mental",
+        22 => "saving_magic",
+        23 => "saving_poison",
+        24 => "magic_resistance",
+        25 => "jump",
+        26 => "steal",
+        27 => "sneak",
+        28 => "track",
+        29 => "archery",
+        30 => "throw",
+        31 => "swim",
+        32 => "dive",
+        33 => "bitvector2",
+        _ => $"apply_{value}"
     };
 
     public static string ItemTypeFromIndex(int value) => value switch

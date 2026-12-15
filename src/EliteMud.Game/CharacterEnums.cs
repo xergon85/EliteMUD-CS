@@ -130,5 +130,5 @@ public enum AffectLocation
     // === OTHER ===
     MagicResistance = 24,
     
-    // TODO: Add more APPLY_* locations as needed (see LegacyImportLookup.ApplyFromIndex)
+    // TODO: Add more APPLY_* locations as needed (see LegacyImportLookup.ModifierFromApply)
 }

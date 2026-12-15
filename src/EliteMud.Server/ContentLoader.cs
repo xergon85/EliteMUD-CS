@@ -1,11 +1,13 @@
 using System.Text.Json;
+using EliteMud.Application;
+using EliteMud.Application.Stats;
 using EliteMud.Application.World.Validation;
 using EliteMud.Game;
 using Microsoft.Extensions.Logging;
 
 namespace EliteMud.Server;
 
-internal static class ContentLoader
+internal static partial class ContentLoader
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -202,12 +204,17 @@ internal static class ContentLoader
         return mobs;
     }
 
-    public static IReadOnlyList<ObjectDefinition> LoadObjects(string contentRoot)
+    /// <summary>
+    /// The objects of content/objects/objects.json, and what binding their bonuses found (<see cref="ReadModifiers"/>).
+    /// </summary>
+    /// <param name="stats">The stats their bonuses can name: the game's catalog unless given</param>
+    public static (IReadOnlyList<ObjectDefinition> Objects, IReadOnlyList<ContentFinding> Findings) LoadObjects(
+        string contentRoot, IReadOnlyList<StatInfo>? stats = null)
     {
         var objectsPath = Path.Combine(contentRoot, "objects", "objects.json");
         if (!File.Exists(objectsPath))
         {
-            return Array.Empty<ObjectDefinition>();
+            return ([], []);
         }
 
         ObjectsFile? file;
@@ -219,51 +226,27 @@ internal static class ContentLoader
         catch (Exception exception)
         {
             Log.LogError(exception, "Failed to load objects: {Error}", exception.Message);
-            return Array.Empty<ObjectDefinition>();
+            return ([], []);
         }
 
         if (file?.Objects is null || file.Objects.Count == 0)
         {
-            return Array.Empty<ObjectDefinition>();
+            return ([], []);
         }
 
+        var binder = new ItemModifierBinder(stats ?? StatCatalog.All);
+        var source = SourceName(objectsPath);
+        var findings = new List<ContentFinding>();
         var objects = new List<ObjectDefinition>();
         foreach (var obj in file.Objects)
         {
-            // Use WearSlots if present, otherwise fallback to WearFlags (legacy JSON format)
-            var wearSlots = obj.WearSlots ?? obj.WearFlags ?? new List<string>();
-            var flags = obj.Flags ?? obj.ExtraFlags ?? new List<string>();
-            
-            // Parse affects from JSON
-            var affects = new List<ObjectAffect>();
-            if (obj.Affects != null)
+            if (ParseObjectDefinition(obj, source, binder, findings) is { } objectDef)
             {
-                foreach (var aff in obj.Affects)
-                {
-                    if (aff.Location != null && Enum.TryParse<AffectLocation>(aff.Location, true, out var location))
-                    {
-                        affects.Add(new ObjectAffect(location, aff.Modifier));
-                    }
-                }
+                objects.Add(objectDef);
             }
-            
-            objects.Add(new ObjectDefinition(
-                obj.Id,
-                obj.Name ?? string.Empty,
-                obj.ShortDescription ?? string.Empty,
-                obj.LongDescription ?? string.Empty,
-                obj.Description ?? string.Empty,
-                obj.Type ?? string.Empty,
-                wearSlots,
-                flags,
-                obj.Details,
-                obj.Values ?? new List<int>(),
-                obj.Weight,
-                obj.Cost,
-                affects));
         }
 
-        return objects;
+        return (objects, findings);
     }
 
     /// <summary>
@@ -608,20 +591,28 @@ internal static class ContentLoader
         return new SpellEffect(kind, parameters, $"effects[{index}]");
     }
 
-    public static (WorldDefinition? World, IReadOnlyList<MobDefinition> Mobs, IReadOnlyList<ObjectDefinition> Objects, IReadOnlyList<ZoneDefinition> Zones) LoadFromZoneFiles(string zonesDirectory, ILogger? log = null)
+    /// <summary>
+    /// The active zone files, and content/objects/objects.json for objects no zone has. Findings are what binding the
+    /// objects' bonuses found (<see cref="ReadModifiers"/>), for the objects kept.
+    /// </summary>
+    /// <param name="stats">The stats objects' bonuses can name: the game's catalog unless given</param>
+    public static (WorldDefinition? World, IReadOnlyList<MobDefinition> Mobs, IReadOnlyList<ObjectDefinition> Objects,
+        IReadOnlyList<ZoneDefinition> Zones, IReadOnlyList<ContentFinding> Findings) LoadFromZoneFiles(
+            string zonesDirectory, ILogger? log = null, IReadOnlyList<StatInfo>? stats = null)
     {
         log ??= Log;
+        var binder = new ItemModifierBinder(stats ?? StatCatalog.All);
         if (!Directory.Exists(zonesDirectory))
         {
             log.LogWarning("Zone directory not found: {Path}", zonesDirectory);
-            return (null, Array.Empty<MobDefinition>(), Array.Empty<ObjectDefinition>(), Array.Empty<ZoneDefinition>());
+            return (null, [], [], [], []);
         }
 
         var zoneFiles = Directory.GetFiles(zonesDirectory, "zone_*.json");
         if (zoneFiles.Length == 0)
         {
             log.LogWarning("No zone files found in: {Path}", zonesDirectory);
-            return (null, Array.Empty<MobDefinition>(), Array.Empty<ObjectDefinition>(), Array.Empty<ZoneDefinition>());
+            return (null, [], [], [], []);
         }
 
         log.LogInformation("Loading {Count} zone files...", zoneFiles.Length);
@@ -629,6 +620,7 @@ internal static class ContentLoader
         var allRooms = new Dictionary<int, RoomDefinition>();
         var allMobs = new Dictionary<int, MobDefinition>();
         var allObjects = new Dictionary<int, ObjectDefinition>();
+        var objectFindings = new Dictionary<int, List<ContentFinding>>();
         var allZones = new List<ZoneDefinition>();
 
         foreach (var zoneFile in zoneFiles)
@@ -700,12 +692,15 @@ internal static class ContentLoader
                 // Load objects
                 if (zoneData.Objects is not null)
                 {
+                    var source = SourceName(zoneFile);
                     foreach (var obj in zoneData.Objects)
                     {
-                        var objectDef = ParseObjectDefinition(obj);
+                        var findings = new List<ContentFinding>();
+                        var objectDef = ParseObjectDefinition(obj, source, binder, findings);
                         if (objectDef is not null)
                         {
                             allObjects[objectDef.Id] = objectDef;
+                            objectFindings[objectDef.Id] = findings;
                         }
                     }
                 }
@@ -757,17 +752,22 @@ internal static class ContentLoader
                 if (objectsFile?.Objects != null)
                 {
                     int loadedCount = 0;
+                    var source = SourceName(objectsPath);
                     foreach (var obj in objectsFile.Objects)
                     {
-                        var objectDef = ParseObjectDefinition(obj);
+                        // Only add if not already loaded from a zone file
+                        if (allObjects.ContainsKey(obj.Id))
+                        {
+                            continue;
+                        }
+
+                        var findings = new List<ContentFinding>();
+                        var objectDef = ParseObjectDefinition(obj, source, binder, findings);
                         if (objectDef is not null)
                         {
-                            // Only add if not already loaded from a zone file
-                            if (!allObjects.ContainsKey(objectDef.Id))
-                            {
-                                allObjects[objectDef.Id] = objectDef;
-                                loadedCount++;
-                            }
+                            allObjects[objectDef.Id] = objectDef;
+                            objectFindings[objectDef.Id] = findings;
+                            loadedCount++;
                         }
                     }
                     log.LogInformation("Loaded {Count} standalone objects from objects.json", loadedCount);
@@ -784,7 +784,8 @@ internal static class ContentLoader
             allRooms.Count, allMobs.Count, allObjects.Count, allZones.Count);
 
         var world = allRooms.Count > 0 ? new WorldDefinition(allRooms) : null;
-        return (world, allMobs.Values.ToList(), allObjects.Values.ToList(), allZones);
+        return (world, allMobs.Values.ToList(), allObjects.Values.ToList(), allZones,
+            objectFindings.Values.SelectMany(findings => findings).ToList());
     }
 
     private static MobDefinition? ParseMobDefinition(MobContent mob, ILogger log)
@@ -1004,56 +1005,19 @@ internal static class ContentLoader
         }
     }
 
-    private static ObjectDefinition? ParseObjectDefinition(ObjectContent obj)
+    /// <summary>
+    /// An object as both loaders read it (zone files and content/objects/objects.json): worn where its WearSlots say,
+    /// else its WearFlags (the legacy format), with the same slots for its armor rating; null without a name.
+    /// </summary>
+    private static ObjectDefinition? ParseObjectDefinition(
+        ObjectContent obj, string source, ItemModifierBinder binder, List<ContentFinding> findings)
     {
         if (string.IsNullOrWhiteSpace(obj.Name))
         {
             return null;
         }
 
-        ObjectDetails? details = obj.Details; // Details are already deserialized from JSON
-
-        // Convert object affects from content format to game format
-        var affects = (obj.Affects ?? Enumerable.Empty<ObjectAffectContent>())
-            .Select(a => new ObjectAffect(ParseAffectLocation(a.Location), a.Modifier))
-            .ToList();
-
-        // Legacy compatibility: If armor has ArmorClass in Details, automatically add it as an affect
-        // In legacy EliteMUD, armor pieces had AC value that would apply when worn
-        // Modern format uses Affects array, but old content has AC in Details.Armor.ArmorClass
-        if (details?.Armor != null && details.Armor.ArmorClass != 0)
-        {
-            // Legacy EliteMUD applies slot-based multipliers to armor AC:
-            // WEAR_BODY (chest): 3x, WEAR_HEAD (helm): 2x, WEAR_LEGS (pants): 2x, all others: 1x
-            // Determine multiplier from WearFlags
-            int multiplier = 1;
-            var wearFlags = obj.WearFlags ?? new List<string>();
-            
-            if (wearFlags.Any(f => f.Equals("Body", StringComparison.OrdinalIgnoreCase)))
-                multiplier = 3;
-            else if (wearFlags.Any(f => f.Equals("Head", StringComparison.OrdinalIgnoreCase)))
-                multiplier = 2;
-            else if (wearFlags.Any(f => f.Equals("Legs", StringComparison.OrdinalIgnoreCase)))
-                multiplier = 2;
-            
-            // Apply multiplier: armor with AC 3 on body gives -9 AC bonus (3 × 3)
-            // Negate because lower AC is better in EliteMUD
-            int acBonus = -(details.Armor.ArmorClass * multiplier);
-            affects.Add(new ObjectAffect(AffectLocation.ArmorClass, acBonus));
-        }
-
-        // Legacy compatibility: Convert HitPoints from armor/weapon Details to MaxHit affect
-        // In legacy EliteMUD, items could have HP/Mana/Move bonuses stored in Details
-        if (details?.Armor != null && details.Armor.HitPoints != 0)
-        {
-            affects.Add(new ObjectAffect(AffectLocation.MaxHit, details.Armor.HitPoints));
-        }
-        
-        if (details?.Weapon != null && details.Weapon.HitPoints != 0)
-        {
-            affects.Add(new ObjectAffect(AffectLocation.MaxHit, details.Weapon.HitPoints));
-        }
-
+        var wearSlots = obj.WearSlots ?? obj.WearFlags ?? [];
         return new ObjectDefinition(
             obj.Id,
             obj.Name,
@@ -1061,14 +1025,18 @@ internal static class ContentLoader
             obj.LongDescription ?? string.Empty,
             obj.Description ?? string.Empty,
             obj.Type ?? "Unknown",
-            obj.WearFlags ?? new List<string>(),
-            obj.ExtraFlags ?? new List<string>(),
-            details,
-            obj.Values ?? new List<int>(),
+            wearSlots,
+            obj.Flags ?? obj.ExtraFlags ?? [],
+            obj.Details, // Details are already deserialized from JSON
+            obj.Values ?? [],
             obj.Weight,
             obj.Cost,
-            affects);
+            ReadModifiers(obj, wearSlots, source, binder, findings));
     }
+
+    /// <summary>A content file as findings name it: its folder and name, e.g. "zones/zone_018_The Chessboard.json".</summary>
+    private static string SourceName(string path) =>
+        $"{Path.GetFileName(Path.GetDirectoryName(Path.GetFullPath(path)))}/{Path.GetFileName(path)}";
 
     private static ZoneResetDefinition ConvertResetCommand(ZoneResetContent cmd)
     {
@@ -1238,32 +1206,6 @@ internal static class ContentLoader
         };
     }
 
-    private static AffectLocation ParseAffectLocation(string? location)
-    {
-        return location?.ToLower() switch
-        {
-            "strength" or "str" => AffectLocation.Strength,
-            "dexterity" or "dex" => AffectLocation.Dexterity,
-            "intelligence" or "int" => AffectLocation.Intelligence,
-            "wisdom" or "wis" => AffectLocation.Wisdom,
-            "constitution" or "con" => AffectLocation.Constitution,
-            "charisma" or "cha" => AffectLocation.Charisma,
-            "armor" or "ac" => AffectLocation.Armor,  // Flat AC from Affects, no multiplier
-            "armorclass" => AffectLocation.ArmorClass, // Reserved for Details conversion with multiplier
-            "hitroll" => AffectLocation.Hitroll,
-            "damroll" => AffectLocation.Damroll,
-            "saving_physical" or "savingphysical" => AffectLocation.SavingPhysical,
-            "saving_mental" or "savingmental" => AffectLocation.SavingMental,
-            "saving_magic" or "savingmagic" => AffectLocation.SavingMagic,
-            "saving_poison" or "savingpoison" => AffectLocation.SavingPoison,
-            "magic_resistance" or "magicresistance" => AffectLocation.MagicResistance,
-            "hit" or "hp" or "maxhit" => AffectLocation.MaxHit,
-            "mana" or "maxmana" => AffectLocation.MaxMana,
-            "move" or "movement" or "maxmovement" => AffectLocation.MaxMovement,
-            _ => AffectLocation.None
-        };
-    }
-
     /// <summary>
     /// Parse room flags from JSON string array to RoomFlags enum.
     /// Example: ["Dark", "Indoors", "Lawful"] -> RoomFlags.Dark | RoomFlags.Indoors | RoomFlags.Lawful
@@ -1426,13 +1368,10 @@ internal static class ContentLoader
         public ObjectDetails? Details { get; set; }
         public int Weight { get; set; }
         public int Cost { get; set; }
-        public List<ObjectAffectContent>? Affects { get; set; }
-    }
-
-    private sealed class ObjectAffectContent
-    {
-        public string? Location { get; set; }
-        public int Modifier { get; set; }
+        // Bonuses are read as written, so a list or a bonus of the wrong type is a finding at its field, not a file that
+        // fails to load (ReadModifiers); Undefined when the field is missing, Null when it is written as null
+        public JsonElement Modifiers { get; set; }
+        public JsonElement Affects { get; set; } // Legacy format
     }
 
     private sealed class ZonesFile

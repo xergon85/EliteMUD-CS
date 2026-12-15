@@ -104,10 +104,73 @@ public sealed class OneFileStatTests
         }
 
         var found = (StatInfo?)fixture.GetType("Fixture.StatCatalog")!.GetMethod("Find")!.Invoke(null, ["luck"]);
-        Assert.Equal(new StatInfo("luck", fixture.GetType("Fixture.Luck")!, Modifiable: true), found);
+        Assert.Equal(("luck", fixture.GetType("Fixture.Luck"), true), (found!.Key, found.Stat, found.Modifiable));
         Assert.Null(EliteMud.Application.StatCatalog.Find("luck"));
         Assert.All(EliteMud.Application.StatCatalog.All,
             stat => Assert.Equal(typeof(IStat).Assembly, stat.Stat.Assembly));
+    }
+
+    private const string FireResistance = """
+        using EliteMud.Application.Stats;
+        using EliteMud.Application.World;
+        using EliteMud.Game;
+
+        namespace Fixture;
+
+        public sealed partial class FireResistance : IModifiableStat
+        {
+            public static string Key => "fire_resistance";
+
+            public static int Base(PlayerState player) => 0;
+
+            public static int Base(MobInstance mob) => 0;
+
+            public static int Limit(int value, ICombatant combatant, RulesContent rules) => value;
+        }
+
+        public static class Read
+        {
+            public static int FireResistance(RulesContent rules, ICombatant combatant) =>
+                new EffectiveStats(rules).Read<FireResistance>(combatant).Value;
+        }
+        """;
+
+    /// <summary>
+    /// Scenario 1 of docs/intents/22-equipment-modifiers.md: a stat in one file, with no location code, and a ring
+    /// that names it by its key in a zone file, loaded by the server's loader with the fixture's generated catalog. The
+    /// ring loads without a finding, and counts for a player and a mob while they wear it: 0, 10, 0.
+    /// </summary>
+    [Fact]
+    public void AStatInOneFile_CanBeGivenByARing_ThroughTheItemLoader()
+    {
+        var build = StatCompilation.Of(("FireResistance.cs", FireResistance));
+        Assert.Empty(build.Errors);
+        var fixture = build.Load();
+        var catalog = (IReadOnlyList<StatInfo>)fixture.GetType("Fixture.StatCatalog")!.GetProperty("All")!.GetValue(null)!;
+        var read = fixture.GetType("Fixture.Read")!.GetMethod("FireResistance")!;
+
+        using var zones = new ZoneFolder().With("""
+            { "Id": 3050, "Name": "ring fire", "ShortDescription": "a ring of fire", "Type": "Worn",
+              "WearFlags": [ "Take", "Finger" ], "modifiers": [ { "stat": "fire_resistance", "modifier": 10 } ] }
+            """);
+        var (objects, findings) = zones.Load(catalog);
+        Assert.Empty(findings);
+        var ring = Assert.Single(objects);
+
+        var player = new PlayerState(1, "Tester", 3001, level: 10, "warrior", "human", sex: 1);
+        var mob = new MobInstance(1, new MobDefinition(
+            100, "rat", "a rat", "A rat is here.", "Desc", 5, "Animal", "None",
+            [], new StatBlock(10, 10, 10, 10, 10, 10), [], 40, 100, 0, [], null));
+        foreach (var character in new ICombatant[] { player, mob })
+        {
+            Assert.Equal(0, read.Invoke(null, [Rules, character]));
+            Equip(character, new ObjectInstance(1, ring));
+            Assert.Equal(10, read.Invoke(null, [Rules, character]));
+            Unequip(character);
+            Assert.Equal(0, read.Invoke(null, [Rules, character]));
+        }
+
+        Assert.Null(EliteMud.Application.StatCatalog.Find("fire_resistance"));
     }
 
     private static ObjectInstance LuckyCharm() => new(1, new ObjectDefinition(
