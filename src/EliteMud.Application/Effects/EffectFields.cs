@@ -196,8 +196,13 @@ public sealed class BoundFields
 
     internal BoundFields(IReadOnlyDictionary<EffectField, object?> values) => _values = values;
 
-    /// <summary>The field's value; none if it couldn't be read, which only an effect that isn't bound sees.</summary>
-    public T Get<T>(EffectField<T> field) => _values.GetValueOrDefault(field) is T value ? value : default!;
+    /// <summary>The field's value, which is there for every field the object declared.</summary>
+    /// <exception cref="InvalidOperationException">If the field isn't one the object declared</exception>
+    public T Get<T>(EffectField<T> field) => _values.TryGetValue(field, out var value)
+        ? (T)value!
+        : throw new InvalidOperationException(
+            $"Field '{field.Name}' ({field.Purpose}) isn't one of the effect's declared fields. .Or() returns a new " +
+            "field: read the one .Or() returned.");
 }
 
 /// <summary>

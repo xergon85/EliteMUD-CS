@@ -533,10 +533,13 @@ internal static partial class ContentLoader
                 ReadEffects(spell.Effects) ?? AdaptHealingFormula(mechanics))
             {
                 // Both ways to write a heal: neither wins, and the spell can't be cast until one goes
-                ContentProblems = spell.Effects is { ValueKind: not JsonValueKind.Null }
-                                  && mechanics?.HealingFormula != null
-                    ? ["it has effects and a mechanics.healingFormula, the old way to write a heal; keep one"]
-                    : []
+                ContentProblems =
+                [
+                    .. spell.Effects is { ValueKind: not JsonValueKind.Null } && mechanics?.HealingFormula != null
+                        ? ["it has effects and a mechanics.healingFormula, the old way to write a heal; keep one"]
+                        : Array.Empty<string>(),
+                    .. KindsWrittenTwice(spell.Effects)
+                ]
             };
 
             spells[spell.Id] = metadata;
@@ -557,6 +560,19 @@ internal static partial class ContentLoader
         { ValueKind: JsonValueKind.Array } list => list.EnumerateArray().Select(ReadEffect).ToList(),
         _ => []
     };
+
+    /// <summary>
+    /// An effect whose kind is written twice, a null copy included: JSON readers disagree on which counts, so neither
+    /// does. Every other field written twice is its kind's to tell.
+    /// </summary>
+    private static IEnumerable<string> KindsWrittenTwice(JsonElement? effects) =>
+        effects is { ValueKind: JsonValueKind.Array } list
+            ? list.EnumerateArray()
+                .Select((effect, index) => (effect, index))
+                .Where(effect => effect.effect.ValueKind == JsonValueKind.Object
+                                 && effect.effect.EnumerateObject().Count(field => field.Name == "kind") > 1)
+                .Select(effect => $"effects[{effect.index}] has kind twice")
+            : [];
 
     /// <summary>
     /// Content written before effects (version 1) heals with mechanics.healingFormula: that is one heal effect with

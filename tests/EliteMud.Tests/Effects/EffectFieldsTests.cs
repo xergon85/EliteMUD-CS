@@ -106,6 +106,47 @@ public sealed class EffectFieldsTests : IDisposable
             .SelectMany(spell => spell.FormulaSlots)));
     }
 
+    /// <summary>A kind written twice is no kind at all, whichever copy comes first, a null one included.</summary>
+    [Theory]
+    [InlineData("""{"kind": "sparkle", "kind": "heal", "amount": 7}""")]
+    [InlineData("""{"kind": "heal", "kind": "sparkle", "amount": 7}""")]
+    [InlineData("""{"kind": null, "kind": "heal", "amount": 7}""")]
+    [InlineData("""{"kind": "heal", "kind": null, "amount": 7}""")]
+    public void AKindWrittenTwice_LeavesTheSpellOut(string effect)
+    {
+        var log = new FakeLogger<SpellRegistry>();
+        var formulas = new FormulaEvaluator();
+        var registry = new SpellRegistry(
+            new SpellMetadataRegistry(ContentLoader.LoadSpells(Written(effect))), formulas, Catalog(formulas), log);
+
+        Assert.Null(registry.Find("test ward"));
+        Assert.Equal(
+            ["Spell 997 'test ward' can't be cast: effects[0] has kind twice. Neither cast nor setspell offers it."],
+            log.Collector.GetSnapshot().Select(record => record.Message));
+    }
+
+    /// <summary>
+    /// A kind reads only the fields it declared: .Or() returns a new field, and reading the one it was made from is a
+    /// mistake in the kind, told as such, not a value of nothing.
+    /// </summary>
+    [Fact]
+    public void ReadingAFieldThatIsntDeclared_Throws_NamingIt()
+    {
+        var formulas = new FormulaEvaluator();
+        var spell = Registry(
+            Spell("""{"kind": "test-misread"}"""),
+            catalog: new EffectCatalog(formulas).Add(new MisreadEffect(), new MisreadHandler()), formulas: formulas)
+            .Find("test ward")!;
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => spell.Effect!.Apply(new EffectUse(spell, _target, _target, 10)));
+
+        Assert.Equal(
+            "Field 'note' (what it notes) isn't one of the effect's declared fields. .Or() returns a new field: " +
+            "read the one .Or() returned.",
+            error.Message);
+    }
+
     /// <summary>Startup and --validate leave a heal with its amount written twice out too, and check no formula of it.</summary>
     [Fact]
     public void AHealWithItsAmountTwice_IsLeftOut_AtStartupAndValidation()
@@ -319,7 +360,31 @@ public sealed class EffectFieldsTests : IDisposable
         Assert.Equal(new StatModifier<ArmorClass>(-10), Use(spell).Modifiers[0]);
     }
 
-    /// <summary>A stat the game doesn't have is bound once a catalog lists it, with no parser or key table changed.</summary>
+    /// <summary>What <c>test-misread</c> noted.</summary>
+public sealed record Noted(string Note);
+
+/// <summary><c>test-misread</c>: declares its note with a default, and reads the field it was made from.</summary>
+public sealed class MisreadEffect : EffectKind<Noted, Noted>
+{
+    private static readonly TextField Note = new("note", "what it notes");
+
+    public override string Kind => "test-misread";
+
+    public override string Purpose => "reads a field it didn't declare";
+
+    public override IReadOnlyList<EffectField> Fields => [Note.Or("")];
+
+    protected override Noted Resolve(BoundFields fields, EffectUse use) => new(fields.Get(Note));
+
+    protected override IEnumerable<Application.Skills.SkillMessage> Tell(Noted result, EffectUse use) => [];
+}
+
+public sealed class MisreadHandler : IEffectHandler<Noted, Noted>
+{
+    public Noted Apply(Noted effect, ICombatant target) => effect;
+}
+
+/// <summary>A stat the game doesn't have is bound once a catalog lists it, with no parser or key table changed.</summary>
     [Fact]
     public void AStatACatalogAdds_IsBound_WithNothingElseChanged()
     {
@@ -368,6 +433,7 @@ public sealed class EffectFieldsTests : IDisposable
     [InlineData("return math.max(1, div(level, 4))", 5)]
     [InlineData("local bonus = 2; if level > 10 then bonus = 3 end return bonus", 3)]
     [InlineData("return 2 -- random(1, 6)", 2)]
+    [InlineData("return #\"random\"", 6)]
     public void ADeterministicModifierFormula_PassesTheCheck_AndWorks(string formula, int atLevel20)
     {
         var spell = Registry(WardWith(effect => effect["modifiers"]![1]!["modifier"] = formula)).Find("test ward")!;
@@ -383,6 +449,7 @@ public sealed class EffectFieldsTests : IDisposable
     [Theory]
     [InlineData("if level > 10 then return math[\"ran\" .. \"dom\"](1, 6) end return 2")]
     [InlineData("if level > 10 then return random(1, 6) end return 2")]
+    [InlineData("local helper = \"random\"; if level > 10 then return math[helper](1, 6) end return 2")]
     public void RandomInAModifier_FailsWhenItRuns_BeforeTheHandler(string formula)
     {
         var spell = Registry(WardWith(effect => effect["modifiers"]![1]!["modifier"] = formula)).Find("test ward")!;
@@ -533,6 +600,30 @@ public sealed class EffectFieldsTests : IDisposable
 
         public override int Next(int minValue, int maxValue) => rolls[Count++];
     }
+}
+
+/// <summary>What <c>test-misread</c> noted.</summary>
+public sealed record Noted(string Note);
+
+/// <summary><c>test-misread</c>: declares its note with a default, and reads the field it was made from.</summary>
+public sealed class MisreadEffect : EffectKind<Noted, Noted>
+{
+    private static readonly TextField Note = new("note", "what it notes");
+
+    public override string Kind => "test-misread";
+
+    public override string Purpose => "reads a field it didn't declare";
+
+    public override IReadOnlyList<EffectField> Fields => [Note.Or("")];
+
+    protected override Noted Resolve(BoundFields fields, EffectUse use) => new(fields.Get(Note));
+
+    protected override IEnumerable<Application.Skills.SkillMessage> Tell(Noted result, EffectUse use) => [];
+}
+
+public sealed class MisreadHandler : IEffectHandler<Noted, Noted>
+{
+    public Noted Apply(Noted effect, ICombatant target) => effect;
 }
 
 /// <summary>A stat the game doesn't have, which only the catalog of one test lists.</summary>

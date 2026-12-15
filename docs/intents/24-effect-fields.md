@@ -127,7 +127,12 @@ Mend (999, a copy of cure light) in `MeadowMendTests`, and test ward (997, a `Si
      `EffectFieldsTests.ANullField_IsNotWritten_AtAnyDepth` (an extra `null` in a modifier and a `null` room bind,
      the room taking its default), `EffectFieldsTests.ANameWrittenTwice_LeavesTheSpellOut` (a modifier, a duration
      and a heal's amount each written twice, one copy broken or random: the one warning word for word, no formula
-     checked), `EffectFieldsTests.AHealWithItsAmountTwice_IsLeftOut_AtStartupAndValidation`. Checked by hand:
+     checked), `EffectFieldsTests.AHealWithItsAmountTwice_IsLeftOut_AtStartupAndValidation`,
+     `EffectFieldsTests.AKindWrittenTwice_LeavesTheSpellOut` (`sparkle` then `heal`, `heal` then `sparkle`, and a
+     `null` copy before and after: `Spell 997 'test ward' can't be cast: effects[0] has kind twice. ...`),
+     `EffectFieldsTests.ReadingAFieldThatIsntDeclared_Throws_NamingIt` (a test kind that declares `note` with `.Or`
+     and reads the field it was made from: `Field 'note' (what it notes) isn't one of the effect's declared fields.
+     .Or() returns a new field: read the one .Or() returned.`). Checked by hand:
      `--validate` with cure light's amount written twice prints `Spell 16 'cure light' can't be cast: effects[0]
      (heal) has amount twice. Neither cast nor setspell offers it.`
    - Startup and `--validate` read spells through the same `ServerBootstrap.BuildRules`:
@@ -160,9 +165,9 @@ Mend (999, a copy of cure light) in `MeadowMendTests`, and test ward (997, a `Si
      'victimAC'`; `math["ran" .. "dom"](1, 6)` with `random isn't allowed here`, from the sample run; `return level +`,
      `return victimAC` and `return level > 10`),
      `EffectFieldsTests.ADeterministicModifierFormula_PassesTheCheck_AndWorks` (`1 + div(level, 10)`,
-     `math.max(1, div(level, 4))`, a local set in a branch and `return 2 -- random(1, 6)`: no error, and their amounts at level 20),
-     `EffectFieldsTests.RandomInAModifier_FailsWhenItRuns_BeforeTheHandler` (the built name and the plain random
-     branch, never checked: 2 at level 5, then at 20 a `FormulaEvaluationException` naming the path and `random isn't
+     `math.max(1, div(level, 4))`, a local set in a branch, `return 2 -- random(1, 6)` and `return #"random"`: no error, and their amounts at level 20),
+     `EffectFieldsTests.RandomInAModifier_FailsWhenItRuns_BeforeTheHandler` (the built name, a name kept in a
+     variable and the plain random branch, never checked: 2 at level 5, then at 20 a `FormulaEvaluationException` naming the path and `random isn't
      allowed here`, with the handler asked once, for level 5).
 6. **Random-enabled fields.** With controlled randomness, two uses of one bound
    duration formula may differ. Each evaluates once per use. Existing heal rolls
@@ -181,7 +186,7 @@ handler, concrete effect or result, the tests' included) and `EffectRuleTests.Th
 `ReadEffects` and `ReadEffect`). Checked by hand that a `"amount"` literal in `EffectFields.cs` and a `HealEffect`
 property in `FieldReader` each fail them. `EffectRuleTests.Casting_KnowsNoKindOfEffect` is unchanged.
 
-The full suite: 1,549 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
+The full suite: 1,556 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
 `b2a0a05` too (1,485 of 1,486 there). Build warnings are the same nine. `--validate` on the real content finds no
 spell or formula problem, and the server starts with the seven spells and no warning.
 
@@ -199,7 +204,10 @@ spell or formula problem, and the server starts with the seven spells and no war
   adapter of `mechanics.healingFormula` makes its `amount` JSON text.
 - A name written twice in one object, at the effect or inside it, is a problem at that object
   (`effects[0].modifiers[0] (test-fields) has modifier twice`), and the spell is left out: JSON readers disagree on
-  which copy counts, so the game reads neither. A `kind` written twice is as before: the last counts.
+  which copy counts, so the game reads neither. A `kind` written twice, a `null` copy included, leaves the spell out
+  too (`effects[0] has kind twice`); the loader tells it, as it reads the kind.
+- `BoundFields.Get` throws for a field the effect didn't declare, naming it and saying that `.Or()` returns a new
+  field. Before, it gave nothing.
 - Application, `Effects/EffectFields.cs`: a kind declares its fields as `EffectField`s: `NumberField<TInputs>` (a
   whole number, or a formula of those inputs, with `Randomness.Allowed` or `Randomness.Forbidden`), `TextField`,
   `StatField` (a key the stat catalog lists as modifiable, bound to its `StatInfo`), `ObjectField<T>` (its parts, made
@@ -220,7 +228,8 @@ spell or formula problem, and the server starts with the seven spells and no war
   existing formula is allowed random, as before.
 - `FormulaNames` reads comments and strings in one pass, left to right as Lua does, so `--` inside a string
   (`"--"`, `'--'`, `[[--]]`) starts no comment and hides nothing after it from the random check or the unknown-name
-  check that every formula already had. The random check keeps the strings' text, so `math["random"]` still counts.
+  check that every formula already had. The random check reads a string's text only right after `[`, so
+  `math["random"]` counts and `#"random"` doesn't; a name kept in a variable (`math[helper]`) is refused when it runs.
 - Tests: `FieldsEffect`, `FieldsHandler`, `Fielded` and the `Luck` stat, only in the tests; `MarkEffect` declares its
   field the new way.
 - `docs/content-schema.md`: a number field's two forms, the wrong-type warnings and formulas that can't use random.
@@ -269,6 +278,9 @@ public sealed class FieldsEffect : EffectKind<Fielded, Fielded>
 - An object whose own fields have problems is never made: its kind's code sees only objects that read whole.
 
 ## Left for later
+
+- A default given with `.Or()` isn't held to the rules a written value meets: a `StatField` default of a read-only
+  stat, or an object default holding one, binds when the field is left out. Fixing it for every field type is open.
 
 - Armor and Bless in content, an apply-affect effect and renewal on recast (#31, the next job); their messages, and
   what `{ready^steady}` means, belong to delivery.

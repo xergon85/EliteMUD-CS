@@ -509,7 +509,7 @@ The file is at `"version": 2`, which added `effects`.
   (`Spell 999 'meadow mend' can't be cast: effects[0] has unknown kind 'sparkle' ...`). The warning gives every
   problem of the effect, each at its path, such as `effects[0].amount (heal) is true; it takes a whole number, or a
   formula of level`. A field that is `null` counts as not written; a field written twice in one object leaves the spell
-  out (`effects[0] (heal) has amount twice`). The rest of the content loads. A spell left out is
+  out (`effects[0] (heal) has amount twice`), and so does `kind` written twice (`effects[0] has kind twice`). The rest of the content loads. A spell left out is
   still defined: `spells` shows it to those who know it, and characters keep knowing it, but neither `cast` nor
   `setspell` offers it. A broken `amount` formula on a spell that can be cast stops the server, as any formula does.
 
@@ -524,7 +524,8 @@ The file is at `"version": 2`, which added `effects`.
   (`meadow mend.effects[0].amount`). `true`, an object or a list is the wrong type. A kind says for each number
   whether its formula may use `random`; one whose number is kept and worked out again later, such as a bonus, may
   not, and the check refuses it by any name (`random`, `math.random`, `local m = math; m.random`), saying the formula
-  `uses random, which it can't`; so does `randomseed`, and `math["random"]`; a name built while it runs
+  `uses random, which it can't`; so does `randomseed`, and `math["random"]` (text elsewhere, as in `#"random"`,
+  doesn't count); a name built or kept in a variable while it runs
   (`math["ran" .. "dom"]`) fails when it runs.
 - `mechanics` - the formulas of the spells written as a class in code (armor, bless, burning hands, lightning bolt,
   magic missile): `damageFormula`, or `durationFormula` with the bonuses of an affect. A spell with a class of its own

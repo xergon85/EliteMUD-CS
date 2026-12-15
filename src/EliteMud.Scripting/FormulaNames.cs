@@ -17,7 +17,7 @@ public static partial class FormulaNames
     /// <summary>Names the formula reads that aren't in <paramref name="allowed"/> and that it doesn't define itself.</summary>
     public static IReadOnlyList<string> FindUnknown(string formula, IReadOnlySet<string> allowed)
     {
-        var code = Strip(formula, keepStrings: false);
+        var code = Strip(formula, keepIndexes: false);
         var defined = DefinedNames(code);
 
         return Identifier().Matches(code)
@@ -28,10 +28,11 @@ public static partial class FormulaNames
     }
 
     /// <summary>
-    /// Whether the formula names random or randomseed anywhere outside its comments: as random, math.random,
-    /// math["random"] or any other way to reach it by that name. A name built at run time is refused when it runs.
+    /// Whether the formula names random or randomseed outside its comments and strings: as random, math.random, or as
+    /// an index (math["random"]). Text that isn't an index, such as #"random", doesn't count; a name built or kept in a
+    /// variable is refused when the formula runs.
     /// </summary>
-    public static bool ReadsRandom(string formula) => Random().IsMatch(Strip(formula, keepStrings: true));
+    public static bool ReadsRandom(string formula) => Random().IsMatch(Strip(formula, keepIndexes: true));
 
     /// <summary>Names a formula introduces: locals, function parameters, loop variables and assignment targets.</summary>
     private static HashSet<string> DefinedNames(string code)
@@ -50,9 +51,10 @@ public static partial class FormulaNames
 
     /// <summary>
     /// The formula without its comments, read left to right as Lua does, so "--" in a string starts no comment and a
-    /// quote in a comment starts no string. Strings become "" unless <paramref name="keepStrings"/>.
+    /// quote in a comment starts no string. Strings become "", but with <paramref name="keepIndexes"/> one right after
+    /// "[" keeps its text, since it names what it indexes.
     /// </summary>
-    private static string Strip(string formula, bool keepStrings)
+    private static string Strip(string formula, bool keepIndexes)
     {
         var code = new System.Text.StringBuilder(formula.Length);
         var at = 0;
@@ -70,7 +72,8 @@ public static partial class FormulaNames
             var end = formula[at] is '"' or '\'' ? QuotedEnd(formula, at) : LongBracket(formula, at);
             if (end > 0)
             {
-                code.Append(' ').Append(keepStrings ? formula[at..end] : "\"\"").Append(' ');
+                var index = keepIndexes && code.ToString().TrimEnd().EndsWith('[');
+                code.Append(' ').Append(index ? formula[at..end] : "\"\"").Append(' ');
                 at = end;
                 continue;
             }
