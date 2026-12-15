@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using EliteMud.Application.Stats;
 using EliteMud.Scripting;
 
@@ -18,7 +19,13 @@ public abstract class EffectField(string name, string purpose)
     public string Purpose => purpose;
 
     /// <summary>Whether the content must write it; one it may leave out has a default.</summary>
-    public bool Required { get; private protected set; } = true;
+    public bool Required => Default is null;
+
+    /// <summary>
+    /// What the field is when the content leaves it out, as JSON, so it is read as the content's own value would be;
+    /// the catalog reads it once when the kind is added (<see cref="FieldReader.Defaults"/>).
+    /// </summary>
+    internal JsonElement? Default { get; private protected set; }
 
     /// <summary>What it takes, for builders, e.g. "a whole number, or a formula of level"</summary>
     public abstract string Takes { get; }
@@ -26,10 +33,11 @@ public abstract class EffectField(string name, string purpose)
     /// <summary>The fields inside it: an object's, or the one entry of a list.</summary>
     public virtual IReadOnlyList<EffectField> Parts => [];
 
-    internal abstract object? Fallback { get; }
-
     /// <summary>Whether what is written counts as not written, as a blank formula does.</summary>
     internal virtual bool Blank(JsonElement value) => false;
+
+    /// <summary>Where a part of it is, for a default: "messages.room", or "modifiers[].stat" for a list's entry.</summary>
+    internal virtual string PartPath(string path, EffectField part) => $"{path}.{part.Name}";
 
     internal abstract object? ReadValue(JsonElement value, string at, FieldReader reader);
 }
@@ -37,16 +45,20 @@ public abstract class EffectField(string name, string purpose)
 /// <summary>A field whose value the kind's code gets as a <typeparamref name="T"/>.</summary>
 public abstract class EffectField<T>(string name, string purpose) : EffectField(name, purpose)
 {
-    private T _fallback = default!;
+    /// <summary>The same field, which the content may leave out, and then is this text, e.g. "hitroll".</summary>
+    public EffectField<T> Or(string value) =>
+        WithDefault(JsonValue.Create(value ?? throw new ArgumentNullException(nameof(value))));
 
-    internal override object? Fallback => _fallback;
+    /// <summary>The same field, which the content may leave out, and then is this whole number.</summary>
+    public EffectField<T> Or(int value) => WithDefault(JsonValue.Create(value));
 
-    /// <summary>The same field, which the content may leave out, and then is <paramref name="fallback"/>.</summary>
-    public EffectField<T> Or(T fallback)
+    /// <summary>The same field, which the content may leave out, and then is this JSON, e.g. an object or a list.</summary>
+    public EffectField<T> Or(JsonNode value) => WithDefault(value ?? throw new ArgumentNullException(nameof(value)));
+
+    private EffectField<T> WithDefault(JsonNode value)
     {
         var optional = (EffectField<T>)MemberwiseClone();
-        optional.Required = false;
-        optional._fallback = fallback;
+        optional.Default = JsonSerializer.SerializeToElement(value);
         return optional;
     }
 
@@ -181,6 +193,8 @@ public sealed class ListField<T>(string name, string purpose, EffectField<T> ent
 {
     public override IReadOnlyList<EffectField> Parts => [entry];
 
+    internal override string PartPath(string path, EffectField part) => $"{path}[]";
+
     public override string Takes => "a list";
 
     internal override IReadOnlyList<T> Read(JsonElement value, string at, FieldReader reader) =>
@@ -239,8 +253,40 @@ internal sealed class FieldReader(string kind, string owner, FormulaEvaluator fo
     }
 
     /// <summary>
+    /// Every problem the kind's defaults have, read as content would be, nested ones included, and their formulas
+    /// checked: a default content couldn't have is a mistake in the kind.
+    /// </summary>
+    public static IReadOnlyList<string> Defaults(
+        string kind, IReadOnlyList<EffectField> fields, FormulaEvaluator formulas, IReadOnlyList<StatInfo> stats)
+    {
+        var reader = new FieldReader(kind, $"{kind} default", formulas, stats);
+        reader.ReadDefaults(fields.Select(field => (field, field.Name)));
+        return [.. reader.Problems, .. FormulaChecker.Check(formulas, reader.Slots)];
+    }
+
+    private void ReadDefaults(IEnumerable<(EffectField Field, string Path)> fields)
+    {
+        foreach (var (field, path) in fields)
+        {
+            if (field.Default is { } value)
+            {
+                if (field.Blank(value))
+                {
+                    Problem(path, $"is blank; it takes {field.Takes}");
+                }
+                else
+                {
+                    field.ReadValue(value, path, this);
+                }
+            }
+
+            ReadDefaults(field.Parts.Select(part => (part, field.PartPath(path, part))));
+        }
+    }
+
+    /// <summary>
     /// An object's fields: none it doesn't take, none written twice, each it must have, and a null or blank one counts
-    /// as not written.
+    /// as not written. One not written is its default, read the same way.
     /// </summary>
     /// <param name="at">Where the object is, e.g. "effects[0]"</param>
     /// <param name="locate">Where each of its fields is</param>
@@ -273,17 +319,14 @@ internal sealed class FieldReader(string kind, string owner, FormulaEvaluator fo
                 continue;
             }
 
-            if (values.TryGetValue(field.Name, out var value) && !field.Blank(value))
+            var value = values.TryGetValue(field.Name, out var given) && !field.Blank(given) ? given : field.Default;
+            if (value is { } read)
             {
-                bound[field] = field.ReadValue(value, locate(field.Name), this);
-            }
-            else if (field.Required)
-            {
-                Problem(at, $"has no {field.Name}, the {field.Purpose}");
+                bound[field] = field.ReadValue(read, locate(field.Name), this);
             }
             else
             {
-                bound[field] = field.Fallback;
+                Problem(at, $"has no {field.Name}, the {field.Purpose}");
             }
         }
 

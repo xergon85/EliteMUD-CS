@@ -19,9 +19,17 @@ public sealed class EffectCatalog(FormulaEvaluator formulas, IReadOnlyList<StatI
     private readonly Dictionary<string, (string Purpose, Func<SpellEffect, string, EffectBinding> Bind)> _kinds = new();
 
     /// <summary>A kind and its handler: they must agree on the concrete effect and the result.</summary>
+    /// <exception cref="InvalidOperationException">If the kind is added twice, or has a default content couldn't have</exception>
     public EffectCatalog Add<TEffect, TResult>(
         EffectKind<TEffect, TResult> kind, IEffectHandler<TEffect, TResult> handler)
     {
+        var defaults = FieldReader.Defaults(kind.Kind, kind.Fields, formulas, _stats);
+        if (defaults.Count > 0)
+        {
+            throw new InvalidOperationException(
+                $"Effect kind '{kind.Kind}' has a default content couldn't have: {string.Join("; ", defaults)}");
+        }
+
         if (!_kinds.TryAdd(
                 kind.Kind, (kind.Purpose, (content, owner) => kind.Bind(content, owner, formulas, _stats, handler))))
         {

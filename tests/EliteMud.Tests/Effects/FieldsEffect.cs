@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using EliteMud.Application.Effects;
 using EliteMud.Application.Formulas;
 using EliteMud.Application.Skills;
@@ -41,7 +42,7 @@ public sealed class FieldsEffect : EffectKind<Fielded, Fielded>
     public static readonly EffectField<FieldMessages> Messages = new ObjectField<FieldMessages>(
             "messages", "what it says",
             messages => new FieldMessages(messages.Get(Recipient), messages.Get(Room)), Recipient, Room)
-        .Or(new FieldMessages("You feel different.", ""));
+        .Or(new JsonObject { ["recipient"] = "You feel different." });
 
     public override string Kind => "test-fields";
 

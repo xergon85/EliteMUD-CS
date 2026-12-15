@@ -106,6 +106,81 @@ public sealed class EffectFieldsTests : IDisposable
             .SelectMany(spell => spell.FormulaSlots)));
     }
 
+    /// <summary>
+    /// A default is JSON, read when the kind is added to a catalog as content would be, nested defaults and formulas
+    /// included: one the content couldn't have stops the registration, even if every spell writes the field.
+    /// </summary>
+    public static TheoryData<string, EffectField, string> BadDefaults => new()
+    {
+        { "read-only stat", new StatField("stat", "the stat it changes").Or("to_hit"),
+            "stat (test-defaults) is 'to_hit', a stat nothing can change" },
+        { "unknown stat", new StatField("stat", "the stat it changes").Or("hitrol"),
+            "stat (test-defaults) is 'hitrol', which is no stat" },
+        { "number for text", new TextField("note", "what it notes").Or(5),
+            "note (test-defaults) is 5; it takes text" },
+        { "random", Steady().Or("return random(1, 6)"),
+            "formula test-defaults default.modifier (\"return random(1, 6)\") uses random, which it can't: it must " +
+            "come out the same every time" },
+        { "fraction", Steady().Or(2.5), "modifier (test-defaults) is 2.5, which isn't a whole number" },
+        { "blank formula", Steady().Or(" "),
+            "modifier (test-defaults) is blank; it takes a whole number, or a formula of level without random" },
+        { "object", Note(new TextField("room", "what the room is told").Or("")).Or(new JsonObject { ["recipient"] = 5 }),
+            "messages.recipient (test-defaults) is 5; it takes text" },
+        { "object's part", Note(new TextField("room", "what the room is told").Or(true)),
+            "messages.room (test-defaults) is true; it takes text" },
+        { "list", Bonuses(Steady()).Or(new JsonArray(new JsonObject { ["stat"] = "to_hit", ["modifier"] = 1 })),
+            "modifiers[0].stat (test-defaults) is 'to_hit', a stat nothing can change" },
+        { "list entry's part", Bonuses(Steady().Or("return random(1, 6)")),
+            "formula test-defaults default.modifiers[].modifier (\"return random(1, 6)\") uses random, which it " +
+            "can't: it must come out the same every time" }
+    };
+
+    [Theory]
+    [MemberData(nameof(BadDefaults))]
+    public void ADefaultContentCouldntHave_StopsTheKindsRegistration(string what, EffectField field, string why)
+    {
+        var error = Assert.Throws<InvalidOperationException>(
+            () => new EffectCatalog(new FormulaEvaluator()).Add(new DefaultsEffect(field), new DefaultsHandler()));
+
+        Assert.Equal($"Effect kind 'test-defaults' has a default content couldn't have: {why}", error.Message);
+        Assert.NotEmpty(what);
+    }
+
+    /// <summary>The kind is refused when the game starts, though every spell writes the field.</summary>
+    [Fact]
+    public void ABadDefault_StopsTheGame_ThoughEverySpellWritesTheField()
+    {
+        var spells = ContentLoader.LoadSpells(Folder("""{"kind": "test-defaults", "stat": "hitroll"}""")).ToDictionary();
+
+        Assert.Throws<InvalidOperationException>(() => new TestGame(
+            TestWorld(), new FixedRandom(1), spells: spells,
+            effects: catalog => catalog.Add(
+                new DefaultsEffect(new StatField("stat", "the stat it changes").Or("to_hit")), new DefaultsHandler())));
+    }
+
+    [Fact]
+    public void ADefault_CantBeNothing() =>
+        Assert.Equal("value", Assert.Throws<ArgumentNullException>(
+            () => new TextField("note", "what it notes").Or((string)null!)).ParamName);
+
+    /// <summary>A good default is what a field left out comes to, typed as the content's own value would be.</summary>
+    [Fact]
+    public void AGoodDefault_IsUsed_WhenTheContentLeavesTheFieldOut()
+    {
+        var stat = new StatField("stat", "the stat it changes").Or("hitroll");
+        var steady = Steady().Or(5);
+        var level = new NumberField<LevelInputs>("level", "a level", Randomness.Allowed).Or("return level");
+
+        var left = Use<Defaulted>(Defaults("""{"kind": "test-defaults"}""", stat, steady, level), level: 20).Fields;
+        var written = Use<Defaulted>(Defaults(
+            """{"kind": "test-defaults", "stat": "damroll", "modifier": 3, "level": 7}""", stat, steady, level)).Fields;
+
+        Assert.Equal(new StatModifier<Hitroll>(2), left.Get(stat).Modifier(2));
+        Assert.Equal((5, 20), (left.Get(steady).At(new LevelInputs(20)), left.Get(level).At(new LevelInputs(20))));
+        Assert.Equal(new StatModifier<Damroll>(2), written.Get(stat).Modifier(2));
+        Assert.Equal((3, 7), (written.Get(steady).At(new LevelInputs(20)), written.Get(level).At(new LevelInputs(20))));
+    }
+
     /// <summary>A kind written twice is no kind at all, whichever copy comes first, a null one included.</summary>
     [Theory]
     [InlineData("""{"kind": "sparkle", "kind": "heal", "amount": 7}""")]
@@ -360,31 +435,7 @@ public sealed class EffectFieldsTests : IDisposable
         Assert.Equal(new StatModifier<ArmorClass>(-10), Use(spell).Modifiers[0]);
     }
 
-    /// <summary>What <c>test-misread</c> noted.</summary>
-public sealed record Noted(string Note);
-
-/// <summary><c>test-misread</c>: declares its note with a default, and reads the field it was made from.</summary>
-public sealed class MisreadEffect : EffectKind<Noted, Noted>
-{
-    private static readonly TextField Note = new("note", "what it notes");
-
-    public override string Kind => "test-misread";
-
-    public override string Purpose => "reads a field it didn't declare";
-
-    public override IReadOnlyList<EffectField> Fields => [Note.Or("")];
-
-    protected override Noted Resolve(BoundFields fields, EffectUse use) => new(fields.Get(Note));
-
-    protected override IEnumerable<Application.Skills.SkillMessage> Tell(Noted result, EffectUse use) => [];
-}
-
-public sealed class MisreadHandler : IEffectHandler<Noted, Noted>
-{
-    public Noted Apply(Noted effect, ICombatant target) => effect;
-}
-
-/// <summary>A stat the game doesn't have is bound once a catalog lists it, with no parser or key table changed.</summary>
+    /// <summary>A stat the game doesn't have is bound once a catalog lists it, with no parser or key table changed.</summary>
     [Fact]
     public void AStatACatalogAdds_IsBound_WithNothingElseChanged()
     {
@@ -513,6 +564,28 @@ public sealed class MisreadHandler : IEffectHandler<Noted, Noted>
 
     private Fielded Use(ISpellHandler spell, int level = 10) => Use<Fielded>(spell, level);
 
+    /// <summary>Test ward made of test-defaults with these fields, written as given.</summary>
+    private ISpellHandler Defaults(string effect, params EffectField[] fields)
+    {
+        var formulas = new FormulaEvaluator();
+        return Registry(
+            Spell(effect), catalog: new EffectCatalog(formulas).Add(new DefaultsEffect(fields), new DefaultsHandler()),
+            formulas: formulas).Find("test ward")!;
+    }
+
+    private static NumberField<LevelInputs> Steady() =>
+        new("modifier", "how much it changes the stat, the same at every use", Randomness.Forbidden);
+
+    private static ObjectField<string> Note(EffectField room)
+    {
+        var recipient = new TextField("recipient", "what the recipient is told");
+        return new ObjectField<string>("messages", "what it says", messages => messages.Get(recipient), recipient, room);
+    }
+
+    private static ListField<int> Bonuses(EffectField amount) => new("modifiers", "the stats it changes",
+        new ObjectField<int>("bonus", "a stat and how much it changes", _ => 0,
+            new StatField("stat", "the stat it changes"), amount));
+
     private TResult Use<TResult>(ISpellHandler spell, int level = 10) =>
         Assert.IsType<EffectOutcome<TResult>>(spell.Effect!.Apply(new EffectUse(spell, _target, _target, level))).Result;
 
@@ -624,6 +697,32 @@ public sealed class MisreadEffect : EffectKind<Noted, Noted>
 public sealed class MisreadHandler : IEffectHandler<Noted, Noted>
 {
     public Noted Apply(Noted effect, ICombatant target) => effect;
+}
+
+/// <summary>What <c>test-defaults</c> read: its fields, for the test to read.</summary>
+public sealed record Defaulted(BoundFields Fields);
+
+/// <summary><c>test-defaults</c>: takes whatever fields a test declares.</summary>
+public sealed class DefaultsEffect(params EffectField[] declared) : EffectKind<Defaulted, Defaulted>
+{
+    public DefaultsEffect() : this([])
+    {
+    }
+
+    public override string Kind => "test-defaults";
+
+    public override string Purpose => "takes the fields a test declares";
+
+    public override IReadOnlyList<EffectField> Fields => declared;
+
+    protected override Defaulted Resolve(BoundFields fields, EffectUse use) => new(fields);
+
+    protected override IEnumerable<Application.Skills.SkillMessage> Tell(Defaulted result, EffectUse use) => [];
+}
+
+public sealed class DefaultsHandler : IEffectHandler<Defaulted, Defaulted>
+{
+    public Defaulted Apply(Defaulted effect, ICombatant target) => effect;
 }
 
 /// <summary>A stat the game doesn't have, which only the catalog of one test lists.</summary>

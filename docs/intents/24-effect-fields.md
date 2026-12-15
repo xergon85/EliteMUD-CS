@@ -132,7 +132,15 @@ Mend (999, a copy of cure light) in `MeadowMendTests`, and test ward (997, a `Si
      `null` copy before and after: `Spell 997 'test ward' can't be cast: effects[0] has kind twice. ...`),
      `EffectFieldsTests.ReadingAFieldThatIsntDeclared_Throws_NamingIt` (a test kind that declares `note` with `.Or`
      and reads the field it was made from: `Field 'note' (what it notes) isn't one of the effect's declared fields.
-     .Or() returns a new field: read the one .Or() returned.`). Checked by hand:
+     .Or() returns a new field: read the one .Or() returned.`),
+     `EffectFieldsTests.ADefaultContentCouldntHave_StopsTheKindsRegistration` (a `test-defaults` kind with one field
+     each: a read-only and an unknown stat, a number for text, random in a no-random number, `2.5`, a blank formula, an
+     object default with `recipient: 5`, an object part's `true` default, a list default holding `to_hit`, and a list
+     entry's part with random: each the exact exception at `catalog.Add`, naming its path, e.g. `messages.recipient`
+     or `modifiers[0].stat`), `EffectFieldsTests.ABadDefault_StopsTheGame_ThoughEverySpellWritesTheField`,
+     `EffectFieldsTests.ADefault_CantBeNothing` (`Or(null)` throws `ArgumentNullException`),
+     `EffectFieldsTests.AGoodDefault_IsUsed_WhenTheContentLeavesTheFieldOut` (`Or("hitroll")`, `Or(5)` and
+     `Or("return level")`: hitroll, 5 and 20 when left out; what the content writes when it does). Checked by hand:
      `--validate` with cure light's amount written twice prints `Spell 16 'cure light' can't be cast: effects[0]
      (heal) has amount twice. Neither cast nor setspell offers it.`
    - Startup and `--validate` read spells through the same `ServerBootstrap.BuildRules`:
@@ -186,7 +194,7 @@ handler, concrete effect or result, the tests' included) and `EffectRuleTests.Th
 `ReadEffects` and `ReadEffect`). Checked by hand that a `"amount"` literal in `EffectFields.cs` and a `HealEffect`
 property in `FieldReader` each fail them. `EffectRuleTests.Casting_KnowsNoKindOfEffect` is unchanged.
 
-The full suite: 1,556 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
+The full suite: 1,569 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
 `b2a0a05` too (1,485 of 1,486 there). Build warnings are the same nine. `--validate` on the real content finds no
 spell or formula problem, and the server starts with the seven spells and no warning.
 
@@ -206,12 +214,20 @@ spell or formula problem, and the server starts with the seven spells and no war
   (`effects[0].modifiers[0] (test-fields) has modifier twice`), and the spell is left out: JSON readers disagree on
   which copy counts, so the game reads neither. A `kind` written twice, a `null` copy included, leaves the spell out
   too (`effects[0] has kind twice`); the loader tells it, as it reads the kind.
+- A default is read as content is: a field the content leaves out is read from its default through the same
+  `ReadValue`, so the kind's code still gets typed values. `EffectCatalog.Add` reads every default of the kind once,
+  nested ones and list entries' included, and checks their formulas with `FormulaChecker`; any problem throws
+  `Effect kind 'test-defaults' has a default content couldn't have: stat (test-defaults) is 'to_hit', a stat nothing
+  can change`, even if every spell writes the field.
 - `BoundFields.Get` throws for a field the effect didn't declare, naming it and saying that `.Or()` returns a new
   field. Before, it gave nothing.
 - Application, `Effects/EffectFields.cs`: a kind declares its fields as `EffectField`s: `NumberField<TInputs>` (a
   whole number, or a formula of those inputs, with `Randomness.Allowed` or `Randomness.Forbidden`), `TextField`,
   `StatField` (a key the stat catalog lists as modifiable, bound to its `StatInfo`), `ObjectField<T>` (its parts, made
-  into one value) and `ListField<T>` (each entry read as one field). `Or(default)` makes a field optional. Each field
+  into one value) and `ListField<T>` (each entry read as one field). `Or` makes a field optional with a default
+  given as JSON: `Or(string)` is a JSON string (`.Or("hitroll")`, `.Or("return 4 + div(level, 2)")`), `Or(int)` a
+  number, `Or(JsonNode)` an object or a list (`.Or(new JsonObject { ["recipient"] = "..." })`); no string is parsed
+  as JSON, and there is no typed `Or(T)`. Each field
   has `Name`, `Purpose`, `Required`, `Takes` (what it takes, for builders, also used in the problems) and `Parts`.
   The kind's code gets typed values: `fields.Get(Amount)` is a `BoundNumber<LevelInputs>`, whose `At(inputs)` is the
   number as written or its formula worked out then.
@@ -256,7 +272,7 @@ public sealed class FieldsEffect : EffectKind<Fielded, Fielded>
     public static readonly EffectField<FieldMessages> Messages = new ObjectField<FieldMessages>(
             "messages", "what it says",
             messages => new FieldMessages(messages.Get(Recipient), messages.Get(Room)), Recipient, Room)
-        .Or(new FieldMessages("You feel different.", ""));
+        .Or(new JsonObject { ["recipient"] = "You feel different." });
 
     public override IReadOnlyList<EffectField> Fields => [Duration, Modifiers, Messages];
     ...
@@ -279,8 +295,6 @@ public sealed class FieldsEffect : EffectKind<Fielded, Fielded>
 
 ## Left for later
 
-- A default given with `.Or()` isn't held to the rules a written value meets: a `StatField` default of a read-only
-  stat, or an object default holding one, binds when the field is left out. Fixing it for every field type is open.
 
 - Armor and Bless in content, an apply-affect effect and renewal on recast (#31, the next job); their messages, and
   what `{ready^steady}` means, belong to delivery.
