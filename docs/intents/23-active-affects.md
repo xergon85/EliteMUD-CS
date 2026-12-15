@@ -100,6 +100,17 @@ The goal is one active Bless per recipient with two bonuses sharing one lifetime
   for repair without applying it, ticking it or repeatedly wrapping it on save.
   New affects work and persist normally. Null and empty saves remain ordinary empty saves.
 
+- **An affect's bonus is typed (owner's review).** `AffectBonus.Of<T>() where T : IModifiableStat` is the only way to
+  make one: a sealed class with a private constructor and a get-only stat, not a record, so no constructor, object
+  initializer or `with` can give it a read-only stat or any other type. Same principle as #179 and #180.
+- **Retired kept records (owner's review).** A preserved record never reactivates an affect whose lifetime has ended.
+  A kept entry whose source has an affect on (restored beside it, or given later) belongs to that affect and is
+  retired at once: written back verbatim in a separate `Retired` part of the save, in its format's list, warned about
+  once per load, never restored. Whatever then ends the affect (expiry, removal, replacement followed by expiry),
+  repairing the record brings nothing back. A kept entry with no live counterpart keeps the agreed recovery: a missing
+  definition stays frozen and is restored once it exists, a malformed entry once it is repaired. An entry whose source
+  couldn't be read can't be matched and stays recoverable. Malformed records never make other affects disappear.
+
 ## Scenarios
 
 1. **One Bless, two bonuses.** Apply Bless to a player and a mob. Each gets one timer,
@@ -202,9 +213,20 @@ The goal is one active Bless per recipient with two bonuses sharing one lifetime
      saves with a wrong version or list: login with no affects and one warning; the text kept once in `Unreadable`
      through an empty save, a bless given, ticked, saved and reloaded at 5, and its expiry.
    - `SavedAffectsTests.NothingSaved_IsNoAffects` (null, empty, `null`, `[]`).
-   - From the review: `SavedAffectsTests.AKeptEntry_DoesntOutliveANewerOne` (a kept armor, new entry or old row, is
-     replaced by a new cast), `AnOldRowThatCouldntBeRead_GivenAnewAndEnded_DoesntComeBackWhenMended`,
-     `AnAffectTheGameDidntHave_GivenAnewAndEnded_DoesntComeBack`, `TwoOldRowsOfOneBonus_AreWarnedAboutAsOneBonusOfTwo`, `AnAffectWhoseFormulaFailsNow_IsKept_AndTheOthersLoad`,
+   - Retired records, all through `CharacterMapper`, each failing first:
+     - `SavedAffectsTests.AKeptSiblingOfAnAffectThatEnded_DoesntBringItBack(newFormat, brokenFirst)`: bless's hitroll
+       row at 0 beside a saving magic row with `"DurationHours":"invalid"` (and the same in version 2): bless whole at
+       0, ended by the next tick; the sibling, repaired to 5, brings no bless; it is retired once, warned about once.
+     - `AKeptSiblingOfAnAffectRemoved_DoesntBringItBack(newFormat)`: explicit removal, then repair: no bless.
+     - `AKeptEntryReplacedByANewAffectThatEnded_DoesntBringItBack`: a malformed armor (old row and version 2), and one
+       whose definition was missing, replaced by a cast that then ends; repaired: no armor.
+     - `AnUnrelatedKeptEntry_IsStillRestoredWhenMended`: beside bless's retired sibling, a malformed armor row repaired
+       is armor again.
+     - Unresolved records with no live counterpart keep their recovery:
+       `AnAffectTheGameDoesntHave_IsKept_WithItsTimeFrozen_UntilItDoes` and
+       `AnEntryThatCantBeRead_IsKeptAsItWas_AndTheOthersWork`. A `Retired` that isn't what a save writes makes the field
+       unreadable (`AFieldThatCantBeRead_IsKeptApart_AndNewAffectsWork`).
+   - From the review: `TwoOldRowsOfOneBonus_AreWarnedAboutAsOneBonusOfTwo`, `AnAffectWhoseFormulaFailsNow_IsKept_AndTheOthersLoad`,
      `AnOldRowWhoseFormulaFails_IsKept_NotTakenForAMissingLevel`, `ANameThatCantBeDecoded_IsAnEntryThatCantBeRead` and
      `AKeptTextThatCantBeDecoded_MakesTheFieldUnreadable`, `AFormulaReadingTheLevelBeforeItsOwnLocal_KeepsTheSavedAmount`,
      `ADeepOldRow_IsKept_AndTheSaveStillLoads`; a version 2 save without an `Affects` list is unreadable.
@@ -219,6 +241,11 @@ The goal is one active Bless per recipient with two bonuses sharing one lifetime
      reloaded with only its definition; ends after 7 ticks with its own wear-off text).
    - `StatModifierCompilationTests.ASaveAgainstASavingThrow_Compiles_AndAgainstHitroll_DoesntCompile`: CS0311 naming
      `ISavingThrow`, at `Hitroll`.
+   - `StatModifierCompilationTests.AnAffectBonusOfAModifiableStat_Compiles` (`AffectBonus.Of<Hitroll>`) and
+     `AnAffectBonusOfAnythingElse_DoesntCompile`, each with its exact diagnostics: the constructor
+     `new AffectBonus(new StatInfo("to_hit", typeof(ToHit)), _ => 3)` is CS1729; `Of<Hitroll>(...) with { Stat = ... }`
+     is CS8858 and CS0200; `new AffectBonus { Stat = ... }` is CS1729 and CS0200; `Of<ToHit>` and `Of<string>` are
+     CS0311 at `Of<...>`, naming `IModifiableStat`.
    - `AffectRuleTests.ThePath_DependsOnNoSpell_AndNotOnTheOldRows` (ArchUnit: the affect path, nested compiler types
      included, depends on neither `ArmorSpell` nor `BlessSpell`, and only `SavedAffects` on `OldAffectRows`),
      `AffectRuleTests.ThePath_NamesNoSpell` (Roslyn: no `Armor`, `Bless`, their classes or `SpellId` as identifiers,
@@ -246,8 +273,8 @@ Use disposable fixtures. Never modify real player saves to demonstrate migration
   `Origin` (`AffectOrigin`, a kind and an id: `cast 3`, `potion 3050`), the `SavedAmounts` an old save kept, its `Flag`
   and wear-off text. `AffectList.Add` replaces the affect of the same source; `Remove` takes a source. `AddAffects`,
   `AffectType` and `AffectLocation` are gone. `PlayerState.KeptAffects` holds what a save had that couldn't be used,
-  each entry with its source when it could be read (an old row's from its type); a new affect of that source replaces
-  it.
+  each entry with its source when it could be read (an old row's from its type); a new affect of that source retires
+  it (`KeptAffects.Retire`).
 - Application, `Affects/`: `IAffectDefinition` is what a source gives: its name, messages, duration and `AffectBonus`es
   (a stat and an amount by level). `Give` makes a fresh affect; `Restore` rebuilds a saved one, with no caster, from the
   same amount rule, and keeps the saved amount of a bonus that needs a level the save hasn't. `AffectDefinitions`
@@ -262,8 +289,9 @@ Use disposable fixtures. Never modify real player saves to demonstrate migration
 - `affects` and `stat` show an affect's lines from its modifiers and name, one per bonus as before; the tick service
   tells an affect's own wear-off text, or `The <name> spell wears off.`. Mob grouping reads affect flags.
 - Saving (`Session/SavedAffects`, `CharacterMapper`): the `Affects` field is written as
-  `{"Version":2,"Affects":[...],"OldAffects":[...],"Unreadable":"..."}`, one entry per source with `Source`, `Hours`,
-  and `Level`, `Origin` and `Amounts` only when it has them; nothing when there is nothing to keep. Old lists of rows
+  `{"Version":2,"Affects":[...],"OldAffects":[...],"Unreadable":"...","Retired":{"Affects":[...],"OldAffects":[...]}}`,
+  one entry per source with `Source`, `Hours`, and `Level`, `Origin` and `Amounts` only when it has them; the other
+  parts only when they hold something, and nothing when there is nothing to keep. Old lists of rows
   are read by `Session/OldAffectRows` alone. Every problem is a `[Load] Character <id> '<name>': ...` warning.
 - `docs/content-schema.md`: a saved affect's bonuses come from today's formulas.
 

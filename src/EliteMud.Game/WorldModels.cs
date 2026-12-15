@@ -143,21 +143,32 @@ public readonly record struct AffectOrigin(string Kind, int Id)
 /// <summary>
 /// A player's saved affects that the game can't use now, kept as they were saved so the next save writes them back
 /// once: entries it can't read or whose source it doesn't know (in the format they were saved in), and a whole field it
-/// couldn't read. None of them grants anything or counts down.
+/// couldn't read. None of them grants anything or counts down. An entry of an affect that has been on since is
+/// retired: kept as it was for repair by hand, but never restored, so it can't bring back an affect that ended.
 /// </summary>
 public sealed record KeptAffects(
     IReadOnlyList<KeptAffect> Entries, IReadOnlyList<KeptAffect> OldEntries, string? Unreadable)
 {
-    public bool IsEmpty => Entries.Count == 0 && OldEntries.Count == 0 && Unreadable is null;
+    /// <summary>Retired entries, in the format they were saved in.</summary>
+    public IReadOnlyList<string> RetiredEntries { get; init; } = [];
 
-    /// <summary>Without the entries of that source, which a new affect of it replaces; null if nothing is left.</summary>
-    public KeptAffects? Without(AffectSource source)
+    /// <summary>Retired old rows.</summary>
+    public IReadOnlyList<string> RetiredOldEntries { get; init; } = [];
+
+    public bool IsEmpty => Entries.Count == 0 && OldEntries.Count == 0 && Unreadable is null
+                           && RetiredEntries.Count == 0 && RetiredOldEntries.Count == 0;
+
+    /// <summary>With the entries of that source retired: an affect of it is on, and whenever it ends, it has ended.</summary>
+    public KeptAffects Retire(AffectSource source) => this with
     {
-        var left = new KeptAffects(
-            [.. Entries.Where(entry => entry.Source != source)], [.. OldEntries.Where(entry => entry.Source != source)],
-            Unreadable);
-        return left.IsEmpty ? null : left;
-    }
+        Entries = [.. Entries.Where(entry => entry.Source != source)],
+        OldEntries = [.. OldEntries.Where(entry => entry.Source != source)],
+        RetiredEntries = [.. RetiredEntries, .. Entries.Where(entry => entry.Source == source).Select(entry => entry.Raw)],
+        RetiredOldEntries =
+        [
+            .. RetiredOldEntries, .. OldEntries.Where(entry => entry.Source == source).Select(entry => entry.Raw)
+        ]
+    };
 }
 
 /// <summary>A saved entry kept as it was, and its source when it could be read.</summary>
@@ -742,11 +753,11 @@ public sealed class PlayerState : ICombatant
 
     public IReadOnlyList<Affect> Affects => _affects.All;
 
-    /// <summary>Adds an affect, replacing the one of its source, and any kept from a save, which it supersedes.</summary>
+    /// <summary>Adds an affect, replacing the one of its source, and retires any kept from a save of that source.</summary>
     public void AddAffect(Affect affect)
     {
         _affects.Add(affect);
-        KeptAffects = KeptAffects?.Without(affect.Source);
+        KeptAffects = KeptAffects?.Retire(affect.Source);
     }
 
     public bool RemoveAffect(AffectSource source) => _affects.Remove(source);

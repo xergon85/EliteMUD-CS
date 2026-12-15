@@ -494,6 +494,8 @@ public sealed class SavedAffectsTests : IDisposable
     [InlineData("""{"Version":2,"Affects":null}""", "is neither a list of affects nor saved affects of this version")]
     [InlineData("""{"Version":2,"Affects":[],"OldAffects":5}""", "is neither a list of affects nor saved affects of this version")]
     [InlineData("""{"Version":2,"Affects":[],"Unreadable":5}""", "is neither a list of affects nor saved affects of this version")]
+    [InlineData("""{"Version":2,"Affects":[],"Retired":5}""", "is neither a list of affects nor saved affects of this version")]
+    [InlineData("""{"Version":2,"Affects":[],"Retired":{"Affects":{}}}""", "is neither a list of affects nor saved affects of this version")]
     public void AFieldThatCantBeRead_IsKeptApart_AndNewAffectsWork(string saved, string problem)
     {
         var character = Character(saved);
@@ -526,60 +528,119 @@ public sealed class SavedAffectsTests : IDisposable
         AssertKeptOnce(character, saved, blessHours: null);
     }
 
+    // ===== Retired: a kept entry of an affect whose lifetime ended never brings it back =====
+
+    private const string BlessHitrollAt0 = """{"Type":16,"Location":18,"Modifier":2,"DurationHours":0}""";
+    private const string BlessSavesInvalid = """{"Type":16,"Location":22,"Modifier":5,"DurationHours":"invalid"}""";
+    private const string NewBlessAt0 = """{"Source":{"Kind":"spell","Id":3},"Hours":0}""";
+    private const string NewBlessInvalid = """{"Source":{"Kind":"spell","Id":3},"Hours":"invalid"}""";
+
     /// <summary>
-    /// Armor kept because it couldn't be read, in either format, is replaced by a new armor, as a cast replaces one: it
-    /// isn't saved again, so it can't come back after the new one ends.
+    /// Bless at 0 beside a sibling that couldn't be read: bless is on for its last tick and ends; the sibling, mended,
+    /// brings no bless back. It is kept apart, retired, once, in the format it was saved in. Either format, either order.
+    /// </summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void AKeptSiblingOfAnAffectThatEnded_DoesntBringItBack(bool newFormat, bool brokenFirst)
+    {
+        var (good, broken) = newFormat ? (NewBlessAt0, NewBlessInvalid) : (BlessHitrollAt0, BlessSavesInvalid);
+        var entries = brokenFirst ? $"{broken},{good}" : $"{good},{broken}";
+        var character = Character(newFormat ? $$"""{"Version":2,"Affects":[{{entries}}]}""" : $"[{entries}]");
+
+        var player = Load(character);
+        Assert.Equal((2, 0), (_stats.Read<Hitroll>(player).Value, Assert.Single(player.Affects).DurationHours));
+        Assert.Contains(Warnings(), warning => warning.Contains("retired, never restored"));
+        player.TickAffects();
+        Save(character, player);
+        AssertRetiredOnce(character, broken, newFormat);
+
+        Assert.Empty(MendAndLoad(character, "5").Affects);
+        Assert.Equal(["Affects holds 1 retired entry of affects that have been on since; kept as it was, never restored"],
+            Warnings());
+        Save(character, Load(character));
+        AssertRetiredOnce(character, broken.Replace("\"invalid\"", "5"), newFormat);
+    }
+
+    /// <summary>Bless on beside a sibling that couldn't be read, then removed: the sibling, mended, brings no bless.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AKeptSiblingOfAnAffectRemoved_DoesntBringItBack(bool newFormat)
+    {
+        var (good, broken) = newFormat
+            ? (NewBlessAt0.Replace("\"Hours\":0", "\"Hours\":5"), NewBlessInvalid)
+            : (BlessHitrollAt0.Replace(":0}", ":5}"), BlessSavesInvalid);
+        var character = Character(newFormat ? $$"""{"Version":2,"Affects":[{{good}},{{broken}}]}""" : $"[{good},{broken}]");
+        var player = Load(character);
+
+        Assert.True(player.RemoveAffect(TestAffects.BlessSource));
+        Save(character, player);
+
+        Assert.Empty(MendAndLoad(character, "5").Affects);
+        AssertRetiredOnce(character, broken.Replace("\"invalid\"", "5"), newFormat);
+    }
+
+    /// <summary>
+    /// Armor that couldn't be read, then armor cast, which replaces it, then ended: the kept armor, mended, brings no
+    /// armor back. The same for one the game didn't have when it was saved. Either format.
     /// </summary>
     [Theory]
     [InlineData("""{"Source":{"Kind":"spell","Id":1},"Hours":"invalid"}""", false)]
     [InlineData(ArmorWithAnInvalidDuration, true)]
-    public void AKeptEntry_DoesntOutliveANewerOne(string broken, bool old)
+    [InlineData("""{"Source":{"Kind":"spell","Id":1},"Hours":11}""", false)]
+    public void AKeptEntryReplacedByANewAffectThatEnded_DoesntBringItBack(string kept, bool old)
     {
-        var character = Character(old ? $"[{broken}]" : $$"""{"Version":2,"Affects":[{{broken}}]}""");
-        var player = Load(character);
+        var character = Character(old ? $"[{kept}]" : $$"""{"Version":2,"Affects":[{{kept}}]}""");
+        var player = Load(character, kept.Contains("invalid") ? null : new AffectDefinitions([Bless]));
         player.AddAffect(Armor.Give(30, AffectOrigin.Cast(new SpellId(1))));
         Save(character, player);
-        Assert.Equal(0, Occurrences(character.Affects!, broken));
-        character.Affects = character.Affects!.Replace("\"invalid\"", "3");
-        _log = new FakeLogger();
+        Assert.Equal((24, 30), (Load(character).Affects[0].DurationHours, Load(character).Affects[0].InvocationLevel));
+        player.Affects[0].DurationHours = 0;
+        player.TickAffects();
+        Save(character, player);
 
-        var loaded = Load(character);
-
-        var armor = Assert.Single(loaded.Affects);
-        Assert.Equal((24, 30), (armor.DurationHours, armor.InvocationLevel));
-        Assert.Empty(Warnings());
+        Assert.Empty(MendAndLoad(character, "11").Affects);
+        AssertRetiredOnce(character, kept.Replace("\"invalid\"", "11"), !old);
     }
 
     /// <summary>
-    /// An old armor row with a duration that isn't a number, then armor cast and ended: mending the row in the save
-    /// brings back no armor.
+    /// Beside bless's retired sibling, armor that couldn't be read belongs to no affect that was on: mended, it is armor
+    /// again, for the time it had.
     /// </summary>
     [Fact]
-    public void AnOldRowThatCouldntBeRead_GivenAnewAndEnded_DoesntComeBackWhenMended()
+    public void AnUnrelatedKeptEntry_IsStillRestoredWhenMended()
     {
-        var character = Character($"[{ArmorWithAnInvalidDuration}]");
+        var character = Character($"[{BlessHitrollAt0},{BlessSavesInvalid},{ArmorWithAnInvalidDuration}]");
         var player = Load(character);
-        player.AddAffect(Armor.Give(30, AffectOrigin.Cast(new SpellId(1))));
-        player.Affects[0].DurationHours = 0;
         player.TickAffects();
         Save(character, player);
-        character.Affects = character.Affects?.Replace("\"invalid\"", "11");
 
-        Assert.Empty(Load(character).Affects);
+        var mended = MendAndLoad(character, "7");
+
+        var armor = Assert.Single(mended.Affects);
+        Assert.Equal((TestAffects.ArmorSource, 7), (armor.Source, armor.DurationHours));
+        Save(character, mended);
+        AssertRetiredOnce(character, BlessSavesInvalid.Replace("\"invalid\"", "7"), newFormat: false);
     }
 
-    /// <summary>Armor kept because the game doesn't have it, then given anew and ended, doesn't come back.</summary>
-    [Fact]
-    public void AnAffectTheGameDidntHave_GivenAnewAndEnded_DoesntComeBack()
+    private PlayerState MendAndLoad(Character character, string hours)
     {
-        var character = Character("""{"Version":2,"Affects":[{"Source":{"Kind":"spell","Id":1},"Hours":11}]}""");
-        var player = Load(character, new AffectDefinitions([Bless]));
-        player.AddAffect(Armor.Give(30, AffectOrigin.Cast(new SpellId(1))));
-        player.Affects[0].DurationHours = 0;
-        player.TickAffects();
-        Save(character, player);
+        character.Affects = character.Affects!.Replace("\"invalid\"", hours);
+        _log = new FakeLogger();
+        return Load(character);
+    }
 
-        Assert.Null(character.Affects);
+    /// <summary>The save's retired part holds that entry once, in the list of its format, and nothing else does.</summary>
+    private static void AssertRetiredOnce(Character character, string entry, bool newFormat)
+    {
+        using var document = JsonDocument.Parse(character.Affects!);
+        var retired = document.RootElement.GetProperty("Retired");
+        Assert.Equal([entry],
+            retired.GetProperty(newFormat ? "Affects" : "OldAffects").EnumerateArray().Select(e => e.GetRawText()));
+        Assert.Equal(1, Occurrences(character.Affects!, entry));
     }
 
     /// <summary>

@@ -60,7 +60,7 @@ internal static class SavedAffects
         if (root.ValueKind == JsonValueKind.Array)
         {
             var (old, keptRows) = OldAffectRows.Read([.. root.EnumerateArray()], field, definitions, warn);
-            return (old, Kept([], keptRows, null));
+            return (old, Kept(old, new KeptAffects([], keptRows, null), warn));
         }
 
         var unreadable = default(JsonElement);
@@ -69,6 +69,7 @@ internal static class SavedAffects
             || !version.TryGetInt32(out var number) || number != Version
             || !root.TryGetProperty(field, out var list) || list.ValueKind != JsonValueKind.Array
             || List(root, field) is not { } entries || List(root, "OldAffects") is not { } oldEntries
+            || Retired(root) is not var (retiredEntries, retiredOldEntries)
             || root.TryGetProperty("Unreadable", out unreadable)
             && (unreadable.ValueKind is not (JsonValueKind.Null or JsonValueKind.String)
                 || unreadable.ValueKind == JsonValueKind.String && Text(unreadable) is null))
@@ -137,7 +138,17 @@ internal static class SavedAffects
             }
         }
 
-        return (restored, Kept(kept, keptOld, text));
+        var retired = retiredEntries.Count + retiredOldEntries.Count;
+        if (retired > 0)
+        {
+            warn($"{field} holds {retired} retired {(retired == 1 ? "entry" : "entries")} of affects that have been " +
+                 $"on since; kept as {(retired == 1 ? "it was" : "they were")}, never restored");
+        }
+
+        return (restored, Kept(restored, new KeptAffects(kept, keptOld, text)
+        {
+            RetiredEntries = retiredEntries, RetiredOldEntries = retiredOldEntries
+        }, warn));
     }
 
     /// <summary>The affect its definition rebuilds from a save, or why it can't now.</summary>
@@ -198,6 +209,14 @@ internal static class SavedAffects
                 writer.WriteString("Unreadable", kept.Unreadable);
             }
 
+            if (kept.RetiredEntries.Count + kept.RetiredOldEntries.Count > 0)
+            {
+                writer.WriteStartObject("Retired");
+                WriteRaw(writer, "Affects", kept.RetiredEntries);
+                WriteRaw(writer, "OldAffects", kept.RetiredOldEntries);
+                writer.WriteEndObject();
+            }
+
             writer.WriteEndObject();
         }
 
@@ -252,10 +271,53 @@ internal static class SavedAffects
         return ([], new KeptAffects([], [], json));
     }
 
-    private static KeptAffects? Kept(List<KeptAffect> entries, List<KeptAffect> oldEntries, string? unreadable)
+    /// <summary>
+    /// What is kept, with the entries of an affect that is on retired: whenever that affect ends, they must not bring it
+    /// back. Null if nothing is kept.
+    /// </summary>
+    private static KeptAffects? Kept(IReadOnlyList<Affect> on, KeptAffects kept, Action<string> warn)
     {
-        var kept = new KeptAffects(entries, oldEntries, unreadable);
+        foreach (var source in on.Select(affect => affect.Source))
+        {
+            foreach (var entry in kept.Entries.Concat(kept.OldEntries).Where(entry => entry.Source == source))
+            {
+                warn($"Affects keeps an entry of {source}, which is on; retired, never restored: {entry.Raw}");
+            }
+
+            kept = kept.Retire(source);
+        }
+
         return kept.IsEmpty ? null : kept;
+    }
+
+    /// <summary>The retired entries and old rows: none if there is no Retired; null if it isn't what a save writes.</summary>
+    private static (List<string> Entries, List<string> OldEntries)? Retired(JsonElement root)
+    {
+        if (!root.TryGetProperty("Retired", out var retired) || retired.ValueKind == JsonValueKind.Null)
+        {
+            return ([], []);
+        }
+
+        return retired.ValueKind == JsonValueKind.Object
+               && List(retired, "Affects") is { } entries && List(retired, "OldAffects") is { } oldEntries
+            ? ([.. entries.Select(entry => entry.GetRawText())], [.. oldEntries.Select(entry => entry.GetRawText())])
+            : null;
+    }
+
+    private static void WriteRaw(Utf8JsonWriter writer, string name, IReadOnlyList<string> entries)
+    {
+        if (entries.Count == 0)
+        {
+            return;
+        }
+
+        writer.WriteStartArray(name);
+        foreach (var entry in entries)
+        {
+            writer.WriteRawValue(entry);
+        }
+
+        writer.WriteEndArray();
     }
 
     /// <summary>The object's list of that name: empty if it has none, null if it isn't a list.</summary>
