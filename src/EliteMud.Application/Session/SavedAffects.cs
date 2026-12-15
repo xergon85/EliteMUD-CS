@@ -69,6 +69,7 @@ internal static class SavedAffects
             || !version.TryGetInt32(out var number) || number != Version
             || !root.TryGetProperty(field, out var list) || list.ValueKind != JsonValueKind.Array
             || List(root, field) is not { } entries || List(root, "OldAffects") is not { } oldEntries
+            || entries.Concat(oldEntries).Any(entry => Depth(entry) > MaxListDepth - 1)
             || Retired(root) is not var (retiredEntries, retiredOldEntries)
             || root.TryGetProperty("Unreadable", out unreadable)
             && (unreadable.ValueKind is not (JsonValueKind.Null or JsonValueKind.String)
@@ -298,15 +299,38 @@ internal static class SavedAffects
             return ([], []);
         }
 
-        // Only what a save writes: one or both lists, and nothing else, so a misspelled list isn't taken for none
-        return retired.ValueKind == JsonValueKind.Object
-               && retired.EnumerateObject().Any()
-               && retired.EnumerateObject().All(list =>
-                   list.Name is "Affects" or "OldAffects" && list.Value.ValueKind == JsonValueKind.Array)
-               && List(retired, "Affects") is { } entries && List(retired, "OldAffects") is { } oldEntries
-            ? ([.. entries.Select(entry => entry.GetRawText())], [.. oldEntries.Select(entry => entry.GetRawText())])
-            : null;
+        // Only what a save writes: one or both lists, each once, and nothing else, so a misspelled or repeated list isn't
+        // taken for none
+        try
+        {
+            var names = retired.ValueKind == JsonValueKind.Object
+                ? retired.EnumerateObject().Select(list => list.Value.ValueKind == JsonValueKind.Array ? list.Name : "")
+                    .ToList()
+                : [];
+            return names.Count > 0 && names.All(name => name is "Affects" or "OldAffects")
+                                   && names.Distinct().Count() == names.Count
+                                   && List(retired, "Affects") is { } entries
+                                   && List(retired, "OldAffects") is { } oldEntries
+                ? ([.. entries.Select(entry => entry.GetRawText())], [.. oldEntries.Select(entry => entry.GetRawText())])
+                : null;
+        }
+        catch (InvalidOperationException)
+        {
+            return null; // a name that can't be decoded
+        }
     }
+
+    /// <summary>
+    /// How deep an element's containers go: 0 for a value. An entry of Affects or OldAffects may be retired, one level deeper, so it
+    /// can be no deeper than the save allows less that level.
+    /// </summary>
+    private static int Depth(JsonElement element) => element.ValueKind switch
+    {
+        JsonValueKind.Object =>
+            1 + element.EnumerateObject().Select(property => Depth(property.Value)).DefaultIfEmpty(0).Max(),
+        JsonValueKind.Array => 1 + element.EnumerateArray().Select(Depth).DefaultIfEmpty(0).Max(),
+        _ => 0
+    };
 
     private static void WriteRaw(Utf8JsonWriter writer, string name, IReadOnlyList<string> entries)
     {

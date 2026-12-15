@@ -498,6 +498,9 @@ public sealed class SavedAffectsTests : IDisposable
     [InlineData("""{"Version":2,"Affects":[],"Retired":{"Affects":{}}}""", "is neither a list of affects nor saved affects of this version")]
     [InlineData("""{"Version":2,"Affects":[],"Retired":{"Affect":[{"Type":16}]}}""", "is neither a list of affects nor saved affects of this version")]
     [InlineData("""{"Version":2,"Affects":[],"Retired":{}}""", "is neither a list of affects nor saved affects of this version")]
+    [InlineData("""{"Version":2,"Affects":[],"Retired":{"\uD800":[]}}""", "is neither a list of affects nor saved affects of this version")]
+    [InlineData("""{"Version":2,"Affects":[],"Retired":{"Affects":[{"Hours":3}],"Affects":[]}}""", "is neither a list of affects nor saved affects of this version")]
+    [InlineData("""{"Version":2,"Affects":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}""", "is neither a list of affects nor saved affects of this version")]
     public void AFieldThatCantBeRead_IsKeptApart_AndNewAffectsWork(string saved, string problem)
     {
         var character = Character(saved);
