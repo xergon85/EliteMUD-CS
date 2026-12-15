@@ -17,7 +17,14 @@ public static class FormulaChecker
         var errors = new List<string>();
         foreach (var slot in slots.Where(slot => !string.IsNullOrWhiteSpace(slot.Formula)))
         {
-            // Static check first: catches unknown names in every branch, not just the one the sample run takes
+            // Static checks first: they see every branch, not just the one the sample run takes
+            if (slot.Randomness == Randomness.Forbidden && FormulaNames.ReadsRandom(slot.Formula!))
+            {
+                errors.Add($"formula {slot.Name} (\"{slot.Formula}\") uses random, which it can't: "
+                           + "it must come out the same every time");
+                continue;
+            }
+
             var allowed = AllowedNames(slot.InputsType);
             var unknown = FormulaNames.FindUnknown(slot.Formula!, allowed);
             if (unknown.Count > 0)
@@ -33,7 +40,7 @@ public static class FormulaChecker
                 var inputs = CreateSample(slot.InputsType);
                 if (slot.Result == FormulaResult.Number)
                 {
-                    evaluator.EvaluateInt(slot.Formula!, inputs, slot.Name);
+                    evaluator.EvaluateInt(slot.Formula!, inputs, slot.Name, slot.Randomness);
                 }
                 else
                 {

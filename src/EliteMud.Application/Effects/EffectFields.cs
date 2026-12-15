@@ -1,49 +1,268 @@
+using System.Text.Json;
+using EliteMud.Application.Stats;
 using EliteMud.Scripting;
 
 namespace EliteMud.Application.Effects;
 
-/// <summary>A field an effect takes from the content, such as a heal's amount.</summary>
-public interface IEffectField
+/// <summary>
+/// A field an effect takes from the content, as its kind declares it once: its name, what it is for, whether it must
+/// be written, what it takes and the fields inside it. Binding, what builders are told and the values the kind's code
+/// gets all come from that declaration.
+/// </summary>
+public abstract class EffectField(string name, string purpose)
 {
     /// <summary>Its name in the content, e.g. "amount"</summary>
-    string Name { get; }
+    public string Name => name;
 
     /// <summary>What it is, for builders</summary>
-    string Purpose { get; }
+    public string Purpose => purpose;
 
-    /// <summary>The formula check for the text the content gives it.</summary>
-    /// <param name="name">What error messages call it, e.g. "meadow mend.effects[0].amount"</param>
-    FormulaSlot Slot(string name, string text);
+    /// <summary>Whether the content must write it; one it may leave out has a default.</summary>
+    public bool Required { get; private protected set; } = true;
+
+    /// <summary>What it takes, for builders, e.g. "a whole number, or a formula of level"</summary>
+    public abstract string Takes { get; }
+
+    /// <summary>The fields inside it: an object's, or the one entry of a list.</summary>
+    public virtual IReadOnlyList<EffectField> Parts => [];
+
+    internal abstract object? Fallback { get; }
+
+    /// <summary>Whether what is written counts as not written, as a blank formula does.</summary>
+    internal virtual bool Blank(JsonElement value) => false;
+
+    internal abstract object? ReadValue(JsonElement value, string at, FieldReader reader);
+}
+
+/// <summary>A field whose value the kind's code gets as a <typeparamref name="T"/>.</summary>
+public abstract class EffectField<T>(string name, string purpose) : EffectField(name, purpose)
+{
+    private T _fallback = default!;
+
+    internal override object? Fallback => _fallback;
+
+    /// <summary>The same field, which the content may leave out, and then is <paramref name="fallback"/>.</summary>
+    public EffectField<T> Or(T fallback)
+    {
+        var optional = (EffectField<T>)MemberwiseClone();
+        optional.Required = false;
+        optional._fallback = fallback;
+        return optional;
+    }
+
+    internal override object? ReadValue(JsonElement value, string at, FieldReader reader) => Read(value, at, reader);
+
+    /// <summary>The value written, or, with a problem told to the reader, none.</summary>
+    /// <param name="at">Where it is in the spell, e.g. "effects[0].modifiers[1].modifier"</param>
+    internal abstract T Read(JsonElement value, string at, FieldReader reader);
 }
 
 /// <summary>
-/// A formula field that returns a number from these inputs. The load-time check and every use read the inputs from
-/// here, so the two can't disagree.
+/// A number: a whole number as written, or a formula of <typeparamref name="TInputs"/> worked out at each use. One that
+/// is kept and worked out again later, such as a bonus, forbids random.
 /// </summary>
-public sealed record NumberFormula<TInputs>(string Name, string Purpose) : IEffectField where TInputs : notnull
+public sealed class NumberField<TInputs>(string name, string purpose, Randomness randomness)
+    : EffectField<BoundNumber<TInputs>>(name, purpose) where TInputs : notnull
 {
-    public FormulaSlot Slot(string name, string text) => new(name, text, typeof(TInputs), FormulaResult.Number);
+    public Randomness Randomness => randomness;
+
+    /// <summary>The formula's inputs: their properties are its variables.</summary>
+    public Type Inputs => typeof(TInputs);
+
+    public override string Takes =>
+        "a whole number, or a formula of "
+        + string.Join(", ", Inputs.GetProperties().Select(input => FormulaEvaluator.ToVariableName(input.Name)))
+        + (randomness == Randomness.Forbidden ? " without random" : "");
+
+    internal override bool Blank(JsonElement value) =>
+        value.ValueKind == JsonValueKind.String && string.IsNullOrWhiteSpace(value.GetString());
+
+    internal override BoundNumber<TInputs> Read(JsonElement value, string at, FieldReader reader)
+    {
+        switch (value.ValueKind)
+        {
+            case JsonValueKind.Number when value.TryGetInt32(out var number):
+                return new BoundNumber<TInputs>(number, null, reader.Formulas);
+            case JsonValueKind.Number:
+                reader.Problem(at, value.GetRawText().IndexOfAny(['.', 'e', 'E']) >= 0
+                    ? $"is {value.GetRawText()}, which isn't a whole number"
+                    : $"is {value.GetRawText()}, beyond the whole numbers the game can count");
+                return null!;
+            case JsonValueKind.String:
+                var formula = new FormulaSlot(
+                    reader.Name(at), value.GetString(), typeof(TInputs), FormulaResult.Number, randomness);
+                reader.Slots.Add(formula);
+                return new BoundNumber<TInputs>(0, formula, reader.Formulas);
+            default:
+                return reader.Malformed<BoundNumber<TInputs>>(at, value, Takes);
+        }
+    }
 }
 
-/// <summary>The content's text for each field of one effect, and what error messages call it.</summary>
+/// <summary>A number from the content, bound when it loads: as written, or its formula worked out at each use.</summary>
+public sealed class BoundNumber<TInputs> where TInputs : notnull
+{
+    private readonly int _written;
+    private readonly FormulaSlot? _formula;
+    private readonly FormulaEvaluator _formulas;
+
+    internal BoundNumber(int written, FormulaSlot? formula, FormulaEvaluator formulas) =>
+        (_written, _formula, _formulas) = (written, formula, formulas);
+
+    /// <summary>The number for these inputs; a formula that may roll rolls afresh at each call.</summary>
+    public int At(TInputs inputs) => _formula is { } slot
+        ? _formulas.EvaluateInt(slot.Formula!, inputs, slot.Name, slot.Randomness)
+        : _written;
+}
+
+/// <summary>Text, as written: a message is a template its delivery fills in, not something read here.</summary>
+public sealed class TextField(string name, string purpose) : EffectField<string>(name, purpose)
+{
+    public override string Takes => "text";
+
+    internal override string Read(JsonElement value, string at, FieldReader reader) =>
+        value.ValueKind == JsonValueKind.String ? value.GetString()! : reader.Malformed<string>(at, value, Takes);
+}
+
+/// <summary>A stat by its key, which the stat catalog must list as one effects can change.</summary>
+public sealed class StatField(string name, string purpose) : EffectField<StatInfo>(name, purpose)
+{
+    public override string Takes => "the name of a stat effects can change";
+
+    internal override StatInfo Read(JsonElement value, string at, FieldReader reader)
+    {
+        if (value.ValueKind != JsonValueKind.String)
+        {
+            return reader.Malformed<StatInfo>(at, value, Takes);
+        }
+
+        var key = value.GetString()!;
+        var stat = reader.Stats.FirstOrDefault(stat => stat.Key == key);
+        if (stat is not { Modifiable: true })
+        {
+            reader.Problem(at, stat is null ? $"is '{key}', which is no stat" : $"is '{key}', a stat nothing can change");
+        }
+
+        return stat!;
+    }
+}
+
+/// <summary>An object of these fields, which <paramref name="make"/> turns into one value.</summary>
+public sealed class ObjectField<T>(string name, string purpose, Func<BoundFields, T> make, params EffectField[] parts)
+    : EffectField<T>(name, purpose)
+{
+    public override IReadOnlyList<EffectField> Parts => parts;
+
+    public override string Takes => parts.Length switch
+    {
+        0 => "an object",
+        1 => $"an object with {parts[0].Name}",
+        _ => $"an object with {string.Join(", ", parts[..^1].Select(part => part.Name))} and {parts[^1].Name}"
+    };
+
+    internal override T Read(JsonElement value, string at, FieldReader reader) =>
+        value.ValueKind == JsonValueKind.Object
+            ? make(reader.Object(value.EnumerateObject().Select(field => KeyValuePair.Create(field.Name, field.Value)),
+                at, field => $"{at}.{field}", parts))
+            : reader.Malformed<T>(at, value, Takes);
+}
+
+/// <summary>A list, each entry of which is read as <paramref name="entry"/>.</summary>
+public sealed class ListField<T>(string name, string purpose, EffectField<T> entry)
+    : EffectField<IReadOnlyList<T>>(name, purpose)
+{
+    public override IReadOnlyList<EffectField> Parts => [entry];
+
+    public override string Takes => "a list";
+
+    internal override IReadOnlyList<T> Read(JsonElement value, string at, FieldReader reader) =>
+        value.ValueKind == JsonValueKind.Array
+            ? value.EnumerateArray().Select((item, index) => entry.Read(item, $"{at}[{index}]", reader)).ToList()
+            : reader.Malformed<IReadOnlyList<T>>(at, value, Takes);
+}
+
+/// <summary>The values of one object's fields, as its fields declare them.</summary>
 public sealed class BoundFields
 {
-    private readonly FormulaEvaluator _formulas;
-    private readonly IReadOnlyDictionary<IEffectField, (string Text, string Name)> _fields;
+    private readonly IReadOnlyDictionary<EffectField, object?> _values;
 
-    internal BoundFields(FormulaEvaluator formulas, IReadOnlyDictionary<IEffectField, (string Text, string Name)> fields)
+    internal BoundFields(IReadOnlyDictionary<EffectField, object?> values) => _values = values;
+
+    /// <summary>The field's value; none if it couldn't be read, which only an effect that isn't bound sees.</summary>
+    public T Get<T>(EffectField<T> field) => _values.GetValueOrDefault(field) is T value ? value : default!;
+}
+
+/// <summary>
+/// Reads one effect's fields from the content, for its kind: every problem, at its path, and every formula, named
+/// "&lt;spell&gt;.&lt;path&gt;" for the formula check.
+/// </summary>
+internal sealed class FieldReader(string kind, string owner, FormulaEvaluator formulas, IReadOnlyList<StatInfo> stats)
+{
+    public List<string> Problems { get; } = [];
+
+    public List<FormulaSlot> Slots { get; } = [];
+
+    public FormulaEvaluator Formulas => formulas;
+
+    public IReadOnlyList<StatInfo> Stats => stats;
+
+    /// <summary>What error messages call a field, e.g. "meadow mend.effects[0].amount"</summary>
+    public string Name(string at) => $"{owner}.{at}";
+
+    public void Problem(string at, string problem) => Problems.Add($"{at} ({kind}) {problem}");
+
+    /// <summary>A value of the wrong JSON type: told, and none.</summary>
+    public T Malformed<T>(string at, JsonElement value, string takes)
     {
-        _formulas = formulas;
-        _fields = fields;
+        var written = value.ValueKind switch
+        {
+            JsonValueKind.Object => "an object",
+            JsonValueKind.Array => "a list",
+            JsonValueKind.String => "text",
+            _ => value.GetRawText()
+        };
+        Problem(at, $"is {written}; it takes {takes}");
+        return default!;
     }
 
-    /// <summary>The field's formula worked out with these inputs; each call rolls afresh.</summary>
-    public int Evaluate<TInputs>(NumberFormula<TInputs> field, TInputs inputs) where TInputs : notnull
+    /// <summary>
+    /// An object's fields: none it doesn't take, each it must have, and a null or blank one counts as not written.
+    /// </summary>
+    /// <param name="at">Where the object is, e.g. "effects[0]"</param>
+    /// <param name="locate">Where each of its fields is</param>
+    public BoundFields Object(
+        IEnumerable<KeyValuePair<string, JsonElement>> written, string at, Func<string, string> locate,
+        IReadOnlyList<EffectField> fields)
     {
-        var (text, name) = _fields[field];
-        return _formulas.EvaluateInt(text, inputs, name);
-    }
+        var values = new Dictionary<string, JsonElement>();
+        foreach (var (name, value) in written)
+        {
+            values[name] = value;
+        }
 
-    internal IEnumerable<FormulaSlot> Slots =>
-        _fields.Select(bound => bound.Key.Slot(bound.Value.Name, bound.Value.Text));
+        foreach (var name in values.Keys.Where(name => fields.All(field => field.Name != name)))
+        {
+            Problem(at, $"has '{name}', which {kind} doesn't take");
+        }
+
+        var bound = new Dictionary<EffectField, object?>();
+        foreach (var field in fields)
+        {
+            if (values.TryGetValue(field.Name, out var value) && value.ValueKind != JsonValueKind.Null
+                                                              && !field.Blank(value))
+            {
+                bound[field] = field.ReadValue(value, locate(field.Name), this);
+            }
+            else if (field.Required)
+            {
+                Problem(at, $"has no {field.Name}, the {field.Purpose}");
+            }
+            else
+            {
+                bound[field] = field.Fallback;
+            }
+        }
+
+        return new BoundFields(bound);
+    }
 }

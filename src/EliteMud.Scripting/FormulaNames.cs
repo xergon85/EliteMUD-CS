@@ -27,6 +27,12 @@ public static partial class FormulaNames
             .ToList();
     }
 
+    /// <summary>
+    /// Whether the formula names random anywhere outside its strings and comments: as random, math.random or any other
+    /// way to reach it by that name. A name built at run time is refused when the formula runs.
+    /// </summary>
+    public static bool ReadsRandom(string formula) => Random().IsMatch(StripStringsAndComments(formula));
+
     /// <summary>Names a formula introduces: locals, function parameters, loop variables and assignment targets.</summary>
     private static HashSet<string> DefinedNames(string code)
     {
@@ -60,6 +66,9 @@ public static partial class FormulaNames
                     + @"|\bfor\s+(?<names>[A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)\s*(?:=|\bin\b)"
                     + @"|(?<![.:]\s*)(?<names>\b[A-Za-z_]\w*)\s*=(?!=)")]
     private static partial Regex Definitions();
+
+    [GeneratedRegex(@"\brandom\b")]
+    private static partial Regex Random();
 
     [GeneratedRegex(@"--\[(=*)\[.*?\]\1\]", RegexOptions.Singleline)]
     private static partial Regex LongComment();

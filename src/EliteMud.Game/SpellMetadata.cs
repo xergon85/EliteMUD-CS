@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace EliteMud.Game;
 
 /// <summary>
@@ -26,12 +28,12 @@ public sealed record SpellMetadata(
 
 /// <summary>
 /// One thing a spell does, as the content writes it: its kind, such as heal, and its other fields, such as the heal's
-/// amount. Fields that aren't text are kept as their JSON.
+/// amount, each as its JSON, so a number stays a number and text stays text until the kind reads it.
 /// </summary>
 /// <param name="At">Where it is in the spell: "effects[0]", or the older field it was adapted from</param>
 /// <param name="Adapted">Whether the loader made it from content written before effects, rather than read it</param>
 public sealed record SpellEffect(
-    string? Kind, IReadOnlyDictionary<string, string> Fields, string At, bool Adapted = false)
+    string? Kind, IReadOnlyDictionary<string, JsonElement> Fields, string At, bool Adapted = false)
 {
     /// <summary>
     /// Where a field is: "effects[0].amount", or for an effect adapted from one older field, that field.

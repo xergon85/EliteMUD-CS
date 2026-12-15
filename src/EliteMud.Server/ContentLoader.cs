@@ -547,8 +547,8 @@ internal static partial class ContentLoader
     }
 
     /// <summary>
-    /// A spell's effects with every field as written, so that what the engine can't run is reported rather than lost.
-    /// Null if the spell has none, as content written before effects. A field that is null isn't there.
+    /// A spell's effects with every field as written, as JSON, so that what the engine can't run is reported rather
+    /// than lost. Null if the spell has none, as content written before effects. A field that is null isn't there.
     /// </summary>
     private static IReadOnlyList<SpellEffect>? ReadEffects(JsonElement? effects) => effects switch
     {
@@ -563,27 +563,31 @@ internal static partial class ContentLoader
     /// </summary>
     private static IReadOnlyList<SpellEffect>? AdaptHealingFormula(SpellMechanics? mechanics) =>
         mechanics?.HealingFormula is { } formula
-            ? [new SpellEffect("heal", new Dictionary<string, string> { ["amount"] = formula }, "healingFormula", Adapted: true)]
+            ?
+            [
+                new SpellEffect(
+                    "heal", new Dictionary<string, JsonElement> { ["amount"] = JsonSerializer.SerializeToElement(formula) },
+                    "healingFormula", Adapted: true)
+            ]
             : null;
 
     private static SpellEffect ReadEffect(JsonElement effect, int index)
     {
         string? kind = null;
-        var parameters = new Dictionary<string, string>();
+        var parameters = new Dictionary<string, JsonElement>();
         if (effect.ValueKind == JsonValueKind.Object)
         {
             foreach (var field in effect.EnumerateObject().Where(field => field.Value.ValueKind != JsonValueKind.Null))
             {
-                var value = field.Value.ValueKind == JsonValueKind.String
-                    ? field.Value.GetString()!
-                    : field.Value.GetRawText();
                 if (field.Name == "kind")
                 {
-                    kind = value;
+                    kind = field.Value.ValueKind == JsonValueKind.String
+                        ? field.Value.GetString()!
+                        : field.Value.GetRawText();
                 }
                 else
                 {
-                    parameters[field.Name] = value;
+                    parameters[field.Name] = field.Value.Clone();
                 }
             }
         }

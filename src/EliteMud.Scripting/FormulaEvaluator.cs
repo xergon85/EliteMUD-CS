@@ -17,7 +17,8 @@ namespace EliteMud.Scripting;
 ///
 /// Sandbox: each evaluation sees only its context's variables and the built-ins (math, random, div).
 /// No file, OS or code-loading functions exist, and math is read-only, so a formula can't reach outside
-/// the game or change math for other formulas.
+/// the game or change math for other formulas. A formula evaluated with <see cref="Randomness.Forbidden"/> can't
+/// reach random or math.random by any name.
 /// </summary>
 public sealed class FormulaEvaluator
 {
@@ -29,6 +30,7 @@ public sealed class FormulaEvaluator
 
     private readonly Script _script;
     private readonly Table _builtIns;
+    private readonly Table _steadyBuiltIns;
     private readonly Random _random;
     private readonly object _lock = new();
 
@@ -38,7 +40,8 @@ public sealed class FormulaEvaluator
         _random = random ?? Random.Shared;
         // Only Lua's math library: no io, os, load, require or debug
         _script = new Script(CoreModules.Math);
-        _builtIns = CreateBuiltIns();
+        _builtIns = CreateBuiltIns(Randomness.Allowed);
+        _steadyBuiltIns = CreateBuiltIns(Randomness.Forbidden);
     }
 
     /// <summary>
@@ -47,11 +50,13 @@ public sealed class FormulaEvaluator
     /// <param name="formula">Lua code that returns a number (e.g., "return div(level, 2)")</param>
     /// <param name="context">Object whose properties are the formula's variables (e.g., new { level = 10 })</param>
     /// <param name="name">Name used in error messages, e.g. "kick.damageFormula"</param>
+    /// <param name="randomness">Whether the formula may use random</param>
     /// <returns>Integer result (truncated toward zero)</returns>
     /// <exception cref="FormulaEvaluationException">If the formula fails, reads an unknown variable or returns the wrong type</exception>
-    public int EvaluateInt(string formula, object context, string? name = null)
+    public int EvaluateInt(
+        string formula, object context, string? name = null, Randomness randomness = Randomness.Allowed)
     {
-        var result = Evaluate(formula, context, name);
+        var result = Evaluate(formula, context, name, randomness);
         if (result.Type != DataType.Number)
         {
             throw new FormulaEvaluationException(
@@ -71,7 +76,7 @@ public sealed class FormulaEvaluator
     /// <exception cref="FormulaEvaluationException">If the formula fails, reads an unknown variable or returns the wrong type</exception>
     public bool EvaluateBool(string formula, object context, string? name = null)
     {
-        var result = Evaluate(formula, context, name);
+        var result = Evaluate(formula, context, name, Randomness.Allowed);
         if (result.Type != DataType.Boolean)
         {
             throw new FormulaEvaluationException(
@@ -115,13 +120,13 @@ public sealed class FormulaEvaluator
     /// Reading any other name is an error, so a typo or a variable from another formula can't silently
     /// pick up a leftover value.
     /// </summary>
-    private DynValue Evaluate(string formula, object context, string? name)
+    private DynValue Evaluate(string formula, object context, string? name, Randomness randomness)
     {
         lock (_lock)
         {
             try
             {
-                return _script.DoString(formula, CreateEnvironment(context, formula, name));
+                return _script.DoString(formula, CreateEnvironment(context, randomness));
             }
             catch (ScriptRuntimeException ex)
             {
@@ -136,8 +141,9 @@ public sealed class FormulaEvaluator
         }
     }
 
-    private Table CreateEnvironment(object context, string formula, string? name)
+    private Table CreateEnvironment(object context, Randomness randomness)
     {
+        var builtIns = randomness == Randomness.Allowed ? _builtIns : _steadyBuiltIns;
         var environment = new Table(_script);
         foreach (var property in context.GetType().GetProperties())
         {
@@ -148,10 +154,12 @@ public sealed class FormulaEvaluator
         var metatable = new Table(_script);
         metatable["__index"] = (Func<Table, DynValue, DynValue>)((_, key) =>
         {
-            var builtin = _builtIns.Get(key);
+            var builtin = builtIns.Get(key);
             if (builtin.IsNil())
             {
-                throw new ScriptRuntimeException($"unknown variable '{key.ToPrintString()}'");
+                throw randomness == Randomness.Forbidden && key.String == "random"
+                    ? NoRandom()
+                    : new ScriptRuntimeException($"unknown variable '{key.ToPrintString()}'");
             }
 
             return builtin;
@@ -170,19 +178,23 @@ public sealed class FormulaEvaluator
         name is null ? $"formula \"{formula}\"" : $"formula {name} (\"{formula}\")";
 
     /// <summary>
-    /// The built-ins every formula can use: math (read-only), random and div.
+    /// The built-ins a formula can use: math (read-only), random and div; without random, and math without its random,
+    /// for one that must come out the same every time.
     /// </summary>
-    private Table CreateBuiltIns()
+    private Table CreateBuiltIns(Randomness randomness)
     {
         var builtIns = new Table(_script);
-        builtIns["math"] = ReadOnly(_script.Globals.Get("math").Table, "math");
+        builtIns["math"] = ReadOnly(_script.Globals.Get("math").Table, "math", randomness);
 
         // random(min, max) - inclusive range
         // Legacy EliteMUD: number(from, to) returns from..to inclusive
-        builtIns["random"] = (Func<int, int, int>)((min, max) =>
+        if (randomness == Randomness.Allowed)
         {
-            return _random.Next(min, max + 1); // +1 because Random.Next is exclusive on upper bound
-        });
+            builtIns["random"] = (Func<int, int, int>)((min, max) =>
+            {
+                return _random.Next(min, max + 1); // +1 because Random.Next is exclusive on upper bound
+            });
+        }
 
         // div(a, b): integer division like C, truncating toward zero (-55 / 10 = -5).
         // Lua's "/" is real division (-5.5), so formulas ported from legacy C use div where C divides.
@@ -201,16 +213,22 @@ public sealed class FormulaEvaluator
 
     /// <summary>
     /// An empty table that reads through to <paramref name="source"/> and refuses writes, so a formula can't
-    /// replace e.g. math.floor for every other formula.
+    /// replace e.g. math.floor for every other formula. Without randomness, it refuses math.random and randomseed too.
     /// </summary>
-    private Table ReadOnly(Table source, string name)
+    private Table ReadOnly(Table source, string name, Randomness randomness)
     {
         var proxy = new Table(_script);
         var metatable = new Table(_script);
-        metatable["__index"] = source;
+        metatable["__index"] = randomness == Randomness.Allowed
+            ? source
+            : (Func<Table, DynValue, DynValue>)((_, key) =>
+                key.String is "random" or "randomseed" ? throw NoRandom() : source.Get(key));
         metatable["__newindex"] = (Action<Table, DynValue, DynValue>)((_, key, _) =>
             throw new ScriptRuntimeException($"{name} is read-only (tried to set {name}.{key.ToPrintString()})"));
         proxy.MetaTable = metatable;
         return proxy;
     }
+
+    private static ScriptRuntimeException NoRandom() =>
+        new("random isn't allowed here: this formula must come out the same every time");
 }
