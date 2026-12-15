@@ -79,11 +79,11 @@ internal static class OldAffectRows
                 warn($"{name} has rows with different times left; restored with the longest, {hours} hours");
             }
 
-            if (definition.Restore(hours, level: null, origin: null, [.. group.Select(row => row.Modifier)])
-                is not { } affect)
+            var (failure, restored) = SavedAffects.Restore(definition, hours, level: null, origin: null,
+                [.. group.Select(row => row.Modifier)]);
+            if (restored is not { } affect)
             {
-                warn($"{name} needs a level the save doesn't have for a bonus it holds no amount of; " +
-                     "kept as it was, granting nothing");
+                warn($"{name} {failure}; kept as it was, granting nothing");
                 kept.AddRange(group.Select(row => row.Raw));
                 continue;
             }

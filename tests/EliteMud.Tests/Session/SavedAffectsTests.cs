@@ -513,6 +513,74 @@ public sealed class SavedAffectsTests : IDisposable
         AssertKeptOnce(character, saved, blessHours: null);
     }
 
+    /// <summary>
+    /// Armor kept because it couldn't be read, then cast again, then mended in the save: the newer armor stays on and the
+    /// mended one is dropped, with a word, in the new list and in the old one.
+    /// </summary>
+    [Theory]
+    [InlineData("""{"Source":{"Kind":"spell","Id":1},"Hours":"invalid"}""", false)]
+    [InlineData(ArmorWithAnInvalidDuration, true)]
+    public void AMendedEntry_DoesntReplaceANewerOne(string broken, bool old)
+    {
+        var character = Character(old ? $"[{broken}]" : $$"""{"Version":2,"Affects":[{{broken}}]}""");
+        var player = Load(character);
+        player.AddAffect(Armor.Give(30, AffectOrigin.Cast(new SpellId(1))));
+        Save(character, player);
+        character.Affects = character.Affects!.Replace("\"invalid\"", "3");
+        _log = new FakeLogger();
+
+        var loaded = Load(character);
+
+        var armor = Assert.Single(loaded.Affects);
+        Assert.Equal((24, 30), (armor.DurationHours, armor.InvocationLevel));
+        Assert.Equal(["Affects has spell 1 more than once; the first saved is on, the other dropped"], Warnings());
+    }
+
+    /// <summary>
+    /// A formula that fails for the level an affect was saved at keeps that entry as it was, granting nothing; the
+    /// others load, and the character logs in.
+    /// </summary>
+    [Fact]
+    public void AnAffectWhoseFormulaFailsNow_IsKept_AndTheOthersLoad()
+    {
+        var definitions = TestAffects.DefinitionsOf(Spells(armor: ("return div(100, level - 10)", "return 24")));
+        const string armor = """{"Source":{"Kind":"spell","Id":1},"Hours":5,"Level":10}""";
+        var character = Character($$"""{"Version":2,"Affects":[{{armor}},{"Source":{"Kind":"spell","Id":3},"Hours":5}]}""");
+
+        var player = Load(character, definitions);
+
+        Assert.Equal(TestAffects.BlessSource, Assert.Single(player.Affects).Source);
+        var warning = Assert.Single(Warnings());
+        Assert.StartsWith("Affects[0] (spell 1) can't be worked out now (", warning);
+        Assert.EndsWith("; kept as it was, granting nothing", warning);
+        Save(character, player);
+        Assert.Equal(1, Occurrences(character.Affects!, armor));
+    }
+
+    /// <summary>A name with half a surrogate pair escaped in it is an entry that can't be read, not a failed login.</summary>
+    [Theory]
+    [InlineData("""{"Source":{"Kind":"\uD800","Id":1},"Hours":5}""", "Affects[1] has \"Source\"")]
+    [InlineData("""{"Source":{"Kind":"spell","Id":1},"Hours":5,"Origin":{"Kind":"\uD800","Id":1}}""", "Affects[1] has \"Origin\"")]
+    [InlineData("""{"Source":{"Kind":"spell","Id":1},"Hours":5,"Amounts":[{"Stat":"\uD800","Amount":1}]}""", "Affects[1] has \"Amounts\" entry")]
+    public void ANameThatCantBeDecoded_IsAnEntryThatCantBeRead(string entry, string problem)
+    {
+        var character = Character($$"""{"Version":2,"Affects":[{"Source":{"Kind":"spell","Id":3},"Hours":5},{{entry}}]}""");
+
+        var player = Load(character);
+
+        Assert.Equal(TestAffects.BlessSource, Assert.Single(player.Affects).Source);
+        Assert.StartsWith(problem, Assert.Single(Warnings()));
+    }
+
+    [Fact]
+    public void AKeptTextThatCantBeDecoded_MakesTheFieldUnreadable()
+    {
+        const string saved = """{"Version":2,"Affects":[],"Unreadable":"\uD800"}""";
+
+        Assert.Empty(Load(Character(saved)).Affects);
+        Assert.StartsWith("Affects is neither", Assert.Single(Warnings()));
+    }
+
     /// <summary>A save with nothing in it is an ordinary empty save.</summary>
     [Theory]
     [InlineData(null)]

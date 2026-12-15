@@ -3,6 +3,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using EliteMud.Application.Affects;
 using EliteMud.Game;
+using EliteMud.Scripting;
 
 namespace EliteMud.Application.Session;
 
@@ -59,7 +60,8 @@ internal static class SavedAffects
             || !version.TryGetInt32(out var number) || number != Version
             || List(root, field) is not { } entries || List(root, "OldAffects") is not { } oldEntries
             || root.TryGetProperty("Unreadable", out unreadable)
-            && unreadable.ValueKind is not (JsonValueKind.Null or JsonValueKind.String))
+            && (unreadable.ValueKind is not (JsonValueKind.Null or JsonValueKind.String)
+                || unreadable.ValueKind == JsonValueKind.String && Text(unreadable) is null))
         {
             return Unreadable(json, "is neither a list of affects nor saved affects of this version", warn);
         }
@@ -86,15 +88,14 @@ internal static class SavedAffects
                      $"with its {hours} hours");
                 kept.Add(entry.GetRawText());
             }
-            else if (definition.Restore(hours, level, origin, amounts) is not { } affect)
+            else if (Restore(definition, hours, level, origin, amounts) is (var failure, var affect) && failure != null)
             {
-                warn($"{name} ({source}) needs a level the save doesn't have for a bonus it holds no amount of; " +
-                     "kept as it was, granting nothing");
+                warn($"{name} ({source}) {failure}; kept as it was, granting nothing");
                 kept.Add(entry.GetRawText());
             }
             else
             {
-                foreach (var saved in affect.SavedAmounts)
+                foreach (var saved in affect!.SavedAmounts)
                 {
                     warn($"{name} ({source}) has no level for a bonus that depends on it; keeps its saved " +
                          $"{saved.Amount} until it ends or is given again");
@@ -105,13 +106,44 @@ internal static class SavedAffects
         }
 
         var (fromOld, keptOld) = OldAffectRows.Read(oldEntries, "OldAffects", definitions, warn);
-        var text = unreadable.ValueKind == JsonValueKind.String ? unreadable.GetString() : null;
+        var text = unreadable.ValueKind == JsonValueKind.String ? Text(unreadable) : null;
         if (text != null)
         {
             warn($"{field} still holds what couldn't be read before, kept as it was: {text}");
         }
 
-        return ([.. affects, .. fromOld], Kept(kept, keptOld, text));
+        // A save holds an affect's source once, but one kept and since mended can meet a later one: the later is on,
+        // as a new cast replaces; live affects are saved before kept ones
+        var restored = new List<Affect>();
+        foreach (var affect in affects.Concat(fromOld))
+        {
+            if (restored.Any(other => other.Source == affect.Source))
+            {
+                warn($"{field} has {affect.Source} more than once; the first saved is on, the other dropped");
+            }
+            else
+            {
+                restored.Add(affect);
+            }
+        }
+
+        return (restored, Kept(kept, keptOld, text));
+    }
+
+    /// <summary>The affect its definition rebuilds from a save, or why it can't now.</summary>
+    internal static (string? Failure, Affect? Affect) Restore(IAffectDefinition definition, int hours, int? level,
+        AffectOrigin? origin, IReadOnlyList<IStatModifier> amounts)
+    {
+        try
+        {
+            return definition.Restore(hours, level, origin, amounts) is { } affect
+                ? (null, affect)
+                : ("needs a level the save doesn't have for a bonus it holds no amount of", null);
+        }
+        catch (FormulaEvaluationException error)
+        {
+            return ($"can't be worked out now ({error.Message})", null);
+        }
     }
 
     /// <summary>The field to save: null when there is nothing.</summary>
@@ -273,14 +305,14 @@ internal static class SavedAffects
         foreach (var saved in savedAmounts)
         {
             if (saved.ValueKind != JsonValueKind.Object
-                || !saved.TryGetProperty("Stat", out var stat) || stat.ValueKind != JsonValueKind.String
-                || StatCatalog.Find(stat.GetString()!)?.Modifier(0) is null
+                || !saved.TryGetProperty("Stat", out var stat) || Text(stat) is not { } key
+                || StatCatalog.Find(key)?.Modifier(0) is null
                 || WholeNumber(saved, "Amount", out var amount, required: true) is not null)
             {
                 return $"has \"Amounts\" entry {saved.GetRawText()}, not a stat and an amount";
             }
 
-            amounts.Add(StatCatalog.Find(stat.GetString()!)!.Modifier(amount)!);
+            amounts.Add(StatCatalog.Find(key)!.Modifier(amount)!);
         }
 
         return null;
@@ -288,10 +320,28 @@ internal static class SavedAffects
 
     private static (string Kind, int Id)? Id(JsonElement field) =>
         field.ValueKind == JsonValueKind.Object
-        && field.TryGetProperty("Kind", out var kind) && kind.ValueKind == JsonValueKind.String
+        && field.TryGetProperty("Kind", out var kind) && Text(kind) is { } text
         && field.TryGetProperty("Id", out var id) && id.ValueKind == JsonValueKind.Number && id.TryGetInt32(out var number)
-            ? (kind.GetString()!, number)
+            ? (text, number)
             : null;
+
+    /// <summary>A string's text; null if it isn't one, or can't be decoded (an escaped half of a surrogate pair).</summary>
+    private static string? Text(JsonElement field)
+    {
+        if (field.ValueKind != JsonValueKind.String)
+        {
+            return null;
+        }
+
+        try
+        {
+            return field.GetString();
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+    }
 
     private static string? WholeNumber(JsonElement entry, string name, out int value, bool required)
     {
