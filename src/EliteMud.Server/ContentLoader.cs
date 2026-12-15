@@ -1369,9 +1369,9 @@ internal static partial class ContentLoader
         public int Weight { get; set; }
         public int Cost { get; set; }
         // Bonuses are read as written, so a list or a bonus of the wrong type is a finding at its field, not a file that
-        // fails to load (ReadModifiers); null when the field is missing or null
-        public JsonElement? Modifiers { get; set; }
-        public JsonElement? Affects { get; set; } // Legacy format
+        // fails to load (ReadModifiers); Undefined when the field is missing, Null when it is written as null
+        public JsonElement Modifiers { get; set; }
+        public JsonElement Affects { get; set; } // Legacy format
     }
 
     private sealed class ZonesFile

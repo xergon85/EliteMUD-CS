@@ -190,7 +190,10 @@ Items in the tests are loaded from zone files in a folder of their own (`ZoneFol
      `Malformed item modifier` errors, `"modifier" is "3", not a whole number; skipped` and `"stat" is 5, not a name;
      skipped`; the check counts 2 errors; both rooms, the mob, both items and the +3 load; the standalone loader gives
      the same), `ItemModifierContentTests.AnOldBonusOfTheWrongType_IsAnErrorAtItsField_AndTheZoneStillLoads`
-     (`"Modifier": "x"` in `Affects`, through both loaders).
+     (`"Modifier": "x"` in `Affects`, through both loaders),
+     `ItemModifierContentTests.AnOldBonusWithoutItsAmount_IsAnError_NotABonusOf0` (in `Affects`, through both loaders:
+     `"Modifer": 3` is `has no "Modifier"; skipped`, an entry without `Location` and a `null` one
+     `has no "Location"; skipped`; `"Modifier": 0` written out is damroll 0; the good hitroll 3 counts).
 6. **Both lists.** Old +2 hitroll and new +3 on the same item produce a specific mixed
    format error and exactly +3 at runtime. A separate body rating 3 still contributes
    −9 AC once. An invalid entry in the new list must not revive the old list.
@@ -209,7 +212,8 @@ Items in the tests are loaded from zone files in a folder of their own (`ZoneFol
      hitroll; both rooms, the mob and both items load; the check counts 2 errors; the standalone loader gives the
      same), `AnAffectsListThatIsntAList_IsAnError_AndTheItemStillLoads` (the old list, through both loaders),
      `AnEmptyOldList_BesideTheNewOne_IsAllowed` (`"Affects": []` beside `modifiers`: no finding, hitroll 3, through
-     both loaders).
+     both loaders), `ANullModifiersList_IsAnError_AndDoesntBringTheOldOneBack` (`"modifiers": null` beside a populated
+     `Affects`: the mixed-format error and `is null, not a list; skipped`; neither hitroll counts).
 7. **Import and compatibility.** Import legacy object indices 18 (+2 hitroll), 22
    (+5 saving magic), 17 (flat armor) and 9 (Age). Check emitted JSON and reload it
    through the server. Compare with old-format fixtures through both loaders. C index
@@ -233,7 +237,7 @@ Items in the tests are loaded from zone files in a folder of their own (`ZoneFol
      still open: `ItemModifierContentTests.AnAcceptedItem_StillFailsOnAFreshTypo` (the cap with an `Inteligence` added
      at `Affects[4]`, checked with the real accepted list).
 
-The full suite: 1383 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
+The full suite: 1385 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
 `9d3171f` too (1326 of 1327 there). Build warnings are the same nine.
 `--validate` exits 0 with the 34 item findings accepted; the server started in the worktree, logged no warning and
 listened.
@@ -300,8 +304,10 @@ partial class MaxMana
 - An item's `Affects` count as present only when the list has entries, since the legacy import wrote an empty one for
   every item: `"Affects": []` beside `modifiers` is no mixed-format error.
 - `None` with an amount other than 0 is now an inactive warning; before it was nothing, silently.
-- A `modifiers` entry with no `stat` or no `modifier`, or a `null` one, is an error and skipped; a missing amount is
-  not taken as 0. A bonus of the wrong JSON type (`"modifier": "3"`, `"stat": 5`), in either list, is an error at its
+- A bonus with no stat or no amount, or a `null` one, is an error and skipped, in either list (`stat` and `modifier`,
+  or the old `Location` and `Modifier`); a missing amount is not taken as 0, and a missing old location is
+  `Incomplete item modifier` rather than an unknown stat `''`. A list written as `null` is a list that isn't a list,
+  not a missing one. The real content has none of these. A bonus of the wrong JSON type (`"modifier": "3"`, `"stat": 5`), in either list, is an error at its
   field and skipped, as written, and so is a list that isn't a list (`"modifiers": { ... }`), whose item keeps its
   other bonuses and not the old list's; before, either made the whole zone file fail to load, with only a log line.
   A legacy name such as `age` stays inactive only while the catalog has no stat with that key.

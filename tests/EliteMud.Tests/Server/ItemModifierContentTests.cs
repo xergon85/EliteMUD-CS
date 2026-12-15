@@ -510,6 +510,57 @@ public sealed class ItemModifierContentTests : IDisposable
         Assert.Equal(findings.Select(Field), standalone.Findings.Select(Field));
     }
 
+    /// <summary>A null list is written, so it is the error too: "modifiers": null doesn't bring the old list back.</summary>
+    [Fact]
+    public void ANullModifiersList_IsAnError_AndDoesntBringTheOldOneBack()
+    {
+        var item = Armor("""
+            "Affects": [ { "Location": "Hitroll", "Modifier": 2 } ],
+            "modifiers": null
+            """);
+        _zones.With(item);
+
+        foreach (var (objects, findings) in new[] { _zones.Load(), _zones.LoadStandalone(item) })
+        {
+            Assert.Equal([new StatModifier<ArmorClass>(-9)], Assert.Single(objects).Modifiers);
+            Assert.Equal(
+            [
+                ("Mixed item modifier formats", "object 3060 (a breastplate)",
+                    "has both 'modifiers' and 'Affects'; only 'modifiers' counts, 'Affects' is skipped"),
+                ("Malformed item modifier", "modifiers", "is null, not a list; skipped")
+            ], findings.Select(Field));
+        }
+    }
+
+    /// <summary>
+    /// The old list's bonuses need their location and amount too: a misspelled "Modifier" is an error, not a bonus of 0.
+    /// </summary>
+    [Fact]
+    public void AnOldBonusWithoutItsAmount_IsAnError_NotABonusOf0()
+    {
+        var item = Item("""
+            "Affects": [
+              { "Location": "Hitroll", "Modifer": 3 },
+              { "Modifier": 2 },
+              null,
+              { "Location": "Damroll", "Modifier": 0 },
+              { "Location": "Hitroll", "Modifier": 3 }
+            ]
+            """);
+        _zones.With(item);
+
+        foreach (var (objects, findings) in new[] { _zones.Load(), _zones.LoadStandalone(item) })
+        {
+            Assert.Equal([new StatModifier<Damroll>(0), new StatModifier<Hitroll>(3)], Assert.Single(objects).Modifiers);
+            Assert.Equal(
+            [
+                ("Incomplete item modifier", "Affects[0]", "has no \"Modifier\"; skipped"),
+                ("Incomplete item modifier", "Affects[1]", "has no \"Location\"; skipped"),
+                ("Incomplete item modifier", "Affects[2]", "has no \"Location\"; skipped")
+            ], findings.Select(Field));
+        }
+    }
+
     /// <summary>The old list the same: "Affects" that isn't a list is an error at it, and the item still loads.</summary>
     [Fact]
     public void AnAffectsListThatIsntAList_IsAnError_AndTheItemStillLoads()

@@ -60,51 +60,22 @@ internal static partial class ContentLoader
     {
         var item = $"{source}, object {obj.Id} ({obj.ShortDescription})";
         var modifiers = new List<IStatModifier>();
-        if (obj.Modifiers is { ValueKind: not JsonValueKind.Null } written)
+        // A list that is written counts, even as null or not a list: then it is an error, and the other isn't read
+        if (obj.Modifiers.ValueKind != JsonValueKind.Undefined)
         {
             // An empty old list beside the new one is allowed: the legacy import wrote one for every item
-            if (obj.Affects is { ValueKind: not JsonValueKind.Null } old
-                && !(old.ValueKind == JsonValueKind.Array && old.GetArrayLength() == 0))
+            if (obj.Affects.ValueKind != JsonValueKind.Undefined
+                && !(obj.Affects.ValueKind == JsonValueKind.Array && obj.Affects.GetArrayLength() == 0))
             {
                 ItemModifierBinder.Mixed(item, "modifiers", "Affects", findings);
             }
 
-            var entries = List(written, $"{item}, modifiers", findings);
-            for (var index = 0; index < entries.Count; index++)
-            {
-                var field = $"{item}, modifiers[{index}]";
-                if (Entry(entries[index], field, "stat", "modifier", findings) is not var (stat, amount))
-                {
-                    continue;
-                }
-
-                if (stat is null)
-                {
-                    ItemModifierBinder.Incomplete(field, "\"stat\"", findings);
-                }
-                else if (amount is null)
-                {
-                    ItemModifierBinder.Incomplete(field, "\"modifier\"", findings);
-                }
-                else
-                {
-                    Bind(field, stat, stat, amount.Value);
-                }
-            }
+            ReadList(obj.Modifiers, "modifiers", "stat", "modifier", stat => stat);
         }
-        else if (obj.Affects is { ValueKind: not JsonValueKind.Null } old)
+        else if (obj.Affects.ValueKind != JsonValueKind.Undefined)
         {
-            var entries = List(old, $"{item}, Affects", findings);
-            for (var index = 0; index < entries.Count; index++)
-            {
-                var field = $"{item}, Affects[{index}]";
-                if (Entry(entries[index], field, "Location", "Modifier", findings) is var (writtenLocation, amount))
-                {
-                    var location = writtenLocation ?? "";
-                    var key = location.ToLowerInvariant();
-                    Bind(field, location, OldSpellings.GetValueOrDefault(key, key), amount ?? 0);
-                }
-            }
+            ReadList(obj.Affects, "Affects", "Location", "Modifier",
+                location => OldSpellings.GetValueOrDefault(location.ToLowerInvariant(), location.ToLowerInvariant()));
         }
 
         // Legacy armor pieces count their rating times their slot's factor (apply_ac, handler.c:818): the body 3,
@@ -129,6 +100,33 @@ internal static partial class ContentLoader
         }
 
         return modifiers;
+
+        // Each bonus of a list needs its stat and its amount; an amount of 0 written out is a bonus of 0
+        void ReadList(JsonElement list, string name, string statName, string amountName, Func<string, string> key)
+        {
+            var entries = List(list, $"{item}, {name}", findings);
+            for (var index = 0; index < entries.Count; index++)
+            {
+                var field = $"{item}, {name}[{index}]";
+                if (Entry(entries[index], field, statName, amountName, findings) is not var (stat, amount))
+                {
+                    continue;
+                }
+
+                if (stat is null)
+                {
+                    ItemModifierBinder.Incomplete(field, $"\"{statName}\"", findings);
+                }
+                else if (amount is null)
+                {
+                    ItemModifierBinder.Incomplete(field, $"\"{amountName}\"", findings);
+                }
+                else
+                {
+                    Bind(field, stat, key(stat), amount.Value);
+                }
+            }
+        }
 
         void Bind(string location, string written, string key, int amount)
         {

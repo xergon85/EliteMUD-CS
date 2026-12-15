@@ -240,8 +240,9 @@ What an item adds to a stat while it is worn. Each entry names a stat by its key
   `SavingMental`, `SavingMagic`, `SavingPoison`, `MagicResistance`, `Hit`/`HP`/`MaxHit`, `Mana`/`MaxMana`,
   `Move`/`Movement`/`MaxMovement`. A number is not a location. An item with both lists is an error
   (`Mixed item modifier formats`) and only `modifiers` counts, except that an empty `"affects": []` beside
-  `modifiers` is allowed (the import wrote one on every item). Either list must be a JSON array: one bonus without its
-  brackets is a `Malformed item modifier` error at the list, and the item loads without it (and without the old list).
+  `modifiers` is allowed (the import wrote one on every item). Either list, when written, must be a JSON array: one
+  bonus without its brackets, or `null`, is a `Malformed item modifier` error at the list, and the item loads without
+  it (and without the old list). An old entry needs its `location` and `modifier` too (`Incomplete item modifier`).
 - An object is worn where `wearSlots` says, else `wearFlags` (both loaders), and its armor rating is scaled by the same
   slots.
 
