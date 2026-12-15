@@ -548,7 +548,8 @@ internal static partial class ContentLoader
 
     /// <summary>
     /// A spell's effects with every field as written, as JSON, so that what the engine can't run is reported rather
-    /// than lost. Null if the spell has none, as content written before effects. A field that is null isn't there.
+    /// than lost. Null if the spell has none, as content written before effects. The kind reads the fields, nulls and
+    /// names written twice included.
     /// </summary>
     private static IReadOnlyList<SpellEffect>? ReadEffects(JsonElement? effects) => effects switch
     {
@@ -566,7 +567,7 @@ internal static partial class ContentLoader
             ?
             [
                 new SpellEffect(
-                    "heal", new Dictionary<string, JsonElement> { ["amount"] = JsonSerializer.SerializeToElement(formula) },
+                    "heal", [KeyValuePair.Create("amount", JsonSerializer.SerializeToElement(formula))],
                     "healingFormula", Adapted: true)
             ]
             : null;
@@ -574,20 +575,20 @@ internal static partial class ContentLoader
     private static SpellEffect ReadEffect(JsonElement effect, int index)
     {
         string? kind = null;
-        var parameters = new Dictionary<string, JsonElement>();
+        var parameters = new List<KeyValuePair<string, JsonElement>>();
         if (effect.ValueKind == JsonValueKind.Object)
         {
-            foreach (var field in effect.EnumerateObject().Where(field => field.Value.ValueKind != JsonValueKind.Null))
+            foreach (var field in effect.EnumerateObject())
             {
-                if (field.Name == "kind")
+                if (field.Name != "kind")
+                {
+                    parameters.Add(KeyValuePair.Create(field.Name, field.Value.Clone()));
+                }
+                else if (field.Value.ValueKind != JsonValueKind.Null)
                 {
                     kind = field.Value.ValueKind == JsonValueKind.String
                         ? field.Value.GetString()!
                         : field.Value.GetRawText();
-                }
-                else
-                {
-                    parameters[field.Name] = field.Value.Clone();
                 }
             }
         }

@@ -28,12 +28,13 @@ public sealed record SpellMetadata(
 
 /// <summary>
 /// One thing a spell does, as the content writes it: its kind, such as heal, and its other fields, such as the heal's
-/// amount, each as its JSON, so a number stays a number and text stays text until the kind reads it.
+/// amount, each as its JSON, so a number stays a number and text stays text until the kind reads it. Every field is
+/// kept as written, in order, a name written twice included, so the kind can say so.
 /// </summary>
 /// <param name="At">Where it is in the spell: "effects[0]", or the older field it was adapted from</param>
 /// <param name="Adapted">Whether the loader made it from content written before effects, rather than read it</param>
 public sealed record SpellEffect(
-    string? Kind, IReadOnlyDictionary<string, JsonElement> Fields, string At, bool Adapted = false)
+    string? Kind, IReadOnlyList<KeyValuePair<string, JsonElement>> Fields, string At, bool Adapted = false)
 {
     /// <summary>
     /// Where a field is: "effects[0].amount", or for an effect adapted from one older field, that field.

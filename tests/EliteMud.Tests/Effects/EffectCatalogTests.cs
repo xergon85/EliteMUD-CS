@@ -71,7 +71,7 @@ public sealed class EffectCatalogTests : IDisposable
             .Add(new MarkEffect(), new MarkHandler());
 
         var binding = catalog.Bind(
-            new SpellEffect("sparkle", new Dictionary<string, System.Text.Json.JsonElement>(), "effects[0]"), "meadow mend");
+            new SpellEffect("sparkle", [], "effects[0]"), "meadow mend");
 
         Assert.Null(binding.Effect);
         Assert.Equal(

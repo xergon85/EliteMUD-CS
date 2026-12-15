@@ -125,7 +125,11 @@ Mend (999, a copy of cure light) in `MeadowMendTests`, and test ward (997, a `Si
      recipient, a list, an object as text), `EffectFieldsTests.EveryProblem_IsToldAtOnce` (an unknown field, a
      fractional duration and an unknown stat, in one warning, in declaration order),
      `EffectFieldsTests.ANullField_IsNotWritten_AtAnyDepth` (an extra `null` in a modifier and a `null` room bind,
-     the room taking its default).
+     the room taking its default), `EffectFieldsTests.ANameWrittenTwice_LeavesTheSpellOut` (a modifier, a duration
+     and a heal's amount each written twice, one copy broken or random: the one warning word for word, no formula
+     checked), `EffectFieldsTests.AHealWithItsAmountTwice_IsLeftOut_AtStartupAndValidation`. Checked by hand:
+     `--validate` with cure light's amount written twice prints `Spell 16 'cure light' can't be cast: effects[0]
+     (heal) has amount twice. Neither cast nor setspell offers it.`
    - Startup and `--validate` read spells through the same `ServerBootstrap.BuildRules`:
      `EffectFieldsTests.AHealOfTheWrongShape_IsLeftOut_AtStartupAndValidation` (`true`, `2.5` and an object as a
      heal's amount: left out, cure light kept, no formula error). Checked by hand: `--validate` with cure critic's
@@ -175,7 +179,7 @@ handler, concrete effect or result, the tests' included) and `EffectRuleTests.Th
 `ReadEffects` and `ReadEffect`). Checked by hand that a `"amount"` literal in `EffectFields.cs` and a `HealEffect`
 property in `FieldReader` each fail them. `EffectRuleTests.Casting_KnowsNoKindOfEffect` is unchanged.
 
-The full suite: 1,540 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
+The full suite: 1,544 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
 `b2a0a05` too (1,485 of 1,486 there). Build warnings are the same nine. `--validate` on the real content finds no
 spell or formula problem, and the server starts with the seven spells and no warning.
 
@@ -188,9 +192,12 @@ spell or formula problem, and the server starts with the seven spells and no war
 
 ## What changed
 
-- Game: `SpellEffect.Fields` holds each field as its `JsonElement`, so a number stays a number and text stays text
-  until the kind reads it. `ContentLoader.ReadEffect` keeps them so (a `null` field still isn't there); the adapter of
-  `mechanics.healingFormula` makes its `amount` JSON text.
+- Game: `SpellEffect.Fields` holds each field as its `JsonElement`, in order, a name written twice included, so a
+  number stays a number and text stays text until the kind reads it. `ContentLoader.ReadEffect` keeps them so; the
+  adapter of `mechanics.healingFormula` makes its `amount` JSON text.
+- A name written twice in one object, at the effect or inside it, is a problem at that object
+  (`effects[0].modifiers[0] (test-fields) has modifier twice`), and the spell is left out: JSON readers disagree on
+  which copy counts, so the game reads neither. A `kind` written twice is as before: the last counts.
 - Application, `Effects/EffectFields.cs`: a kind declares its fields as `EffectField`s: `NumberField<TInputs>` (a
   whole number, or a formula of those inputs, with `Randomness.Allowed` or `Randomness.Forbidden`), `TextField`,
   `StatField` (a key the stat catalog lists as modifiable, bound to its `StatInfo`), `ObjectField<T>` (its parts, made

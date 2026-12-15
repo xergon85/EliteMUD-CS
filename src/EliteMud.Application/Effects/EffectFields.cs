@@ -234,7 +234,8 @@ internal sealed class FieldReader(string kind, string owner, FormulaEvaluator fo
     }
 
     /// <summary>
-    /// An object's fields: none it doesn't take, each it must have, and a null or blank one counts as not written.
+    /// An object's fields: none it doesn't take, none written twice, each it must have, and a null or blank one counts
+    /// as not written.
     /// </summary>
     /// <param name="at">Where the object is, e.g. "effects[0]"</param>
     /// <param name="locate">Where each of its fields is</param>
@@ -242,20 +243,31 @@ internal sealed class FieldReader(string kind, string owner, FormulaEvaluator fo
         IEnumerable<KeyValuePair<string, JsonElement>> written, string at, Func<string, string> locate,
         IReadOnlyList<EffectField> fields)
     {
-        var values = new Dictionary<string, JsonElement>();
-        foreach (var (name, value) in written.Where(field => field.Value.ValueKind != JsonValueKind.Null))
-        {
-            values[name] = value;
-        }
-
-        foreach (var name in values.Keys.Where(name => fields.All(field => field.Name != name)))
+        var names = written.GroupBy(field => field.Key).ToList();
+        foreach (var name in names
+                     .Where(name => name.Any(field => field.Value.ValueKind != JsonValueKind.Null))
+                     .Select(name => name.Key)
+                     .Where(name => fields.All(field => field.Name != name)))
         {
             Problem(at, $"has '{name}', which {kind} doesn't take");
         }
 
+        // Readers disagree on which copy counts, so neither does
+        foreach (var name in names.Where(name => name.Count() > 1).Select(name => name.Key))
+        {
+            Problem(at, $"has {name} twice");
+        }
+
+        var values = names.Where(name => name.Count() == 1 && name.Single().Value.ValueKind != JsonValueKind.Null)
+            .ToDictionary(name => name.Key, name => name.Single().Value);
         var bound = new Dictionary<EffectField, object?>();
         foreach (var field in fields)
         {
+            if (names.Any(name => name.Key == field.Name && name.Count() > 1))
+            {
+                continue;
+            }
+
             if (values.TryGetValue(field.Name, out var value) && !field.Blank(value))
             {
                 bound[field] = field.ReadValue(value, locate(field.Name), this);

@@ -431,7 +431,7 @@ public sealed class MeadowMendTests : IDisposable
 
         var adapted = Assert.Single(loaded[999].Effects!);
         Assert.Equal(("heal", "healingFormula", true, "return 7"),
-            (adapted.Kind, adapted.At, adapted.Adapted, adapted.Fields["amount"].GetString()));
+            (adapted.Kind, adapted.At, adapted.Adapted, Assert.Single(adapted.Fields, field => field.Key == "amount").Value.GetString()));
         Assert.Empty(loaded[999].ContentProblems);
         var both = loaded[15];
         Assert.Equal("effects[0]", Assert.Single(both.Effects!).At);

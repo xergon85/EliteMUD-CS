@@ -508,7 +508,8 @@ The file is at `"version": 2`, which added `effects`.
   type, more than one effect, or another `targetType` leaves it out with a warning naming its number, name and why
   (`Spell 999 'meadow mend' can't be cast: effects[0] has unknown kind 'sparkle' ...`). The warning gives every
   problem of the effect, each at its path, such as `effects[0].amount (heal) is true; it takes a whole number, or a
-  formula of level`. A field that is `null` counts as not written. The rest of the content loads. A spell left out is
+  formula of level`. A field that is `null` counts as not written; a field written twice in one object leaves the spell
+  out (`effects[0] (heal) has amount twice`). The rest of the content loads. A spell left out is
   still defined: `spells` shows it to those who know it, and characters keep knowing it, but neither `cast` nor
   `setspell` offers it. A broken `amount` formula on a spell that can be cast stops the server, as any formula does.
 

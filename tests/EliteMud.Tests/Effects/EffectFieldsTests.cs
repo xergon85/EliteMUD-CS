@@ -80,6 +80,50 @@ public sealed class EffectFieldsTests : IDisposable
             Use(Registry(withRoom).Find("test ward")!).Messages);
     }
 
+    /// <summary>
+    /// A name written twice in one object is a problem at that object, at any depth: JSON readers disagree on which copy
+    /// counts, so the game takes neither, and the spell is left out.
+    /// </summary>
+    [Theory]
+    [InlineData("""{"kind": "test-fields", "duration": 4, "modifiers": [{"stat": "hitroll", "modifier": "return random(1,6)", "modifier": 2}]}""",
+        "effects[0].modifiers[0] (test-fields) has modifier twice")]
+    [InlineData("""{"kind": "test-fields", "duration": "return level +", "duration": 4, "modifiers": []}""",
+        "effects[0] (test-fields) has duration twice")]
+    [InlineData("""{"kind": "heal", "amount": "return random(", "amount": 7}""",
+        "effects[0] (heal) has amount twice")]
+    public void ANameWrittenTwice_LeavesTheSpellOut(string effect, string why)
+    {
+        var log = new FakeLogger<SpellRegistry>();
+        var formulas = new FormulaEvaluator();
+        var registry = new SpellRegistry(
+            new SpellMetadataRegistry(ContentLoader.LoadSpells(Written(effect))), formulas, Catalog(formulas), log);
+
+        Assert.Null(registry.Find("test ward"));
+        Assert.Equal(
+            [$"Spell 997 'test ward' can't be cast: {why}. Neither cast nor setspell offers it."],
+            log.Collector.GetSnapshot().Select(record => record.Message));
+        Assert.Empty(FormulaChecker.Check(formulas, registry.GetAllSpells().OfType<IFormulaSource>()
+            .SelectMany(spell => spell.FormulaSlots)));
+    }
+
+    /// <summary>Startup and --validate leave a heal with its amount written twice out too, and check no formula of it.</summary>
+    [Fact]
+    public void AHealWithItsAmountTwice_IsLeftOut_AtStartupAndValidation()
+    {
+        var content = Written("""{"kind": "heal", "amount": "return random(", "amount": 7}""");
+        File.Copy(
+            Path.Combine(RealWorld.RepositoryRoot, "content", "skills", "skills.json"),
+            Path.Combine(Directory.CreateDirectory(Path.Combine(content, "skills")).FullName, "skills.json"));
+
+        var rules = ServerBootstrap.BuildRules(content);
+
+        Assert.Null(rules.SpellRegistry.Find("test ward"));
+        Assert.NotNull(rules.SpellRegistry.Find("cure light"));
+        Assert.Empty(ServerBootstrap.CheckFormulas(
+            rules.Formulas, rules.SkillRegistry, rules.SpellRegistry,
+            RulesContentLoader.Load(Path.Combine(RealWorld.RepositoryRoot, "content")).Rules));
+    }
+
     /// <summary>A null field counts as not written, inside an object as at the top.</summary>
     [Fact]
     public void ANullField_IsNotWritten_AtAnyDepth()
@@ -437,6 +481,15 @@ public sealed class EffectFieldsTests : IDisposable
     }
 
     private string Folder(string effect) => Folder(Spell(effect));
+
+    /// <summary>The spells with test ward's one effect written exactly as given, which JSON nodes can't hold.</summary>
+    private string Written(string effect)
+    {
+        var content = Folder(Spell("\"written\""));
+        var file = Path.Combine(content, "spells", "spells.json");
+        File.WriteAllText(file, File.ReadAllText(file).Replace("\"written\"", effect));
+        return content;
+    }
 
     private string Folder(JsonObject file)
     {
