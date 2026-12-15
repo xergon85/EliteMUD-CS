@@ -578,6 +578,40 @@ public sealed class SavedAffectsTests : IDisposable
         Assert.Contains("\"OldAffects\":[{\"Type\":15", character.Affects);
     }
 
+    /// <summary>
+    /// A formula that declares a name it reads first, the level, is level-dependent too: an old save keeps its amount.
+    /// </summary>
+    [Fact]
+    public void AFormulaReadingTheLevelBeforeItsOwnLocal_KeepsTheSavedAmount()
+    {
+        var definitions =
+            TestAffects.DefinitionsOf(Spells(armor: ("local level = math.min(level, 30); return level", "return 24")));
+
+        var player = Load(Character("""[{"Type":15,"Location":17,"Modifier":7,"DurationHours":5}]"""), definitions);
+
+        Assert.Equal(7, _stats.Breakdown<ArmorClass>(player).Affects);
+        Assert.Single(Warnings());
+    }
+
+    /// <summary>
+    /// A row as deep as an old list can be is kept in the next save one level deeper, and that save still loads.
+    /// </summary>
+    [Fact]
+    public void ADeepOldRow_IsKept_AndTheSaveStillLoads()
+    {
+        var deep = new string('[', 63) + new string(']', 63);
+        var character = Character($$"""[{{deep}},{"Type":15,"Location":17,"Modifier":-20,"DurationHours":5}]""");
+        Save(character, Load(character));
+        _log = new FakeLogger();
+
+        var player = Load(character);
+
+        Assert.Equal(TestAffects.ArmorSource, Assert.Single(player.Affects).Source);
+        Assert.StartsWith("OldAffects[0] is ", Assert.Single(Warnings()));
+        Save(character, player);
+        Assert.Equal(1, Occurrences(character.Affects!, deep));
+    }
+
     /// <summary>A name with half a surrogate pair escaped in it is an entry that can't be read, not a failed login.</summary>
     [Theory]
     [InlineData("""{"Source":{"Kind":"\uD800","Id":1},"Hours":5}""", "Affects[1] has \"Source\"")]

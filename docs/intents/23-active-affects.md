@@ -205,7 +205,8 @@ The goal is one active Bless per recipient with two bonuses sharing one lifetime
    - From the review: `SavedAffectsTests.AMendedEntry_DoesntReplaceANewerOne` (a kept armor mended after a new cast:
      the new one stays, with a warning), `AnAffectWhoseFormulaFailsNow_IsKept_AndTheOthersLoad`,
      `AnOldRowWhoseFormulaFails_IsKept_NotTakenForAMissingLevel`, `ANameThatCantBeDecoded_IsAnEntryThatCantBeRead` and
-     `AKeptTextThatCantBeDecoded_MakesTheFieldUnreadable`; a version 2 save without an `Affects` list is unreadable.
+     `AKeptTextThatCantBeDecoded_MakesTheFieldUnreadable`, `AFormulaReadingTheLevelBeforeItsOwnLocal_KeepsTheSavedAmount`,
+     `ADeepOldRow_IsKept_AndTheSaveStillLoads`; a version 2 save without an `Affects` list is unreadable.
 7. **Extension boundary.** A fixture source contributes to an existing stat without a
    numeric location. Exercise real application, breakdown, tick and removal. Compile
    a valid magic-save selection and an otherwise identical invalid Hitroll selection.
@@ -286,4 +287,4 @@ Use disposable fixtures. Never modify real player saves to demonstrate migration
 - `ArmorSpell` still fails to start without its content entry, as before.
 - A bonus formula with `random` would roll again at each login, since a save keeps no amounts. Armor and bless are
   constants; content validation doesn't forbid it yet.
-- Whether an old save's bonus needs the level is read from the formula's names (`level`), not by running it.
+- Whether an old save's bonus needs the level is read from the formula's names, and from running it without one.

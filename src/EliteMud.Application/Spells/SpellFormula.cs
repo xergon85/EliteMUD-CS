@@ -2,6 +2,7 @@ using System.Globalization;
 using EliteMud.Application.Formulas;
 using EliteMud.Game;
 using EliteMud.Scripting;
+using MoonSharp.Interpreter;
 
 namespace EliteMud.Application.Spells;
 
@@ -24,10 +25,22 @@ internal static class SpellFormula
             return formulas.EvaluateInt(formula, new LevelInputs(known), name);
         }
 
-        // Read as written, not run: a formula that fails for another reason fails here too
-        return FormulaNames.FindUnknown(formula, FormulaChecker.AllowedNames(typeof(NoInputs))).Count > 0
-            ? null
-            : formulas.EvaluateInt(formula, new NoInputs(), name);
+        if (FormulaNames.FindUnknown(formula, FormulaChecker.AllowedNames(typeof(NoInputs))).Count > 0)
+        {
+            return null;
+        }
+
+        // A name the formula declares can still be read before that, as in `local level = math.min(level, 30)`; a
+        // formula that fails for another reason fails here too
+        try
+        {
+            return formulas.EvaluateInt(formula, new NoInputs(), name);
+        }
+        catch (FormulaEvaluationException error) when (error.InnerException is ScriptRuntimeException
+                                                       && error.Message.Contains("unknown variable"))
+        {
+            return null;
+        }
     }
 
     /// <summary>The spell's name as affects shows it: "armor" is Armor.</summary>

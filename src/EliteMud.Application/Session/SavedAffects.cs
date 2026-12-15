@@ -20,6 +20,9 @@ internal static class SavedAffects
 {
     private const int Version = 2;
 
+    /// <summary>How deep an old list can be: System.Text.Json's default.</summary>
+    private const int MaxListDepth = 64;
+
     private static readonly JsonWriterOptions Writing = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     /// <summary>The affects the field restores, and what it holds that can't be used now.</summary>
@@ -35,8 +38,14 @@ internal static class SavedAffects
         JsonElement root;
         try
         {
-            using var document = JsonDocument.Parse(json);
+            // An old list's rows are kept one level deeper, in OldAffects, so a save may be one level deeper than a
+            // list can be
+            using var document = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = MaxListDepth + 1 });
             root = document.RootElement.Clone();
+            if (root.ValueKind == JsonValueKind.Array)
+            {
+                using var _ = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = MaxListDepth });
+            }
         }
         catch (JsonException error)
         {
