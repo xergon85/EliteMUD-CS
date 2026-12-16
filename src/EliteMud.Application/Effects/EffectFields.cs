@@ -89,6 +89,12 @@ public sealed class NumberField<TInputs>(string name, string purpose, Randomness
     /// </summary>
     public int? AtLeast { get; init; }
 
+    /// <summary>
+    /// Whether a formula's number is checked before it is made whole, as one with <see cref="AtLeast"/> always is: one
+    /// that comes to no number or beyond a whole number fails when it is worked out, rather than being made one.
+    /// </summary>
+    public bool Whole { get; init; }
+
     /// <summary>The formula's inputs: their properties are its variables.</summary>
     public Type Inputs => typeof(TInputs);
 
@@ -108,7 +114,7 @@ public sealed class NumberField<TInputs>(string name, string purpose, Randomness
                 reader.Problem(at, $"is {number}; it takes {Takes}");
                 return null!;
             case JsonValueKind.Number when value.TryGetInt32(out var number):
-                return new BoundNumber<TInputs>(number, null, reader.Formulas, AtLeast);
+                return new BoundNumber<TInputs>(number, null, reader.Formulas, AtLeast, Whole);
             case JsonValueKind.Number:
                 reader.Problem(at, value.GetRawText().IndexOfAny(['.', 'e', 'E']) >= 0
                     ? $"is {value.GetRawText()}, which isn't a whole number"
@@ -118,7 +124,7 @@ public sealed class NumberField<TInputs>(string name, string purpose, Randomness
                 var formula = new FormulaSlot(
                     reader.Name(at), value.GetString(), typeof(TInputs), FormulaResult.Number, randomness);
                 reader.Slots.Add(formula);
-                return new BoundNumber<TInputs>(0, formula, reader.Formulas, AtLeast);
+                return new BoundNumber<TInputs>(0, formula, reader.Formulas, AtLeast, Whole);
             default:
                 return reader.Malformed<BoundNumber<TInputs>>(at, value, Takes);
         }
@@ -132,9 +138,10 @@ public sealed class BoundNumber<TInputs> where TInputs : notnull
     private readonly FormulaSlot? _formula;
     private readonly FormulaEvaluator _formulas;
     private readonly int? _atLeast;
+    private readonly bool _whole;
 
-    internal BoundNumber(int written, FormulaSlot? formula, FormulaEvaluator formulas, int? atLeast) =>
-        (_written, _formula, _formulas, _atLeast) = (written, formula, formulas, atLeast);
+    internal BoundNumber(int written, FormulaSlot? formula, FormulaEvaluator formulas, int? atLeast, bool whole) =>
+        (_written, _formula, _formulas, _atLeast, _whole) = (written, formula, formulas, atLeast, whole || atLeast != null);
 
     /// <summary>The number for these inputs; a formula that may roll rolls afresh at each call.</summary>
     /// <exception cref="FormulaEvaluationException">
@@ -174,15 +181,16 @@ public sealed class BoundNumber<TInputs> where TInputs : notnull
     /// <summary>Worked out once, so a formula that rolls rolls once; checked before it is made whole.</summary>
     private int Evaluate(FormulaSlot slot, object inputs)
     {
-        if (_atLeast is not { } least)
+        if (!_whole)
         {
             return _formulas.EvaluateInt(slot.Formula!, inputs, slot.Name, slot.Randomness);
         }
 
         var number = _formulas.EvaluateNumber(slot.Formula!, inputs, slot.Name, slot.Randomness);
         var why = double.IsNaN(number) || double.IsInfinity(number) ? "which is no number"
-            : number < least ? $"below the least it takes, {least}"
-            : number >= int.MaxValue + 1.0 ? "beyond the whole numbers the game can count"
+            : number < _atLeast ? $"below the least it takes, {_atLeast}"
+            : number <= int.MinValue - 1.0 || number >= int.MaxValue + 1.0
+                ? "beyond the whole numbers the game can count"
             : null;
         return why is null
             ? (int)number

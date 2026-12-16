@@ -539,7 +539,9 @@ The file is at `"version": 2`, which added `effects`.
   (`1e12`) is the content's mistake. The cast then does nothing: the caster is told `Something is wrong with that
   spell, and nothing happens.`, pays no mana, learns nothing, and keeps the wait of a cast; the target keeps what
   they had; the error is logged with the formula's name (`<spell>.effects[0].duration`). A positive fraction is its
-  whole hours (`3.7` is 3). Any formula of a spell that fails as it is cast is handled so, before anything is spent.
+  whole hours (`3.7` is 3). A `modifier` is checked the same way, but for the least: one that comes to no number or
+  beyond a whole number fails, and a negative one is a bonus below 0 (`-3.7` is −3). Any formula of a spell that fails
+  as it is cast is handled so, before anything is spent.
 
   **Messages.** All three are optional; one left out, or `""`, is the game's own line. `recipient` is what the
   target is told instead of `You cast <spell> on <target>.`/nothing (the caster is still told that they cast it on
@@ -588,7 +590,8 @@ Armor (1) and bless (3) were classes, with `mechanics.durationFormula` and `armo
 `apply_affect` above, its numbers the formulas where written and the class's numbers (24 and −20; 6, +2 and +5)
 where not; a formula is checked as `<name>.<field>` (`armor.armorClassBonusFormula`). Either with `effects` and one of
 those formulas is left out with a warning (`it has effects and a mechanics.durationFormula, the old way to write a
-timed affect; keep one`).
+timed affect; keep one`), and so is armor or bless without `effects` but with a `healingFormula` beside one of them
+(`it has a mechanics.healingFormula and a mechanics.durationFormula, two ways to write what it does; keep one`).
 
 Roll dice separately: 3d8 is `random(1, 8) + random(1, 8) + random(1, 8)`, not `random(3, 24)`.
 

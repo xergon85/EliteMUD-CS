@@ -77,6 +77,43 @@ public sealed class BuffFailureTests : IDisposable
         Assert.Equal(["Sorry, you can't do that."], friend.Lines());
     }
 
+    /// <summary>
+    /// A modifier that comes to no number or beyond a whole number at the level it is cast at fails the same way:
+    /// nothing paid, nothing given. A negative modifier is a modifier, and a fraction is made whole toward 0.
+    /// </summary>
+    [Theory]
+    [InlineData("return 1 / (level - 20)", null)]
+    [InlineData("return 0 / (level - 20)", null)]
+    [InlineData("return 1e12", null)]
+    [InlineData("return -1e12", null)]
+    [InlineData("return -2", -2)]
+    [InlineData("return -3.7", -3)]
+    public async Task AModifierThatIsNoWholeNumber_ChangesNothing(string modifier, int? given)
+    {
+        var file = BuffFixture.SpellsFile();
+        BuffFixture.CopyOfBless(file, Blessing, "test blessing", $$"""
+            {"kind": "apply_affect", "duration": 6,
+             "modifiers": [{"stat": "hitroll", "modifier": {{System.Text.Json.JsonSerializer.Serialize(modifier)}}}]}
+            """);
+        var game = _fixture.Game(_fixture.Spells(file));
+        var friend = _fixture.Player(game, "Friend", 20, Blessing);
+
+        await game.Type(friend, "cast 'test blessing'");
+
+        Assert.False(friend.Context.Ended.IsCancellationRequested);
+        if (given is { } amount)
+        {
+            Assert.Equal([("hitroll", amount)], TestAffects.Bonuses(Assert.Single(friend.Context.Player.Affects)));
+            return;
+        }
+
+        Assert.Equal([Failed], friend.Lines());
+        Assert.Equal(100, friend.Context.Player.Mana);
+        Assert.Empty(friend.Context.Player.Affects);
+        Assert.Contains("test blessing.effects[0].modifiers[0].modifier", Assert.Single(game.Log.GetSnapshot(),
+            record => record.Level == LogLevel.Error).Exception!.Message);
+    }
+
     /// <summary>A positive fraction is its whole hours, as a formula's number always was: 3.7 is 3.</summary>
     [Fact]
     public async Task APositiveFraction_IsItsWholeHours()

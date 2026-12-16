@@ -282,6 +282,24 @@ public sealed class BuffContentTests : IDisposable
     }
 
     /// <summary>
+    /// Armor written the old way with a healingFormula too: neither a heal nor armor wins, as when armor was a class.
+    /// </summary>
+    [Fact]
+    public async Task AnOldBuff_WithAHealingFormula_LeavesArmorOut()
+    {
+        var file = BuffFixture.SpellsFile();
+        var armor = BuffFixture.Spell(file, Armor);
+        armor.Remove("effects");
+        armor["mechanics"] = JsonNode.Parse(
+            """{"durationFormula": "return 24", "armorClassBonusFormula": "return -20", "healingFormula": "return 7"}""");
+        var game = _fixture.Game(_fixture.Spells(file), admin: true);
+
+        await AssertArmorIsOut(game,
+            "it has a mechanics.healingFormula and a mechanics.durationFormula, two ways to write what it does; " +
+            "keep one. Neither cast nor setspell offers it.");
+    }
+
+    /// <summary>
     /// Startup and --validate check the same: a builder error leaves the spell out with a warning and the server
     /// starts; a formula that isn't Lua stops it.
     /// </summary>

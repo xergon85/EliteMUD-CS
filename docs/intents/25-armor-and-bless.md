@@ -246,7 +246,12 @@ do (`BuffFixture`).
      `BuffFailureTests.AStatWrittenTwice_LeavesTheSpellOut` (`armor_class` twice, one of them by level, and `hitroll`
      at 0 and 2 around a `damroll`: `effects[0].modifiers[1].stat (apply_affect) is 'armor_class' a second time; an
      effect changes each stat once`, and the spell is left out), `BuffFailureTests.TheSameStat_FromTwoSpells_Stacks`
-     (armor's −20 and a copy's −10 make −30). Concentration, no-magic rooms and ordinary casts keep their tests
+     (armor's −20 and a copy's −10 make −30), `BuffFailureTests.AModifierThatIsNoWholeNumber_ChangesNothing`
+     (`1 / (level - 20)`, `0 / (level - 20)`, `1e12` and `-1e12` at level 20 fail as a duration does, at
+     `test blessing.effects[0].modifiers[0].modifier`; `-2` and `-3.7` give −2 and −3),
+     `BuffContentTests.AnOldBuff_WithAHealingFormula_LeavesArmorOut` (armor without effects, with its old formulas and a
+     `healingFormula`: `it has a mechanics.healingFormula and a mechanics.durationFormula, two ways to write what it
+     does; keep one`). Concentration, no-magic rooms and ordinary casts keep their tests
      (`CastCommandTests`, `CastDamageTests`), unchanged and passing.
 
 The engine stays generic: `AffectRuleTests.ThePath_DependsOnNoSpell_AndNotOnTheOldRows` (the affect path depends on
@@ -263,9 +268,11 @@ and 5 passed (the two fresh casts, bless's expiry and armor's first phrase with 
 retired armor staying retired), as they should: the classes did that already. `BuffContentTests` was written once
 `apply_affect` existed. Scenario 8's tests were written before their fixes: the 11 duration cases and the 2
 repeated-stat cases failed (an exception through the input pulse, which ended the connection, a one-tick affect for
-`-0.5`, or the spell bound), and the fraction, the one roll and the stacking passed, as they should.
+`-0.5`, or the spell bound), and the fraction, the one roll and the stacking passed, as they should. The second Codex review's two findings
+got their tests first too: 4 modifier cases and the heal beside an old buff failed, and the two valid modifiers
+passed.
 
-The full suite: 1,638 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
+The full suite: 1,645 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
 `776d587` too (1,571 of 1,572 there). `--validate` on the real content finds no spell or formula problem and exits 0,
 and the server starts with the seven spells and no warning.
 
@@ -347,8 +354,11 @@ public sealed class ApplyAffectHandler : IEffectHandler<ApplyAffect, AffectGiven
   improvement. A damage spell's damage and a class spell's affect are worked out in the same step. It knows no kind.
 - `FormulaEvaluator.EvaluateNumber` gives a formula's number as Lua has it. A `NumberField` with `AtLeast` checks it
   before making it whole: below the least, no number, or beyond an int fails with `FormulaEvaluationException`; a
-  positive fraction is truncated, as `EvaluateInt` always did. A field without `AtLeast` (a heal's amount, a
-  modifier) is read as before.
+  positive fraction is truncated, as `EvaluateInt` always did. `NumberField.Whole` checks the same without a least:
+  `apply_affect`'s `modifier` has it, so a bonus that comes to no number or beyond an int fails rather than being
+  made one. A heal's amount has neither and is read as before.
+- Armor or bless without `effects`, with a `healingFormula` beside an old buff formula, is left out, as it was when
+  they were classes; before this, the heal won.
 - `ListField.UniqueBy` (a part and a key): an entry whose key repeats an earlier one's is a problem at that part.
   `apply_affect`'s `modifiers` are unique by stat.
 - Tests: `TestGame(renewals: ...)`; `BuffFixture`; `CastCommandTests`' curse is a test handler on armor's definition.

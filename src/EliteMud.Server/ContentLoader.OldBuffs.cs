@@ -61,12 +61,23 @@ internal static partial class ContentLoader
         ];
     }
 
-    /// <summary>A spell with effects whose mechanics still has what the classes read: neither wins.</summary>
-    private static IEnumerable<string> OldBuffFieldsBesideEffects(JsonElement? effects, SpellMechanics? mechanics) =>
-        effects is { ValueKind: not JsonValueKind.Null }
-            ? OldBuffFields.Where(field => OldFormula(mechanics, field) != null).Select(field =>
-                $"it has effects and a mechanics.{field}, the old way to write a timed affect; keep one")
+    /// <summary>
+    /// A spell whose mechanics still has what the classes read beside effects, or beside a healingFormula on armor or
+    /// bless, which was a class too: neither wins.
+    /// </summary>
+    private static IEnumerable<string> OldBuffConflicts(int id, JsonElement? effects, SpellMechanics? mechanics)
+    {
+        var written = OldBuffFields.Where(field => OldFormula(mechanics, field) != null).ToList();
+        if (effects is { ValueKind: not JsonValueKind.Null })
+        {
+            return written.Select(field =>
+                $"it has effects and a mechanics.{field}, the old way to write a timed affect; keep one");
+        }
+
+        return OldBuffs.ContainsKey(id) && mechanics?.HealingFormula != null && written.Count > 0
+            ? [$"it has a mechanics.healingFormula and a mechanics.{written[0]}, two ways to write what it does; keep one"]
             : [];
+    }
 
     private static string? OldFormula(SpellMechanics? mechanics, string field) => field switch
     {

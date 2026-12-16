@@ -538,7 +538,7 @@ internal static partial class ContentLoader
                     .. spell.Effects is { ValueKind: not JsonValueKind.Null } && mechanics?.HealingFormula != null
                         ? ["it has effects and a mechanics.healingFormula, the old way to write a heal; keep one"]
                         : Array.Empty<string>(),
-                    .. OldBuffFieldsBesideEffects(spell.Effects, mechanics),
+                    .. OldBuffConflicts(spell.Id, spell.Effects, mechanics),
                     .. KindsWrittenTwice(spell.Effects)
                 ]
             };
