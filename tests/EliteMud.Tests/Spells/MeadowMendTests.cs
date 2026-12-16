@@ -75,6 +75,71 @@ public sealed class MeadowMendTests : IDisposable
         Assert.Equal(1, immortal.Context.Player.WaitState);
     }
 
+    /// <summary>
+    /// An amount written as a number is that number; as text, a formula. Both heal alike, with the same outcome and
+    /// messages, up to the maximum and never below what the target has (docs/intents/24-effect-fields.md).
+    /// </summary>
+    [Theory]
+    [InlineData("7")]
+    [InlineData("\"return 7\"")]
+    public async Task MeadowMend_WithANumberOrAFormula_HealsTheSame(string amount)
+    {
+        var game = Game(Spells($$"""{"kind": "heal", "amount": {{amount}}}"""));
+        var caster = Player(game, "Caster");
+        var ally = Player(game, "Ally");
+        caster.Context.Player.SetSpell(MeadowMend, 100);
+        caster.Context.Player.HitPoints = 50;
+
+        await game.Type(caster, "cast 'meadow mend'");
+
+        Assert.Equal(["You cast meadow mend and heal yourself for 7 hit points."], caster.Lines());
+        Assert.Equal(57, caster.Context.Player.HitPoints);
+
+        foreach (var (before, after) in new[] { (98, 100), (110, 110) })
+        {
+            ally.Context.Player.HitPoints = (short)before;
+            caster.Context.Player.WaitState = 0;
+            ally.Lines();
+
+            await game.Type(caster, "cast 999 ally");
+
+            Assert.Equal(
+                [$"You cast meadow mend on Ally, healing them for {after - before} hit points."], caster.Lines());
+            Assert.Equal(
+                [Heard("meadow mend"), $"Caster casts meadow mend on you, healing you for {after - before} hit points."],
+                ally.Lines());
+            Assert.Equal(after, ally.Context.Player.HitPoints);
+        }
+
+        caster.Context.Player.HitPoints = 50;
+        var spell = game.Service<SpellRegistry>().Find("meadow mend")!;
+        var result = game.Service<SpellCasting>().Help(spell, caster.Context.Player, caster.Context.Player);
+
+        Assert.Equal(new Healed(7), Assert.IsType<EffectOutcome<Healed>>(result.Effect).Result);
+        Assert.Equal(57, caster.Context.Player.HitPoints);
+    }
+
+    /// <summary>
+    /// Text is always a formula: "7" is no Lua, and the check names the amount as a broken formula, as it would any
+    /// other. Only a JSON number is a number.
+    /// </summary>
+    [Fact]
+    public void AnAmountOfQuotedDigits_IsABrokenFormula()
+    {
+        var content = Folder(SpellsFile("""{"kind": "heal", "amount": "7"}"""));
+        File.Copy(
+            Path.Combine(RealWorld.RepositoryRoot, "content", "skills", "skills.json"),
+            Path.Combine(Directory.CreateDirectory(Path.Combine(content, "skills")).FullName, "skills.json"));
+
+        var rules = ServerBootstrap.BuildRules(content);
+        var errors = ServerBootstrap.CheckFormulas(
+            rules.Formulas, rules.SkillRegistry, rules.SpellRegistry,
+            RulesContentLoader.Load(Path.Combine(RealWorld.RepositoryRoot, "content")).Rules);
+
+        var error = Assert.Single(errors);
+        Assert.StartsWith("Lua syntax error in formula meadow mend.effects[0].amount (\"7\")", error);
+    }
+
     /// <summary>Scenario 2: what the heal restored, not what it asked for, is in the messages.</summary>
     [Fact]
     public async Task MeadowMend_ByNumber_AtAnAlly_SaysWhatItRestored()
@@ -366,7 +431,7 @@ public sealed class MeadowMendTests : IDisposable
 
         var adapted = Assert.Single(loaded[999].Effects!);
         Assert.Equal(("heal", "healingFormula", true, "return 7"),
-            (adapted.Kind, adapted.At, adapted.Adapted, adapted.Fields["amount"]));
+            (adapted.Kind, adapted.At, adapted.Adapted, Assert.Single(adapted.Fields, field => field.Key == "amount").Value.GetString()));
         Assert.Empty(loaded[999].ContentProblems);
         var both = loaded[15];
         Assert.Equal("effects[0]", Assert.Single(both.Effects!).At);

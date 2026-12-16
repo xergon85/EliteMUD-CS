@@ -3,6 +3,7 @@ using EliteMud.Application.Skills;
 using EliteMud.Application.Stats;
 using EliteMud.Application.World;
 using EliteMud.Game;
+using EliteMud.Scripting;
 
 namespace EliteMud.Application.Effects;
 
@@ -15,17 +16,17 @@ public readonly record struct Healed(int Restored);
 /// <summary><c>heal</c> in the content (legacy mag_points, magic.c:415).</summary>
 public sealed class HealEffect : EffectKind<Heal, Healed>
 {
-    /// <summary>Hit points, at the level whoever uses it supplies: a caster's own.</summary>
-    public static readonly NumberFormula<LevelInputs> Amount = new("amount", "hit points to restore");
+    /// <summary>Hit points, at the level whoever uses it supplies: a caster's own; each use rolls afresh.</summary>
+    public static readonly NumberField<LevelInputs> Amount = new("amount", "hit points to restore", Randomness.Allowed);
 
     public override string Kind => "heal";
 
     public override string Purpose => "restores hit points, up to the target's maximum";
 
-    protected override IReadOnlyList<IEffectField> Fields => [Amount];
+    public override IReadOnlyList<EffectField> Fields => [Amount];
 
     protected override Heal Resolve(BoundFields fields, EffectUse use) =>
-        new(fields.Evaluate(Amount, new LevelInputs(use.Level)));
+        new(fields.Get(Amount).At(new LevelInputs(use.Level)));
 
     protected override IEnumerable<SkillMessage> Tell(Healed healed, EffectUse use)
     {

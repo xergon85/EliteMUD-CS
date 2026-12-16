@@ -501,14 +501,34 @@ The file is at `"version": 2`, which added `effects`.
 
   | Kind | What it does | Fields |
   |---|---|---|
-  | `heal` | restores hit points, up to the target's maximum (legacy `mag_points`, magic.c:415); an amount below 0 restores nothing, and a target above their maximum keeps what they have | `amount`: a formula with `LevelInputs`, the hit points to restore. Casting supplies the caster's level, and each cast rolls afresh. |
+  | `heal` | restores hit points, up to the target's maximum (legacy `mag_points`, magic.c:415); an amount below 0 restores nothing, and a target above their maximum keeps what they have | `amount`: a number of `LevelInputs`, the hit points to restore. Casting supplies the caster's level, and a formula may use `random`: each cast rolls afresh. |
 
   Cure light (16) and cure critic (15) are written this way. A spell that has `effects` can be cast only if the engine
-  can run all of them: an unknown `kind`, a field the kind doesn't take, a missing `amount`, more than one effect, or
-  another `targetType` leaves it out with a warning naming its number, name and why (`Spell 999 'meadow mend' can't be
-  cast: effects[0] has unknown kind 'sparkle' ...`). The rest of the content loads. A spell left out is still defined:
-  `spells` shows it to those who know it, and characters keep knowing it, but neither `cast` nor `setspell` offers it.
-  A broken `amount` formula on a spell that can be cast stops the server, as any formula does.
+  can run all of them: an unknown `kind`, a field the kind doesn't take, a missing `amount`, a value of the wrong
+  type, more than one effect, or another `targetType` leaves it out with a warning naming its number, name and why
+  (`Spell 999 'meadow mend' can't be cast: effects[0] has unknown kind 'sparkle' ...`). The warning gives every
+  problem of the effect, each at its path, such as `effects[0].amount (heal) is true; it takes a whole number, or a
+  formula of level`. A field that is `null` counts as not written; a field written twice in one object leaves the spell
+  out (`effects[0] (heal) has amount twice`), and so does `kind` written twice (`effects[0] has kind twice`). A field
+  a kind lets the content leave out takes the kind's default, which is read like a written value and checked when the
+  game starts. The rest of the content loads. A spell left out is
+  still defined: `spells` shows it to those who know it, and characters keep knowing it, but neither `cast` nor
+  `setspell` offers it. A broken `amount` formula on a spell that can be cast stops the server, as any formula does.
+
+  **Numbers.** A number field, such as `amount`, takes either form:
+
+  | Written | Is |
+  |---|---|
+  | `"amount": 7` | the whole number 7 at every use. A fraction (`2.5`, `7.0`) or a number beyond what a whole number can hold (about ±2.1 billion) leaves the spell out. |
+  | `"amount": "return 7 + div(level, 4)"` | a formula (see Formulas), worked out at each use with the field's inputs. |
+
+  Text is always a formula: `"amount": "7"` isn't Lua and stops the server as a broken formula, named by its path
+  (`meadow mend.effects[0].amount`). `true`, an object or a list is the wrong type. A kind says for each number
+  whether its formula may use `random`; one whose number is kept and worked out again later, such as a bonus, may
+  not, and the check refuses it by any name (`random`, `math.random`, `local m = math; m.random`), saying the formula
+  `uses random, which it can't`; so does `randomseed`, and `math["random"]` (text elsewhere, as in `#"random"`,
+  doesn't count); a name built or kept in a variable while it runs
+  (`math["ran" .. "dom"]`) fails when it runs.
 - `mechanics` - the formulas of the spells written as a class in code (armor, bless, burning hands, lightning bolt,
   magic missile): `damageFormula`, or `durationFormula` with the bonuses of an affect. A spell with a class of its own
   can't have `effects`; it is left out with a warning. Whether a cast fails is no formula: it is the same roll for

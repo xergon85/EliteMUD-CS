@@ -1,4 +1,6 @@
+using System.Collections.Immutable;
 using EliteMud.Application.Skills;
+using EliteMud.Application.Stats;
 using EliteMud.Game;
 using EliteMud.Scripting;
 
@@ -18,39 +20,32 @@ public abstract class EffectKind<TEffect, TResult>
     /// <summary>What it does, for builders</summary>
     public abstract string Purpose { get; }
 
-    /// <summary>Every field it takes; each is required, and no other is allowed.</summary>
-    protected abstract IReadOnlyList<IEffectField> Fields { get; }
+    /// <summary>Every field it takes, and no other: each is required unless it has a default.</summary>
+    public abstract IReadOnlyList<EffectField> Fields { get; }
 
-    /// <summary>The concrete effect for this use, with its formulas worked out at the use's level.</summary>
+    /// <summary>The concrete effect for this use, with its numbers worked out at the use's level.</summary>
     protected abstract TEffect Resolve(BoundFields fields, EffectUse use);
 
     /// <summary>What those who see it are told.</summary>
     protected abstract IEnumerable<SkillMessage> Tell(TResult result, EffectUse use);
 
     /// <summary>The content's effect, bound to its handler, or every reason it can't be.</summary>
+    /// <param name="declared">The kind as the catalog read and checked it when it was added</param>
+    /// <remarks>An effect with any problem isn't bound, so no part of it is ever used.</remarks>
     internal EffectBinding Bind(
-        SpellEffect content, string owner, FormulaEvaluator formulas, IEffectHandler<TEffect, TResult> handler)
+        SpellEffect content, string owner, EffectDeclaration declared, FormulaEvaluator formulas,
+        IReadOnlyList<StatInfo> stats, IEffectHandler<TEffect, TResult> handler)
     {
-        var problems = content.Fields.Keys
-            .Where(name => Fields.All(field => field.Name != name))
-            .Select(name => $"{content.At} ({Kind}) has '{name}', which {Kind} doesn't take")
-            .Concat(Fields
-                .Where(field => string.IsNullOrWhiteSpace(content.Fields.GetValueOrDefault(field.Name)))
-                .Select(field => $"{content.At} ({Kind}) has no {field.Name}, the {field.Purpose}"))
-            .ToList();
-        if (problems.Count > 0)
-        {
-            return new EffectBinding(null, problems);
-        }
-
-        var fields = new BoundFields(formulas, Fields.ToDictionary(
-            field => field,
-            field => (content.Fields[field.Name], $"{owner}.{content.Locate(field.Name)}")));
-        return new EffectBinding(new Bound(this, fields, handler), []);
+        var reader = new FieldReader(declared.Kind, owner, formulas, stats);
+        var fields = reader.Object(content.Fields, content.At, content.Locate, declared.Fields);
+        return reader.Problems.Count > 0
+            ? new EffectBinding(null, reader.Problems)
+            : new EffectBinding(new Bound(this, fields, reader.Slots, handler), []);
     }
 
     private sealed class Bound(
-        EffectKind<TEffect, TResult> kind, BoundFields fields, IEffectHandler<TEffect, TResult> handler) : IBoundEffect
+        EffectKind<TEffect, TResult> kind, BoundFields fields, IReadOnlyList<FormulaSlot> formulas,
+        IEffectHandler<TEffect, TResult> handler) : IBoundEffect
     {
         public IEffectOutcome Apply(EffectUse use)
         {
@@ -58,6 +53,12 @@ public abstract class EffectKind<TEffect, TResult>
             return new EffectOutcome<TResult>(result, kind.Tell(result, use).ToList());
         }
 
-        public IEnumerable<FormulaSlot> FormulaSlots => fields.Slots;
+        public IEnumerable<FormulaSlot> FormulaSlots => formulas;
     }
 }
+
+/// <summary>
+/// A kind as the catalog read it once, when it was added: its fields copied, so the declaration its defaults were
+/// checked against is the one that binds.
+/// </summary>
+internal sealed record EffectDeclaration(string Kind, string Purpose, ImmutableArray<EffectField> Fields);

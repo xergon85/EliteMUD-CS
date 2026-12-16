@@ -533,10 +533,13 @@ internal static partial class ContentLoader
                 ReadEffects(spell.Effects) ?? AdaptHealingFormula(mechanics))
             {
                 // Both ways to write a heal: neither wins, and the spell can't be cast until one goes
-                ContentProblems = spell.Effects is { ValueKind: not JsonValueKind.Null }
-                                  && mechanics?.HealingFormula != null
-                    ? ["it has effects and a mechanics.healingFormula, the old way to write a heal; keep one"]
-                    : []
+                ContentProblems =
+                [
+                    .. spell.Effects is { ValueKind: not JsonValueKind.Null } && mechanics?.HealingFormula != null
+                        ? ["it has effects and a mechanics.healingFormula, the old way to write a heal; keep one"]
+                        : Array.Empty<string>(),
+                    .. KindsWrittenTwice(spell.Effects)
+                ]
             };
 
             spells[spell.Id] = metadata;
@@ -547,8 +550,9 @@ internal static partial class ContentLoader
     }
 
     /// <summary>
-    /// A spell's effects with every field as written, so that what the engine can't run is reported rather than lost.
-    /// Null if the spell has none, as content written before effects. A field that is null isn't there.
+    /// A spell's effects with every field as written, as JSON, so that what the engine can't run is reported rather
+    /// than lost. Null if the spell has none, as content written before effects. The kind reads the fields, nulls and
+    /// names written twice included.
     /// </summary>
     private static IReadOnlyList<SpellEffect>? ReadEffects(JsonElement? effects) => effects switch
     {
@@ -558,32 +562,49 @@ internal static partial class ContentLoader
     };
 
     /// <summary>
+    /// An effect whose kind is written twice, a null copy included: JSON readers disagree on which counts, so neither
+    /// does. Every other field written twice is its kind's to tell.
+    /// </summary>
+    private static IEnumerable<string> KindsWrittenTwice(JsonElement? effects) =>
+        effects is { ValueKind: JsonValueKind.Array } list
+            ? list.EnumerateArray()
+                .Select((effect, index) => (effect, index))
+                .Where(effect => effect.effect.ValueKind == JsonValueKind.Object
+                                 && effect.effect.EnumerateObject().Count(field => field.Name == "kind") > 1)
+                .Select(effect => $"effects[{effect.index}] has kind twice")
+            : [];
+
+    /// <summary>
     /// Content written before effects (version 1) heals with mechanics.healingFormula: that is one heal effect with
     /// that amount, at any target, as the cure classes were.
     /// </summary>
     private static IReadOnlyList<SpellEffect>? AdaptHealingFormula(SpellMechanics? mechanics) =>
         mechanics?.HealingFormula is { } formula
-            ? [new SpellEffect("heal", new Dictionary<string, string> { ["amount"] = formula }, "healingFormula", Adapted: true)]
+            ?
+            [
+                new SpellEffect(
+                    "heal", [KeyValuePair.Create("amount", JsonSerializer.SerializeToElement(formula))],
+                    "healingFormula", Adapted: true)
+            ]
             : null;
 
     private static SpellEffect ReadEffect(JsonElement effect, int index)
     {
         string? kind = null;
-        var parameters = new Dictionary<string, string>();
+        var parameters = new List<KeyValuePair<string, JsonElement>>();
         if (effect.ValueKind == JsonValueKind.Object)
         {
-            foreach (var field in effect.EnumerateObject().Where(field => field.Value.ValueKind != JsonValueKind.Null))
+            foreach (var field in effect.EnumerateObject())
             {
-                var value = field.Value.ValueKind == JsonValueKind.String
-                    ? field.Value.GetString()!
-                    : field.Value.GetRawText();
-                if (field.Name == "kind")
+                if (field.Name != "kind")
                 {
-                    kind = value;
+                    parameters.Add(KeyValuePair.Create(field.Name, field.Value.Clone()));
                 }
-                else
+                else if (field.Value.ValueKind != JsonValueKind.Null)
                 {
-                    parameters[field.Name] = value;
+                    kind = field.Value.ValueKind == JsonValueKind.String
+                        ? field.Value.GetString()!
+                        : field.Value.GetRawText();
                 }
             }
         }
