@@ -36,8 +36,8 @@ public sealed record SpellFinding(
                               + (Id is { } id ? $" (spell {id}{(Name is null ? "" : $" '{Name}'")})"
                                   : Name is null ? "" : $" ('{Name}')");
 
-    /// <summary>One line: where and what.</summary>
-    public string Detail => $"{Location}: {Message}";
+    /// <summary>One line: where and what, a tab or line break in it escaped.</summary>
+    public string Detail => OneLine($"{Location}: {Message}");
 
     /// <summary>As the report prints it: one line of tab-separated columns, so a tab or line break in it is escaped.</summary>
     public ContentFinding ToContentFinding() => new(Severity, Category, OneLine(Location), OneLine(Message));

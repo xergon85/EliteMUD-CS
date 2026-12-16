@@ -202,8 +202,8 @@ if (!metadataRegistry.HasSpell(number))
 ```
 
 - `ServerBootstrap`: `LoadedRules` carries the `SpellFile`, `SpellFindings` (the file's, then the registry's, once
-  each) and `DisabledSpells`. Startup calls `ReportSpells` before `StopOnBrokenRules`: the file's findings, one
-  line each (the registry logs its own as it builds), then the summary, at Error when there are errors:
+  each) and `DisabledSpells`. Startup calls `ReportSpells` before `StopOnBrokenRules`: every spell finding, the
+  file's and the registry's, one line each at its severity, then the summary, at Error when there are errors:
   `*** Spell content: 4 error(s), 2 warning(s), 4 spell(s) disabled. The game starts with the 3 it can use. For
   every detail run: dotnet run --project src/EliteMud.Server -- --validate ***`. `ValidateContent` no longer stops
   when there is no grouped world: that is an error finding (`No world content`) and the rules are still checked.
@@ -245,8 +245,9 @@ if (!metadataRegistry.HasSpell(number))
 - A finding inside an adapted effect is at the adapter's own name for the field, as its message always was:
   `spells[0].durationFormula`, not `spells[0].mechanics.durationFormula`. Its kind binds it, so it is reported the
   same way as before, prefixed with the entry.
-- The registry's warning, which is startup's detail line for a spell it refuses, names the spell but not the file
-  and path; `--validate` has both. Moving that line to `ReportSpells` would reword the tests that read it.
+- The registry still logs its own warning for a spell it refuses (`Spell 3 'bless' can't be cast: ...`), as before,
+  so at startup a binding problem is told twice: that warning, and `ReportSpells`' error with the file and path.
+  Dropping the registry's line would reword the fourteen tests that read it; left for the owner.
 - A misspelled `minimumPosition` value (`Figthing`) is still a warning that selects `Standing`, as before. By the
   rule that a mistake never selects a default it could be an error; that is the owner's call.
 - Two class restrictions for one class: the last still counts, silently.

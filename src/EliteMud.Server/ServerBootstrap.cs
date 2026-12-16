@@ -359,13 +359,13 @@ internal static class ServerBootstrap
     }
 
     /// <summary>
-    /// What startup tells of the spell content: each finding of the file (the registry tells why each spell it leaves
-    /// out can't be cast as it builds), then how many errors, warnings and disabled spells there are, and how to see
-    /// them all. The game starts with the spells it can use.
+    /// What startup tells of the spell content: each finding, the file's and the registry's, at its severity and
+    /// place, then how many errors, warnings and disabled spells there are, and how to see them all. The game starts
+    /// with the spells it can use.
     /// </summary>
     internal static void ReportSpells(LoadedRules rules, ILogger log)
     {
-        foreach (var finding in rules.SpellFile.Findings)
+        foreach (var finding in rules.SpellFindings)
         {
             log.Log(finding.Severity == ContentSeverity.Error ? LogLevel.Error : LogLevel.Warning,
                 "Spell content: {Finding}", finding.Detail);

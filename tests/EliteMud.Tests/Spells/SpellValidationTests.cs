@@ -507,7 +507,7 @@ public sealed class SpellValidationTests : IDisposable
     }
 
     /// <summary>
-    /// A name with a tab and a line break is one line of the report, and many copies of one id each name at most three
+    /// A name with a tab and a line break is one line of the report and of startup's log, and many copies of one id each name at most three
     /// of the others.
     /// </summary>
     [Fact]
@@ -522,6 +522,12 @@ public sealed class SpellValidationTests : IDisposable
         var content = Content(file, zones: false);
         var output = new StringWriter();
         ServerBootstrap.ValidateContent(content, output);
+        var log = new FakeLogger();
+        ServerBootstrap.ReportSpells(ServerBootstrap.BuildRules(content), log);
+
+        Assert.Contains(log.Collector.GetSnapshot(), record => record.Message ==
+            "Spell content: spells/spells.json, spells[7].id (spell 3 'two\\tparts\\nof it'): is 3, as at spells[1], " +
+            "spells[8], spells[9] and 2 more; no spell with this id counts until only one has it");
 
         Assert.Contains(
             "Error\tDuplicate spell id\tspells/spells.json, spells[1].id (spell 3 'bless')\tis 3, as at spells[7], " +
@@ -563,6 +569,10 @@ public sealed class SpellValidationTests : IDisposable
         ServerBootstrap.StopOnBrokenRules(rules);
         var log = new FakeLogger();
         ServerBootstrap.ReportSpells(rules, log);
+        Assert.Equal(
+            rules.SpellFindings.Select(finding => (finding.Severity == ContentSeverity.Error ? LogLevel.Error : LogLevel.Warning,
+                $"Spell content: {finding.Detail}")),
+            log.Collector.GetSnapshot().SkipLast(1).Select(record => (record.Level, record.Message)));
         var output = new StringWriter();
         var verified = ServerBootstrap.ValidateContent(content, output);
 
