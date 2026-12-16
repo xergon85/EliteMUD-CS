@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using EliteMud.Application.Skills;
 using EliteMud.Application.Stats;
 using EliteMud.Game;
@@ -29,13 +30,14 @@ public abstract class EffectKind<TEffect, TResult>
     protected abstract IEnumerable<SkillMessage> Tell(TResult result, EffectUse use);
 
     /// <summary>The content's effect, bound to its handler, or every reason it can't be.</summary>
+    /// <param name="declared">The kind as the catalog read and checked it when it was added</param>
     /// <remarks>An effect with any problem isn't bound, so no part of it is ever used.</remarks>
     internal EffectBinding Bind(
-        SpellEffect content, string owner, FormulaEvaluator formulas, IReadOnlyList<StatInfo> stats,
-        IEffectHandler<TEffect, TResult> handler)
+        SpellEffect content, string owner, EffectDeclaration declared, FormulaEvaluator formulas,
+        IReadOnlyList<StatInfo> stats, IEffectHandler<TEffect, TResult> handler)
     {
-        var reader = new FieldReader(Kind, owner, formulas, stats);
-        var fields = reader.Object(content.Fields, content.At, content.Locate, Fields);
+        var reader = new FieldReader(declared.Kind, owner, formulas, stats);
+        var fields = reader.Object(content.Fields, content.At, content.Locate, declared.Fields);
         return reader.Problems.Count > 0
             ? new EffectBinding(null, reader.Problems)
             : new EffectBinding(new Bound(this, fields, reader.Slots, handler), []);
@@ -54,3 +56,9 @@ public abstract class EffectKind<TEffect, TResult>
         public IEnumerable<FormulaSlot> FormulaSlots => formulas;
     }
 }
+
+/// <summary>
+/// A kind as the catalog read it once, when it was added: its fields copied, so the declaration its defaults were
+/// checked against is the one that binds.
+/// </summary>
+internal sealed record EffectDeclaration(string Kind, string Purpose, ImmutableArray<EffectField> Fields);

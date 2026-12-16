@@ -140,7 +140,12 @@ Mend (999, a copy of cure light) in `MeadowMendTests`, and test ward (997, a `Si
      or `modifiers[0].stat`), `EffectFieldsTests.ABadDefault_StopsTheGame_ThoughEverySpellWritesTheField`,
      `EffectFieldsTests.ADefault_CantBeNothing` (`Or(null)` throws `ArgumentNullException`),
      `EffectFieldsTests.AGoodDefault_IsUsed_WhenTheContentLeavesTheFieldOut` (`Or("hitroll")`, `Or(5)` and
-     `Or("return level")`: hitroll, 5 and 20 when left out; what the content writes when it does). Checked by hand:
+     `Or("return level")`: hitroll, 5 and 20 when left out; what the content writes when it does),
+     `EffectFieldsTests.ChangingAKindsFieldsAfterItsAdded_ChangesNothing` (the kind's array changed after `Add`, to a
+     field with another name and a bad default: the registered field still binds, its default 5 or the written 3,
+     and the new name is still unknown), `EffectFieldsTests.ChangingAnObjectsPartsAfterItsMade_ChangesNothing`,
+     `EffectFieldsTests.AKindsFields_AreReadOnce_WhenItsAdded` (a kind whose fields change at each read is read once
+     and binds as checked). Checked by hand:
      `--validate` with cure light's amount written twice prints `Spell 16 'cure light' can't be cast: effects[0]
      (heal) has amount twice. Neither cast nor setspell offers it.`
    - Startup and `--validate` read spells through the same `ServerBootstrap.BuildRules`:
@@ -194,7 +199,7 @@ handler, concrete effect or result, the tests' included) and `EffectRuleTests.Th
 `ReadEffects` and `ReadEffect`). Checked by hand that a `"amount"` literal in `EffectFields.cs` and a `HealEffect`
 property in `FieldReader` each fail them. `EffectRuleTests.Casting_KnowsNoKindOfEffect` is unchanged.
 
-The full suite: 1,569 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
+The full suite: 1,572 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
 `b2a0a05` too (1,485 of 1,486 there). Build warnings are the same nine. `--validate` on the real content finds no
 spell or formula problem, and the server starts with the seven spells and no warning.
 
@@ -219,6 +224,11 @@ spell or formula problem, and the server starts with the seven spells and no war
   nested ones and list entries' included, and checks their formulas with `FormulaChecker`; any problem throws
   `Effect kind 'test-defaults' has a default content couldn't have: stat (test-defaults) is 'to_hit', a stat nothing
   can change`, even if every spell writes the field.
+- What the catalog checks is what binds: `EffectCatalog.Add` reads a kind's name, purpose and fields once, into an
+  `EffectDeclaration` with the fields copied to an immutable array, checks its defaults and binds content with it
+  alone; `EffectKind.Bind` takes it and reads none of the kind's properties. `ObjectField<T>` copies its parts when it
+  is made. Only the arrays are copied: the fields themselves, which nothing changes after they are made (`Or` returns
+  a copy), stay the ones the kind's code reads.
 - `BoundFields.Get` throws for a field the effect didn't declare, naming it and saying that `.Or()` returns a new
   field. Before, it gave nothing.
 - Application, `Effects/EffectFields.cs`: a kind declares its fields as `EffectField`s: `NumberField<TInputs>` (a

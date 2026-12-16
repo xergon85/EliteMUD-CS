@@ -181,6 +181,64 @@ public sealed class EffectFieldsTests : IDisposable
         Assert.Equal((3, 7), (written.Get(steady).At(new LevelInputs(20)), written.Get(level).At(new LevelInputs(20))));
     }
 
+    /// <summary>
+    /// What the catalog checked is what binds: a kind's fields are taken once, when it is added, so changing the array
+    /// they came from afterwards changes nothing.
+    /// </summary>
+    [Fact]
+    public void ChangingAKindsFieldsAfterItsAdded_ChangesNothing()
+    {
+        var steady = Steady().Or(5);
+        var fields = new EffectField[] { steady };
+        var formulas = new FormulaEvaluator();
+        var catalog = new EffectCatalog(formulas).Add(new DefaultsEffect(fields), new DefaultsHandler());
+
+        fields[0] = new TextField("other", "something else").Or(true);
+
+        var left = Registry(Spell("""{"kind": "test-defaults"}"""), catalog: catalog, formulas: formulas).Find("test ward")!;
+        var written = Registry(Spell("""{"kind": "test-defaults", "modifier": 3}"""), catalog: catalog, formulas: formulas)
+            .Find("test ward")!;
+        var log = new FakeLogger<SpellRegistry>();
+        Registry(Spell("""{"kind": "test-defaults", "other": 1}"""), log, catalog, formulas);
+
+        Assert.Equal(5, Use<Defaulted>(left).Fields.Get(steady).At(new LevelInputs(10)));
+        Assert.Equal(3, Use<Defaulted>(written).Fields.Get(steady).At(new LevelInputs(10)));
+        Assert.Equal(
+            "Spell 997 'test ward' can't be cast: effects[0] (test-defaults) has 'other', which test-defaults doesn't " +
+            "take. Neither cast nor setspell offers it.",
+            Assert.Single(log.Collector.GetSnapshot(), record => record.Message.Contains("test ward")).Message);
+    }
+
+    /// <summary>An object takes its parts once, when it is made, so changing the array they came from changes nothing.</summary>
+    [Fact]
+    public void ChangingAnObjectsPartsAfterItsMade_ChangesNothing()
+    {
+        var recipient = new TextField("recipient", "what the recipient is told");
+        var parts = new EffectField[] { recipient, new TextField("room", "what the room is told").Or("") };
+        var messages = new ObjectField<string>("messages", "what it says", read => read.Get(recipient), parts);
+
+        parts[0] = new TextField("other", "something else").Or(true);
+        var spell = Defaults("""{"kind": "test-defaults", "messages": {"recipient": "Hi."}}""", messages);
+
+        Assert.Equal(["recipient", "room"], messages.Parts.Select(part => part.Name));
+        Assert.Equal("Hi.", Use<Defaulted>(spell).Fields.Get(messages));
+    }
+
+    /// <summary>A kind whose fields come out different at each read is read once, and binds as it was checked.</summary>
+    [Fact]
+    public void AKindsFields_AreReadOnce_WhenItsAdded()
+    {
+        var kind = new ShiftingEffect();
+        var formulas = new FormulaEvaluator();
+        var catalog = new EffectCatalog(formulas).Add(kind, new DefaultsHandler());
+
+        var spell = Registry(Spell("""{"kind": "test-shifting"}"""), catalog: catalog, formulas: formulas)
+            .Find("test ward")!;
+
+        Assert.Equal(5, Use<Defaulted>(spell).Fields.Get(ShiftingEffect.First).At(new LevelInputs(10)));
+        Assert.Equal(1, kind.Reads);
+    }
+
     /// <summary>A kind written twice is no kind at all, whichever copy comes first, a null one included.</summary>
     [Theory]
     [InlineData("""{"kind": "sparkle", "kind": "heal", "amount": 7}""")]
@@ -714,6 +772,26 @@ public sealed class DefaultsEffect(params EffectField[] declared) : EffectKind<D
     public override string Purpose => "takes the fields a test declares";
 
     public override IReadOnlyList<EffectField> Fields => declared;
+
+    protected override Defaulted Resolve(BoundFields fields, EffectUse use) => new(fields);
+
+    protected override IEnumerable<Application.Skills.SkillMessage> Tell(Defaulted result, EffectUse use) => [];
+}
+
+/// <summary><c>test-shifting</c>: a good field the first time its fields are read, a bad one after.</summary>
+public sealed class ShiftingEffect : EffectKind<Defaulted, Defaulted>
+{
+    public static readonly EffectField<BoundNumber<LevelInputs>> First =
+        new NumberField<LevelInputs>("modifier", "a number", Randomness.Forbidden).Or(5);
+
+    public int Reads { get; private set; }
+
+    public override string Kind => "test-shifting";
+
+    public override string Purpose => "declares different fields at each read";
+
+    public override IReadOnlyList<EffectField> Fields =>
+        Reads++ == 0 ? [First] : [new TextField("modifier", "text").Or(true)];
 
     protected override Defaulted Resolve(BoundFields fields, EffectUse use) => new(fields);
 

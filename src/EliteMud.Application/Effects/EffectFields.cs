@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using EliteMud.Application.Stats;
@@ -160,16 +161,19 @@ public sealed class StatField(string name, string purpose) : EffectField<StatInf
 }
 
 /// <summary>An object of these fields, which <paramref name="make"/> turns into one value.</summary>
+/// <remarks>Its parts are copied when it is made, so the array they came from can't change it later.</remarks>
 public sealed class ObjectField<T>(string name, string purpose, Func<BoundFields, T> make, params EffectField[] parts)
     : EffectField<T>(name, purpose)
 {
-    public override IReadOnlyList<EffectField> Parts => parts;
+    private readonly ImmutableArray<EffectField> _parts = [.. parts];
 
-    public override string Takes => parts.Length switch
+    public override IReadOnlyList<EffectField> Parts => _parts;
+
+    public override string Takes => _parts.Length switch
     {
         0 => "an object",
-        1 => $"an object with {parts[0].Name}",
-        _ => $"an object with {string.Join(", ", parts[..^1].Select(part => part.Name))} and {parts[^1].Name}"
+        1 => $"an object with {_parts[0].Name}",
+        _ => $"an object with {string.Join(", ", _parts[..^1].Select(part => part.Name))} and {_parts[^1].Name}"
     };
 
     internal override T Read(JsonElement value, string at, FieldReader reader)
@@ -182,7 +186,7 @@ public sealed class ObjectField<T>(string name, string purpose, Func<BoundFields
         var problems = reader.Problems.Count;
         var fields = reader.Object(
             value.EnumerateObject().Select(field => KeyValuePair.Create(field.Name, field.Value)), at,
-            field => $"{at}.{field}", parts);
+            field => $"{at}.{field}", _parts);
         return reader.Problems.Count == problems ? make(fields) : default!;
     }
 }
