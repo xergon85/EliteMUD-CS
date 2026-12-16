@@ -439,7 +439,10 @@ public sealed class MeadowMendTests : IDisposable
         Assert.Equal("effects[0]", Assert.Single(both.Effects!).At);
         Assert.Equal("return 9", both.Mechanics!.HealingFormula);
         Assert.Equal(
-            ["it has effects and a mechanics.healingFormula, the old way to write a heal; keep one"],
+            [
+                new ContentProblem("mechanics.healingFormula",
+                    "it has effects and a mechanics.healingFormula, the old way to write a heal; keep one")
+            ],
             both.ContentProblems);
     }
 

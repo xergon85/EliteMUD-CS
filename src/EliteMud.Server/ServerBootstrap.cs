@@ -101,7 +101,8 @@ internal static class ServerBootstrap
 
         var rules = BuildRules(contentRoot);
         var (skillMetadataRegistry, spellMetadataRegistry, formulaEvaluator, skillRegistry, spellRegistry,
-            rulesContent, loadErrors, stats) = rules;
+            rulesContent, loadErrors, stats, _) = rules;
+        ReportSpells(rules, Log);
         StopOnBrokenRules(rules);
 
         var worldState = BuildWorldState(world, mobs, objects, zones);
@@ -301,7 +302,7 @@ internal static class ServerBootstrap
     }
 
     /// <summary>
-    /// Load the zone files and check them, printing every finding. Returns the number of errors.
+    /// Load the zone files and the rules and check them, printing every finding. Returns the number of errors.
     /// Used by "--validate".
     /// </summary>
     public static int ValidateContent() => ValidateContent(ResolveContentRoot(), Console.Out);
@@ -311,30 +312,27 @@ internal static class ServerBootstrap
     {
         var zonesDirectory = Path.Combine(contentRoot, "..", "zones");
         var (world, mobs, objects, zones, itemFindings) = ContentLoader.LoadFromZoneFiles(zonesDirectory);
-        if (world is null)
-        {
-            output.WriteLine($"No world content found in {zonesDirectory}.");
-            return 1;
-        }
+        var findings = world is null
+            ? [new ContentFinding(ContentSeverity.Error, "No world content", zonesDirectory, "no grouped zone files")]
+            : Validate(world, mobs, objects, zones, itemFindings, contentRoot).ToList();
 
-        var findings = Validate(world, mobs, objects, zones, itemFindings, contentRoot);
+        var rules = BuildRules(contentRoot);
+        findings.AddRange(rules.SpellFindings.Select(finding => finding.ToContentFinding()));
         output.WriteLine();
         foreach (var line in ContentValidationReport.Details(findings))
         {
             output.WriteLine(line);
         }
 
-        var (skillMetadata, spellMetadata, formulaEvaluator, skillRegistry, spellRegistry, rulesContent, loadErrors, _) =
-            BuildRules(contentRoot);
-        var rulesErrors = loadErrors
-            .Concat(RulesContentLoader.CheckClassReferences(rulesContent, skillMetadata.GetAll(), spellMetadata.GetAll()))
+        var rulesErrors = rules.LoadErrors
+            .Concat(RulesContentLoader.CheckClassReferences(rules.Rules, rules.Skills.GetAll(), rules.Spells.GetAll()))
             .ToList();
         foreach (var error in rulesErrors)
         {
             output.WriteLine($"Error\tBroken rules content\t{error}");
         }
 
-        var formulaErrors = CheckFormulas(formulaEvaluator, skillRegistry, spellRegistry, rulesContent);
+        var formulaErrors = CheckFormulas(rules.Formulas, rules.SkillRegistry, rules.SpellRegistry, rules.Rules);
         foreach (var error in formulaErrors)
         {
             output.WriteLine($"Error\tBroken formula\t{error.ReplaceLineEndings(" ")}");
@@ -361,6 +359,35 @@ internal static class ServerBootstrap
     }
 
     /// <summary>
+    /// What startup tells of the spell content: each finding of the file (the registry tells why each spell it leaves
+    /// out can't be cast as it builds), then how many errors, warnings and disabled spells there are, and how to see
+    /// them all. The game starts with the spells it can use.
+    /// </summary>
+    internal static void ReportSpells(LoadedRules rules, ILogger log)
+    {
+        foreach (var finding in rules.SpellFile.Findings)
+        {
+            log.Log(finding.Severity == ContentSeverity.Error ? LogLevel.Error : LogLevel.Warning,
+                "Spell content: {Finding}", finding.Detail);
+        }
+
+        var errors = rules.SpellFindings.Count(finding => finding.Severity == ContentSeverity.Error);
+        var warnings = rules.SpellFindings.Count(finding => finding.Severity == ContentSeverity.Warning);
+        if (errors + warnings == 0)
+        {
+            log.LogInformation("Spell content: {Count} spells, no problems found.", rules.SpellRegistry.GetAllSpells().Count);
+            return;
+        }
+
+        log.Log(errors > 0 ? LogLevel.Error : LogLevel.Warning,
+            "*** Spell content: {Errors} error(s), {Warnings} warning(s), {Disabled} spell(s) disabled. The game " +
+            "starts with the {Playable} it can use. For every detail run: {Command} ***",
+            errors, warnings, rules.DisabledSpells, rules.SpellRegistry.GetAllSpells().Count, ValidateCommand);
+    }
+
+    private const string ValidateCommand = "dotnet run --project src/EliteMud.Server -- --validate";
+
+    /// <summary>
     /// Load the class, race and progression rules and the skill and spell metadata, and create the skills and spells,
     /// with the effects' handlers. Used by startup and by "--validate".
     /// </summary>
@@ -369,7 +396,8 @@ internal static class ServerBootstrap
         var (rulesContent, loadErrors) = RulesContentLoader.Load(contentRoot);
         var stats = new EffectiveStats(rulesContent);
         var skillMetadataRegistry = new SkillMetadataRegistry(ContentLoader.LoadSkills(contentRoot));
-        var spellMetadataRegistry = new SpellMetadataRegistry(ContentLoader.LoadSpells(contentRoot));
+        var spellFile = ContentLoader.ReadSpells(contentRoot);
+        var spellMetadataRegistry = new SpellMetadataRegistry(spellFile.Spells);
         var formulaEvaluator = new FormulaEvaluator();
 
         return new LoadedRules(
@@ -382,9 +410,11 @@ internal static class ServerBootstrap
                 ServerLogging.Factory.CreateLogger<SpellRegistry>()),
             rulesContent,
             loadErrors,
-            stats);
+            stats,
+            spellFile);
     }
 
+    /// <param name="SpellFile">The spell file as read, with what reading it found</param>
     internal sealed record LoadedRules(
         SkillMetadataRegistry Skills,
         SpellMetadataRegistry Spells,
@@ -393,7 +423,15 @@ internal static class ServerBootstrap
         SpellRegistry SpellRegistry,
         RulesContent Rules,
         IReadOnlyList<string> LoadErrors,
-        EffectiveStats Stats);
+        EffectiveStats Stats,
+        SpellFile SpellFile)
+    {
+        /// <summary>Every spell finding, the file's and the registry's, once each: what startup and --validate tell.</summary>
+        public IReadOnlyList<SpellFinding> SpellFindings { get; } = [.. SpellFile.Findings, .. SpellRegistry.Findings];
+
+        /// <summary>The entries of the spell file that can't be cast: left out when read, or refused when bound.</summary>
+        public int DisabledSpells => SpellFile.LeftOut + SpellRegistry.Refused;
+    }
 
     /// <summary>
     /// Run every skill, spell and level-up formula once with sample inputs (syntax, unknown variables, result type).

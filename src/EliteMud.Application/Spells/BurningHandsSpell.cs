@@ -6,7 +6,7 @@ using EliteMud.Scripting;
 namespace EliteMud.Application.Spells;
 
 /// <summary>Burning hands (legacy mag_damage, magic.c:163).</summary>
-public sealed class BurningHandsSpell : ISpellHandler, IFormulaSource
+public sealed class BurningHandsSpell : IWrittenSpell, IFormulaSource
 {
     private readonly FormulaEvaluator _formulaEvaluator;
 
@@ -17,7 +17,9 @@ public sealed class BurningHandsSpell : ISpellHandler, IFormulaSource
         _formulaEvaluator = formulaEvaluator;
     }
 
-    public SpellId Id => new(5);
+    public static SpellId Number => new(5);
+
+    public SpellId Id => Number;
 
     public SpellMetadata Metadata { get; }
 

@@ -23,7 +23,30 @@ public sealed record SpellMetadata(
     IReadOnlyList<SpellEffect>? Effects = null)
 {
     /// <summary>What the content says that can't be read one way only; a spell with any can't be cast.</summary>
-    public IReadOnlyList<string> ContentProblems { get; init; } = [];
+    public IReadOnlyList<ContentProblem> ContentProblems { get; init; } = [];
+
+    /// <summary>Where the content defines it, if it was read from a file.</summary>
+    public ContentSource? Source { get; init; }
+}
+
+/// <summary>Where a definition is written: its file, relative to the content folder, and its path in it.</summary>
+/// <param name="File">e.g. "spells/spells.json"</param>
+/// <param name="Path">e.g. "spells[1]"</param>
+public sealed record ContentSource(string File, string Path);
+
+/// <summary>Something wrong in what the content wrote.</summary>
+/// <param name="Path">Where, inside the definition: "effects[0].renewel", or "" for the definition itself</param>
+/// <param name="Message">What is wrong, for builders, e.g. "effects[0] (apply_affect) has 'renewel', which ..."</param>
+public sealed record ContentProblem(string Path, string Message)
+{
+    /// <summary>What the content wrote, as a problem names it: "an object", "a list", "text", or the value itself.</summary>
+    public static string Written(JsonElement value) => value.ValueKind switch
+    {
+        JsonValueKind.Object => "an object",
+        JsonValueKind.Array => "a list",
+        JsonValueKind.String => "text",
+        _ => value.GetRawText()
+    };
 }
 
 /// <summary>

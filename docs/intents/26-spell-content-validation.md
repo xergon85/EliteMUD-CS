@@ -1,0 +1,244 @@
+# A builder can find every rejected spell in one validation run
+
+## Why
+
+> It was something of a nightmare in MilMo where keywords could be misspelled breaking parts of the game
+
+> A very vocal warning and a way to verify the content, like adding --verify to the parser could do the same job without making it hell to add all the functionality
+
+Before splitting the seven spells into files, give builders a reliable baseline. At
+`ead75cf` (#183), copying Bless without changing its ID silently replaces the original.
+One wrong JSON type can lose the whole bundle. A spell rejected by the effect binder
+can disappear from play while `--validate` still reports success.
+
+## Shape
+
+- Keep `content/spells/spells.json`. Read the envelope and each entry separately.
+  Carry the relative file, array index, original field path and, when available, ID
+  and name into each finding. Report syntax errors with the parser location.
+  Continue checking independent entries and files.
+- The reader checks document shape, types, unknown and repeated properties, including
+  class restrictions and mechanics. Keep legacy mappings in the existing adapters.
+  Effect declarations and binding own effect fields, stat compatibility and defaults.
+  Reuse their reasons. Never parse log text or maintain a second list of effect keys.
+- Collect ID claims before registration, including readable IDs on otherwise broken
+  entries. Report every conflicting location. Neither file order nor entry order
+  picks a winner. Isolate missing metadata for handwritten spells before construction.
+  Preserve failures for actual programming errors such as duplicate handler registrations.
+- Startup and the existing server `--validate` consume the same spell findings.
+  At startup log details and a prominent summary of errors, warnings and disabled
+  spells with the verification command. Continue with playable spells. Verification
+  prints details, counts each error once in the summary and return value, and never
+  starts the game. Missing grouped world data remains an error while rules checks run.
+- Keep command dispatch, casting, effect execution and character persistence unchanged.
+  Adding an effect field through its declaration must require no change to the reader,
+  reporter or commands. Extend the existing architecture guard for this boundary.
+
+## Choices
+
+- Use the existing `--validate` command for the requested verification. Warnings alone
+  pass. An invalid definition is an error even when startup can safely continue.
+  Preserve current treatment of recognized legacy features and supported old formats.
+- Disable the entire invalid spell. A misspelled optional field cannot silently
+  activate its default. Preserve #178's distinction between knowledge and availability.
+- Duplicate IDs: disable every claimant, including the original. Picking the first
+  would let a reorder change what a saved spell does.
+- Legacy registers spells in C (Magic Missile at `spell_parser.c:998`). The JSON
+  diagnostics belong to the port. No changes to spell numbers or gameplay rules.
+
+## Scenarios
+
+Use disposable copies of real content. Run each bad input through the reader,
+startup rules and `ServerBootstrap.ValidateContent`. Compare findings by path and
+reason. Assert the exact error count against a clean baseline so a different error
+cannot satisfy a test. Check the real server command once.
+
+The tests are in `SpellValidationTests`. Each writes a copy of the content folder whose other folders, and the zones
+beside it, link to the real ones, and whose spell file is changed. Its `Check` runs that copy through
+`ContentLoader.ReadSpells`, `ServerBootstrap.BuildRules` and `StopOnBrokenRules` (which must not throw), startup's
+`ReportSpells` and `ValidateContent`, and asserts: the rules' errors are exactly the expected `(path, reason)` pairs;
+the reader's findings come first among them, unchanged; `--validate` returns exactly that many errors (plus one for
+missing zones where there are none) and prints every finding's line; and startup's last log line is the summary, at
+Error with that error count and the `--validate` command, at Warning for warnings alone, or Information when clean.
+
+1. **Baseline.** All seven original spells still bind. Supported legacy spell
+   formats retain their behavior and diagnostic paths. A known warning alone
+   leaves verification at zero. Existing broken-formula tests still stop startup.
+   - Tests: `TheContent_HasNoSpellFinding_AndEverySpellBinds` (no finding; spells 1, 3, 5, 15, 16, 30 and 32 cast;
+     nothing disabled), `AKnownWarning_Alone_PassesVerification` (cure light without `minimumPosition`: one warning
+     at `spells[4].minimumPosition`, `has no valid minimumPosition (''); using Standing.`, and `--validate` returns 0),
+     `OldFormats_StillBind_AndKeepTheirDiagnostics` (armor by its old formulas, bless by its class numbers and cure
+     light by a `healingFormula`: no finding, seven spells; armor with a `healingFormula` too is the error at
+     `spells[0].mechanics.durationFormula`, in its old words), `FormulaConstraintTests` and
+     `BuffContentTests.StartupAndValidate_TellAnErrorFromABrokenFormula`, unchanged and passing.
+2. **One run, several mistakes.** In different entries give manaCost an object,
+   repeat a JSON key in raw text, misspell a class restriction field and write
+   `saving_magci` in Bless's second modifier in the last entry. Report all four
+   with indexed paths. Valid siblings still cast. Bless gives neither bonus.
+   - Tests: `FourMistakes_AreAllFound_AndTheirSiblingsStillCast` (bless moved last; exactly
+     `spells[1].school` written twice, `spells[3].manaCost` `is an object; it takes a whole number`,
+     `spells[4].classRestrictions[0].minLevle` `isn't a field of a class restriction` and
+     `spells[6].effects[0].modifiers[1].stat` `... is 'saving_magci', which is no stat`; 4 disabled; armor, cure
+     critic and magic missile cast; `cast 'bless'` is the unknown spell's words, and hitroll and saving magic from
+     affects are 0).
+3. **A typo that looks valid.** In an otherwise valid copy of Bless replace
+   `renewal` with `renewel`. Require an unknown-property error at
+   `spells[i].effects[0].renewel`. Omitting renewal entirely still selects average.
+   Try an unknown property at the spell and mechanics levels too.
+   - Tests: `AMisspelledRenewal_IsAnError_AtTheMisspelling` (`spells[7].effects[0].renewel`, `effects[0]
+     (apply_affect) has 'renewel', which apply_affect doesn't take`; 990 can't be cast),
+     `RenewalLeftOut_IsAverage` (no finding; 2 hours left and a recast make 4),
+     `AnUnknownField_OfASpellOrItsMechanics_IsAnError` (`spells[7].manaCots`, `isn't a field of a spell`;
+     `spells[7].mechanics.nte`, `isn't a field of mechanics`).
+4. **Conflicting IDs.** Duplicate Bless (3), reverse the entries, then try a
+   duplicate with a malformed non-ID field. Both locations appear and neither
+   definition wins. Repeat with Magic Missile (32). Also remove its metadata.
+   Startup stays up and unrelated spells work, without a constructor exception.
+   - Tests: `TwoBlesses_AreBothOut_AndBothTold` (a copy after bless, before it, and after it with `"manaCost": "8"`:
+     each `.id` is `is 3, as at spells[n]; no spell with this id counts until only one has it`, at both places,
+     plus the copy's `manaCost` when broken; neither 3 is cast nor defined, the other six cast),
+     `MagicMissile_TwiceOrMissing_StaysOut_WithoutAConstructorException` (two 32s: both `.id` errors; none: no
+     error; either way one warning, `MagicMissileSpell is written for it in code, and the content has no definition
+     of it to use`, 32 isn't cast, and armor is).
+5. **What survives.** Teach a valid copy at 80%, save its gain time, then break
+   its stat and restart. Neither cast nor setspell can use it. Save again, repair
+   the definition and reload. The same ID, proficiency and gain time return and
+   the spell works. Existing unavailable-spell display behavior stays intact.
+   - Tests: `ASpellBrokenAndRepaired_ComesBackAsItWas` (990 at 80% with a gain time, saved; with `hitrol` it is the
+     error at `spells[7].effects[0].modifiers[0].stat`, `cast` gives the unknown spell's words, `setspell` `Unknown
+     spell: test blessing`, and `spells` still lists it; saved again and loaded with the repaired file: 80%, the same
+     gain time, and a cast gives the affect). `CastCommandTests.ASpellNumberedBelow1InTheContent_IsLeftOut_AndNeverKnown`
+     and `MissingArmorTests` pass.
+6. **Independent checks.** With grouped zones absent and a bad spell, verification
+   reports both errors. With a malformed bundle, report the file and parser
+   location. With a wrong-shaped spells collection, report its path. In both
+   cases continue checking independent inputs and avoid cascades of constructor errors.
+   - Tests: `NoZones_AndABadSpell_AreBothTold` (`--validate` returns 2: `No world content` and the spell's
+     `Malformed spell` line), `AFileThatIsNotJson_IsToldWithItsLine_AndTheRestIsChecked` (a trailing comma: one error
+     at the file, `isn't JSON at line 4, column 16: The JSON object contains a trailing comma ...`; the three spell
+     classes are warnings, not exceptions; the world's findings are still printed),
+     `SpellsThatAreNotAList_AreToldAtSpells` (`spells`, `is an object; it takes a list of spells`).
+
+Every level the reader reads, through startup and `--validate`, each with exactly its one error:
+`TheFile_IsChecked` (a list for the file, no `spells`, `spells` null, `version` as text, `description` a number,
+an unknown `spels`, `spells` written twice), `EachValue_IsChecked` (on a copy of bless, each field of a spell, of a
+class restriction and of `mechanics` given a value of the wrong type, plus an entry of `classRestrictions` that
+isn't an object, a restriction's unknown `level`, and `effects` as an object or text; the copy is out and the seven
+cast) and `EachEntry_IsChecked` (an entry that isn't an object, one without `id`, one with `name` twice). The real
+server command was run once on a broken copy (see the pull request).
+
+## Not this time
+
+File moves, recursive discovery, generated schemas, new CLI flags, class access
+redesign, damage migration, world loader parity, or changing fatal formula and
+class/race/progression checks. Keep the existing spell file as the migration baseline.
+
+## What changed
+
+Who owns each rule:
+
+| Rule | Owner |
+|---|---|
+| Document shape, JSON types, unknown and repeated fields of the file, of each spell, of its class restrictions and of its mechanics | The reader, `ContentLoader.ReadSpells` (`src/EliteMud.Server/ContentLoader.Spells.cs`) |
+| Version 1 heals and buffs, and their conflicts with `effects` | The adapters, `AdaptHealingFormula` and `ContentLoader.OldBuffs.cs`, unchanged but for their problems' paths |
+| An effect's fields, stats and defaults, unknown and repeated fields inside an effect | The kind's declaration and `FieldReader`, through `EffectCatalog.Bind` |
+| Duplicate ids | The reader, before anything is registered |
+| Whether a read spell can be cast | `SpellRegistry`, by `EffectSpell.TryBind` or a written class |
+| How findings are told | `SpellFinding` and `ContentValidationReport`; startup's `ServerBootstrap.ReportSpells`, `--validate`'s `ValidateContent` |
+
+- Game, `SpellMetadata.cs`: `ContentProblem(Path, Message)`, a problem at its path inside a definition, replaces the
+  strings of `SpellMetadata.ContentProblems`, `EffectBinding.Problems` and `FieldReader.Problems`. The message is the
+  same text as before; the path is where the builder wrote it. For a field a kind doesn't take, or one written
+  twice, that is the field (`effects[0].renewel`), while the message still names the object, as it did.
+  `ContentSource(File, Path)` on `SpellMetadata.Source` says where an entry was read. `ContentProblem.Written(value)`
+  is the one wording of a JSON value of the wrong type (`an object`, `a list`, `text`, or the value), which
+  `FieldReader.Malformed` and the reader share.
+- Server, `ContentLoader.Spells.cs`: `ReadSpells(contentRoot)` returns a `SpellFile` (the usable spells, every
+  finding, how many entries are left out) and logs nothing; `LoadSpells(contentRoot, log)` logs it, for tests and
+  tools. The reader uses `JsonDocument`, so a syntax error has its line and column, and reads every entry on its own
+  through a small `JsonFields`: each field by name, once (case is ignored, as before), with its JSON type checked;
+  then `Unknown()` tells each field nothing read. Effects are kept as written (`ReadEffects`, moved here unchanged)
+  for their kinds; the reader names no effect field. An entry with any error is left out. Every readable id is a
+  claim, broken entries included; an id with two or more claims is an error at each, listing the others, and none of
+  them is kept.
+- Application, `Spells/SpellFinding.cs`: a finding's severity, category, file, path, id, name and message, its
+  `Location` (`spells/spells.json, spells[1].effects[0].renewel (spell 3 'bless')`) and `ToContentFinding()`, so
+  `--validate` prints, sorts, summarizes and counts it with the world's findings.
+- `SpellRegistry` keeps its warning line, word for word, and adds a `SpellFinding` per problem of each spell it
+  refuses (`Findings`, `Refused`). A spell class is now an `IWrittenSpell` with a static `Number`: the registry
+  reads it before making the class, and a class without a usable definition is a warning and isn't made. Two classes
+  for one number still throw, before either is made, as does a spell class that isn't an `IWrittenSpell`.
+
+```csharp
+public interface IWrittenSpell : ISpellHandler
+{
+    static abstract SpellId Number { get; }
+}
+
+// SpellRegistry.DiscoverSpells
+var number = Number(type);
+if (!numbers.TryAdd(number, type))
+{
+    throw new InvalidOperationException(
+        $"Duplicate spell registration for spell {number.Value}: {numbers[number].Name} and {type.Name}");
+}
+
+if (!metadataRegistry.HasSpell(number))
+{
+    // a warning finding, and the class isn't made
+    continue;
+}
+```
+
+- `ServerBootstrap`: `LoadedRules` carries the `SpellFile`, `SpellFindings` (the file's, then the registry's, once
+  each) and `DisabledSpells`. Startup calls `ReportSpells` before `StopOnBrokenRules`: the file's findings, one
+  line each (the registry logs its own as it builds), then the summary, at Error when there are errors:
+  `*** Spell content: 4 error(s), 2 warning(s), 4 spell(s) disabled. The game starts with the 3 it can use. For
+  every detail run: dotnet run --project src/EliteMud.Server -- --validate ***`. `ValidateContent` no longer stops
+  when there is no grouped world: that is an error finding (`No world content`) and the rules are still checked.
+  Spell findings are printed and summarized with the world's and counted in the exit code.
+- `EffectRuleTests`: the types that must know no kind of effect now include `SpellRegistry`, `SpellFinding`,
+  `ContentValidationReport`, `SpellsCommand` and `SetSpellCommandHandler`; the sources that may name no kind or field
+  include those, `ServerBootstrap.cs`, and the reader's effect methods and `JsonFields`. A new effect field is its
+  declaration alone.
+- `docs/content-schema.md`: Checking the spell file. `docs/architecture.md` says the spell file follows the policy,
+  and who owns which rule. The plan this job came from is retired; its follow-up, one file per spell, is in
+  [the content tooling vision](../vision/content-tooling-and-export.md#organizing-content-for-builders).
+
+## Different on purpose
+
+- Two entries with one id: neither counts, and both are errors. Before, the last one won without a word.
+- A value of the wrong JSON type, or `null` for a number, leaves out its entry with an error. Before, the whole file
+  failed to load: no spell at all, and the first spell class then stopped startup with its constructor's exception.
+- A field the file, a spell, a class restriction or `mechanics` doesn't take, or one written twice, is an error that
+  leaves the entry out. Before, it was ignored, and of two copies the last counted.
+- A spell the effect binder refuses is an error in `--validate`'s summary and exit code. Before, `--validate` only
+  printed the warning and passed.
+- An entry without `id` is an error (`has no id`); before, it was id 0, left out with a warning. An id below 1 is
+  still a warning.
+- A spell class whose spell isn't defined, or isn't usable, is a warning and the game starts. Before, its constructor
+  threw and the server didn't start.
+- `--validate` without grouped zones reports that as an error and checks the rules too. Before, it stopped there,
+  returning 1.
+- The loader's log lines name the file and path: `spells/spells.json, spells[7].id (spell 0 'nought'): is 0; spells
+  are numbered from 1. Left out.` and `... spells[0].minimumPosition (spell 1 'test spell'): has no valid
+  minimumPosition ('Figthing'); using Standing.` `CastCommandTests` and `SpellMetadataLoaderTests` expect the new
+  words; their behaviour is unchanged.
+- `EffectBinding.Problems` and `SpellMetadata.ContentProblems` are `ContentProblem`s: `EffectCatalogTests`,
+  `EffectFieldsTests` and `MeadowMendTests` compare the records (with paths) or their messages.
+- An empty `spells` list is no finding of its own (the spell classes' warnings say what is missing); before, it was
+  the warning `Spells file is empty or invalid`.
+
+## Left for later
+
+- A finding inside an adapted effect is at the adapter's own name for the field, as its message always was:
+  `spells[0].durationFormula`, not `spells[0].mechanics.durationFormula`. Its kind binds it, so it is reported the
+  same way as before, prefixed with the entry.
+- The registry's warning, which is startup's detail line for a spell it refuses, names the spell but not the file
+  and path; `--validate` has both. Moving that line to `ReportSpells` would reword the tests that read it.
+- A misspelled `minimumPosition` value (`Figthing`) is still a warning that selects `Standing`, as before. By the
+  rule that a mistake never selects a default it could be an error; that is the owner's call.
+- Two class restrictions for one class: the last still counts, silently.
+- No `did you mean` for an unknown spell field, as item bonuses have.
+- When the spell file can't be read at all, the three spell classes each add their warning.
+- Skills, classes, races and the world are read as before; the same reader could serve them.

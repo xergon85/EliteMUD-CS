@@ -29,24 +29,28 @@ public sealed class EffectSpell : ISpellHandler, IFormulaSource
 
     public IEnumerable<FormulaSlot> FormulaSlots => Effect.FormulaSlots;
 
-    /// <summary>The spell the content's effects make, or why it can't be cast. Every effect is checked first.</summary>
+    /// <summary>
+    /// The spell the content's effects make, or every reason it can't be cast, each at its path in the spell. Every
+    /// effect is checked first.
+    /// </summary>
     public static bool TryBind(
         SpellMetadata metadata, EffectCatalog catalog,
-        [NotNullWhen(true)] out EffectSpell? spell, [NotNullWhen(false)] out string? why)
+        [NotNullWhen(true)] out EffectSpell? spell, [NotNullWhen(false)] out IReadOnlyList<ContentProblem>? problems)
     {
         spell = null;
         if (metadata.Effects == null)
         {
-            why = "it has no effects, and no spell class is written for it";
+            problems = [new ContentProblem("", "it has no effects, and no spell class is written for it")];
             return false;
         }
 
         var owner = new EffectOwner(AffectSource.Spell(new SpellId(metadata.Id)), metadata.Name);
         var bindings = metadata.Effects.Select(effect => catalog.Bind(effect, owner)).ToList();
-        var problems = bindings.SelectMany(binding => binding.Problems).ToList();
+        var found = bindings.SelectMany(binding => binding.Problems).ToList();
         if (bindings.Count != 1)
         {
-            problems.Add($"a spell has one effect for now, and this one has {bindings.Count}");
+            found.Add(new ContentProblem("effects",
+                $"a spell has one effect for now, and this one has {bindings.Count}"));
         }
 
         // Effects are used on whoever the spell helps; one adapted from older content may also be for its caster alone
@@ -55,17 +59,17 @@ public sealed class EffectSpell : ISpellHandler, IFormulaSource
             : [nameof(SpellTargetType.SingleAlly)];
         if (!targets.Contains(metadata.TargetType, StringComparer.OrdinalIgnoreCase))
         {
-            problems.Add(
-                $"effects are for targetType {string.Join(" or ", targets)} for now, not '{metadata.TargetType}'");
+            found.Add(new ContentProblem("targetType",
+                $"effects are for targetType {string.Join(" or ", targets)} for now, not '{metadata.TargetType}'"));
         }
 
-        if (problems.Count > 0)
+        if (found.Count > 0)
         {
-            why = string.Join("; ", problems);
+            problems = found;
             return false;
         }
 
-        why = null;
+        problems = null;
         spell = new EffectSpell(metadata, bindings[0].Effect!);
         return true;
     }

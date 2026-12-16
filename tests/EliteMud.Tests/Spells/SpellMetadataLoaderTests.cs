@@ -35,7 +35,9 @@ public sealed class SpellMetadataLoaderTests : IDisposable
         var (spell, output) = Load(written == null ? "null" : $"\"{written}\"");
 
         Assert.Equal(Position.Standing, spell.MinimumPosition);
-        Assert.Contains($"Spell 'test spell' has no valid minimumPosition ('{written}'); using Standing.", output);
+        Assert.Contains(
+            $"spells/spells.json, spells[0].minimumPosition (spell 1 'test spell'): has no valid minimumPosition " +
+            $"('{written}'); using Standing.", output);
     }
 
     private (SpellMetadata Spell, string Output) Load(string minimumPosition)

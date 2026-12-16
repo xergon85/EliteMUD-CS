@@ -499,7 +499,7 @@ The file is at `"version": 2`, which added `effects`.
 - `targetType` - `SingleEnemy` is a harmful spell, which the attack rules must allow. `SingleAlly` is for yourself if
   no one is named.
 - `minimumPosition` - the lowest position to cast it in: `Fighting` or `Standing` (so not in a fight). Missing or
-  misspelled: a warning, and `Standing`.
+  misspelled: a warning, and `Standing`. Not text: an error, and the spell is left out.
 - `effects` - what the spell does, made of effects the engine knows, so a spell needs no code of its own. For now a
   spell can have one effect, and only with `targetType` `SingleAlly`:
 
@@ -555,7 +555,8 @@ The file is at `"version": 2`, which added `effects`.
   doesn't keep who cast it) and may hold a choice, `{less protected^little exposed^less armored}`, picked
   for each one who sees it, when they see it. A spell that has `effects` can be cast only if the engine
   can run all of them: an unknown `kind`, a field the kind doesn't take, a missing `amount`, a value of the wrong
-  type, more than one effect, or another `targetType` leaves it out with a warning naming its number, name and why
+  type, more than one effect, or another `targetType` leaves it out, an error in `--validate` (see Checking the spell
+  file), with a warning in the log naming its number, name and why
   (`Spell 999 'meadow mend' can't be cast: effects[0] has unknown kind 'sparkle' ...`). The warning gives every
   problem of the effect, each at its path, such as `effects[0].amount (heal) is true; it takes a whole number, or a
   formula of level`. A field that is `null` counts as not written; a field written twice in one object leaves the spell
@@ -599,6 +600,37 @@ timed affect; keep one`), and so is armor or bless without `effects` but with a 
 (`it has a mechanics.healingFormula and a mechanics.durationFormula, two ways to write what it does; keep one`).
 
 Roll dice separately: 3d8 is `random(1, 8) + random(1, 8) + random(1, 8)`, not `random(3, 24)`.
+
+#### Checking the spell file
+
+Startup and `--validate` read the file the same way and tell the same findings. Each names the file, the path in
+it, and the spell's id and name when they can be read, then what is wrong:
+
+```
+Error	Malformed spell	spells/spells.json, spells[4].manaCost (spell 16 'cure light')	is an object; it takes a whole number
+Error	Spell can't be cast	spells/spells.json, spells[7].effects[0].renewel (spell 990 'test blessing')	effects[0] (apply_affect) has 'renewel', which apply_affect doesn't take
+```
+
+| Category | Severity | What it is |
+|---|---|---|
+| `Malformed spell file` | error | The file isn't JSON (with the parser's line and column), isn't an object, has no `spells`, `spells` isn't a list, or the envelope (`version`, `description`, `spells`) has a field of the wrong type, a field it doesn't take, or one written twice. No spell is read from a file that isn't JSON or whose `spells` isn't a list; the other content is still checked. |
+| `Malformed spell` | error | An entry that isn't an object or has no `id`, or a field of the entry, of a class restriction or of `mechanics` that is of the wrong JSON type, that it doesn't take, or that is written twice (names match without regard to case, as always). The entry is left out; the others are read. |
+| `Duplicate spell id` | error | Two or more entries with one `id`, broken ones included: each is told, with where the others are, and none of them counts, whatever their order. |
+| `Spell can't be cast` | error | An entry that was read, but whose effects don't bind (each problem at its path, `spells[i].effects[0]...`), or that writes a heal or timed affect two ways. It is left out of play as described above. |
+| `Spell left out` | warning | An `id` below 1, a spell written in code (burning hands, lightning bolt, magic missile) that no usable entry defines, or no spell file. |
+| `Spell default used` | warning | A missing or misspelled `minimumPosition`, read as `Standing`. |
+
+An effect's fields are its kind's: the reader keeps them as written and the kind's declaration binds them, so a
+misspelled optional field (`renewel`) is an error, never its default. A spell left out by any error is still
+known to characters who learned it: a save keeps its number, proficiency and gain time, and a repaired entry
+gives them back. A spell left out when read, or for a duplicate id, isn't in `spells`; one left out when bound
+is, as before.
+
+At startup each finding is logged, then a summary: `*** Spell content: 4 error(s), 2 warning(s), 4 spell(s)
+disabled. The game starts with the 3 it can use. For every detail run: dotnet run --project src/EliteMud.Server --
+--validate ***`. `--validate` prints them with the world's, counts each error once in its summary and exit code,
+and passes with warnings alone. A broken formula still stops startup, and so do broken class, race and progression
+rules.
 
 ### Formulas
 - Formulas are Lua and must `return` a value: a number, or true/false for checks (e.g. `hitFormula`).

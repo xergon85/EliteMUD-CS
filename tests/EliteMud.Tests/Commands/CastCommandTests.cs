@@ -671,8 +671,8 @@ public sealed class CastCommandTests : IDisposable
             Assert.Equal(Spells().Keys.Order(), spells.Keys.Order());
             Assert.Equal(
                 [
-                    "Spell 'nought' has id 0; spells are numbered from 1. Left out.",
-                    "Spell 'negative' has id -3; spells are numbered from 1. Left out."
+                    "spells/spells.json, spells[7].id (spell 0 'nought'): is 0; spells are numbered from 1. Left out.",
+                    "spells/spells.json, spells[8].id (spell -3 'negative'): is -3; spells are numbered from 1. Left out."
                 ],
                 log.Collector.GetSnapshot()
                     .Where(record => record.Level == LogLevel.Warning)

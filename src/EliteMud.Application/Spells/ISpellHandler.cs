@@ -56,3 +56,12 @@ public interface ISpellHandler
     /// <summary>The affect it gives, if any.</summary>
     IAffectDefinition? Affect => null;
 }
+
+/// <summary>
+/// A spell written as a class for one spell number. The number is the class's own, so a class whose definition the
+/// content lacks is left out before it is made.
+/// </summary>
+public interface IWrittenSpell : ISpellHandler
+{
+    static abstract SpellId Number { get; }
+}

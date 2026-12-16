@@ -338,7 +338,7 @@ public sealed class EffectFieldsTests : IDisposable
         var game = GameEffects.Catalog(new FormulaEvaluator(), new EffectiveStats(RulesContent.Empty));
         var effect = Assert.Single(ContentLoader.LoadSpells(Folder(Ward))[997].Effects!);
 
-        Assert.StartsWith("effects[0] has unknown kind 'test-fields'", Assert.Single(game.Bind(effect, new EffectOwner(AffectSource.Spell(new SpellId(997)), "test ward")).Problems));
+        Assert.StartsWith("effects[0] has unknown kind 'test-fields'", Assert.Single(game.Bind(effect, new EffectOwner(AffectSource.Spell(new SpellId(997)), "test ward")).Problems).Message);
         Assert.DoesNotContain("test-", File.ReadAllText(
             Path.Combine(RealWorld.RepositoryRoot, "content", "spells", "spells.json")));
     }
