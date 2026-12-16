@@ -341,4 +341,35 @@ public class FormulaEvaluatorTests
         // Assert - Should generate at least some different values (probabilistic test)
         Assert.True(results.Count > 1, "Random should generate different values");
     }
+
+    /// <summary>
+    /// A range the dice can't roll is the formula's error, through either random: never a CLR exception that escapes
+    /// the evaluation (docs/intents/25-armor-and-bless.md).
+    /// </summary>
+    [Theory]
+    [InlineData("return math.random(1, 2147483647)")]
+    [InlineData("return math.random(10, 1)")]
+    [InlineData("return math.random(0)")]
+    [InlineData("return math.random(1e12)")]
+    [InlineData("return math.random(1, 0/0)")]
+    [InlineData("return random(1, 2147483647)")]
+    [InlineData("return random(10, 1)")]
+    public void ARangeTheDiceCantRoll_IsAFormulaError(string formula)
+    {
+        var error = Assert.Throws<FormulaEvaluationException>(
+            () => _evaluator.EvaluateInt(formula, new { }, "test.duration"));
+
+        Assert.Contains("test.duration", error.Message);
+        Assert.Contains("random: no number from", error.Message);
+    }
+
+    /// <summary>A range they can roll rolls as before, either way.</summary>
+    [Theory]
+    [InlineData("return math.random(1, 6)", 1, 6)]
+    [InlineData("return math.random(6)", 1, 6)]
+    [InlineData("return math.random(3, 3)", 3, 3)]
+    [InlineData("return random(1, 6)", 1, 6)]
+    [InlineData("return math.floor(math.random() * 10)", 0, 9)]
+    public void ARangeTheDiceCanRoll_Rolls(string formula, int least, int most) =>
+        Assert.InRange(_evaluator.EvaluateInt(formula, new { }), least, most);
 }

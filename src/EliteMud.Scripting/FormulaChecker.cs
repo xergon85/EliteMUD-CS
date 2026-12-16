@@ -40,7 +40,7 @@ public static class FormulaChecker
                 var inputs = CreateSample(slot.InputsType);
                 if (slot.Result == FormulaResult.Number)
                 {
-                    evaluator.EvaluateInt(slot.Formula!, inputs, slot.Name, slot.Randomness);
+                    evaluator.EvaluateInt(slot, inputs);
                 }
                 else
                 {

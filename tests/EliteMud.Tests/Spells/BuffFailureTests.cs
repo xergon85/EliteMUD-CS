@@ -42,6 +42,9 @@ public sealed class BuffFailureTests : IDisposable
     [InlineData("-1/0", true)]
     [InlineData("0/0", true)]
     [InlineData("random(level, 10)", false)]
+    [InlineData("math.random(1, 2147483647)", false)]
+    [InlineData("math.random(1, 2147483647)", true)]
+    [InlineData("math.random(level, 10)", true)]
     public async Task ADurationThatIsNoNumberOfHours_ChangesNothing_AndKeepsTheCasterConnected(
         string duration, bool renewing)
     {
@@ -62,6 +65,7 @@ public sealed class BuffFailureTests : IDisposable
         Assert.Equal([Failed], friend.Lines());
         Assert.False(friend.Context.Ended.IsCancellationRequested);
         Assert.Equal(100, friend.Context.Player.Mana);
+        Assert.Equal(1, friend.Context.Player.WaitState); // a cast's wait, as when concentration is lost
         Assert.Equal(90, friend.Context.Player.GetSpell(new SpellId(Blessing)));
         Assert.Empty(friend.Context.Player.GetAllSpellgainTimes());
         Assert.Empty(friend.Context.Player.Affects);

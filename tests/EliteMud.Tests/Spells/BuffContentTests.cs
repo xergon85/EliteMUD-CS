@@ -334,7 +334,7 @@ public sealed class BuffContentTests : IDisposable
         Assert.Equal([TestAffects.BlessSource], player.Affects.Select(affect => affect.Source));
         Assert.Equal(100 - 8, player.Mana);
         Assert.Equal($"Spell 1 'armor' can't be cast: {why}", Assert.Single(
-            game.Log.GetSnapshot().Where(record => record.Level == LogLevel.Warning)).Message);
+            game.Log.GetSnapshot(), record => record.Level == LogLevel.Warning).Message);
     }
 
     /// <summary>The content's spells, with armor and bless as they were written before effects.</summary>

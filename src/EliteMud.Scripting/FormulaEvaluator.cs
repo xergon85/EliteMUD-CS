@@ -1,3 +1,4 @@
+using System.Globalization;
 using MoonSharp.Interpreter;
 
 namespace EliteMud.Scripting;
@@ -56,6 +57,20 @@ public sealed class FormulaEvaluator
     public int EvaluateInt(
         string formula, object context, string? name = null, Randomness randomness = Randomness.Allowed) =>
         (int)EvaluateNumber(formula, context, name, randomness);
+
+    /// <summary>
+    /// Evaluate a slot's number formula with its inputs, as the formula check and every use do: once, so one that
+    /// rolls rolls once, and checked against the slot's <see cref="FormulaSlot.Whole"/> before it is made whole.
+    /// </summary>
+    /// <exception cref="FormulaEvaluationException">If the formula fails, or comes to a number its slot refuses</exception>
+    public int EvaluateInt(FormulaSlot slot, object inputs)
+    {
+        var number = EvaluateNumber(slot.Formula!, inputs, slot.Name, slot.Randomness);
+        return slot.Whole?.Refuses(number) is { } why
+            ? throw new FormulaEvaluationException(
+                $"Formula {slot.Name} ({slot.Formula}) came to {number.ToString(CultureInfo.InvariantCulture)}, {why}.")
+            : (int)number;
+    }
 
     /// <summary>
     /// Evaluate a formula that returns a number, as Lua has it: a fraction, a number beyond an int's or not a number
@@ -201,12 +216,7 @@ public sealed class FormulaEvaluator
         {
             builtIns["random"] = (Func<int, int, int>)((min, max) =>
             {
-                // A range the dice can't roll is the formula's error, told as one, never the CLR's
-                if (min > max || max == int.MaxValue)
-                {
-                    throw new ScriptRuntimeException($"random: no number from {min} to {max}");
-                }
-
+                CheckRange(min, max);
                 return _random.Next(min, max + 1); // +1 because Random.Next is exclusive on upper bound
             });
         }
@@ -227,6 +237,35 @@ public sealed class FormulaEvaluator
     }
 
     /// <summary>
+    /// Lua's math.random, after checking its range as random's: math.random() as it is, math.random(m) as
+    /// random(1, m), math.random(m, n) as random(m, n). Arguments that aren't numbers are left to it to refuse.
+    /// </summary>
+    private static DynValue CheckedMathRandom(DynValue random, ScriptExecutionContext context, CallbackArguments arguments)
+    {
+        var values = arguments.GetArray();
+        if (values.Length > 0 && values.Take(2).All(value => value.Type == DataType.Number))
+        {
+            var (min, max) = values.Length == 1 ? (1, values[0].Number) : (values[0].Number, values[1].Number);
+            CheckRange(min, max);
+        }
+
+        return context.GetScript().Call(random, values);
+    }
+
+    /// <summary>
+    /// A range the dice can roll: numbers, from the least to the most, within an int and short of its largest (Next
+    /// is exclusive above). Any other is the formula's error, told as one, never the CLR's.
+    /// </summary>
+    private static void CheckRange(double min, double max)
+    {
+        if (!(min <= max) || min < int.MinValue || max >= int.MaxValue)
+        {
+            throw new ScriptRuntimeException(
+                $"random: no number from {min.ToString(CultureInfo.InvariantCulture)} to {max.ToString(CultureInfo.InvariantCulture)}");
+        }
+    }
+
+    /// <summary>
     /// An empty table that reads through to <paramref name="source"/> and refuses writes, so a formula can't
     /// replace e.g. math.floor for every other formula. Without randomness, it refuses math.random and randomseed too.
     /// </summary>
@@ -234,8 +273,11 @@ public sealed class FormulaEvaluator
     {
         var proxy = new Table(_script);
         var metatable = new Table(_script);
+        var random = source.Get("random");
         metatable["__index"] = randomness == Randomness.Allowed
-            ? source
+            ? (Func<Table, DynValue, DynValue>)((_, key) => key.String == "random"
+                ? DynValue.NewCallback((context, arguments) => CheckedMathRandom(random, context, arguments))
+                : source.Get(key))
             : (Func<Table, DynValue, DynValue>)((_, key) =>
                 key.String is "random" or "randomseed" ? throw NoRandom() : source.Get(key));
         metatable["__newindex"] = (Action<Table, DynValue, DynValue>)((_, key, _) =>

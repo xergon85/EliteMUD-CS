@@ -619,7 +619,10 @@ Roll dice separately: 3d8 is `random(1, 8) + random(1, 8) + random(1, 8)`, not `
   `math` is read-only.
 - **Checked at startup:** every name a formula reads must be one of its variables or a built-in, checked in every branch
   without running it. Then one sample run catches syntax errors and the result type of the branch it takes. Any
-  problem stops the server with a message naming the formula; `--validate` reports them too. The result type of
+  problem stops the server with a message naming the formula; `--validate` reports them too. The sample run checks a
+  number against its field's limits as a cast does: an `apply_affect`'s `"duration": "return -1"` or `"modifier":
+  "return 1e12"` stops the server (`Formula bless.effects[0].duration (return -1) came to -1, below the least it
+  takes, 0.`). A branch the sample doesn't take is still checked when it is cast. The result type of
   branches the sample doesn't take isn't guaranteed; the content editor's live preview covers that.
 
 

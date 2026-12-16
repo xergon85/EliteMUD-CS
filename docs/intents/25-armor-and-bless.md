@@ -254,6 +254,23 @@ do (`BuffFixture`).
      does; keep one`). Concentration, no-magic rooms and ordinary casts keep their tests
      (`CastCommandTests`, `CastDamageTests`), unchanged and passing.
 
+9. **From the owner's second review.** `math.random` must fail as `random` does, and the formula check must hold a
+   number to its field's limits, as a cast does.
+   - Tests: `BuffFailureTests.ADurationThatIsNoNumberOfHours_ChangesNothing_AndKeepsTheCasterConnected` (now also
+     `math.random(1, 2147483647)` fresh and renewing, the owner's reproduction, and `math.random(level, 10)`
+     renewing; and for every case the caster's wait of 1, as after lost concentration),
+     `FormulaEvaluatorTests.ARangeTheDiceCantRoll_IsAFormulaError` (`math.random(1, 2147483647)`, `(10, 1)`, `(0)`,
+     `(1e12)`, `(1, 0/0)`, `random(1, 2147483647)` and `random(10, 1)`: a `FormulaEvaluationException` naming the
+     formula and `random: no number from`), `FormulaEvaluatorTests.ARangeTheDiceCanRoll_Rolls` (`math.random(1, 6)`,
+     `(6)`, `(3, 3)`, `()`, and `random(1, 6)` as before), `FormulaConstraintTests.Startup_RefusesEachFormulaItsFieldWouldRefuse`
+     and `FormulaConstraintTests.Validate_TellsEachFormulaItsFieldWouldRefuse` (ten copies of bless in one copy of the
+     content, through `ServerBootstrap.StopOnBrokenRules` and `ServerBootstrap.ValidateContent`: a duration of
+     `return -1`, `-0.5`, `0/0`, `1/0` and `1e12` and a modifier of `return 1e12` refused, each by its path and
+     reason, such as `Formula case 2.effects[0].duration (return -0.5) came to -0.5, below the least it takes, 0.`;
+     a duration of `return 0` and `3.7` and a modifier of `return -20` and `-3.7` accepted),
+     `FormulaConstraintTests.WhatIsAccepted_IsCastAsChecked` (0 hours, 3 hours, −20 and −3). A formula that passes at
+     the sample level and fails at the caster's stays covered by the `if level < 15 then return 3 end ...` cases above.
+
 The engine stays generic: `AffectRuleTests.ThePath_DependsOnNoSpell_AndNotOnTheOldRows` (the affect path depends on
 no `apply_affect` type and no renewal policy), `AffectRuleTests.ThePath_NamesNoSpell` (read as syntax: no
 `ArmorSpell`, `BlessSpell`, `Armor`, `Bless`, `AverageRenewal`, spell name or policy name in the affect path,
@@ -273,9 +290,11 @@ got their tests first too: 4 modifier cases and the heal beside an old buff fail
 passed. The third found `random(level, 10)` above level 10 thrown as the CLR's error, past the cast's handling, and a
 prepared effect that could be applied twice: `random(level, 10)` and
 `BuffFailureTests.APreparedEffect_AppliesOnce` (`This effect was applied already; prepare it again for another use.`)
-failed first.
+failed first. The owner's second review's tests were written first too: the three `math.random` cast cases, five
+`math.random` ranges in `FormulaEvaluatorTests` and both `FormulaConstraintTests` checks failed; the accepted casts
+and the `random` ranges, fixed already, passed.
 
-The full suite: 1,647 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
+The full suite: 1,668 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
 `776d587` too (1,571 of 1,572 there). `--validate` on the real content finds no spell or formula problem and exits 0,
 and the server starts with the seven spells and no warning.
 
@@ -360,6 +379,15 @@ public sealed class ApplyAffectHandler : IEffectHandler<ApplyAffect, AffectGiven
   positive fraction is truncated, as `EvaluateInt` always did. `NumberField.Whole` checks the same without a least:
   `apply_affect`'s `modifier` has it, so a bonus that comes to no number or beyond an int fails rather than being
   made one. A heal's amount has neither and is read as before.
+- A number formula's limits are declared once, by its field, and carried on its `FormulaSlot` as a `WholeNumber`
+  (the least, if any; always finite and within an int). `FormulaEvaluator.EvaluateInt(slot, inputs)` is the one
+  check, used by `FormulaChecker`'s sample run and by every use (`BoundNumber`), so startup and `--validate` refuse a
+  formula that a cast at the sample level would. `FormulaChecker` knows no field or kind; a slot without limits is
+  checked as before.
+- `math.random` is checked as `random` is before it rolls: `math.random(m)` as 1 to m, `math.random(m, n)` as m to n;
+  a range the dice can't roll is a Lua runtime error. `math.random()` and valid ranges roll as before.
+- `ServerBootstrap.StopOnBrokenRules(rules)` is startup's gate, moved out of `CreateServer` unchanged, and
+  `ValidateContent(contentRoot, output)` is `--validate` for a content folder, so tests run both on a copy.
 - `random(min, max)` with a range it can't roll is a Lua runtime error, so a `FormulaEvaluationException`, for every
   formula: before, it was the CLR's `ArgumentOutOfRangeException`. A `PreparedEffect` applies once and throws after.
 - Armor or bless without `effects`, with a `healingFormula` beside an old buff formula, is left out, as it was when
