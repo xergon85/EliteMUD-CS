@@ -291,7 +291,9 @@ internal static partial class ContentLoader
 
     private static Dictionary<string, ClassSpellRestriction> ReadRestrictions(JsonFields spell)
     {
-        var restrictions = new Dictionary<string, ClassSpellRestriction>();
+        // Ordinal, as classes are looked up: a class restricted twice is an error, so entry order picks nothing
+        var restrictions = new Dictionary<string, ClassSpellRestriction>(StringComparer.Ordinal);
+        var firstAt = new Dictionary<string, int>(StringComparer.Ordinal);
         var at = spell.At("classRestrictions");
         if (spell.Typed("classRestrictions", JsonValueKind.Array, "a list of class restrictions") is not { } list)
         {
@@ -313,10 +315,19 @@ internal static partial class ContentLoader
             var maxProficiency = restriction.Number("maxProficiency") ?? 0;
             var difficulty = restriction.Number("difficulty") ?? 0;
             restriction.Unknown();
-            if (!string.IsNullOrWhiteSpace(name))
+            if (string.IsNullOrWhiteSpace(name))
             {
-                restrictions[name] = new ClassSpellRestriction(minLevel, maxProficiency, difficulty);
+                continue;
             }
+
+            if (firstAt.TryGetValue(name, out var first))
+            {
+                spell.Error($"{at}[{index}].class", $"is '{name}', already restricted at classRestrictions[{first}]");
+                continue;
+            }
+
+            firstAt[name] = index;
+            restrictions[name] = new ClassSpellRestriction(minLevel, maxProficiency, difficulty);
         }
 
         return restrictions;

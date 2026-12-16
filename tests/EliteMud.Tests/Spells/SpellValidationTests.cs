@@ -484,6 +484,45 @@ public sealed class SpellValidationTests : IDisposable
     }
 
     /// <summary>
+    /// A class restricted twice in one spell is an error at the second, as a field written twice: entry order would
+    /// otherwise pick its maxProficiency. The spell is left out; the rest still cast.
+    /// </summary>
+    [Fact]
+    public void AClassRestrictedTwice_IsAnError_AndTheSpellIsOut()
+    {
+        var file = BuffFixture.SpellsFile();
+        BuffFixture.Spell(file, 3)["classRestrictions"]!.AsArray().Add(JsonNode.Parse(
+            """{"class": "cleric", "minLevel": 3, "maxProficiency": 10, "difficulty": 6}"""));
+
+        var rules = Check(Content(file),
+            [("spells[1].classRestrictions[3].class", "is 'cleric', already restricted at classRestrictions[0]")]);
+
+        Assert.Null(rules.SpellRegistry.Find("bless"));
+        Assert.Equal(6, rules.SpellRegistry.GetAllSpells().Count);
+        Assert.Equal(1, rules.DisabledSpells);
+    }
+
+    /// <summary>
+    /// Classes are looked up as written, so "Cleric" beside "cleric" is no repeat but a class that doesn't exist: the
+    /// existing class check refuses it, as one error in --validate and at startup.
+    /// </summary>
+    [Fact]
+    public void AClassRestrictedTwice_InAnotherCase_IsAClassThatDoesNotExist()
+    {
+        var file = BuffFixture.SpellsFile();
+        BuffFixture.Spell(file, 3)["classRestrictions"]!.AsArray().Add(JsonNode.Parse(
+            """{"class": "Cleric", "minLevel": 3, "maxProficiency": 10, "difficulty": 6}"""));
+        var content = Content(file);
+
+        Assert.Empty(ContentLoader.ReadSpells(content).Findings);
+        var output = new StringWriter();
+        Assert.Equal(1, ServerBootstrap.ValidateContent(content, output));
+        Assert.Contains("spell 'bless': class 'Cleric' doesn't exist", output.ToString());
+        Assert.Throws<ContentConfigurationException>(
+            () => ServerBootstrap.StopOnBrokenRules(ServerBootstrap.BuildRules(content)));
+    }
+
+    /// <summary>
     /// An entry with text that isn't Unicode, or with its id written twice alike, still claims it: it and bless are
     /// both out.
     /// </summary>

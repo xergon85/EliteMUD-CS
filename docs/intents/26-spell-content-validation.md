@@ -125,6 +125,10 @@ an unknown `spels`, `spells` written twice), `EachValue_IsChecked` (on a copy of
 class restriction and of `mechanics` given a value of the wrong type, plus an entry of `classRestrictions` that
 isn't an object, a restriction's unknown `level`, and `effects` as an object or text; the copy is out and the seven
 cast), `EachEntry_IsChecked` (an entry that isn't an object, one without `id`, one with `name` twice),
+`AClassRestrictedTwice_IsAnError_AndTheSpellIsOut` (a second `cleric` restriction on bless is an error at
+`spells[1].classRestrictions[3].class`; bless is out, six cast) and
+`AClassRestrictedTwice_InAnotherCase_IsAClassThatDoesNotExist` (classes are looked up as written, so `Cleric` is no
+repeat; the existing class check refuses it, one error),
 `TextThatIsNotUnicode_IsAnError_AtIt` (an escaped lone surrogate as a name, a field's name, inside an effect, or
 the envelope's description), `ABrokenEntry_StillClaimsItsId` (such an entry with id 3, or with `id` and `Id` both 3, leaves bless out too),
 `AFileThatCantBeRead_IsAnError` (a folder in the file's place; bytes that aren't UTF-8) and
@@ -222,7 +226,9 @@ if (!metadataRegistry.HasSpell(number))
 - A value of the wrong JSON type, or `null` for a number, leaves out its entry with an error. Before, the whole file
   failed to load: no spell at all, and the first spell class then stopped startup with its constructor's exception.
 - A field the file, a spell, a class restriction or `mechanics` doesn't take, or one written twice, is an error that
-  leaves the entry out. Before, it was ignored, and of two copies the last counted.
+  leaves the entry out. Before, it was ignored, and of two copies the last counted. So is a class restricted twice
+  in one spell (`is 'cleric', already restricted at classRestrictions[0]`), matched as written, as classes are
+  looked up; before, the last restriction counted.
 - A spell the effect binder refuses is an error in `--validate`'s summary and exit code. Before, `--validate` only
   printed the warning and passed.
 - An entry without `id` is an error (`has no id`); before, it was id 0, left out with a warning. An id below 1 is
@@ -250,7 +256,6 @@ if (!metadataRegistry.HasSpell(number))
   Dropping the registry's line would reword the fourteen tests that read it; left for the owner.
 - A misspelled `minimumPosition` value (`Figthing`) is still a warning that selects `Standing`, as before. By the
   rule that a mistake never selects a default it could be an error; that is the owner's call.
-- Two class restrictions for one class: the last still counts, silently.
 - No `did you mean` for an unknown spell field, as item bonuses have.
 - When the spell file can't be read at all, the three spell classes each add their warning.
 - Skills, classes, races and the world are read as before; the same reader could serve them. A content folder
