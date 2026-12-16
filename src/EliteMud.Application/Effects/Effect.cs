@@ -45,7 +45,12 @@ public interface IBoundEffect : IFormulaSource
 /// <summary>An effect worked out for one use, which changes nothing until it is applied, once.</summary>
 public sealed class PreparedEffect(Func<IEffectOutcome> apply)
 {
-    public IEffectOutcome Apply() => apply();
+    private Func<IEffectOutcome>? _apply = apply;
+
+    /// <exception cref="InvalidOperationException">If it was applied already</exception>
+    public IEffectOutcome Apply() => (Interlocked.Exchange(ref _apply, null)
+        ?? throw new InvalidOperationException(
+            "This effect was applied already; prepare it again for another use."))();
 }
 
 /// <summary>Applies one kind of concrete effect, such as a <see cref="Heal"/>, to anyone, and says what it did.</summary>

@@ -610,7 +610,8 @@ Roll dice separately: 3d8 is `random(1, 8) + random(1, 8) + random(1, 8)`, not `
   | `GainCapInputs` | `needed`, `level` | the most XP one gain can give |
   | `LevelUpInputs` | `level`, `str`, `int`, `wis`, `dex`, `con`, `cha` | level-up gains (`level` is before advancing) |
   | `NoInputs` | none | constant formulas, e.g. `return 10` |
-- **Built-ins:** `math` (Lua's), `random(min, max)` (inclusive, like legacy `number()`), and `div(a, b)`: integer
+- **Built-ins:** `math` (Lua's), `random(min, max)` (inclusive, like legacy `number()`; a range it can't roll, such as `random(level, 10)` above
+  level 10, is a formula error), and `div(a, b)`: integer
   division truncating toward zero, like C. Lua's `/` is real division, so use `div` where legacy C divides integers
   (e.g. kick: `div(victimAC, 10)`; -55 / 10 is -5 in C, -5.5 with `/`).
 - **Sandbox:** formulas can only use their variables and the built-ins; there's no file, OS or code-loading access, and

@@ -41,6 +41,7 @@ public sealed class BuffFailureTests : IDisposable
     [InlineData("1/0", false)]
     [InlineData("-1/0", true)]
     [InlineData("0/0", true)]
+    [InlineData("random(level, 10)", false)]
     public async Task ADurationThatIsNoNumberOfHours_ChangesNothing_AndKeepsTheCasterConnected(
         string duration, bool renewing)
     {
@@ -112,6 +113,22 @@ public sealed class BuffFailureTests : IDisposable
         Assert.Empty(friend.Context.Player.Affects);
         Assert.Contains("test blessing.effects[0].modifiers[0].modifier", Assert.Single(game.Log.GetSnapshot(),
             record => record.Level == LogLevel.Error).Exception!.Message);
+    }
+
+    /// <summary>A prepared effect applies once: a second time would give its one roll, or its one affect, again.</summary>
+    [Fact]
+    public void APreparedEffect_AppliesOnce()
+    {
+        var game = _fixture.Game(_fixture.Spells(Copy("return 6")));
+        var hero = _fixture.Player(game, "Hero", 10, Blessing);
+        var spell = game.Service<SpellRegistry>().Find("test blessing")!;
+        var prepared = spell.Effect!.Prepare(new EffectUse(spell, hero.Context.Player, hero.Context.Player, 10));
+
+        prepared.Apply();
+
+        Assert.Equal("This effect was applied already; prepare it again for another use.",
+            Assert.Throws<InvalidOperationException>(() => prepared.Apply()).Message);
+        Assert.Equal(6, Assert.Single(hero.Context.Player.Affects).DurationHours);
     }
 
     /// <summary>A positive fraction is its whole hours, as a formula's number always was: 3.7 is 3.</summary>

@@ -201,6 +201,12 @@ public sealed class FormulaEvaluator
         {
             builtIns["random"] = (Func<int, int, int>)((min, max) =>
             {
+                // A range the dice can't roll is the formula's error, told as one, never the CLR's
+                if (min > max || max == int.MaxValue)
+                {
+                    throw new ScriptRuntimeException($"random: no number from {min} to {max}");
+                }
+
                 return _random.Next(min, max + 1); // +1 because Random.Next is exclusive on upper bound
             });
         }

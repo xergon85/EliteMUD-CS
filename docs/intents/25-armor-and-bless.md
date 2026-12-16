@@ -236,8 +236,8 @@ do (`BuffFixture`).
 8. **From the owner's review.** A duration that comes to no number of hours when it is cast must not end the
    caster's connection or charge them; a stat written twice in one effect must not make a save's amount count twice;
    a duration must be checked before it is made whole.
-   - Tests: `BuffFailureTests.ADurationThatIsNoNumberOfHours_ChangesNothing_AndKeepsTheCasterConnected` (11 cases: a
-     duration of `-5`, `-0.5`, `1e12`, `-1e12`, `2147483648`, `1/0`, `-1/0` and `0/0`, at the level 20 friend's cast,
+   - Tests: `BuffFailureTests.ADurationThatIsNoNumberOfHours_ChangesNothing_AndKeepsTheCasterConnected` (12 cases: a
+     duration of `-5`, `-0.5`, `1e12`, `-1e12`, `2147483648`, `1/0`, `-1/0`, `0/0` and `random(level, 10)`, at the level 20 friend's cast,
      fresh and renewing the hero's bless copy: `Something is wrong with that spell, and nothing happens.`, mana 100,
      proficiency 90 and no spellgain time, the hero's affect the same object with the same hours, level, origin and
      bonuses, one error logged with the `FormulaEvaluationException` naming `test blessing.effects[0].duration`, and
@@ -270,9 +270,12 @@ retired armor staying retired), as they should: the classes did that already. `B
 repeated-stat cases failed (an exception through the input pulse, which ended the connection, a one-tick affect for
 `-0.5`, or the spell bound), and the fraction, the one roll and the stacking passed, as they should. The second Codex review's two findings
 got their tests first too: 4 modifier cases and the heal beside an old buff failed, and the two valid modifiers
-passed.
+passed. The third found `random(level, 10)` above level 10 thrown as the CLR's error, past the cast's handling, and a
+prepared effect that could be applied twice: `random(level, 10)` and
+`BuffFailureTests.APreparedEffect_AppliesOnce` (`This effect was applied already; prepare it again for another use.`)
+failed first.
 
-The full suite: 1,645 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
+The full suite: 1,647 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
 `776d587` too (1,571 of 1,572 there). `--validate` on the real content finds no spell or formula problem and exits 0,
 and the server starts with the seven spells and no warning.
 
@@ -357,6 +360,8 @@ public sealed class ApplyAffectHandler : IEffectHandler<ApplyAffect, AffectGiven
   positive fraction is truncated, as `EvaluateInt` always did. `NumberField.Whole` checks the same without a least:
   `apply_affect`'s `modifier` has it, so a bonus that comes to no number or beyond an int fails rather than being
   made one. A heal's amount has neither and is read as before.
+- `random(min, max)` with a range it can't roll is a Lua runtime error, so a `FormulaEvaluationException`, for every
+  formula: before, it was the CLR's `ArgumentOutOfRangeException`. A `PreparedEffect` applies once and throws after.
 - Armor or bless without `effects`, with a `healingFormula` beside an old buff formula, is left out, as it was when
   they were classes; before this, the heal won.
 - `ListField.UniqueBy` (a part and a key): an entry whose key repeats an earlier one's is a problem at that part.
