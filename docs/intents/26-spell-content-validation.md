@@ -126,7 +126,7 @@ class restriction and of `mechanics` given a value of the wrong type, plus an en
 isn't an object, a restriction's unknown `level`, and `effects` as an object or text; the copy is out and the seven
 cast), `EachEntry_IsChecked` (an entry that isn't an object, one without `id`, one with `name` twice),
 `TextThatIsNotUnicode_IsAnError_AtIt` (an escaped lone surrogate as a name, a field's name, inside an effect, or
-the envelope's description), `ABrokenEntry_StillClaimsItsId` (such an entry with id 3 leaves bless out too),
+the envelope's description), `ABrokenEntry_StillClaimsItsId` (such an entry with id 3, or with `id` and `Id` both 3, leaves bless out too),
 `AFileThatCantBeRead_IsAnError` (a folder in the file's place; bytes that aren't UTF-8) and
 `AnUnreadableId_IsNoId_InTheFinding` (a finding never makes up an id or a name). The real
 server command was run once on a broken copy (see the pull request).
@@ -166,8 +166,9 @@ Who owns each rule:
   claim, broken entries included; an id with two or more claims is an error at each, listing the others, and none of
   them is kept. A file that can't be read is an error at the file; only one that isn't there is the old warning.
   The file is parsed from its bytes, so UTF-8 that isn't valid isn't read as a replacement character. Text no string
-  can hold (bytes that aren't UTF-8, or an escaped lone surrogate, `"\uD800"`) is an error at it, found before the
-  entry is read, so it can't throw later; the entry's id still claims, and in the envelope the spells are still read.
+  can hold (bytes that aren't UTF-8, or an escaped lone surrogate, `"\uD800"`), as a value or a field's name, is an
+  error at it and the rest of the object is still checked; inside effects it is found before their kinds read them.
+  An entry claims its id whatever else is wrong with it, as long as every field named id gives the same number.
   A finding names the id and name only as written: one that can't be read is left out, not made 0 or blank.
 - Application, `Spells/SpellFinding.cs`: a finding's severity, category, file, path, id, name and message, its
   `Location` (`spells/spells.json, spells[1].effects[0].renewel (spell 3 'bless')`) and `ToContentFinding()`, so

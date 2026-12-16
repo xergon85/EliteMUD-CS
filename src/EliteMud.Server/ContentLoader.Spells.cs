@@ -80,16 +80,6 @@ internal static partial class ContentLoader
                 return none;
             }
 
-            // The envelope can't be read by name then, but its spells still can
-            if (root.EnumerateObject().Select(field => BrokenText(field, "", skip: "spells"))
-                    .FirstOrDefault(broken => broken != null) is { } brokenAt)
-            {
-                FileError(brokenAt, BrokenTextMessage);
-                return ReadableField(root, "spells") is { ValueKind: JsonValueKind.Array } listed
-                    ? ReadEntries(listed, findings)
-                    : none;
-            }
-
             var envelope = new JsonFields(root, "", "the spell file", FileError);
             envelope.Number("version");
             envelope.Text("description");
@@ -120,22 +110,6 @@ internal static partial class ContentLoader
                 continue;
             }
 
-            if (entry.EnumerateObject().Select(field => BrokenText(field, at)).FirstOrDefault(broken => broken != null)
-                is { } brokenAt)
-            {
-                // Its id still claims, as a broken entry's does
-                if (ReadableField(entry, "id") is { ValueKind: JsonValueKind.Number } writtenId
-                    && writtenId.TryGetInt32(out var claimed) && claimed >= 1)
-                {
-                    claims.Add((claimed, at, null, false));
-                }
-
-                findings.Add(new SpellFinding(ContentSeverity.Error, SpellFinding.MalformedSpell, SpellsFileName,
-                    brokenAt, null, null, BrokenTextMessage));
-                leftOut++;
-                continue;
-            }
-
             var errors = new List<(string At, string Message)>();
             var (spell, id, name, position) =
                 ReadSpell(new JsonFields(entry, at, "a spell", (path, message) => errors.Add((path, message))));
@@ -145,9 +119,9 @@ internal static partial class ContentLoader
             findings.AddRange(errors.Select(error =>
                 Found(ContentSeverity.Error, SpellFinding.MalformedSpell, error.At, error.Message)));
             var kept = errors.Count == 0 && spell.Id >= 1;
-            if (id >= 1)
+            if (ClaimedId(entry) is { } claimed and >= 1)
             {
-                claims.Add((spell.Id, at, name, kept));
+                claims.Add((claimed, at, name, kept));
             }
 
             if (!kept)
@@ -190,53 +164,49 @@ internal static partial class ContentLoader
     }
 
     /// <summary>
-    /// The value of the one field with that name, without regard to case, in an object some of whose names may not be
-    /// readable as text; null if none or more than one.
+    /// The id an entry claims, broken or not: what every field named id says, if they all say one whole number. A name
+    /// that can't be read as text names no id.
     /// </summary>
-    private static JsonElement? ReadableField(JsonElement value, string name)
+    private static int? ClaimedId(JsonElement entry)
     {
-        var fields = value.EnumerateObject().Where(field =>
+        var ids = entry.EnumerateObject()
+            .Where(field => string.Equals(ReadableName(field), "id", StringComparison.OrdinalIgnoreCase))
+            .Select(field => field.Value.ValueKind == JsonValueKind.Number && field.Value.TryGetInt32(out var id)
+                ? id
+                : (int?)null)
+            .Distinct()
+            .ToList();
+        return ids is [{ } only] ? only : null;
+    }
+
+    /// <summary>A field's name, or null if it isn't valid Unicode.</summary>
+    private static string? ReadableName(JsonProperty field)
+    {
+        try
         {
-            try
-            {
-                return string.Equals(field.Name, name, StringComparison.OrdinalIgnoreCase);
-            }
-            catch (InvalidOperationException)
-            {
-                return false;
-            }
-        }).ToList();
-        return fields is [var only] ? only.Value : null;
+            return field.Name;
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
     }
 
     private const string BrokenTextMessage = "is text that isn't valid Unicode, such as a lone \\uD800";
 
     /// <summary>
-    /// The first place in a field, its name or anything in its value, whose text isn't valid Unicode (an escaped lone
-    /// surrogate, which JSON allows and reading it as text refuses); null if none.
+    /// The first place in a value, a name or text anywhere in it, that isn't valid Unicode (bytes that aren't UTF-8, or
+    /// an escaped lone surrogate, which JSON allows and reading it as text refuses); null if none. Effects are checked
+    /// so before their kinds read them.
     /// </summary>
-    /// <param name="skip">A field whose value isn't checked, as the spells, whose entries are checked one by one</param>
-    private static string? BrokenText(JsonProperty field, string at, string? skip = null)
-    {
-        string name;
-        try
-        {
-            name = field.Name;
-        }
-        catch (InvalidOperationException)
-        {
-            return at;
-        }
-
-        return string.Equals(name, skip, StringComparison.OrdinalIgnoreCase) ? null : BrokenText(field.Value, at.Length == 0 ? name : $"{at}.{name}");
-    }
-
     private static string? BrokenText(JsonElement value, string at)
     {
         switch (value.ValueKind)
         {
             case JsonValueKind.Object:
-                return value.EnumerateObject().Select(field => BrokenText(field, at)).FirstOrDefault(broken => broken != null);
+                return value.EnumerateObject()
+                    .Select(field => ReadableName(field) is { } name ? BrokenText(field.Value, $"{at}.{name}") : at)
+                    .FirstOrDefault(broken => broken != null);
             case JsonValueKind.Array:
                 return value.EnumerateArray().Select((item, index) => BrokenText(item, $"{at}[{index}]"))
                     .FirstOrDefault(broken => broken != null);
@@ -282,6 +252,12 @@ internal static partial class ContentLoader
         var restrictions = ReadRestrictions(spell);
         var mechanics = ReadMechanics(spell);
         var effects = spell.Typed("effects", JsonValueKind.Array, "a list of effects");
+        if (effects is { } list && BrokenText(list, spell.At("effects")) is { } broken)
+        {
+            spell.Error(broken, BrokenTextMessage);
+            effects = null;
+        }
+
         spell.Unknown();
 
         // Names only: Enum.TryParse would also accept numbers ("999" = undefined)
@@ -441,7 +417,18 @@ internal static partial class ContentLoader
             ? WholeNumber(name, value, "a whole number, or null")
             : null;
 
-        public string? Text(string name) => Typed(name, JsonValueKind.String, "text")?.GetString();
+        public string? Text(string name)
+        {
+            try
+            {
+                return Typed(name, JsonValueKind.String, "text")?.GetString();
+            }
+            catch (InvalidOperationException)
+            {
+                error(At(name), BrokenTextMessage);
+                return null;
+            }
+        }
 
         /// <summary>A value of that JSON type; null if not written, or written as null where that is allowed.</summary>
         public JsonElement? Typed(string name, JsonValueKind kind, string takes, bool orNull = true)
@@ -459,13 +446,14 @@ internal static partial class ContentLoader
             }
         }
 
-        /// <summary>Every field nothing read, once each.</summary>
+        /// <summary>Every field nothing read, once each, and each name that can't be read.</summary>
         public void Unknown()
         {
-            foreach (var name in written.EnumerateObject().Select(field => field.Name)
-                         .Where(name => !_read.Contains(name)).Distinct(StringComparer.OrdinalIgnoreCase))
+            foreach (var name in written.EnumerateObject().Select(ReadableName)
+                         .Where(name => name is null || !_read.Contains(name)).Distinct(StringComparer.OrdinalIgnoreCase))
             {
-                error(At(name), $"isn't a field of {owner}");
+                error(name is null ? at : At(name),
+                    name is null ? "has a field name that isn't valid Unicode, such as a lone \\uD800" : $"isn't a field of {owner}");
             }
         }
 
@@ -483,7 +471,7 @@ internal static partial class ContentLoader
         }
 
         private IEnumerable<JsonElement> Written(string name) => written.EnumerateObject()
-            .Where(field => string.Equals(field.Name, name, StringComparison.OrdinalIgnoreCase))
+            .Where(field => string.Equals(ReadableName(field), name, StringComparison.OrdinalIgnoreCase))
             .Select(field => field.Value);
 
         private int? WholeNumber(string name, JsonElement value, string takes)

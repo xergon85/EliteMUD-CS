@@ -434,20 +434,25 @@ public sealed class SpellValidationTests : IDisposable
     /// and the entry is out; in the envelope, the file.
     /// </summary>
     [Theory]
-    [InlineData("""{"id": 990, "name": "\uD800"}""", "spells[7].name")]
-    [InlineData("""{"id": 990, "\uD800": 1}""", "spells[7]")]
-    [InlineData("""{"id": 990, "effects": [{"kind": "heal", "amount": "\uD800"}]}""", "spells[7].effects[0].amount")]
-    public void TextThatIsNotUnicode_IsAnError_AtIt(string entry, string path)
+    [InlineData("""{"id": 990, "name": "\uD800"}""", "spells[7].name", false)]
+    [InlineData("""{"id": 990, "\uD800": 1}""", "spells[7]", true)]
+    [InlineData("""{"id": 990, "effects": [{"kind": "heal", "amount": "\uD800"}]}""", "spells[7].effects[0].amount", false)]
+    [InlineData("""{"id": 990, "effects": [{"kind": "heal", "\uD800": 1}]}""", "spells[7].effects[0]", false)]
+    public void TextThatIsNotUnicode_IsAnError_AtIt(string entry, string path, bool name)
     {
         var file = BuffFixture.SpellsFile();
         file["spells"]!.AsArray().Add(JsonNode.Parse("{}"));
         var text = file.ToJsonString().Replace("{}]", entry + "]");
 
-        Check(Content(text, zones: false), [(path, "is text that isn't valid Unicode, such as a lone \\uD800")], world: 1);
+        var rules = Check(Content(text, zones: false), [(path, name ? "has a field name that isn't valid Unicode, such as a lone \\uD800" : "is text that isn't valid Unicode, such as a lone \\uD800")], world: 1);
+        Assert.Equal(7, rules.SpellRegistry.GetAllSpells().Count);
+        Assert.Equal(990, Assert.Single(rules.SpellFindings, finding => finding.Path == path).Id);
+
         var envelope = BuffFixture.SpellsFile().ToJsonString()
-            .Replace("\"description\":\"Spell metadata for EliteMUD\"", "\"Description\":\"\\uD800\"");
-        var rules = Check(Content(envelope, zones: false),
-            [("Description", "is text that isn't valid Unicode, such as a lone \\uD800")], world: 1);
+            .Replace("\"description\":\"Spell metadata for EliteMUD\"", "\"description\":\"\\uD800\"")
+            .Replace("\"version\":2", "\"version\":\"2\"");
+        rules = Check(Content(envelope, zones: false),
+            [("description", "is text that isn't valid Unicode, such as a lone \\uD800"), ("version", "is text; it takes a whole number")], world: 1);
         Assert.Equal(7, rules.SpellRegistry.GetAllSpells().Count);
     }
 
@@ -478,17 +483,22 @@ public sealed class SpellValidationTests : IDisposable
         Assert.Equal(2, ServerBootstrap.ValidateContent(content, new StringWriter()));
     }
 
-    /// <summary>An entry whose text isn't Unicode still claims its id: it and bless are both out.</summary>
-    [Fact]
-    public void ABrokenEntry_StillClaimsItsId()
+    /// <summary>
+    /// An entry with text that isn't Unicode, or with its id written twice alike, still claims it: it and bless are
+    /// both out.
+    /// </summary>
+    [Theory]
+    [InlineData("""{"Id": 3, "name": "\uD800"}""", "spells[7].name", "is text that isn't valid Unicode, such as a lone \\uD800")]
+    [InlineData("""{"id": 3, "Id": 3}""", "spells[7].id", Twice)]
+    public void ABrokenEntry_StillClaimsItsId(string entry, string path, string why)
     {
         var file = BuffFixture.SpellsFile();
         file["spells"]!.AsArray().Add(JsonNode.Parse("{}"));
-        var text = file.ToJsonString().Replace("{}]", """{"Id": 3, "name": "\uD800"}]""");
+        var text = file.ToJsonString().Replace("{}]", entry + "]");
 
         var rules = Check(Content(text, zones: false),
         [
-            ("spells[7].name", "is text that isn't valid Unicode, such as a lone \\uD800"),
+            (path, why),
             ("spells[1].id", "is 3, as at spells[7]; no spell with this id counts until only one has it"),
             ("spells[7].id", "is 3, as at spells[1]; no spell with this id counts until only one has it")
         ], world: 1);
