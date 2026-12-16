@@ -214,10 +214,11 @@ public sealed class FormulaEvaluator
         // Legacy EliteMUD: number(from, to) returns from..to inclusive
         if (randomness == Randomness.Allowed)
         {
-            builtIns["random"] = (Func<int, int, int>)((min, max) =>
+            // The bounds as Lua has them, checked before they are made whole (toward 0, as they always were)
+            builtIns["random"] = (Func<double, double, int>)((min, max) =>
             {
                 CheckRange(min, max);
-                return _random.Next(min, max + 1); // +1 because Random.Next is exclusive on upper bound
+                return _random.Next((int)min, (int)max + 1); // +1 because Random.Next is exclusive on upper bound
             });
         }
 
@@ -238,14 +239,18 @@ public sealed class FormulaEvaluator
 
     /// <summary>
     /// Lua's math.random, after checking its range as random's: math.random() as it is, math.random(m) as
-    /// random(1, m), math.random(m, n) as random(m, n). Arguments that aren't numbers are left to it to refuse.
+    /// random(1, m), math.random(m, n) as random(m, n), each bound as Lua reads it ("6" is 6); a bound that isn't a
+    /// number is an error here, before it rolls.
     /// </summary>
     private static DynValue CheckedMathRandom(DynValue random, ScriptExecutionContext context, CallbackArguments arguments)
     {
         var values = arguments.GetArray();
-        if (values.Length > 0 && values.Take(2).All(value => value.Type == DataType.Number))
+        if (values.Length > 0)
         {
-            var (min, max) = values.Length == 1 ? (1, values[0].Number) : (values[0].Number, values[1].Number);
+            var bounds = values.Take(2).Select(value => value.CastToNumber()
+                ?? throw new ScriptRuntimeException(
+                    $"random: {value.ToPrintString()} is no number")).ToList();
+            var (min, max) = bounds.Count == 1 ? (1, bounds[0]) : (bounds[0], bounds[1]);
             CheckRange(min, max);
         }
 

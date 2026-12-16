@@ -260,9 +260,11 @@ do (`BuffFixture`).
      `math.random(1, 2147483647)` fresh and renewing, the owner's reproduction, and `math.random(level, 10)`
      renewing; and for every case the caster's wait of 1, as after lost concentration),
      `FormulaEvaluatorTests.ARangeTheDiceCantRoll_IsAFormulaError` (`math.random(1, 2147483647)`, `(10, 1)`, `(0)`,
-     `(1e12)`, `(1, 0/0)`, `random(1, 2147483647)` and `random(10, 1)`: a `FormulaEvaluationException` naming the
-     formula and `random: no number from`), `FormulaEvaluatorTests.ARangeTheDiceCanRoll_Rolls` (`math.random(1, 6)`,
-     `(6)`, `(3, 3)`, `()`, and `random(1, 6)` as before), `FormulaConstraintTests.Startup_RefusesEachFormulaItsFieldWouldRefuse`
+     `(1e12)`, `(1, 0/0)`, `(1, "2147483647")`, `("10", 1)`, `random(1, 2147483647)`, `random(10, 1)`,
+     `random(0/0, 6)` and `random(2.8, 2.1)`: a `FormulaEvaluationException` naming the formula and `random: no
+     number from`), `FormulaEvaluatorTests.ABoundThatIsntANumber_IsAFormulaError`,
+     `FormulaEvaluatorTests.ARangeTheDiceCanRoll_Rolls` (`math.random(1, 6)`, `(6)`, `(3, 3)`, `()`, `(1, "6")`,
+     `random(1, 6)` and `random(2.1, 2.8)`, as before), `FormulaConstraintTests.Startup_RefusesEachFormulaItsFieldWouldRefuse`
      and `FormulaConstraintTests.Validate_TellsEachFormulaItsFieldWouldRefuse` (ten copies of bless in one copy of the
      content, through `ServerBootstrap.StopOnBrokenRules` and `ServerBootstrap.ValidateContent`: a duration of
      `return -1`, `-0.5`, `0/0`, `1/0` and `1e12` and a modifier of `return 1e12` refused, each by its path and
@@ -292,9 +294,11 @@ prepared effect that could be applied twice: `random(level, 10)` and
 `BuffFailureTests.APreparedEffect_AppliesOnce` (`This effect was applied already; prepare it again for another use.`)
 failed first. The owner's second review's tests were written first too: the three `math.random` cast cases, five
 `math.random` ranges in `FormulaEvaluatorTests` and both `FormulaConstraintTests` checks failed; the accepted casts
-and the `random` ranges, fixed already, passed.
+and the `random` ranges, fixed already, passed. The next Codex review found two ways past the range check, a bound
+written as text (`math.random(1, "2147483647")`) and `random`'s bounds made whole before the check (`random(0/0, 6)`,
+`random(2.8, 2.1)`); those four cases failed first.
 
-The full suite: 1,668 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
+The full suite: 1,677 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
 `776d587` too (1,571 of 1,572 there). `--validate` on the real content finds no spell or formula problem and exits 0,
 and the server starts with the seven spells and no warning.
 
@@ -385,7 +389,9 @@ public sealed class ApplyAffectHandler : IEffectHandler<ApplyAffect, AffectGiven
   formula that a cast at the sample level would. `FormulaChecker` knows no field or kind; a slot without limits is
   checked as before.
 - `math.random` is checked as `random` is before it rolls: `math.random(m)` as 1 to m, `math.random(m, n)` as m to n;
-  a range the dice can't roll is a Lua runtime error. `math.random()` and valid ranges roll as before.
+  a range the dice can't roll is a Lua runtime error. Each bound is read as Lua reads it (`"6"` is 6) and checked as
+  it is, before it is made whole; one that isn't a number is an error too. `random`'s bounds are checked before they
+  are made whole, toward 0, as they always were. `math.random()` and valid ranges roll as before.
 - `ServerBootstrap.StopOnBrokenRules(rules)` is startup's gate, moved out of `CreateServer` unchanged, and
   `ValidateContent(contentRoot, output)` is `--validate` for a content folder, so tests run both on a copy.
 - `random(min, max)` with a range it can't roll is a Lua runtime error, so a `FormulaEvaluationException`, for every

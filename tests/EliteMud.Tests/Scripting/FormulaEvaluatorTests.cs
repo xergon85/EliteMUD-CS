@@ -354,6 +354,10 @@ public class FormulaEvaluatorTests
     [InlineData("return math.random(1, 0/0)")]
     [InlineData("return random(1, 2147483647)")]
     [InlineData("return random(10, 1)")]
+    [InlineData("return random(0/0, 6)")]
+    [InlineData("return random(2.8, 2.1)")]
+    [InlineData("return math.random(1, \"2147483647\")")]
+    [InlineData("return math.random(\"10\", 1)")]
     public void ARangeTheDiceCantRoll_IsAFormulaError(string formula)
     {
         var error = Assert.Throws<FormulaEvaluationException>(
@@ -370,6 +374,16 @@ public class FormulaEvaluatorTests
     [InlineData("return math.random(3, 3)", 3, 3)]
     [InlineData("return random(1, 6)", 1, 6)]
     [InlineData("return math.floor(math.random() * 10)", 0, 9)]
+    [InlineData("return math.random(1, \"6\")", 1, 6)]
+    [InlineData("return random(2.1, 2.8)", 2, 2)]
     public void ARangeTheDiceCanRoll_Rolls(string formula, int least, int most) =>
         Assert.InRange(_evaluator.EvaluateInt(formula, new { }), least, most);
+
+    /// <summary>A bound that isn't a number is the formula's error too, through either random.</summary>
+    [Theory]
+    [InlineData("return math.random(\"many\")")]
+    [InlineData("return math.random(1, {})")]
+    [InlineData("return random(\"many\", 6)")]
+    public void ABoundThatIsntANumber_IsAFormulaError(string formula) =>
+        Assert.Throws<FormulaEvaluationException>(() => _evaluator.EvaluateInt(formula, new { }, "test.duration"));
 }
