@@ -128,7 +128,8 @@ do (`BuffFixture`).
      beside bless's, word for word; reloaded through `AffectDefinitions.Of`, it gives +3 again; it ends with `The
      meadow forgets you.` after its ticks, and the guard's ends without a line),
      `MeadowWardTests.NoSpellClass_IsWrittenForABuff` (the only spell classes are burning hands, lightning bolt, magic
-     missile and `EffectSpell`, and no source file names 998 or meadow ward).
+     missile and `EffectSpell`, and no hand-written source has the number 998 or the text meadow ward, read as
+     syntax, so a commit hash in the build's files doesn't count).
 2. **Fresh application and expiry.** Cast Armor and Bless on self, another player
    and a mob. Check the exact bonuses, recipients and unchanged costs. One Bless
    produces two ordinary name-and-duration rows, both detailed modifiers in

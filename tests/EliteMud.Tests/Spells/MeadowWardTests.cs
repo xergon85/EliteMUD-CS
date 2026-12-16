@@ -6,6 +6,8 @@ using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Server;
 using EliteMud.Tests.Server;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.Extensions.Logging.Testing;
 
 namespace EliteMud.Tests.Spells;
@@ -125,8 +127,14 @@ public sealed class MeadowWardTests : IDisposable
             .Order();
 
         Assert.Equal(["BurningHandsSpell", "EffectSpell", "LightningBoltSpell", "MagicMissileSpell"], written);
-        Assert.DoesNotContain(Directory.GetFiles(Path.Combine(RealWorld.RepositoryRoot, "src"), "*.cs",
-                SearchOption.AllDirectories),
-            source => File.ReadAllText(source).Contains("998") || File.ReadAllText(source).Contains("meadow ward"));
+        // Read as syntax, in the sources written by hand: the build's own files (obj/) hold a commit's hash
+        var separator = Path.DirectorySeparatorChar;
+        var tokens = Directory.GetFiles(Path.Combine(RealWorld.RepositoryRoot, "src"), "*.cs", SearchOption.AllDirectories)
+            .Where(source => !source.Contains($"{separator}obj{separator}") && !source.Contains($"{separator}bin{separator}"))
+            .SelectMany(source => CSharpSyntaxTree.ParseText(File.ReadAllText(source)).GetRoot().DescendantTokens());
+        Assert.DoesNotContain(tokens, token =>
+            (token.IsKind(SyntaxKind.NumericLiteralToken) && token.ValueText == "998")
+            || (token.IsKind(SyntaxKind.StringLiteralToken)
+                && token.ValueText.Contains("meadow ward", StringComparison.OrdinalIgnoreCase)));
     }
 }
