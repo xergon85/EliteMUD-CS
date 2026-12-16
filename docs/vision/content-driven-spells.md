@@ -1,6 +1,6 @@
 # Content-driven spells, effects and affects
 
-_Living design notes · Updated 14 December 2026 · Implementation checked at `15a0d50` (PR #178)_
+_Living design notes · Updated 16 December 2026 · Effect Fields checked at `776d587` (PR #182)_
 
 ## Pick up here
 
@@ -8,15 +8,81 @@ _Living design notes · Updated 14 December 2026 · Implementation checked at `1
 Critic now share one heal effect. The [completed job](https://github.com/xergon85/EliteMUD-CS/blob/15a0d50e49a143e1df3757ab573a112ca1805af8/docs/intents/20-meadow-mend.md)
 shows how a builder can add Meadow Mend without recompiling. The production file still has seven spells.
 
-**Next question — can half of Bless wear off?** Compare [Armor and Bless](#armor-and-bless).
-Decide what expires together before choosing how to describe a lasting affect in content.
+**[Stat Foundation merged](https://github.com/xergon85/EliteMUD-CS/pull/179).**
+The [completed job](https://github.com/xergon85/EliteMUD-CS/blob/9d3171f754c47f6c26256ff31863a086f9861905/docs/intents/21-stat-foundation.md)
+covers generated registration and typed reads for Strength, Hitroll and ToHit.
 
-**Review lesson.** Name the types that must stay independent of concrete mechanics in each job.
-The first build met the gameplay scenarios but still needed changes to casting for each new effect.
-Keep the [architecture test](#meadow-mend-branch-review) alongside the player-facing examples.
+**[Equipment Modifiers merged](https://github.com/xergon85/EliteMUD-CS/pull/180).**
+The [completed job](https://github.com/xergon85/EliteMUD-CS/blob/47bc266ee93b1e420880a8111cdcec5e9641287b/docs/intents/22-equipment-modifiers.md)
+introduced typed equipment contributions alongside the old affect reader.
+
+**[Active Affects merged](https://github.com/xergon85/EliteMUD-CS/pull/181).**
+The [completed job](https://github.com/xergon85/EliteMUD-CS/blob/b2a0a05d3e07d03266323c5f5faf911ea1057663/docs/intents/23-active-affects.md)
+retired `AffectLocation`. Bless has one timer and two modifiers. Armor and Bless
+still have their own spell classes and recasts replace the whole affect.
+
+**[Effect Fields merged](https://github.com/xergon85/EliteMUD-CS/pull/182).**
+The [completed job](https://github.com/xergon85/EliteMUD-CS/blob/776d5875c46e2e489d18e3bff6b954434652b9e4/docs/intents/24-effect-fields.md)
+binds structured fields and numeric inputs using the immutable declaration checked at registration.
+
+**Next job.** The Factory draft `armor-and-bless` covers [content-driven timed buffs](#armor-and-bless).
+The key review question is whether a copied spell can be restored before its first cast
+using the same validated definition. Also try startup with Armor missing from content.
+
+**Review lesson.** Make the boundary testable. A new effect leaves casting unchanged.
+A new stat must work without a legacy code. Include the contracts in the architecture
+test and try a declaration that would bypass validation, such as a key reassigned at runtime.
 
 ## Decisions to carry forward
 
+- **Use reusable duration renewal policies.** Armor and Bless share averaging.
+  Keep modifier stacking separate. The proposed default for omitted renewal is average.
+- **Support legacy random choices in all effect message templates.** Select at
+  delivery per viewer, including application and expiry. Restore Armor's three variants.
+
+- **Use `stat` and `modifier` for new content and future legacy imports.** Builders
+  and the importer use the same keys. Keep existing zones unchanged and read their
+  `Location` entries through a compatibility adapter.
+- **Keep both source and origin for debugging and telemetry.** The active Bless affect
+  supplies both modifiers. Its origin records what applied it, such as a spell, potion
+  or scroll. Both modifiers share the origin of the latest successful application.
+- **Keep the source of each modifier identifiable.** An optional stat breakdown can
+  explain each contribution, including bonuses hidden by a cap. Keep the ordinary
+  player display unchanged.
+- **Each source calculates its modifier.** The stat determines how contributions combine
+  and applies its limits. Slot-adjusted armor, flat item bonuses and the Armor spell
+  all contribute to one `ArmorClass` stat. Apply the slot multiplier only to the armor rating.
+- **Warn on known but unimplemented item modifiers.** Keep the item usable and apply
+  every supported bonus. Show the inactive modifier in builder validation without
+  failing the check. See [Malthus' thinking cap](#malthus-thinking-cap).
+- **Fail builder validation for unknown or read-only modifier targets.** Report an error
+  for a typo such as `Inteligence` or a direct bonus to `to_hit`. The server still starts.
+  Skip only the invalid modifier and keep the item and its working bonuses.
+- **Use individual types for character conditions.** Avoid a central condition enum. A condition
+  can express presence alone (`Invisible`) or carry a value (`DamageReduction(50)`). The source
+  affect tracks where the condition came from and when it ends.
+- **Replace `AffectLocation` with registered, self-describing stat types.** Each stat owns how
+  to read its base value, apply its limits and validate rules intrinsic to that stat. The resolver
+  gathers contributions from gear and affects. The source generator automatically registers
+  concrete `IStat` implementations in scope. Adding a stat takes its definition and tests.
+- **Read stored and calculated stats through the same typed interface.** A caller can ask
+  for maximum HP, THAC0 or a future derived combat stat without knowing how it was obtained.
+- **Stat dependencies use effective values.** Resolve each dependency with its modifiers
+  and limits before using it. If Strength totals 23 with a cap of 20, a future Carry
+  Capacity stat receives 20. Level-up rolls explicitly read stored abilities for permanent growth.
+- **Check stat dependencies at compile time.** Typed calculation parameters declare
+  dependencies once. A C# source generator wires the calls and reports mistakes during the build.
+- **Stats are read-only by default.** Each stat explicitly opts in to direct modifiers.
+  Resolve contributions from current gear and active affects on read. Removing a source
+  drops its contribution and leaves the base value untouched.
+- **Use current balance when restoring a buff.** Remember which buff is active and how much time
+  remains. Keep shared definitions and messages in content. Save additional per-cast state only
+  where it makes a difference to gameplay. Preserve the accumulated Strength bonus until it expires.
+- **Distinct AC spells stack.** Players routinely kept the whole set active. Renewing one spell
+  should leave the others alone. Defer shared stacking groups and Sanctuary tiers.
+- **Renew all of Bless together.** Recasting a timed buff replenishes some lost duration, up to a
+  fresh cast. Both Bless bonuses get the same renewed duration. Keep both lines in player `stats`.
+  This deliberately drops the asymmetric behaviour described [below](#armor-and-bless).
 - **Keep the originating skill or spell available for messages.** Two abilities can produce the
   same effect and use different wording. A shared mechanic alone cannot select the right lines.
 - **Separate definition, concrete effect and typed handler.** The definition holds the builder's
@@ -58,22 +124,377 @@ Keep the [architecture test](#meadow-mend-branch-review) alongside the player-fa
 Healing changes HP immediately. There is nothing to tick. Casting Armor applies an affect whose modifier
 continues to matter after the cast. Cure Blindness removes an affect.
 
+### Replacing AffectLocation
+
+**Agreed sequence after Stat Foundation.**
+
+1. **Equipment modifiers (merged in #180).** Equipment uses typed modifiers. The importer
+   writes the new format and both loaders validate bonuses through the same parser.
+2. **Active affects.** Migrate timed modifiers and saves, retain source and origin, and
+   retire `AffectLocation`. Keep the existing Armor and Bless spell classes for this step.
+3. **Armor and Bless.** Move both spells into content and implement the agreed renewal
+   rules for one or several modifiers sharing a lifetime.
+
+**Equipment acceptance examples.** Load a test ring granting +10 to a test-only Fire
+Resistance stat through the item loader. Equipping and removing it changes the stat by 10
+without a location code or any special case in the loader. No fire damage rules are needed.
+Separately, at #179 `LegacyLocations` reads both gear and affects. Once gear moves to its
+own contribution source, only active affects should contribute through that adapter.
+Base hitroll 1, a +3 ring and existing Bless +2 must give 6. Removing the ring leaves 3.
+Expiring Bless first instead leaves 4. Check the breakdown agrees with each read.
+
+**Verified in #179.** The Luck fixture has no legacy code. A test contribution source
+supplies +3 from a charm and +2 from an affect. Base 4 resolves to 8 after the cap,
+then 6 without the charm, for both players and mobs. At that point production gear and
+affects still used location codes. The next migration should prove hitroll cannot qualify as a save.
+
+The enum currently answers two different questions. Bless contributes +5 to saving magic.
+A spell that allows a magic save needs to name the stat even when the target has no bonuses.
+Keep that distinction when choosing the replacement.
+
+**Agreed responsibilities.** Give each stat one self-describing definition. Stable content names
+let builders refer to stats. Code can use the corresponding types directly.
+
+```mermaid
+flowchart LR
+    Base["Strength reads base value · 13"] --> Sum["Resolver totals contributions · 25"]
+    Gear["Gear · +7"] --> Sum
+    Buff["Active Strength · +5"] --> Sum
+    Sum --> Limit["Strength applies racial cap · 20"]
+    Limit --> Value["Effective Strength · 20"]
+```
+
+**Permanent growth.** `PlayerProgression` uses stored abilities for level-up rolls. If a
+character has 13 base Strength and a +5 buff, a permanent +1 raises the base to 14.
+With a cap of 20 the player sees 19, then 14 when the buff expires. Keep progression
+reading the base even when combat and derived stats read effective Strength.
+
+**Expiry.** In the diagram the character keeps 13 base Strength throughout. On each read, `EffectiveStats`
+sums the contributions still present and applies the cap. If the buff expires first, the gear
+alone still brings Strength to 20. Subtracting 5 from the capped value would incorrectly give
+15. Expiry just removes the affect. A stat accepting modifiers means it can receive these
+contributions, with no need to change its base value.
+
+**Validation example.** A +5 bonus is valid even when it would put this character over the
+cap. Compute the limit after adding all contributions. Removing the gear leaves 18. Likewise
+`MaxHit` has a minimum of 1, but a negative modifier is legal. The limit on maximum HP must
+never rewrite current HP when a character changes gear.
+
+**Calculated stats.** Maximum HP starts with a stored player value or a mob definition.
+Gear and affects can change the total. THAC0 comes from class and level for a player,
+with 20 for mobs and unknown classes. Both are values a caller can read for one combatant.
+
+**Agreed boundary.** Enforce modifier eligibility at compile time for typed code and
+when loading content for builders. Start with maximum HP as modifiable
+and THAC0 as read-only, matching today's mechanics.
+
+**Shipped in #179.** The generator wires five effective inputs to `ToHit.Calculate`.
+Strength and Hitroll own their base and limits. Exceptional Strength, Intelligence and
+Wisdom use the restricted `LegacyReads` adapter. Bless adds 2 to hitroll, raising the
+bonus by 2 while THAC0 stays unchanged. Combat still rolls against the victim.
+
+The generator diagnoses unsupported inputs and cycles. It emits the validated key as
+a literal. Calculating a stat from typed dependencies and accepting direct modifiers
+on that same stat remains future work, as in the Carry Capacity example.
+
+#### Registration options
+
+**Decision — C.** The generator discovers concrete partial stat types in
+`EliteMud.Application` through `IStat`. Declare a constant expression such as
+`public static string Key => "hitroll";`. Effects retain their existing registration.
+
+**Test isolation.** Keep test stats in `EliteMud.Tests`, which compiles separately.
+Exercise discovery in a test compilation containing a fixture stat. Verify that its key
+resolves there and is absent from the production catalog used by the server and `--validate`.
+This keeps test concerns out of production stat definitions.
+
+All three can use typed contracts and generated code. Registration determines catalog
+membership. Modifier eligibility is a separate capability in every option.
+
+| Option | What registers a stat? | Trade-off |
+|---|---|---|
+| A | An entry in a central list | Easy to audit or select a subset. A new stat needs a second edit and an omission check. |
+| B | An attribute such as `[Stat("hitroll")]` on the type | Explicit local opt-in and a literal key. Check for missing attributes on intended stats. |
+| C | A concrete implementation of `IStat` in scope | No extra opt-in to forget. Every matching implementation joins, including experimental ones unless excluded. |
+
+With B, keep the interface for the contract and the attribute for registration. With C,
+require a key the generator can read at build time if it must diagnose duplicate keys.
+Missing registrations can only be diagnosed when the generator has evidence of intent,
+such as a required dependency or a convention covering all concrete stat types.
+
+**Builder validation.** Extend the existing shared startup and `--validate` checks.
+Use the catalog to catch valid JSON with an unknown stat key or an illegal modifier
+target. Report the affected file and field, the offending value and a useful correction.
+For example, suggest `hitroll` for `hitrol` and explain why THAC0 cannot take a bonus.
+These are proposed diagnostics for the new model.
+
+**Open design example.** A mob's base magic save comes from its definition or defaults to
+half its level. The stat can supply that value. A separate saving throw rule rolls against
+the resolved total. A typed saving throw contract could restrict which stats the rule accepts.
+Keep negative totals valid as covered by `EffectiveStatsTests`. The current magic resistance
+limit of 85 applies only to its roll and must not silently become a cap on the displayed stat.
+
+**Design example.** A character with a base hitroll of 1, a ring granting +3 and Bless granting
++2 has 6 hitroll. Removing the ring leaves 3. Bless expiring leaves 1. The stat exists throughout.
+One option is a typed stat such as `Hitroll` and a contribution such as `Modifier<Hitroll>(2)`.
+Conditions such as `Invisible` need no numeric amount. Sharing a source and lifetime does not
+require every property to combine the same way.
+
+**Compatibility.** At `15a0d50`, `EffectiveStats` uses the enum for base values, gear, affects,
+caps and saves. `ContentLoader` reads item location names and `CharacterMapper` persists numeric
+locations. Preserve both at the boundaries. Cover the existing rule that both `Armor` (15) and
+`ArmorClass` (17) contribute to effective AC. These are location codes, separate from spell IDs
+and saved affect types.
+
+**Concrete migration trap.** Saved C# location 15 means `Armor`. Legacy object import index 15
+means `Gold` and index 17 means `Armor` (`LegacyImportLookup.ApplyFromIndex`). Decode each
+format on its own terms. Test flat AC and slot-adjusted armor together to catch double scaling.
+
+**Agreed AC example.** With base AC 100, body armor rated 3 contributes −9 after
+the equipment multiplier. An explicit −2 bonus on the same item and a −20 Armor spell
+bring AC to 69. Removing the item leaves 80. The spell expiring then restores 100.
+Only the equipment conversion needs to know the slot multiplier.
+
+**Agreed breakdown.** In the AC example, show both contributions from the same armor
+piece (−9 and −2), the Armor affect (−20), the gear subtotal (−11) and effective AC (69).
+Use the same rules as combat. For capped stats, keep each full contribution visible
+alongside the total before limits and the effective value.
+
+**Proposed test.** Equip two identical +2 hitroll rings in different slots and apply
+Bless (+2). With base hitroll 1, the breakdown must identify three contributions and
+agree with the ordinary read of 7. Remove one ring and verify the other ring and Bless
+remain identifiable at 5. At `9d3171f`, equipment exposes the slot and object instance.
+An affect's optional `Source` is display text. A shared label alone cannot distinguish
+two sources. Build detail on demand from the live sources.
+
+#### Builder modifiers
+
+**Agreed direction (B).** Use the same vocabulary for item bonuses and future timed
+affects. This example shows a new item bonus and the existing equivalent.
+
+```json
+{ "modifiers": [{ "stat": "hitroll", "modifier": 2 }] }
+```
+
+```json
+{ "Affects": [{ "Location": "Hitroll", "Modifier": 2 }] }
+```
+
+Both should resolve to exactly one +2 contribution through the same stat catalog.
+
+**Agreed importer behaviour.** At `9d3171f`, the legacy importer writes the older
+shape. Change future imports to emit `modifiers`. Test that legacy object entry
+`A` with location 18 and amount 2 produces the first example and loads identically
+to the second. Preserve known inactive entries such as Age +40 for validation.
+Keep old aliases in the adapter. Leave existing zones untouched and update the
+content schema when the loader supports the new format.
+
+**Conflict rule in #180.** An empty legacy `Affects` array may accompany `modifiers`
+because the old importer routinely emitted it. For a populated legacy list alongside
+`modifiers`, `--validate` reports an error
+and the server uses only `modifiers` for explicit bonuses. An old +2 hitroll and a new
++3 give +3. The item's own armor rating still contributes separately. For example,
+body armor rated 3 also gives −9 AC, counted once.
+
+#### Malthus' thinking cap
+
+Object 1820 in [The Chessboard](../../zones/zone_018_The%20Chessboard.json#L8984)
+combines Intelligence +2, Wisdom +2, Age +40 and Mana +40. At `15a0d50` the zone
+loader maps Mana to maximum mana and silently maps Age to `None`. The legacy importer
+recognizes Age (index 9). A typo such as `Agge` currently ends up with the same result.
+
+At `9d3171f`, `LegacyLocations` owns the mappings for Strength and Hitroll.
+Stat contracts have no location codes. Intelligence and Wisdom still receive gear
+bonuses through the old resolver even though the catalog lists them as read-only.
+
+**Implemented in #180.** Intelligence and Wisdom are now modifiable. Old names and
+numbers stay in format-specific adapters. A new stat can receive an item bonus by key
+without allocating an enum value.
+
+```mermaid
+flowchart LR
+    Item["Item · Mana +40"] --> Names["Item name adapter"]
+    Save["Saved location 12"] --> Codes["Save adapter"]
+    Names --> Max["Maximum mana"]
+    Codes --> Max
+    Max --> Read["Resolve contributions and limits"]
+    Age["Item · Age +40"] --> Warning["Known legacy field · report as inactive"]
+```
+
+**Agreed behaviour.** Keep the cap usable with +2 Intelligence, +2 Wisdom and +40 maximum
+mana. Leave Age +40 inactive. Report a warning in `--validate` identifying item 1820
+and the Age field. This warning alone must leave validation successful.
+Test that equipping and removing the cap changes maximum mana by 40 and leaves current
+mana alone. No age mechanic or change to the original item is implied.
+
+### When one affect changes several things
+
+**Design proposal.** An active affect owns a source and lifetime. It may contribute numeric
+modifiers, conditions that other rules check, or both. The rule using a condition decides how
+it interacts with others. For example, blindness blocks ordinary sight in a dark room even
+with Infravision. Curing blindness restores night vision if Infravision is still active.
+
+```mermaid
+flowchart LR
+    Source["Invisibility spell"] --> Active["One timed affect"]
+    Active --> AC["−40 armor class"]
+    Active --> Invisible["Invisible"]
+    AC --> Stats["Effective stats"]
+    Invisible --> Sight["Visibility rules"]
+    Detect["Observer has Detect Invisibility"] --> Sight
+```
+
+| Legacy example | Contribution | Where the game uses it |
+|---|---|---|
+| Infravision | Infrared sight | Light check in `utils.h:431–439` |
+| Invisibility | Invisible and −40 AC | `magic.c:651–662`, observer check in `utils.h:435–439` |
+| Blindness | Blind, −4 hitroll and +40 AC | `magic.c:576–586`, light check in `utils.h:431` |
+| Sneak | Silent movement until expiry or toggled off | `act.other.c:229–257`, movement text in `act.movement.c:161–202` |
+| Sanctuary | Protection that halves incoming damage | `magic.c:685–691`, before the cap in `fight.c:852–856` |
+
+Seeing an invisible target and removing its Invisibility are different operations. One observer
+can see through the concealment while the target retains the AC bonus. A useful test is whether
+ending the source also removes every contribution it supplied. Start with numeric modifiers for
+Armor and Bless. These examples inform the design without expanding that job.
+
 ### Armor and Bless
+
+#### Factory draft after #182
+
+**Builder test.** Copy Bless to a fresh spell ID, give it a new name, change a bonus
+and its messages. Validate, cast on players and mobs, recast, save, reload and expire
+without a new class, registration or special case. Original Bless and the copy coexist.
+
+**Proposed JSON.** Keep one effect per spell and use the equipment modifier vocabulary.
+This fragment is illustrative. The spell supplies its ID, display name and targeting.
+
+```json
+{
+  "effects": [{
+    "kind": "apply_affect",
+    "duration": 6,
+    "renewal": "average",
+    "modifiers": [
+      { "stat": "hitroll", "modifier": 2 },
+      { "stat": "saving_magic", "modifier": 5 }
+    ],
+    "messages": {
+      "recipient": "You feel righteous.",
+      "wearOff": "You feel less righteous."
+    }
+  }]
+}
+```
+
+Armor uses duration 24, one `armor_class` modifier of −20 and its existing messages.
+Keep spell IDs 1 and 3. Preserve the counter convention and existing command display.
+Test a successful same-source recast at counter 2. Armor becomes 13 and Bless becomes
+4 for both bonuses. Neither stacks magnitude. At counter 0, Bless renews to 3 and
+expires four ticks later. A failed cast leaves the original timer and origin alone.
+
+**Architecture boundary.** Bind one reusable definition per spell at load time.
+The effect handler uses it for application and renewal. The existing definition lookup
+uses it for silent restore. Preserve #181 saves. Keep concrete mechanics out of casting,
+the tick loop, persistence and stat resolution. Remove both spell classes and exercise
+the existing effect architecture guard. Keep healing unchanged.
+
+**Validation.** A bad modifier must prevent the whole spell from binding. Report the
+spell and offending field in builder checks. Keep the two shipped spells on fixed
+numbers. Defer Strength stacking and item activation.
+
+#### Numbers and formulas
+
+**Verified in #182.** Declare defaults as content inputs. At registration,
+validate every default through its field reader with the catalog's own stats and
+formula rules. Include nested defaults even when every spell supplies an override.
+For example, reject a default of `to_hit` at `modifiers[].stat` for the same reason
+as an explicit read-only target. Keep the resolved values typed.
+
+**Preferred direction.** Accept JSON integers and Lua formulas for duration and each
+modifier. Keep the same field names. Consider a test spell at invocation level 20.
+
+```json
+{
+  "duration": "return 4 + div(level, 2)",
+  "modifiers": [
+    { "stat": "hitroll", "modifier": 2 },
+    { "stat": "saving_magic", "modifier": "return 1 + div(level, 10)" }
+  ]
+}
+```
+
+Expect counter 14, +2 hitroll and +3 saving magic. Use the saved invocation level
+when restoring modifiers. Keep the remaining counter. A random duration rolls once
+per successful application. Defer random modifier amounts until a save can preserve
+the roll. Random message choices remain independent.
+
+**Agreed split.** At `b2a0a05`, `EffectKind.Bind` expects required text fields and
+`BoundFields` treats them as formulas. First prove a test effect can bind nested
+modifiers, optional fields and messages through the existing catalog. Keep heal
+working. Share the rules between builder checks and execution. Restrict modifier
+formulas to deterministic helpers, including through the Lua math table. A sample
+evaluation alone misses branches such as a random roll only above level 10.
+Then implement `apply_affect`, renewal, message delivery and the two conversions.
+
+#### Renewal policies
+
+**Agreed direction.** Resolve a named policy at content binding. Give it the remaining
+and fresh duration counters once per successful same-source recast. The policy has
+no reason to know the spell, stat, modifier count or messages. A fresh cast uses the
+fresh duration. Restore uses the saved duration. Neither invokes renewal.
+
+**Proposed first scope.** Register only `average` for production. Omission selects
+`average` and an unknown name fails validation. Prove extensibility with a test-only
+policy that returns the fresh duration, without edits to casting or `ApplyAffect`.
+Use an odd sum in tests. Bless at 1 with fresh 6 yields 3 for both bonuses.
+
+#### Armor messages
+
+| When | Legacy recipient text | Source |
+|---|---|---|
+| Successful application or recast | `You feel someone protecting you.` | `magic.c:526–533` |
+| Checking score while active | `You feel protected.` | `act.informative.c:1233–1234` |
+| Expiry | `You feel {less protected^little exposed^less armored}.` | `spell_parser.c:1082,56–64` |
+
+Expiry selects one phrase. Bless has a single wear-off line (`spell_parser.c:1084`).
+Other listeners, including a recipient distinct from the caster, can also hear the
+generic incantation (`spell_parser.c:309–323`). The caster gets `Ok.` on success
+(`spell_parser.c:871–872`). Keep those separate from the affect's own messages.
+
+At `b2a0a05`, `ArmorSpell` uses only “You feel less protected.” on expiry.
+`GameTickService` sends that text directly. Route expiry through the same choice
+logic as `ActMessenger`. Application and heal messages already use that path.
+Choose once per viewer at delivery, before substituting names and other literal text.
+Use controlled randomness to exercise each Armor ending. Require one line per expiry,
+no literal braces and no output on restore. Plain messages stay unchanged.
+Treat the score line as a separate display decision.
+
+#### Legacy behaviour and comparisons
 
 **Exploration, 14 December 2026.** Armor changes armor class by −20 for 24 game hours. Bless
 adds 2 to hitroll and 5 to the saving throw against magic for 6 game hours. That save is a
 different stat from magic resistance. Both spells tell the recipient once when applied.
 
-**Two possible models for Bless.** Each starts with the same bonuses. The difference becomes
-visible when a spell is renewed, partially removed or expires.
+**Player recollection.** Hitroll was the main reason to cast Bless. Ordinary players saw the name
+Bless twice in `stats`. Neither line identified the stat or the size of the bonus. Preserve this
+display with either lifetime model. The surviving code prints the duration counter plus one and
+the spell name for each affect. Only viewers at `LEVEL_DEITY` or above see modifier details
+(`act.wizard.c:1365–1404`).
+
+For Magic Missile, a magic save halves damage. Bless raises a 10% save to 15%, for example,
+after the separate magic resistance check (`handler.c:174`, `spell_parser.c:328–353`,
+`magic.c:130–146`). How valuable that felt in play is a separate question.
+
+**Agreed behaviour, proposed representation.** Calculate one duration for the whole buff.
+Two visible entries can share one timer.
 
 ```mermaid
 flowchart TD
-    A["A · One timed Bless"] --> Timer["One duration and wear-off message"]
+    A["Recast Bless"] --> Timer["Renew the duration once"]
     Timer --> Hit["Hitroll +2"]
     Timer --> Save["Saving magic +5"]
-    B["B · Two timed modifiers from Bless"] --> Left["Hitroll +2 with its own timer"]
-    B --> Right["Saving magic +5 with its own timer"]
+    Hit --> Left["Stats · Bless"]
+    Save --> Right["Stats · Bless"]
 ```
 
 In C# at `15a0d50`, `BlessSpell` evaluates duration once and creates two `Affect` records.
@@ -81,7 +502,8 @@ In C# at `15a0d50`, `BlessSpell` evaluates duration once and creates two `Affect
 `GameTickService.ProcessAffects` groups simultaneous expirations by type for one message.
 Zero is the final active hour, so a fresh duration of 6 expires on the seventh tick.
 
-**Recast with 2 hours showing on both bonuses.** The counters immediately after casting differ.
+**Recast with both internal duration counters at 2.** Legacy `stats` would show 3 hours.
+The counters immediately after casting differ.
 
 | Implementation | Hitroll | Saving magic |
 |---|---:|---:|
@@ -92,16 +514,167 @@ Zero is the final active hour, so a fresh duration of 6 expires on the seventh t
 In `magic.c:534–544`, Bless reuses the same structure for both calls to `affect_join`.
 `handler.c:421–449` updates the incoming duration in place when spell number and stat match.
 The first average is (6 + 2) / 2 = 4. The next starts at 4 and gives (4 + 2) / 2 = 3.
-This explains the split in that source. Whether players experienced it or want it is open.
+Saving magic appears first because it is added last at the head of the list (`handler.c:345–348`).
 
-**Design test.** Imagine copying Bless under a fresh spell number with different bonuses.
-Can the original expire without removing the copy? Today `AffectType` controls replacement,
+**Remembered live behaviour.** The owner recalls that stacking Bless added duration only to
+saving magic. No specific pair of displayed durations was recalled. The surviving C source
+doesn't reproduce that rule. With both counters at 4, integer division gives 5 for hitroll
+and 4 for saving magic. Recasting immediately with both at 6 leaves both at 6.
+The owner recalls partial renewal across buffs. Regardless of which Bless bonus benefited in the
+live game, renewing just one bonus is explicitly unwanted in the rewrite.
+
+### Renewing a buff before a fight
+
+With one hour of Sanctuary left, players could recast and start a short fight with three hours
+of protection, or wait for expiry and cast fresh for five. The surviving C source matches this
+example exactly. Sanctuary starts at counter 4 (`magic.c:685–691`). Zero is still active, and
+`stats` shows the counter plus one (`act.wizard.c:1388–1389`). At one hour remaining, averaging
+the old and new counters gives (0 + 4) / 2 = 2, displayed as 3. Recasting it immediately again
+would show 4. Integer division rounds down.
+
+**Proposed arithmetic from the C source.** Armor, Bless and Sanctuary all request duration
+averaging. For these spells, average the remaining and fresh durations once, rounding down.
+With one hour showing, Armor goes to 13 of 25, Sanctuary to 3 of 5 and both Bless lines to
+4 of 7. The surviving C code instead gives 4 hours of hitroll and 2 of saving magic.
+The current C# replacement rule gives both 7. Recasting should leave the +2 and +5 unchanged.
+
+### Strength and recasting
+
+The owner remembers Strength as one of the most valuable levelling spells. Going from 13 to 18
+can unlock an existing exceptional Strength score. At the racial cap, more Strength adds nothing
+while the character stays capped. The spell modifies STR alone (`handler.c:133`). At effective
+STR 18, the lookup uses the character's separate exceptional score (`utils.h:225`, `constants.c:2492–2524`).
+
+The 13 December journal entry *One tick of Sanctuary left* records repeatedly casting Strength
+to reach the racial maximum. The earlier discussion already identified two separate decisions
+for the same timed buff. How much time remains? How large is each modifier?
+
+| Spell | Duration on recast | Modifier on recast |
+|---|---|---|
+| Armor | Average remaining and fresh | Average the two AC modifiers. −20 stays −20. |
+| Bless, proposed correction | Average once for both bonuses | Keep +2 hitroll and +5 saving magic on equal recasts. |
+| Strength | Average remaining and fresh | Add to the existing Strength bonus. |
+
+In `magic.c:721–726`, Strength gives +1 through invocation level 18 and +2 above. Its duration
+uses the caster's level, which can differ from the invocation level for item magic. At caster
+level 20 a fresh counter is 14. With 4 remaining, a second level 20 cast gives a counter of
+9 and raises the modifier from +2 to +4. Both points gained on the recast expire with the original
+bonus. Gear and affects contribute before the racial cap is applied (`handler.c:279–324`).
+
+`affect_join` (`handler.c:421–449`) combines matching timed modifiers and leaves innate and
+permanent matches alone. Chill Touch and Spectre Touch also add their respective Strength
+penalties (`magic.c:513–522`). A single “stackable” setting would hide these distinctions.
+Strength is a design example for the Armor and Bless work. Its implementation can wait.
+
+### Identifying an affect
+
+**Legacy example.** Armor and Bless are the only current timed buff spells. They have no shared
+replacement rule. In the C source, Bless (3) and Mage Gauntlets (70) each grant +2 hitroll
+(`magic.c:534–544,777–783`). The spell number identifies the source (`magic.c:510`).
+`affect_join` matches spell number and stat, regardless of caster. Different spells can add
+to the same stat (`handler.c:166,421–449`).
+
+**Gameplay test.** Armor (−20 AC) and Vorpal Plating (−30 AC) together contribute −50 AC.
+Recasting Armor renews only Armor. When Vorpal Plating expires, Armor still contributes −20 AC.
+The owner recalls using all the AC spells together as standard practice.
+
+**Proposal for timed spell buffs.** Renew by source `SpellId` on the recipient. A second cleric
+renews Bless. Mage Gauntlets contributes separately. Together they give +4 hitroll and +5 saving
+magic. If Bless expires first, +2 hitroll remains. Defer shared replacement groups until an
+actual pair of spells needs one.
+
+**Compatibility.** Today `AffectType` controls replacement,
 display and removal. Its Armor and Bless values (15 and 16) differ from the spell IDs (1 and 3).
 `CharacterMapper` saves those affect types. Preserve old saves when exploring source identity.
 
-**Proposal.** One apply-affect operation could attach one timed condition with one or several
-modifiers. Armor and Bless would both fit the current one-effect limit. The timer policy on
-recast is a separate choice. Keep the existing casting boundary and test on players and mobs.
+**Proposal.** One apply-affect operation creates one timed condition with a source and one or
+more modifiers. This fits the single-effect limit. Test renewal with both players and mobs
+and check that swapping the order of the modifiers makes no difference.
+
+### Source and origin
+
+| What happened | Modifier source | Origin of this application |
+|---|---|---|
+| Drink a Holy Potion | Bless | Holy Potion |
+| A cleric renews Bless | Bless | Bless spell |
+
+**Agreed behaviour.** A successful renewal updates the origin for the entire affect.
+A failed renewal leaves it unchanged. If a potion grants +2 Strength and a spell adds
+another +2, the active bonus is +4 and the latest origin is the spell. A renewal event
+can report the +2 change separately from the +4 total.
+
+**Persistence proposal.** Save a lightweight reference to the latest successful origin.
+Future telemetry can record each application and renewal separately. Allow an unknown
+origin when an older save only tells us that Bless is active.
+
+### Restoring active buffs
+
+**Agreed recovery for an unreadable collection (C).** Allow login, warn and start
+with no active affects. Preserve the original text separately for repair. New buffs
+work and save normally. Keep the original exactly once through repeated saves,
+including saves with no active buffs. Null and empty saves remain ordinary empty saves.
+
+**Agreed recovery for individual records.** At `47bc266`, `CharacterMapper` reads the entire affect list
+through `SavedJson.Read<List<AffectDto>>`. A string in one numeric duration field can
+make the whole list load as empty and the next save overwrite it. In both formats,
+isolate malformed entries, warn with the character, entry and offending field, and
+preserve the original entry across saves. It grants no bonus and does not tick.
+Valid siblings continue normally. After a tick and a reload, Bless should show 4
+instead of 5 while Armor's invalid duration remains untouched. Restore Armor once
+on a later load when the data can be interpreted safely.
+
+**Agreed principle.** Preserve the facts of the application and use current content for
+the rules. Armor gives −20 AC at every level. A character who logs out with 12 ticks
+left returns with −20 AC for 12 ticks. Restoring a buff must not replay the cast,
+charge mana, announce it or reset time.
+
+**Rebalance test.** Change the fixed bonus to −30 and the starting duration in a test
+fixture only. Restoring the same save should give −30 AC for the original 12 ticks.
+
+**Level-dependent example.** Suppose a fictional ward grants one point of resistance
+per invocation level. A level 40 scroll gives a level 10 reader +40. If the reader
+levels up, restoring the ward still uses 40. Preserve that input when it matters.
+Keep rolled outcomes so login cannot reroll a bonus.
+
+At `15a0d50`, `CharacterMapper` saves only active affects, but each modifier carries its own duration,
+value, source and messages. The proposed format for today's fixed bonuses needs one reference and
+one timer per active spell. Bless can still produce two lines in `stats`.
+
+```mermaid
+flowchart LR
+    Save["Character save · Armor 1 · 12 ticks left"] --> Restore["Restore active buff"]
+    Content["Armor definition · −20 AC"] --> Restore
+    Restore --> Active["−20 AC for 12 ticks"]
+```
+
+**Compatibility.** Count remaining ticks explicitly in this example. The current zero counter is
+still active for one tick. Preserve that last tick and map old affect types to the correct sources.
+
+**Agreed exception.** Strength from casts at levels 10, 20 and 20 adds +1, +2 and +2. Save the
+accumulated +5 with its source and remaining time. Keep that +5 across a rebalance. A later cast
+adds its contribution using the current formula. Apply the racial cap when computing effective
+Strength, so temporarily wearing gear that reaches the cap cannot erase the earned bonus.
+
+**At the cap, the buff stays active and its timer keeps running.** With base STR 13, a +5 buff
+and a racial cap of 20, equipping +7 STR gear gives 20. Remove the gear before expiry and STR
+returns to 18. If the buff expires while the gear is on, removing the gear leaves 13.
+
+**Agreed recovery rule (C).** If a saved affect's definition is unavailable, warn and
+preserve the entry across saves. It grants no benefit and its timer stays frozen even
+while the character is online. Resume on the first login that can resolve the definition.
+Missing origin information alone leaves a known affect active.
+
+**Agreed Bless migration.** If either old bonus is active, restore one complete Bless
+using the longest surviving counter. Warn when one active bonus is missing or the
+counters disagree. Hitroll at 2 hours and saving magic at 5 become one Bless showing
+5 hours for both bonuses. A lone bonus at zero restores both for one final tick.
+If neither survives, restore nothing. This repair applies only when reading old saves.
+
+**Agreed fallback for missing invocation level.** If a changed formula needs a level
+absent from an old save, warn and preserve the saved amount across logins until expiry
+or successful replacement. Never guess the level from the recipient. A failed cast
+leaves the fallback intact. A successful replacement uses the current formula and
+records the actual invocation level. Fixed bonuses still use current balance.
 
 ### One healing operation, several spells
 
@@ -146,10 +719,11 @@ Infravision spell is active. Vision cares whether the character can see in the d
 should leave the spell working. Letting the spell expire first should leave the helmet working. This is
 a proposed overlap test. Equipment needn't cast a spell to provide a property.
 
-Sanctuary illustrates the direction we favour. Combat can use a damage reduction property while the
-affect retains the name Sanctuary for display and removal. A weaker protection could reuse that property.
-How reductions combine and which sources can be dispelled are open. A percentage alone doesn't specify
-rounding or where reduction happens in damage resolution.
+**Later — Sanctuary tiers.** The owner suggested a weaker Sanctuary for levelling, perhaps 20%
+damage reduction. It should never compound with full Sanctuary. Keep source identity separate
+from the rule for combining protections. Whether the stronger one replaces or temporarily
+suppresses the weaker one is open. Leave both the new spell and stacking groups out of Armor
+and Bless.
 
 ### Where casting and drinking meet
 
@@ -358,9 +932,9 @@ can target `Self` or `SingleAlly`. New effects require `SingleAlly`. See the [co
 | Append a second effect, even another `heal`. | Mark the entire definition unavailable with a diagnostic. Never execute just the first effect. |
 | Restore the simple cure after saving and reloading while unavailable. | The character still has the original 80% and last gain time before the next cast. |
 
-**Builder details.** Write `"amount": "return 7"`. A bare numeric `7` becomes invalid Lua and
-stops startup. An explicit `"effects": null` currently behaves like an omitted field and can fall
-back to the old format. The Factory parked both cases for later discussion.
+**Builder details at #182.** Both `"amount": "return 7"` and `"amount": 7` work.
+The quoted string `"7"` is still invalid Lua. An explicit
+`"effects": null` can still fall back to the old format. That question remains parked.
 
 Defer item activation, new message formats, telemetry and source generation. Add damage, applying
 affects and removing affects in separate jobs. Use legacy Heal to test ordered execution later.

@@ -5,6 +5,19 @@ This file guides agentic coding assistants working in this repository.
 ## Repository Overview
 - Targets Linux; content data lives in versioned JSON under `content/`.
 
+## Architecture
+- Before designing, building or reviewing a feature, read [How we design EliteMUD](docs/architecture.md).
+  Check the relevant decisions in `docs/intents/`, the system notes in `docs/vision/` and the code on the
+  job's base branch. Keep open questions and future ideas out of the current scope.
+- For design changes, briefly name who owns the rule, which callers should stay unchanged and what adding
+  the next example would take. Use the existing intent, plan or progress update.
+- For a new extension point, prove it with a second example through the same interface. For a dependency
+  that must stay out, extend the relevant test in `tests/EliteMud.Tests/Architecture/` where practical.
+- For state changes, test a failure after the first check succeeds. Follow it through to what the player
+  sees and what survives a save when applicable.
+- In the handoff, flag any change of ownership or departure from legacy, explain why and point to the
+  test that demonstrates the decision. Record agreed, lasting design changes in `docs/architecture.md`.
+
 ## Run
 - `dotnet run --project src/EliteMud.Server`
 - Optional port override: `dotnet run --project src/EliteMud.Server -- 7600`

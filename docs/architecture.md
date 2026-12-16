@@ -1,0 +1,112 @@
+# How we design EliteMUD
+
+Start with something a player or builder wants to do. Then ask **what should the next
+example cost?** A builder who knows how to write Cure Light should be able to make
+Meadow Mend by editing a copy. The name and numbers belong in content. The heal effect
+owns how much HP the target actually gains. Casting owns the cost.
+
+Use the [intents](intents/) for the decisions behind a feature and the [vision notes](vision/)
+for ideas still under discussion. Check today's code before relying on an old description.
+For gameplay, start with the original C behaviour. Cite the file and line in the intent
+and record deliberate differences with the owner's decision.
+
+## Put each decision where every caller needs it
+
+Take [`bash guard`](intents/04-bash-is-one-command.md). What happens if a mob can
+perform the same action without typing a command?
+
+| Question | Who answers it |
+| --- | --- |
+| Did the connection receive a complete line, and when can it run? | The Telnet session and input queue in Server. |
+| Does `guard` mean a character or a door? | `BashCommand` chooses the search order. [`TargetFinder`](intents/05-finding-a-target.md) handles matching. |
+| Does the attacker have the required shield? | The bash action. Every caller goes through that check. |
+| May these characters attack each other here? | `Attack.Start` runs the shared rules in `AttackRules`. |
+
+Keep the meaning of a command together in Application. Share the action through
+`ICombatant` so players and mobs follow the same rules. Keep a choice specific to one
+command there until another use needs it. Bash's target priority is one such choice.
+
+**Make impossible combinations unrepresentable where practical.** Damage to another character takes
+an `Attack`. A stat modifier requires a modifiable stat. Use types for those guarantees.
+When permission depends on the current room or characters, check it at the time of the
+action. A caller should get the reason for refusal without repeating the rule.
+
+## Prove what the next example costs
+
+| Change | What the author supplies | What stays unchanged |
+| --- | --- | --- |
+| Another spell using an existing effect | A content entry with a fresh positive ID | C# spell classes, registration and casting |
+| Another effect kind | Its fields, typed behaviour and handler, registered together | `CastCommand`, `ISpellHandler`, `EffectSpell` and `SpellCasting` |
+| Another stat | A stat definition with its inputs and tests | The resolver, generated registration logic and legacy location codes |
+| Another rule for every attack | An `IAttackRule` and its place in the ordered list | Individual skills, spells and mob callers |
+
+Try the change through the same interface a real author would use. [Meadow Mend](intents/20-meadow-mend.md)
+starts with a disposable copy of the spell file. A test-only stat should work without a
+legacy number. Keep those examples in tests. Introduce a new way to vary behaviour when
+you can show what varies and which callers it simplifies.
+
+Use [architecture tests](../tests/EliteMud.Tests/Architecture/) to guard dependencies
+that must stay out. Include shared interfaces in the check. Adding a healing-specific
+method to `ISpellHandler` would teach every spell about healing even if casting never
+mentioned the concrete handler.
+
+## Run what we validated
+
+Declare a field, its permitted inputs and its default once. Bind content against that
+declaration and use the bound values at runtime. Send old formats through an adapter
+into the same checks. Give startup and `--validate` the same rules and identify errors
+at the field the builder wrote.
+
+Choose how much content must succeed together. An invalid equipment bonus can be
+skipped while the item, its other bonuses and the zone remain usable. A spell with an
+invalid required effect is unavailable as a whole. A broken formula detected by the
+startup check stops startup. Preserve those distinctions when sharing parsing code.
+
+Try to make validation and execution disagree. A stat getter can return a different key
+from its initializer. A default can be invalid even if every current spell overrides it.
+A formula can take a different branch at level 20 than it did in the startup sample.
+Test the declaration, the inputs and the actual result where each becomes knowable.
+
+## Decide what a failed action can change
+
+Trace one failure through the whole command. A caster losing concentration pays half
+mana by design. A builder's formula failing after concentration succeeds is a different
+case. Decide which costs, waits, messages and state changes belong to each outcome.
+For a bad duration, a useful test starts with a working buff already on the caster.
+The existing buff, mana and proficiency should stay intact. The caster should hear
+that the cast failed and be able to issue the next command.
+
+Resolve values that can fail before committing the changes that depend on them. Roll
+once and use the result. A second evaluation can turn a checked roll into a different
+one. Keep the decision about costs in casting and the meaning of duration in the effect.
+
+## Keep identity across time
+
+Use stable IDs for [learned spells](intents/19-spell-id.md). A missing definition can
+make a spell unavailable while the character still remembers it. Keep old names and
+numeric formats in the adapters that understand them.
+
+An **effect** is what happens on use. An **affect** is what remains on the character.
+Bless contributes two bonuses with one timer. Its source identifies what is active.
+Its origin records what last gave it. Gear and affects each supply their own bonuses.
+The stat combines them and applies its limits. Displaying two rows never requires two timers.
+
+Save the remaining time and the inputs needed to reconstruct the affect. Use today's
+definition for fixed bonuses and messages. Login must work before the first cast,
+without spending mana, rolling again or announcing a cast.
+
+Test a sequence that could bring old data back by mistake. Load a damaged entry with
+a known source, replace it, let the replacement expire, save, repair the old data and
+reload. The superseded entry must stay retired. Also try a missing definition with
+no replacement. When it returns, its saved time should resume once.
+
+## Reviews behind these examples
+
+- [Stat registration #179](https://github.com/xergon85/EliteMUD-CS/pull/179#discussion_r4921371190)
+  and [effect fields #182](https://github.com/xergon85/EliteMUD-CS/pull/182#discussion_r4937224525)
+  show two ways a check can accept something different from what runs.
+- [Equipment #180](https://github.com/xergon85/EliteMUD-CS/pull/180#discussion_r4922562775)
+  shows how one malformed bonus could hide a whole zone.
+- [Active affects #181](https://github.com/xergon85/EliteMUD-CS/pull/181#discussion_r4927687771)
+  and [Armor and Bless #183](https://github.com/xergon85/EliteMUD-CS/pull/183#discussion_r4939207871)
+  show why a save test needs to cover replacement and missing inputs.
