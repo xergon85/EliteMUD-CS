@@ -448,25 +448,49 @@ public sealed class SpellValidationTests : IDisposable
             [("description", "is text that isn't valid Unicode, such as a lone \\uD800")], world: 1);
     }
 
-    /// <summary>A file that can't be read is an error at the file, and the rest is checked.</summary>
-    [Fact]
-    public void AFileThatCantBeRead_IsAnError()
+    /// <summary>
+    /// A spell file that can't be read (here a folder in its place), or whose UTF-8 isn't valid, is an error at the
+    /// file or at that text, and the rest is checked.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AFileThatCantBeRead_IsAnError(bool folder)
     {
-        var content = Content(BuffFixture.SpellsFile(), zones: false);
+        var content = Content("{}", zones: false);
         var path = Path.Combine(content, "spells", "spells.json");
-        File.SetUnixFileMode(path, UnixFileMode.None);
-        try
+        File.Delete(path);
+        if (folder)
         {
-            var finding = Assert.Single(ContentLoader.ReadSpells(content).Findings);
-            Assert.Equal((SpellFinding.MalformedFile, ""), (finding.Category, finding.Path));
-            Assert.StartsWith("can't be read: ", finding.Message);
-            var output = new StringWriter();
-            Assert.Equal(2, ServerBootstrap.ValidateContent(content, output));
+            Directory.CreateDirectory(path);
         }
-        finally
+        else
         {
-            File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+            File.WriteAllBytes(path, [.. "{\"version\": 2, \"description\": \""u8, 0xC3, 0x28, .. "\", \"spells\": []}"u8]);
         }
+
+        var finding = Assert.Single(ContentLoader.ReadSpells(content).Findings);
+        Assert.Equal((SpellFinding.MalformedFile, folder ? "" : "description"), (finding.Category, finding.Path));
+        Assert.StartsWith(folder ? "can't be read: " : "is text that isn't valid Unicode", finding.Message);
+        Assert.Equal(2, ServerBootstrap.ValidateContent(content, new StringWriter()));
+    }
+
+    /// <summary>An entry whose text isn't Unicode still claims its id: it and bless are both out.</summary>
+    [Fact]
+    public void ABrokenEntry_StillClaimsItsId()
+    {
+        var file = BuffFixture.SpellsFile();
+        file["spells"]!.AsArray().Add(JsonNode.Parse("{}"));
+        var text = file.ToJsonString().Replace("{}]", """{"id": 3, "name": "\uD800"}]""");
+
+        var rules = Check(Content(text, zones: false),
+        [
+            ("spells[7].name", "is text that isn't valid Unicode, such as a lone \\uD800"),
+            ("spells[1].id", "is 3, as at spells[7]; no spell with this id counts until only one has it"),
+            ("spells[7].id", "is 3, as at spells[1]; no spell with this id counts until only one has it")
+        ], world: 1);
+
+        Assert.Null(rules.SpellRegistry.Find("bless"));
     }
 
     /// <summary>An id or name that can't be read isn't made up: the finding names neither.</summary>

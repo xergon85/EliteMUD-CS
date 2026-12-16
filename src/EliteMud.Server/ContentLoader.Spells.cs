@@ -20,6 +20,8 @@ internal static partial class ContentLoader
 {
     private const string SpellsFileName = "spells/spells.json";
 
+    private static readonly byte[] Utf8Bom = [0xEF, 0xBB, 0xBF];
+
     /// <summary>The spells the file defines that can be used, each finding logged.</summary>
     /// <param name="log">Where the findings go (default: the server's log)</param>
     public static IReadOnlyDictionary<int, SpellMetadata> LoadSpells(string contentRoot, ILogger? log = null)
@@ -41,21 +43,21 @@ internal static partial class ContentLoader
     {
         var findings = new List<SpellFinding>();
         var none = new SpellFile(new Dictionary<int, SpellMetadata>(), findings, 0);
-        var path = Path.Combine(contentRoot, "spells", "spells.json");
-        if (!File.Exists(path))
-        {
-            findings.Add(new SpellFinding(ContentSeverity.Warning, SpellFinding.LeftOut, SpellsFileName, "", null, null,
-                "isn't there, so the content defines no spell"));
-            return none;
-        }
-
         void FileError(string at, string message) => findings.Add(new SpellFinding(
             ContentSeverity.Error, SpellFinding.MalformedFile, SpellsFileName, at, null, null, message));
 
         JsonDocument document;
         try
         {
-            document = JsonDocument.Parse(File.ReadAllText(path));
+            // The bytes, so UTF-8 that isn't valid is found rather than read as a replacement character
+            var bytes = File.ReadAllBytes(Path.Combine(contentRoot, "spells", "spells.json"));
+            document = JsonDocument.Parse(bytes.AsMemory(bytes.AsSpan().StartsWith(Utf8Bom) ? Utf8Bom.Length : 0));
+        }
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
+        {
+            findings.Add(new SpellFinding(ContentSeverity.Warning, SpellFinding.LeftOut, SpellsFileName, "", null, null,
+                "isn't there, so the content defines no spell"));
+            return none;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -118,6 +120,12 @@ internal static partial class ContentLoader
             if (entry.EnumerateObject().Select(field => BrokenText(field, at)).FirstOrDefault(broken => broken != null)
                 is { } brokenAt)
             {
+                // Its id still claims, as a broken entry's does
+                if (ReadableId(entry) is { } claimed and >= 1)
+                {
+                    claims.Add((claimed, at, null, false));
+                }
+
                 findings.Add(new SpellFinding(ContentSeverity.Error, SpellFinding.MalformedSpell, SpellsFileName,
                     brokenAt, null, null, BrokenTextMessage));
                 leftOut++;
@@ -175,6 +183,23 @@ internal static partial class ContentLoader
         }
 
         return new SpellFile(spells, findings, leftOut);
+    }
+
+    /// <summary>An entry's id, if exactly one field is named id, without reading any other name as text.</summary>
+    private static int? ReadableId(JsonElement entry)
+    {
+        var ids = entry.EnumerateObject().Where(field =>
+        {
+            try
+            {
+                return field.NameEquals("id");
+            }
+            catch (InvalidOperationException)
+            {
+                return false;
+            }
+        }).ToList();
+        return ids is [{ Value: { ValueKind: JsonValueKind.Number } value }] && value.TryGetInt32(out var id) ? id : null;
     }
 
     private const string BrokenTextMessage = "is text that isn't valid Unicode, such as a lone \\uD800";
