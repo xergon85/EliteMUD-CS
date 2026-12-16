@@ -96,15 +96,42 @@ declaration and use the bound values at runtime. Send old formats through an ada
 into the same checks. Give startup and `--validate` the same rules and identify errors
 at the field the builder wrote.
 
-Choose how much content must succeed together. An invalid equipment bonus can be
-skipped while the item, its other bonuses and the zone remain usable. A spell with an
-invalid required effect is unavailable as a whole. A broken formula detected by the
-startup check stops startup. Preserve those distinctions when sharing parsing code.
+**Validate every definition and keep the game playable wherever possible.** Check
+every element of a readable collection, including nested entries. Report unknown
+fields, duplicate keys and IDs, invalid values and broken references as errors.
+Distinguish a recognized legacy feature awaiting implementation with a warning.
+Include the source file, definition ID when known and field path. A misspelled
+optional field must never silently select a default.
+
+Startup and `--validate` should report the same findings. At startup, log a prominent
+summary with error, warning and disabled definition counts and tell the operator
+how to run `--validate`. That command checks all independent inputs, reports the
+details and returns a nonzero exit status for errors without starting the game.
+Warnings alone allow verification to pass.
+
+Isolate failures at the smallest safe boundary. Skip an invalid equipment bonus
+while keeping the item and its other bonuses. Disable an entire spell if a required
+effect or defense is invalid. Preserve learned spell IDs through save and reload.
+Continue checking other files when one cannot be parsed. Keep fatal configuration
+checks where safe recovery has yet to be established. In particular, broken startup
+formula checks and required class, race and progression checks remain fatal.
+
+This is the target policy. The [first proposed job](plans/spell-content-validation.md)
+addresses gaps in spell reporting before files move.
 
 Try to make validation and execution disagree. A stat getter can return a different key
 from its initializer. A default can be invalid even if every current spell overrides it.
 A formula can take a different branch at level 20 than it did in the startup sample.
 Test the declaration, the inputs and the actual result where each becomes knowable.
+
+## Organize content for builders
+
+Put game rules under `content/rules/` and world definitions under `content/world/`
+as formats migrate. Discover files recursively within each content type's root.
+Use stable IDs for references. Moving a file between subdirectories changes no
+gameplay. Report all conflicting sources for a duplicate ID and never choose by
+file order. Read existing formats through adapters into the same validation.
+The [content schema](content-schema.md) describes the layouts supported today.
 
 ## Decide what a failed action can change
 

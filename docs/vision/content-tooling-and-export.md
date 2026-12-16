@@ -69,6 +69,36 @@ design decisions. Publishing is planned work. Today the server loads rules at st
 World changes still require a restart. [Live world reload](https://github.com/xergon85/EliteMUD-CS/issues/30)
 has separate questions about rooms, mobs and objects already in use.
 
+## Organizing content for builders
+
+**Agreed direction, 16 December 2026.** Separate game rules in `content/rules/`
+from places and their inhabitants in `content/world/`. Discover definitions
+recursively under each content type's root. Builders can add arbitrary subdirectories.
+Names and nesting carry no gameplay meaning. Moving a file within its root must
+preserve references and saved state.
+
+For example, `rules/spells/armor.json` and `rules/spells/wards/armor.json` are
+alternative homes for the same spell. If both declare ID 1, report both paths.
+Keep schemas and import staging outside the directories scanned for definitions.
+
+**Proposed first experiment.** Start with what a builder copies or reviews together.
+Try one versioned file per spell in `content/rules/spells/`, following the individual
+files for classes and races. Keep the stable numeric ID inside the file. Renaming
+the file must preserve learned spells and active affects. Keep class access with
+the spell for this experiment. A generated schema can offer the defensive stats
+that [the effect accepts](content-driven-spells.md#pick-up-here).
+
+Try a disposable directory with the seven spells. Read the current bundle and
+individual files through adapters into the same validation. Compare the loaded
+definitions, try a copied spell, and report both paths for a repeated ID. Never
+let file order pick the winner. Keep one authoritative copy of each definition.
+
+For world content, compare a directory per zone with its reset commands, rooms,
+mobs and objects against the CLI's existing grouped files. Check a mob used by
+two zones and an object absent from resets. Each definition needs one home and
+references by ID wherever it is used. Stage imports separately so a new import
+cannot overwrite builder edits.
+
 ## Per-zone export to the legacy format
 
 What exporting one zone needs:

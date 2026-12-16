@@ -10,17 +10,19 @@ copy Cure Light, give it a new number, name and healing formula, and cast the ne
 spell without recompiling. [Meadow Mend](intents/20-meadow-mend.md) demonstrates
 this with a disposable copy of the spell file.
 
-**In review** — The [Armor and Bless change](https://github.com/xergon85/EliteMUD-CS/pull/183)
-extends that approach to timed bonuses. The test is whether a builder can create
-a third buff, cast it on a player or mob, renew it and restore it from a character
-save before anyone has cast it since startup.
+[Armor and Bless](intents/25-armor-and-bless.md) extend that approach to timed bonuses.
+The Meadow Ward test copies Bless, changes the bonus and exercises renewal, expiry
+and restoration from a save before the first cast after startup.
 
-The [spell design notes](vision/content-driven-spells.md#armor-and-bless) cover
-the renewal rules and the differences from legacy.
+The [first proposed content job](plans/spell-content-validation.md) makes rejected
+spells visible at startup and in `--validate`. Then try moving the seven spells to
+[individual files](vision/content-tooling-and-export.md#organizing-content-for-builders).
+The [next spell mechanic](vision/content-driven-spells.md#pick-up-here) would let
+builders copy a single-target damage spell and choose its saving throw.
 
 ## Where we are
 
-Based on merged work through [effect fields](https://github.com/xergon85/EliteMUD-CS/pull/182).
+Based on merged work through [Armor and Bless](https://github.com/xergon85/EliteMUD-CS/pull/183).
 
 | Area | What works | What's missing |
 | --- | --- | --- |

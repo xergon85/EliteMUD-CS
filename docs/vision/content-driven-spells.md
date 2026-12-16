@@ -1,6 +1,6 @@
 # Content-driven spells, effects and affects
 
-_Living design notes · Updated 16 December 2026 · Effect Fields checked at `776d587` (PR #182)_
+_Living design notes · Updated 16 December 2026 · Armor and Bless checked at `ead75cf` (PR #183)_
 
 ## Pick up here
 
@@ -25,15 +25,63 @@ still have their own spell classes and recasts replace the whole affect.
 The [completed job](https://github.com/xergon85/EliteMUD-CS/blob/776d5875c46e2e489d18e3bff6b954434652b9e4/docs/intents/24-effect-fields.md)
 binds structured fields and numeric inputs using the immutable declaration checked at registration.
 
-**Next job.** The Factory draft `armor-and-bless` covers [content-driven timed buffs](#armor-and-bless).
-The key review question is whether a copied spell can be restored before its first cast
-using the same validated definition. Also try startup with Armor missing from content.
+**[Armor and Bless merged](https://github.com/xergon85/EliteMUD-CS/pull/183).**
+[Meadow Ward](../intents/25-armor-and-bless.md) proves a builder can copy a timed buff.
+Casting and login share one validated definition. A recast averages the remaining and
+fresh durations once for the whole affect and uses the fresh bonuses.
+
+**Proposed next job for [#31](https://github.com/xergon85/EliteMUD-CS/issues/31).**
+Let a builder copy Magic Missile under a new ID and change its damage and saving throw
+in content. Burning Hands and Lightning Bolt use physical saves, Magic Missile a magic
+save. Try the copy against a blessed target to show that the choice matters.
+
+**Open question.** How should a hostile effect receive the checked `Attack` from
+`Attack.Start`? Keep permission there, costs in casting and fight resolution in
+`CombatDamage`. Prove that resistance still costs mana without starting a fight.
+Keep this to one effect on one enemy. Chill Touch can test combining effects later.
+
+**Options under discussion.** A shared use can carry an optional attack and check it
+at runtime. Separate friendly and hostile preparation contracts can instead require
+an `Attack` for hostile uses. A third option is to prepare target-independent values
+and require the attack only when applying them. In each design, try calling the bound
+effect directly and try changing the victim after permission was granted.
+Can a hostile affect reuse the bonus and renewal logic without exposing a way to
+apply that hostile definition to an arbitrary character?
+
+**Design direction.** Keep spell knowledge out of damage. The leading proposal combines
+typed inputs with one-shot preparation. Bind the checked attack during preparation.
+At application, after payment, a separate rule uses the existing
+[resistance and save rolls](../intents/12-spells-resisted.md). For Magic Missile,
+resistance skips damage entirely. A magic save halves the amount, so even a result
+of zero still reaches combat. Keep spell messages outside damage.
+
+**Proposed defense declarations.** Builders select stats. Each stat declares its
+check and response for damage in C#, sharing the same halve-on-save rule across
+physical and magic saves. Bind names through the catalog when loading content.
+Try a copy of Magic Missile with a physical save, then try `hitroll` in the same field.
+
+**Next question.** Should ordinary spell damage include magic resistance automatically?
+Named slots such as `defenses.save` preserve the game's order and exclude duplicate
+saves. An ordered list lets builders change which check happens first. Try both while
+exploring [one file per spell](content-tooling-and-export.md#organizing-content-for-builders).
 
 **Review lesson.** Make the boundary testable. A new effect leaves casting unchanged.
 A new stat must work without a legacy code. Include the contracts in the architecture
 test and try a declaration that would bypass validation, such as a key reassigned at runtime.
 
 ## Decisions to carry forward
+
+- **Compose defenses from reusable rules.** Keep each stat's meaning consistent.
+  Bind it to one check in code. The consequence depends on what the check protects
+  against. A magic save halves Magic Missile damage but shortens Chill Touch's
+  Strength penalty from 4 to 1 before its resistance check (legacy `magic.c:130–145,
+  337,513–521`). Keep the response out of individual spell entries.
+  A new save stat using the same roll should work through `ISavingThrow` without
+  changing casting or damage.
+- **Future builder tooling.** Explore generating JSON Schema from the same field
+  declarations and catalogs used at load time. An editor could offer only saving
+  throws compatible with the effect kind in the save field.
+  Keep Lua result checks at runtime. The JSON shape and defaults are still open.
 
 - **Use reusable duration renewal policies.** Armor and Bless share averaging.
   Keep modifier stacking separate. The proposed default for omitted renewal is average.
