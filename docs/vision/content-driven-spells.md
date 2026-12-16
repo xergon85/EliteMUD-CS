@@ -941,6 +941,10 @@ affects and removing affects in separate jobs. Use legacy Heal to test ordered e
 
 ## Legacy examples to revisit when needed
 
+The [legacy source index](../reference/legacy-skills-and-spells.md#casting-and-timed-effects)
+traces casting, item activation, joining and expiry. For a new timed effect,
+compare the first cast, a recast and the final tick against the same source.
+
 | Example | Design pressure | Indexed C source |
 |---|---|---|
 | Cure Light, Cure Critic, Quick Fix | Same HP cap, different formulas. Quick Fix reuses Cure Light messages. | `magic.c:415` |

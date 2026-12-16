@@ -169,6 +169,10 @@ content/
 
 ## Objects
 **File:** `content/objects/objects.json`
+
+For `hold`, an object of type `Light` with the `Take` wear flag uses the light slot
+(`act.obj2.c:914–916`). Preserve the imported flags. The game selects the slot at runtime.
+
 ```json
 {
   "objects": [
@@ -325,13 +329,13 @@ This file defines metadata for all skills in the game (spells have their own fil
       "skillgainCooldown": 60,
       "classRestrictions": [
         {
-          "class": "Warrior",
+          "class": "warrior",
           "minLevel": 1,
           "maxProficiency": 95,
           "difficulty": 10
         },
         {
-          "class": "Thief",
+          "class": "thief",
           "minLevel": 18,
           "maxProficiency": 95,
           "difficulty": 10
@@ -373,13 +377,13 @@ This file defines metadata for all skills in the game (spells have their own fil
 - `skillgainCooldown` - Seconds between skill improvements (typically 60)
 
 #### Class Restrictions
-Each skill has an array of 20 class restriction entries (one per class):
-- `class` - Class name (e.g., `"Warrior"`, `"Thief"`, `"MagicUser"`)
+Each skill or spell carries its own `classRestrictions` array. Use the class ID
+to identify an entry. Array order has no meaning for access.
+
+- `class` - Stable class ID (e.g., `"warrior"`, `"thief"`, `"magic-user"`)
 - `minLevel` - Minimum level to learn this skill (`null` if class cannot learn)
 - `maxProficiency` - Maximum skill percentage (0-100, typically 95)
 - `difficulty` - Practice improvement rate (typically 10)
-
-**Class Order**: MagicUser, Cleric, Thief, Warrior, Psionicist, Monk, Bard, Knight, Wizard, Druid, Assassin, Ranger, Illusionist, Paladin, Mariner, Cavalier, Unused17, Unused18, Ninja, Unused20
 
 #### Mechanics (Active Skills)
 - `damageFormula` - Damage calculation (e.g., `"level / 2"`, `"10"`)
@@ -515,6 +519,11 @@ Generated from the legacy source by `elitemud-import rules <legacy> <content>` (
 `content/meta/legacy-rules-import-log.txt`), then edited as content. One file per item; the file name is the `id`.
 Loaded by `RulesContentLoader` into one `RulesContent` snapshot. Every problem below stops the server at startup and
 is listed by `--validate`.
+
+Class and race IDs are stable string keys. Preserve the legacy menu letters in
+`menuKey` independently of the ID. A new entry can take an unused letter.
+The [progression plan](plans/levelling-and-classes.md) distinguishes fields
+already loaded from values still to be used at character creation.
 
 ### Class (`content/classes/<id>.json`)
 | Field | Type | Notes |

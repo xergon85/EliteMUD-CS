@@ -39,10 +39,35 @@ This matches the "prefer adapters instead of in-place format changes" rule in `A
 
 - **Reference checker and reachability report:** no broken references; warn about unreachable rooms and items nothing
   creates. Planned already (see the audit's suggested order).
-- **`validate-content` command:** run in CI and before publishing.
+- **Content validation:** reuse the server's `--validate` checks in CI and before publishing.
 - **Generated reports:** replace hand-written audits and object lists.
 - **Zone builder:** OLC in-game (on the roadmap) or a small web tool, working on the validated model so it can't produce
   broken content.
+
+## Editing and publishing rules
+
+The [local web editor](https://github.com/xergon85/EliteMUD-CS/issues/28) and
+[rules reload](https://github.com/xergon85/EliteMUD-CS/issues/35) share these
+design decisions. Publishing is planned work. Today the server loads rules at startup.
+
+- Use the same C# model and content checks in the editor, server and CI.
+  Generated schemas can document the model. Maintain validation in one place.
+  Show the file, field path and likely intended ID for broken references.
+  Distinguish invalid references from valid entries that nothing uses.
+- Edit class access on each skill. The editor can show the same data by class
+  or as a grid. Chart XP thresholds and allow regeneration from legacy rows.
+  Preview formulas using their declared inputs and permitted helpers.
+- Publish classes, races, XP curves, level-up profiles, progression rules,
+  skills, spells and accepted findings together. Build and validate the entire
+  replacement snapshot before swapping it in. On failure keep the current
+  snapshot and report errors. Log reloads and announce them to online immortals.
+- Before removing or renaming an ID, check online and saved characters. Report
+  affected characters and require an explicit logged migration for a rename.
+  Preserve earned gains. A learned skill lost from a class stays known but stops
+  improving. Apply new curves at the next gain and new formulas at the next level.
+
+World changes still require a restart. [Live world reload](https://github.com/xergon85/EliteMUD-CS/issues/30)
+has separate questions about rooms, mobs and objects already in use.
 
 ## Per-zone export to the legacy format
 

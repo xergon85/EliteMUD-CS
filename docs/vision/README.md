@@ -17,5 +17,5 @@ When an idea here turns into real work, write a plan in `docs/plans/` and link b
 
 | Idea | Summary | Added |
 |---|---|---|
-| [Content-driven spells, effects and affects](content-driven-spells.md) | Living design notes, decisions and the next question for Meadow Mend | Dec 14, 2026 |
-| [Content tooling and legacy export](content-tooling-and-export.md) | Tools to manage world content, and exporting new zones back to the live server's file format | Oct 11, 2026 |
+| [Content-driven spells, effects and affects](content-driven-spells.md) | Reusable effects, stats, timed bonuses and saved state | Dec 14, 2026 |
+| [Content tooling and legacy export](content-tooling-and-export.md) | Editing and publishing rules, checking world content and exporting zones | Oct 11, 2026 |

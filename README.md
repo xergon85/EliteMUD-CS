@@ -136,7 +136,9 @@ The importer accepts `--no-rooms`, `--no-zones`, `--no-mobs`, and
 - [Development roadmap and feature status](docs/roadmap.md)
 - [World content schema](docs/content-schema.md)
 - [Legacy character creation reference](docs/LEGACY_CHARACTER_CREATION.md)
-- [Skills and spells proof of concept](docs/skills-poc-documentation.md)
+- [How we design EliteMUD](docs/architecture.md)
+- [Content-driven spells, effects and affects](docs/vision/content-driven-spells.md)
+- [Legacy skills and spells source index](docs/reference/legacy-skills-and-spells.md)
 
 ## Project Status
 

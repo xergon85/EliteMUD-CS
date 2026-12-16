@@ -10,6 +10,43 @@ for ideas still under discussion. Check today's code before relying on an old de
 For gameplay, start with the original C behaviour. Cite the file and line in the intent
 and record deliberate differences with the owner's decision.
 
+## How the game fits together
+
+Follow a change from the left to see which rules and state it touches. Follow the
+arrows backwards to find other callers to test. This diagram shows how the game
+runs. The [roadmap](roadmap.md) covers what's playable and what's missing.
+
+```mermaid
+flowchart LR
+    player[Telnet player] --> session[Login and session]
+    session -->|typed lines| commands[Input queue and commands]
+    commands --> actions[Character actions]
+    clock[Game clock] --> ai[Mob decisions]
+    ai -->|movement| world[Rooms and items]
+    ai -->|start a fight| combat[Combat]
+    actions --> world
+    actions --> combat
+    actions --> magic[Spell casting]
+    clock -->|next round| combat
+    clock -->|game hour| tick[Affects and regeneration]
+    combat --> characters[Players and mobs]
+    magic --> characters
+    tick --> characters
+    session -->|join or leave| characters
+```
+
+A mob can perform an action without a Telnet session. Mob AI still moves mobs
+directly and starts fights through shared attack checks. When changing a rule
+like who may enter a room, check both player movement and AI movement.
+
+**One change at a time.** Commands, tick passes, joins, leaves and reads for saving
+share `GameStateGate`. Take the snapshot under the gate and do database work outside
+it. Sessions can queue output while the gate is held.
+
+**Two kinds of data.** Versioned files define the world and its rules. SQLite keeps
+accounts and character progress. For a saved spell, the character remembers what
+they know and the loaded content determines what the spell does today.
+
 ## Put each decision where every caller needs it
 
 Take [`bash guard`](intents/04-bash-is-one-command.md). What happens if a mob can
@@ -22,7 +59,9 @@ perform the same action without typing a command?
 | Does the attacker have the required shield? | The bash action. Every caller goes through that check. |
 | May these characters attack each other here? | `Attack.Start` runs the shared rules in `AttackRules`. |
 
-Keep the meaning of a command together in Application. Share the action through
+Keep one file per command in Application, with its names, checks, behaviour and
+messages together. See the [command migration](plans/command-architecture.md)
+for how existing handlers move across. Share the action through
 `ICombatant` so players and mobs follow the same rules. Keep a choice specific to one
 command there until another use needs it. Bash's target priority is one such choice.
 
@@ -94,6 +133,10 @@ The stat combines them and applies its limits. Displaying two rows never require
 Save the remaining time and the inputs needed to reconstruct the affect. Use today's
 definition for fixed bonuses and messages. Login must work before the first cast,
 without spending mana, rolling again or announcing a cast.
+
+Apply balance changes prospectively. A new gain formula affects the next level-up.
+Keep points already earned. Apply caps when reading effective values so a temporary
+limit never overwrites a character's stored abilities.
 
 Test a sequence that could bring old data back by mistake. Load a damaged entry with
 a known source, replace it, let the replacement expire, save, repair the old data and

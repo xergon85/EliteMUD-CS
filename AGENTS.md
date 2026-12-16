@@ -86,6 +86,10 @@ This file guides agentic coding assistants working in this repository.
 - The index never needs rebuilding unless the legacy source changes.
 
 ## Documentation
+- Retire a plan when its work is complete. Move lasting design decisions to `docs/architecture.md`
+  and content contracts to `docs/content-schema.md`. Link outstanding work to GitHub Issues.
+  Keep the reasoning in `docs/intents/` and history in Git. Before removing the plan, preserve
+  unique findings, check that remaining work is tracked and update links to point to its new home.
 - For spell architecture discussions, read `docs/vision/content-driven-spells.md` first and update its decisions and next question as the discussion moves on.
 - Keep roadmap in `docs/roadmap.md`.
 - Keep content schema in `docs/content-schema.md`.
