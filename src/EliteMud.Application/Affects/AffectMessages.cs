@@ -18,8 +18,8 @@ internal static class AffectMessages
         if (target == caster)
         {
             messages.Add(new SkillMessage(
-                SkillMessageTarget.Actor, felt ?? "You cast $t on yourself.", Text: spell));
-            seen ??= felt == null ? "$n casts $t." : null;
+                SkillMessageTarget.Actor, felt ?? "You cast $t on yourself.", target, spell));
+            seen ??= felt == null ? "$n casts $t." : null; // $N is the one it lands on in every line
         }
         else
         {

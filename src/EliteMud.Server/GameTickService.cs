@@ -165,8 +165,8 @@ internal sealed class GameTickService
                 // One message per affect, however many bonuses it has (bless)
                 foreach (var affect in character.TickAffects())
                 {
-                    // The affect's own line if it has one; its name is text, never part of the line
-                    _act.ToChar(character, affect.WearOffMessage ?? "The $t spell wears off.",
+                    // The affect's own line if it has one, $N the one it was on; its name is text, never part of the line
+                    _act.ToChar(character, affect.WearOffMessage ?? "The $t spell wears off.", character,
                         textArg: affect.Name.ToLowerInvariant());
                 }
             }

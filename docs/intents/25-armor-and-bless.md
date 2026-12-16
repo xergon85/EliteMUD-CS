@@ -144,7 +144,9 @@ do (`BuffFixture`).
      on tick 7 with `You feel less righteous.`, armor on tick 25 with `You feel less protected.`, `... little
      exposed.` or `... less armored.`, one line each, no brace), `ArmorAndBlessTests.AnApplicationLine_WithAChoice_IsOneOfItsChoices`
      (`You feel {warded^shielded}.` and `$n is {wrapped^wreathed} in light.`: `You feel shielded.` and `Hero is
-     wreathed in light.`, chosen at delivery), `AffectTickTests.AMobAndAPlayer_GivenTheSameSpell_LoseItOnTheSameTick`
+     wreathed in light.`, chosen at delivery), `ArmorAndBlessTests.TheTarget_IsNamedInEveryLine` (`$N` in a
+     recipient, room and wear-off line, cast on oneself: `A ward wraps around you.`, `The ward around you fades.`,
+     and `A ward wraps around Caster.` to the room), `AffectTickTests.AMobAndAPlayer_GivenTheSameSpell_LoseItOnTheSameTick`
      (now `You feel little exposed.` with its dice of 1). No line on restore: `MissingArmorTests` and
      `BuffContentTests.ABalanceChange_ReachesTheSavesThatAreOut`.
 3. **Renew once.** With remaining counter 2, Armor becomes 13 and Bless becomes
@@ -245,7 +247,7 @@ and 5 passed (the two fresh casts, bless's expiry and armor's first phrase with 
 retired armor staying retired), as they should: the classes did that already. `BuffContentTests` was written once
 `apply_affect` existed.
 
-The full suite: 1,621 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
+The full suite: 1,622 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
 `776d587` too (1,571 of 1,572 there). `--validate` on the real content finds no spell or formula problem and exits 0,
 and the server starts with the seven spells and no warning.
 

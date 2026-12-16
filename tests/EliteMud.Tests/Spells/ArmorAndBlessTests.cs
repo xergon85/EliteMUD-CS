@@ -125,6 +125,29 @@ public sealed class ArmorAndBlessTests : IDisposable
         Assert.Equal(["Caster mumbles the formula, 'armor'", "Caster is wreathed in light."], onlooker.Lines());
     }
 
+    /// <summary>
+    /// $N is the one it lands on in every line, a cast on oneself and the wear-off included: "you" to them, as act()
+    /// says it, and their name to the others.
+    /// </summary>
+    [Fact]
+    public async Task TheTarget_IsNamedInEveryLine()
+    {
+        var file = BuffFixture.SpellsFile();
+        var armor = BuffFixture.Spell(file, Armor)["effects"]![0]!;
+        armor["duration"] = 0;
+        armor["messages"] = JsonNode.Parse(
+            """{"recipient": "A ward wraps around $N.", "room": "A ward wraps around $N.", "wearOff": "The ward around $N fades."}""");
+        var game = _fixture.Game(_fixture.Spells(file));
+        var caster = _fixture.Player(game, "Caster", 10, Armor);
+        var onlooker = _fixture.Player(game, "Onlooker");
+
+        await game.Type(caster, "cast 'armor'");
+        game.Regenerate();
+
+        Assert.Equal(["A ward wraps around you.", "The ward around you fades."], caster.Lines());
+        Assert.Equal([BuffFixture.Heard("Caster", "armor"), "A ward wraps around Caster."], onlooker.Lines());
+    }
+
     // ===== Scenario 3: renew once =====
 
     /// <summary>
