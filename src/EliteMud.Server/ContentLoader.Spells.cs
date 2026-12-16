@@ -146,18 +146,20 @@ internal static partial class ContentLoader
         }
 
         // Neither file order nor entry order picks one: a reorder would change what a saved spell does
-        foreach (var claimed in claims.GroupBy(claim => claim.Id).Where(claimed => claimed.Count() > 1))
+        foreach (var claimed in claims.GroupBy(claim => claim.Id).Select(claimed => claimed.ToList())
+                     .Where(claimed => claimed.Count > 1))
         {
             foreach (var claim in claimed)
             {
-                var rest = claimed.Where(other => other != claim).Select(other => other.At).ToList();
-                var others = string.Join(", ", rest.Take(3)) + (rest.Count > 3 ? $" and {rest.Count - 3} more" : "");
+                var more = claimed.Count - 4;
+                var others = string.Join(", ", claimed.Where(other => other != claim).Take(3).Select(other => other.At))
+                             + (more > 0 ? $" and {more} more" : "");
                 findings.Add(new SpellFinding(ContentSeverity.Error, SpellFinding.DuplicateId, SpellsFileName,
                     $"{claim.At}.id", claim.Id, claim.Name,
                     $"is {claim.Id}, as at {others}; no spell with this id counts until only one has it"));
             }
 
-            spells.Remove(claimed.Key);
+            spells.Remove(claimed[0].Id);
             leftOut += claimed.Count(claim => claim.Kept);
         }
 

@@ -253,4 +253,6 @@ if (!metadataRegistry.HasSpell(number))
 - Two class restrictions for one class: the last still counts, silently.
 - No `did you mean` for an unknown spell field, as item bonuses have.
 - When the spell file can't be read at all, the three spell classes each add their warning.
-- Skills, classes, races and the world are read as before; the same reader could serve them.
+- Skills, classes, races and the world are read as before; the same reader could serve them. A content folder
+  without `skills/skills.json` still makes the skill handlers throw as they are made, at startup and now in
+  `--validate` too, which before stopped at a missing world first (found by the seventh Codex review).
