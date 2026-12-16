@@ -167,7 +167,7 @@ Who owns each rule:
   them is kept. A file that can't be read is an error at the file; only one that isn't there is the old warning.
   The file is parsed from its bytes, so UTF-8 that isn't valid isn't read as a replacement character. Text no string
   can hold (bytes that aren't UTF-8, or an escaped lone surrogate, `"\uD800"`) is an error at it, found before the
-  entry is read, so it can't throw later; the entry's id still claims.
+  entry is read, so it can't throw later; the entry's id still claims, and in the envelope the spells are still read.
   A finding names the id and name only as written: one that can't be read is left out, not made 0 or blank.
 - Application, `Spells/SpellFinding.cs`: a finding's severity, category, file, path, id, name and message, its
   `Location` (`spells/spells.json, spells[1].effects[0].renewel (spell 3 'bless')`) and `ToContentFinding()`, so

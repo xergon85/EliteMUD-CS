@@ -444,8 +444,11 @@ public sealed class SpellValidationTests : IDisposable
         var text = file.ToJsonString().Replace("{}]", entry + "]");
 
         Check(Content(text, zones: false), [(path, "is text that isn't valid Unicode, such as a lone \\uD800")], world: 1);
-        Check(Content("""{"version": 2, "description": "\uD800", "spells": []}""", zones: false),
-            [("description", "is text that isn't valid Unicode, such as a lone \\uD800")], world: 1);
+        var envelope = BuffFixture.SpellsFile().ToJsonString()
+            .Replace("\"description\":\"Spell metadata for EliteMUD\"", "\"Description\":\"\\uD800\"");
+        var rules = Check(Content(envelope, zones: false),
+            [("Description", "is text that isn't valid Unicode, such as a lone \\uD800")], world: 1);
+        Assert.Equal(7, rules.SpellRegistry.GetAllSpells().Count);
     }
 
     /// <summary>
@@ -481,7 +484,7 @@ public sealed class SpellValidationTests : IDisposable
     {
         var file = BuffFixture.SpellsFile();
         file["spells"]!.AsArray().Add(JsonNode.Parse("{}"));
-        var text = file.ToJsonString().Replace("{}]", """{"id": 3, "name": "\uD800"}]""");
+        var text = file.ToJsonString().Replace("{}]", """{"Id": 3, "name": "\uD800"}]""");
 
         var rules = Check(Content(text, zones: false),
         [

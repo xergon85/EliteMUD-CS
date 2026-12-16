@@ -80,11 +80,14 @@ internal static partial class ContentLoader
                 return none;
             }
 
+            // The envelope can't be read by name then, but its spells still can
             if (root.EnumerateObject().Select(field => BrokenText(field, "", skip: "spells"))
                     .FirstOrDefault(broken => broken != null) is { } brokenAt)
             {
                 FileError(brokenAt, BrokenTextMessage);
-                return none;
+                return ReadableField(root, "spells") is { ValueKind: JsonValueKind.Array } listed
+                    ? ReadEntries(listed, findings)
+                    : none;
             }
 
             var envelope = new JsonFields(root, "", "the spell file", FileError);
@@ -121,7 +124,8 @@ internal static partial class ContentLoader
                 is { } brokenAt)
             {
                 // Its id still claims, as a broken entry's does
-                if (ReadableId(entry) is { } claimed and >= 1)
+                if (ReadableField(entry, "id") is { ValueKind: JsonValueKind.Number } writtenId
+                    && writtenId.TryGetInt32(out var claimed) && claimed >= 1)
                 {
                     claims.Add((claimed, at, null, false));
                 }
@@ -185,21 +189,24 @@ internal static partial class ContentLoader
         return new SpellFile(spells, findings, leftOut);
     }
 
-    /// <summary>An entry's id, if exactly one field is named id, without reading any other name as text.</summary>
-    private static int? ReadableId(JsonElement entry)
+    /// <summary>
+    /// The value of the one field with that name, without regard to case, in an object some of whose names may not be
+    /// readable as text; null if none or more than one.
+    /// </summary>
+    private static JsonElement? ReadableField(JsonElement value, string name)
     {
-        var ids = entry.EnumerateObject().Where(field =>
+        var fields = value.EnumerateObject().Where(field =>
         {
             try
             {
-                return field.NameEquals("id");
+                return string.Equals(field.Name, name, StringComparison.OrdinalIgnoreCase);
             }
             catch (InvalidOperationException)
             {
                 return false;
             }
         }).ToList();
-        return ids is [{ Value: { ValueKind: JsonValueKind.Number } value }] && value.TryGetInt32(out var id) ? id : null;
+        return fields is [var only] ? only.Value : null;
     }
 
     private const string BrokenTextMessage = "is text that isn't valid Unicode, such as a lone \\uD800";
