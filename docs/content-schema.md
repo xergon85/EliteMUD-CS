@@ -547,7 +547,8 @@ The file is at `"version": 2`, which added `effects`.
   target is told instead of `You cast <spell> on <target>.`/nothing (the caster is still told that they cast it on
   someone else); `room` is what the others in the room see, besides the magic words; `wearOff` is what the target is
   told when it ends, instead of `The <spell> spell wears off.`, and a mob is told nothing. Each is an act() template
-  (`$n` the caster, `$N` the target) and may hold a choice, `{less protected^little exposed^less armored}`, picked
+  (`$n` the caster, `$N` the target; in `wearOff` both are the one it was on, `you` to them, since a saved affect
+  doesn't keep who cast it) and may hold a choice, `{less protected^little exposed^less armored}`, picked
   for each one who sees it, when they see it. A spell that has `effects` can be cast only if the engine
   can run all of them: an unknown `kind`, a field the kind doesn't take, a missing `amount`, a value of the wrong
   type, more than one effect, or another `targetType` leaves it out with a warning naming its number, name and why

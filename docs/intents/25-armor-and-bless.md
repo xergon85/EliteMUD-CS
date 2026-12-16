@@ -392,6 +392,11 @@ public sealed class ApplyAffectHandler : IEffectHandler<ApplyAffect, AffectGiven
 - Parked by the owner at review: `WithoutInputs()` telling a missing input by its error message rather than a typed
   exception; the two `Resolve` overloads and the `UnreachableException`; the legacy 999 cap, affect order and the
   `--validate` summary below.
+- Two affects whose bonuses to one stat add up beyond an int (1,500,000,000 hitroll each) overflow the stat's sum,
+  and `stat` throws. Each bonus is checked; their sum isn't, nor an item's, whose modifiers were never bounded.
+  Found by the fourth Codex review; it belongs to the stat sums, not to this job.
+- A wear-off line can't name who cast the affect: a saved affect doesn't keep them. `$n` and `$N` in `wearOff` are
+  the one it was on; `docs/content-schema.md` says so.
 - A renewal policy that gives fewer than 0 hours throws in the handler, after the mana: `average` can't, and a
   policy is code, not content.
 
