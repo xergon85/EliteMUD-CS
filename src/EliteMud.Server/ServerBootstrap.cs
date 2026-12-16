@@ -317,7 +317,7 @@ internal static class ServerBootstrap
             return 1;
         }
 
-        var findings = Validate(world, mobs, objects, zones, itemFindings);
+        var findings = Validate(world, mobs, objects, zones, itemFindings, contentRoot);
         output.WriteLine();
         foreach (var line in ContentValidationReport.Details(findings))
         {
@@ -435,7 +435,7 @@ internal static class ServerBootstrap
         IReadOnlyList<ZoneDefinition> zones,
         IReadOnlyList<ContentFinding> itemFindings)
     {
-        var findings = Validate(world, mobs, objects, zones, itemFindings);
+        var findings = Validate(world, mobs, objects, zones, itemFindings, ResolveContentRoot());
         if (findings.Count == 0)
         {
             Log.LogInformation("Content check: no problems found.");
@@ -454,13 +454,14 @@ internal static class ServerBootstrap
         IReadOnlyList<MobDefinition> mobs,
         IReadOnlyList<ObjectDefinition> objects,
         IReadOnlyList<ZoneDefinition> zones,
-        IReadOnlyList<ContentFinding> itemFindings) =>
+        IReadOnlyList<ContentFinding> itemFindings,
+        string contentRoot) =>
         ContentValidator.Validate(
             world,
             mobs.GroupBy(mob => mob.Id).ToDictionary(group => group.Key, group => group.First()),
             objects.GroupBy(obj => obj.Id).ToDictionary(group => group.Key, group => group.First()),
             zones,
-            ContentLoader.LoadAcceptedFindings(ResolveContentRoot()),
+            ContentLoader.LoadAcceptedFindings(contentRoot),
             itemFindings);
 
     private static WorldState BuildWorldState(
