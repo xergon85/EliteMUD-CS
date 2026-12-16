@@ -430,6 +430,59 @@ public sealed class SpellValidationTests : IDisposable
     }
 
     /// <summary>
+    /// Text JSON allows but no string can hold, an escaped lone surrogate, as a value or a field's name: an error at it,
+    /// and the entry is out; in the envelope, the file.
+    /// </summary>
+    [Theory]
+    [InlineData("""{"id": 990, "name": "\uD800"}""", "spells[7].name")]
+    [InlineData("""{"id": 990, "\uD800": 1}""", "spells[7]")]
+    [InlineData("""{"id": 990, "effects": [{"kind": "heal", "amount": "\uD800"}]}""", "spells[7].effects[0].amount")]
+    public void TextThatIsNotUnicode_IsAnError_AtIt(string entry, string path)
+    {
+        var file = BuffFixture.SpellsFile();
+        file["spells"]!.AsArray().Add(JsonNode.Parse("{}"));
+        var text = file.ToJsonString().Replace("{}]", entry + "]");
+
+        Check(Content(text, zones: false), [(path, "is text that isn't valid Unicode, such as a lone \\uD800")], world: 1);
+        Check(Content("""{"version": 2, "description": "\uD800", "spells": []}""", zones: false),
+            [("description", "is text that isn't valid Unicode, such as a lone \\uD800")], world: 1);
+    }
+
+    /// <summary>A file that can't be read is an error at the file, and the rest is checked.</summary>
+    [Fact]
+    public void AFileThatCantBeRead_IsAnError()
+    {
+        var content = Content(BuffFixture.SpellsFile(), zones: false);
+        var path = Path.Combine(content, "spells", "spells.json");
+        File.SetUnixFileMode(path, UnixFileMode.None);
+        try
+        {
+            var finding = Assert.Single(ContentLoader.ReadSpells(content).Findings);
+            Assert.Equal((SpellFinding.MalformedFile, ""), (finding.Category, finding.Path));
+            Assert.StartsWith("can't be read: ", finding.Message);
+            var output = new StringWriter();
+            Assert.Equal(2, ServerBootstrap.ValidateContent(content, output));
+        }
+        finally
+        {
+            File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
+    }
+
+    /// <summary>An id or name that can't be read isn't made up: the finding names neither.</summary>
+    [Fact]
+    public void AnUnreadableId_IsNoId_InTheFinding()
+    {
+        var file = BuffFixture.SpellsFile();
+        file["spells"]!.AsArray().Add(JsonNode.Parse("""{"name": 7}"""));
+
+        var rules = Check(Content(file, zones: false),
+            [("spells[7]", "has no id"), ("spells[7].name", "is 7; it takes text")], world: 1);
+
+        Assert.All(rules.SpellFindings, finding => Assert.Equal("spells/spells.json, " + finding.Path, finding.Location));
+    }
+
+    /// <summary>
     /// What the reader, the rules startup builds, startup's report and --validate tell: the same errors, these and no
     /// others; startup doesn't stop over them. <paramref name="world"/> is how many world errors --validate adds.
     /// </summary>

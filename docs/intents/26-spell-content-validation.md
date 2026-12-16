@@ -124,7 +124,10 @@ Every level the reader reads, through startup and `--validate`, each with exactl
 an unknown `spels`, `spells` written twice), `EachValue_IsChecked` (on a copy of bless, each field of a spell, of a
 class restriction and of `mechanics` given a value of the wrong type, plus an entry of `classRestrictions` that
 isn't an object, a restriction's unknown `level`, and `effects` as an object or text; the copy is out and the seven
-cast) and `EachEntry_IsChecked` (an entry that isn't an object, one without `id`, one with `name` twice). The real
+cast), `EachEntry_IsChecked` (an entry that isn't an object, one without `id`, one with `name` twice),
+`TextThatIsNotUnicode_IsAnError_AtIt` (an escaped lone surrogate as a name, a field's name, inside an effect, or
+the envelope's description), `AFileThatCantBeRead_IsAnError` and `AnUnreadableId_IsNoId_InTheFinding` (a finding
+never makes up an id or a name). The real
 server command was run once on a broken copy (see the pull request).
 
 ## Not this time
@@ -160,7 +163,9 @@ Who owns each rule:
   then `Unknown()` tells each field nothing read. Effects are kept as written (`ReadEffects`, moved here unchanged)
   for their kinds; the reader names no effect field. An entry with any error is left out. Every readable id is a
   claim, broken entries included; an id with two or more claims is an error at each, listing the others, and none of
-  them is kept.
+  them is kept. A file that can't be read is an error at the file. Text JSON allows but no string can hold (an
+  escaped lone surrogate, `"\uD800"`) is an error at it, found before the entry is read, so it can't throw later.
+  A finding names the id and name only as written: one that can't be read is left out, not made 0 or blank.
 - Application, `Spells/SpellFinding.cs`: a finding's severity, category, file, path, id, name and message, its
   `Location` (`spells/spells.json, spells[1].effects[0].renewel (spell 3 'bless')`) and `ToContentFinding()`, so
   `--validate` prints, sorts, summarizes and counts it with the world's findings.

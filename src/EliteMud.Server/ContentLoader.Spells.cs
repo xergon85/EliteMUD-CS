@@ -57,6 +57,11 @@ internal static partial class ContentLoader
         {
             document = JsonDocument.Parse(File.ReadAllText(path));
         }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            FileError("", $"can't be read: {error.Message}");
+            return none;
+        }
         catch (JsonException error)
         {
             FileError("", $"isn't JSON at line {error.LineNumber + 1}, column {error.BytePositionInLine + 1}: " +
@@ -70,6 +75,13 @@ internal static partial class ContentLoader
             if (root.ValueKind != JsonValueKind.Object)
             {
                 FileError("", $"is {ContentProblem.Written(root)}; it takes an object with version, description and spells");
+                return none;
+            }
+
+            if (root.EnumerateObject().Select(field => BrokenText(field, "", skip: "spells"))
+                    .FirstOrDefault(broken => broken != null) is { } brokenAt)
+            {
+                FileError(brokenAt, BrokenTextMessage);
                 return none;
             }
 
@@ -103,17 +115,27 @@ internal static partial class ContentLoader
                 continue;
             }
 
+            if (entry.EnumerateObject().Select(field => BrokenText(field, at)).FirstOrDefault(broken => broken != null)
+                is { } brokenAt)
+            {
+                findings.Add(new SpellFinding(ContentSeverity.Error, SpellFinding.MalformedSpell, SpellsFileName,
+                    brokenAt, null, null, BrokenTextMessage));
+                leftOut++;
+                continue;
+            }
+
             var errors = new List<(string At, string Message)>();
-            var (spell, position) = ReadSpell(new JsonFields(entry, at, "a spell", (path, message) => errors.Add((path, message))));
+            var (spell, id, name, position) =
+                ReadSpell(new JsonFields(entry, at, "a spell", (path, message) => errors.Add((path, message))));
             SpellFinding Found(ContentSeverity severity, string category, string path, string message) =>
-                new(severity, category, SpellsFileName, path, spell.Id, spell.Name, message);
+                new(severity, category, SpellsFileName, path, id, name, message);
 
             findings.AddRange(errors.Select(error =>
                 Found(ContentSeverity.Error, SpellFinding.MalformedSpell, error.At, error.Message)));
             var kept = errors.Count == 0 && spell.Id >= 1;
-            if (spell.Id >= 1)
+            if (id >= 1)
             {
-                claims.Add((spell.Id, at, spell.Name, kept));
+                claims.Add((spell.Id, at, name, kept));
             }
 
             if (!kept)
@@ -155,18 +177,66 @@ internal static partial class ContentLoader
         return new SpellFile(spells, findings, leftOut);
     }
 
+    private const string BrokenTextMessage = "is text that isn't valid Unicode, such as a lone \\uD800";
+
     /// <summary>
-    /// One entry as metadata, with its fields' errors told to <paramref name="spell"/>'s error sink; and its
-    /// minimumPosition as written if that isn't one the game takes, which it reads as Standing.
+    /// The first place in a field, its name or anything in its value, whose text isn't valid Unicode (an escaped lone
+    /// surrogate, which JSON allows and reading it as text refuses); null if none.
     /// </summary>
-    private static (SpellMetadata Spell, string? Position) ReadSpell(JsonFields spell)
+    /// <param name="skip">A field whose value isn't checked, as the spells, whose entries are checked one by one</param>
+    private static string? BrokenText(JsonProperty field, string at, string? skip = null)
+    {
+        string name;
+        try
+        {
+            name = field.Name;
+        }
+        catch (InvalidOperationException)
+        {
+            return at;
+        }
+
+        return string.Equals(name, skip, StringComparison.OrdinalIgnoreCase) ? null : BrokenText(field.Value, at.Length == 0 ? name : $"{at}.{name}");
+    }
+
+    private static string? BrokenText(JsonElement value, string at)
+    {
+        switch (value.ValueKind)
+        {
+            case JsonValueKind.Object:
+                return value.EnumerateObject().Select(field => BrokenText(field, at)).FirstOrDefault(broken => broken != null);
+            case JsonValueKind.Array:
+                return value.EnumerateArray().Select((item, index) => BrokenText(item, $"{at}[{index}]"))
+                    .FirstOrDefault(broken => broken != null);
+            case JsonValueKind.String:
+                try
+                {
+                    value.GetString();
+                    return null;
+                }
+                catch (InvalidOperationException)
+                {
+                    return at;
+                }
+            default:
+                return null;
+        }
+    }
+
+    /// <summary>
+    /// One entry as metadata, with its fields' errors told to <paramref name="spell"/>'s error sink; its id and name as
+    /// written, if they can be read; and its minimumPosition as written if that isn't one the game takes, which it
+    /// reads as Standing.
+    /// </summary>
+    private static (SpellMetadata Spell, int? Id, string? Name, string? Position) ReadSpell(JsonFields spell)
     {
         if (!spell.Has("id"))
         {
             spell.Error("", "has no id");
         }
 
-        var id = spell.Number("id") ?? 0;
+        var written = spell.Number("id");
+        var id = written ?? 0;
         var name = spell.Text("name");
         var description = spell.Text("description");
         var type = spell.Text("type");
@@ -176,7 +246,7 @@ internal static partial class ContentLoader
         var castTimeRounds = spell.Number("castTimeRounds") ?? 0;
         var waitStateRounds = spell.Number("waitStateRounds") ?? 0;
         var targetType = spell.Text("targetType");
-        var written = spell.Text("minimumPosition");
+        var position = spell.Text("minimumPosition");
         var restrictions = ReadRestrictions(spell);
         var mechanics = ReadMechanics(spell);
         var effects = spell.Typed("effects", JsonValueKind.Array, "a list of effects");
@@ -184,7 +254,7 @@ internal static partial class ContentLoader
 
         // Names only: Enum.TryParse would also accept numbers ("999" = undefined)
         var minimumPosition = new Position?[] { Position.Fighting, Position.Standing }.FirstOrDefault(
-            position => string.Equals(position.ToString(), written, StringComparison.OrdinalIgnoreCase));
+            allowed => string.Equals(allowed.ToString(), position, StringComparison.OrdinalIgnoreCase));
         var metadata = new SpellMetadata(
             id, name ?? string.Empty, description ?? string.Empty, type ?? string.Empty, school ?? string.Empty,
             minimumLevel, manaCost, castTimeRounds, waitStateRounds, targetType ?? "Self",
@@ -205,7 +275,7 @@ internal static partial class ContentLoader
                 .. KindsWrittenTwice(effects)
             ]
         };
-        return (metadata, minimumPosition is null ? written ?? string.Empty : null);
+        return (metadata, written, name, minimumPosition is null ? position ?? string.Empty : null);
     }
 
     private static Dictionary<string, ClassSpellRestriction> ReadRestrictions(JsonFields spell)
