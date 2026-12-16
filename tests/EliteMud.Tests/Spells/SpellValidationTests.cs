@@ -413,6 +413,31 @@ public sealed class SpellValidationTests : IDisposable
         Assert.Equal(7, rules.SpellRegistry.GetAllSpells().Count);
     }
 
+    /// <summary>
+    /// A field written in another case is read, and its error is at the field as written: of a spell, of its
+    /// mechanics, of a class restriction, and of a field written twice (its first copy).
+    /// </summary>
+    [Theory]
+    [InlineData("", "manaCost", "\"ManaCost\": {}", "spells[2].ManaCost", "is an object; it takes a whole number")]
+    [InlineData("mechanics", "damageFormula", "\"DamageFormula\": 5", "spells[2].mechanics.DamageFormula", "is 5; it takes text")]
+    [InlineData("classRestrictions[0]", "maxProficiency", "\"MaxProficiency\": \"x\"",
+        "spells[2].classRestrictions[0].MaxProficiency", "is text; it takes a whole number")]
+    [InlineData("", "manaCost", "\"ManaCost\": 5, \"manaCost\": 5", "spells[2].ManaCost", Twice)]
+    public void AFieldInAnotherCase_IsToldAsWritten(string inside, string field, string written, string path, string why)
+    {
+        var file = BuffFixture.SpellsFile();
+        var hands = BuffFixture.Spell(file, 5);
+        var owner = inside.Length == 0 ? hands : Step(hands, inside)!.AsObject();
+        owner.Remove(field);
+        owner["__here"] = 1;
+        var content = Content(file.ToJsonString().Replace("\"__here\":1", written));
+
+        var rules = Check(content, [(path, why)]);
+
+        Assert.Equal(path, Assert.Single(ContentLoader.ReadSpells(content).Findings).Path);
+        Assert.Null(rules.SpellRegistry.Find("burning hands"));
+    }
+
     /// <summary>An entry that isn't an object, or has no id: told at the entry.</summary>
     [Theory]
     [InlineData("5", "is 5; it takes an object, one spell")]

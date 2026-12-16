@@ -414,7 +414,13 @@ internal static partial class ContentLoader
     {
         private readonly HashSet<string> _read = new(StringComparer.OrdinalIgnoreCase);
 
-        public string At(string name) => at.Length == 0 ? name : $"{at}.{name}";
+        /// <summary>The path to a field, spelled as written (its first copy), or as named if it isn't written.</summary>
+        public string At(string name)
+        {
+            var spelled = written.EnumerateObject().Select(ReadableName)
+                .FirstOrDefault(field => string.Equals(field, name, StringComparison.OrdinalIgnoreCase)) ?? name;
+            return at.Length == 0 ? spelled : $"{at}.{spelled}";
+        }
 
         public void Error(string path, string message) => error(path.Length == 0 ? at : path, message);
 

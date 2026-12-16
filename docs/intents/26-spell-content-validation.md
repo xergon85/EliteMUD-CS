@@ -125,6 +125,8 @@ an unknown `spels`, `spells` written twice), `EachValue_IsChecked` (on a copy of
 class restriction and of `mechanics` given a value of the wrong type, plus an entry of `classRestrictions` that
 isn't an object, a restriction's unknown `level`, and `effects` as an object or text; the copy is out and the seven
 cast), `EachEntry_IsChecked` (an entry that isn't an object, one without `id`, one with `name` twice),
+`AFieldInAnotherCase_IsToldAsWritten` (`ManaCost`, `mechanics.DamageFormula`, a restriction's `MaxProficiency`,
+and `ManaCost` beside `manaCost`: one error each, at the field as written),
 `AClassRestrictedTwice_IsAnError_AndTheSpellIsOut` (a second `cleric` restriction on bless is an error at
 `spells[1].classRestrictions[3].class`; bless is out, six cast) and
 `AClassRestrictedTwice_InAnotherCase_IsAClassThatDoesNotExist` (classes are looked up as written, so `Cleric` is no
@@ -166,7 +168,8 @@ Who owns each rule:
 - Server, `ContentLoader.Spells.cs`: `ReadSpells(contentRoot)` returns a `SpellFile` (the usable spells, every
   finding, how many entries are left out) and logs nothing; `LoadSpells(contentRoot, log)` logs it, for tests and
   tools. The reader uses `JsonDocument`, so a syntax error has its line and column, and reads every entry on its own
-  through a small `JsonFields`: each field by name, once (case is ignored, as before), with its JSON type checked;
+  through a small `JsonFields`: each field by name, once (case is ignored, as before, and a path is spelled as the
+  field is written: `spells[2].ManaCost`), with its JSON type checked;
   then `Unknown()` tells each field nothing read. Effects are kept as written (`ReadEffects`, moved here unchanged)
   for their kinds; the reader names no effect field. An entry with any error is left out. Every readable id is a
   claim, broken entries included; an id with two or more claims is an error at each, listing the others, and none of
