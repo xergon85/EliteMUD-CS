@@ -1,5 +1,6 @@
 using EliteMud.Application.Ai;
 using EliteMud.Application.Combat;
+using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Session;
 using EliteMud.Application.Stats;
 using EliteMud.Application.World;
@@ -22,6 +23,7 @@ internal sealed class GameTickService
 {
     private readonly ConnectionRegistry _connectionRegistry;
     private readonly ICharacterOutput _output;
+    private readonly ActMessenger _act;
     private readonly IServiceProvider _serviceProvider;
     private readonly IWorldState _worldState;
     private readonly CombatRound _combatRound;
@@ -45,6 +47,7 @@ internal sealed class GameTickService
     public GameTickService(
         ConnectionRegistry connectionRegistry,
         ICharacterOutput output,
+        ActMessenger act,
         IServiceProvider serviceProvider,
         IWorldState worldState,
         CombatRound combatRound,
@@ -59,6 +62,7 @@ internal sealed class GameTickService
         _log = log;
         _connectionRegistry = connectionRegistry;
         _output = output;
+        _act = act;
         _serviceProvider = serviceProvider;
         _worldState = worldState;
         _combatRound = combatRound;
@@ -149,8 +153,8 @@ internal sealed class GameTickService
 
     /// <summary>
     /// One game hour of every character's affects, players and mobs alike, wherever they are. What wore off is told to
-    /// the character only (legacy act TO_CHAR), which reaches nobody for a mob. Legacy: affect_update(),
-    /// spell_parser.c:43
+    /// the character only, as an act message (legacy act TO_CHAR), so a choice in it is made as it is told, and it
+    /// reaches nobody for a mob. Legacy: affect_update(), spell_parser.c:43
     /// </summary>
     internal void ProcessAffects()
     {
@@ -161,9 +165,9 @@ internal sealed class GameTickService
                 // One message per affect, however many bonuses it has (bless)
                 foreach (var affect in character.TickAffects())
                 {
-                    // Use custom wear-off message if available, otherwise use generic message
-                    _output.SendLine(character,
-                        affect.WearOffMessage ?? $"The {affect.Name.ToLowerInvariant()} spell wears off.");
+                    // The affect's own line if it has one; its name is text, never part of the line
+                    _act.ToChar(character, affect.WearOffMessage ?? "The $t spell wears off.",
+                        textArg: affect.Name.ToLowerInvariant());
                 }
             }
             catch (Exception ex)

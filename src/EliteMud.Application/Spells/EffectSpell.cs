@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using EliteMud.Application.Affects;
 using EliteMud.Application.Effects;
 using EliteMud.Game;
 using EliteMud.Scripting;
@@ -23,6 +24,9 @@ public sealed class EffectSpell : ISpellHandler, IFormulaSource
 
     public IBoundEffect Effect { get; }
 
+    /// <summary>The affect its effect gives, bound with it, if any.</summary>
+    public IAffectDefinition? Affect => Effect.Affect;
+
     public IEnumerable<FormulaSlot> FormulaSlots => Effect.FormulaSlots;
 
     /// <summary>The spell the content's effects make, or why it can't be cast. Every effect is checked first.</summary>
@@ -37,7 +41,8 @@ public sealed class EffectSpell : ISpellHandler, IFormulaSource
             return false;
         }
 
-        var bindings = metadata.Effects.Select(effect => catalog.Bind(effect, metadata.Name)).ToList();
+        var owner = new EffectOwner(AffectSource.Spell(new SpellId(metadata.Id)), metadata.Name);
+        var bindings = metadata.Effects.Select(effect => catalog.Bind(effect, owner)).ToList();
         var problems = bindings.SelectMany(binding => binding.Problems).ToList();
         if (bindings.Count != 1)
         {

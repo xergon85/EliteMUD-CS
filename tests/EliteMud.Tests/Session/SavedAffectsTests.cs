@@ -276,8 +276,8 @@ public sealed class SavedAffectsTests : IDisposable
             await game.Type(connection, "cast 'armor'");
             Assert.Equal(40, _stats.Breakdown<ArmorClass>(player).Affects);
             Save(character, player);
-            Assert.Equal(
-                """{"Version":2,"Affects":[{"Source":{"Kind":"spell","Id":1},"Hours":24,"Level":40,"Origin":{"Kind":"cast","Id":1}}]}""",
+            Assert.Equal( // its 4 hours renewed with a fresh 24: 14 (docs/intents/25-armor-and-bless.md)
+                """{"Version":2,"Affects":[{"Source":{"Kind":"spell","Id":1},"Hours":14,"Level":40,"Origin":{"Kind":"cast","Id":1}}]}""",
                 character.Affects);
             Assert.Equal(40, _stats.Breakdown<ArmorClass>(Load(character, definitions)).Affects);
         }
@@ -322,7 +322,8 @@ public sealed class SavedAffectsTests : IDisposable
         player.SetSpell(new SpellId(3), 100);
         player.WaitState = 0;
         await game.Type(connection, "cast 'bless'");
-        Assert.Equal((AffectOrigin.Cast(new SpellId(3)), 6), (player.Affects[0].Origin, player.Affects[0].DurationHours));
+        // Renewed: (5 + 6) / 2 (docs/intents/25-armor-and-bless.md)
+        Assert.Equal((AffectOrigin.Cast(new SpellId(3)), 5), (player.Affects[0].Origin, player.Affects[0].DurationHours));
         Save(character, player);
         var loaded = Load(character);
         Assert.Equal(AffectOrigin.Cast(new SpellId(3)), loaded.Affects[0].Origin);
@@ -816,15 +817,29 @@ public sealed class SavedAffectsTests : IDisposable
     private static int Occurrences(string text, string part) =>
         (text.Length - text.Replace(part, "").Length) / part.Length;
 
+    /// <summary>The content's spells, with armor's duration and bonus written as these formulas.</summary>
     private static Dictionary<int, SpellMetadata> Spells((string Bonus, string Duration) armor)
     {
         var spells = ContentLoader.LoadSpells(Path.Combine(RealWorld.RepositoryRoot, "content")).ToDictionary();
+        var effect = Assert.Single(spells[1].Effects!);
+        var written = new Dictionary<string, object>
+        {
+            ["duration"] = armor.Duration, ["modifiers"] = new[] { new { stat = "armor_class", modifier = armor.Bonus } }
+        };
         spells[1] = spells[1] with
         {
-            Mechanics = new SpellMechanics
-            {
-                ArmorClassBonusFormula = armor.Bonus, DurationFormula = armor.Duration
-            }
+            Effects =
+            [
+                effect with
+                {
+                    Fields =
+                    [
+                        .. effect.Fields.Select(field => written.TryGetValue(field.Key, out var value)
+                            ? KeyValuePair.Create(field.Key, JsonSerializer.SerializeToElement(value))
+                            : field)
+                    ]
+                }
+            ]
         };
         return spells;
     }

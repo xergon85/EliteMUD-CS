@@ -150,6 +150,7 @@ public sealed class CombatTickTests : IDisposable
         _tick = new GameTickService(
             connections,
             new SessionCharacterOutput(connections),
+            TestActMessenger.For(_world, connections),
             services,
             _world,
             _round,

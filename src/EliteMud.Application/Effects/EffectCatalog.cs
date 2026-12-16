@@ -16,7 +16,8 @@ public sealed class EffectCatalog(FormulaEvaluator formulas, IReadOnlyList<StatI
 {
     private readonly IReadOnlyList<StatInfo> _stats = stats ?? StatCatalog.All;
 
-    private readonly Dictionary<string, (string Purpose, Func<SpellEffect, string, EffectBinding> Bind)> _kinds = new();
+    private readonly Dictionary<string, (string Purpose, Func<SpellEffect, EffectOwner, EffectBinding> Bind)> _kinds =
+        new();
 
     /// <summary>
     /// A kind and its handler: they must agree on the concrete effect and the result. Its name, purpose and fields are
@@ -44,8 +45,8 @@ public sealed class EffectCatalog(FormulaEvaluator formulas, IReadOnlyList<StatI
     }
 
     /// <summary>The content's effect, bound to its handler, or every reason it can't be.</summary>
-    /// <param name="owner">What error messages call the spell, e.g. "meadow mend"</param>
-    public EffectBinding Bind(SpellEffect content, string owner)
+    /// <param name="owner">The spell it belongs to, which error messages call by its name, e.g. "meadow mend"</param>
+    public EffectBinding Bind(SpellEffect content, EffectOwner owner)
     {
         if (content.Kind != null && _kinds.TryGetValue(content.Kind, out var kind))
         {

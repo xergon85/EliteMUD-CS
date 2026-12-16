@@ -41,10 +41,19 @@
         }
       ],
       "mechanics": {
-        "durationFormula": "return 24",
-        "armorClassBonusFormula": "return -20",
         "note": "Armor grants -20 AC (better armor) for 24 hours"
-      }
+      },
+      "effects": [
+        {
+          "kind": "apply_affect",
+          "duration": 24,
+          "modifiers": [{ "stat": "armor_class", "modifier": -20 }],
+          "messages": {
+            "recipient": "You feel someone protecting you.",
+            "wearOff": "You feel {less protected^little exposed^less armored}."
+          }
+        }
+      ]
     },
     {
       "id": 3,
@@ -79,11 +88,23 @@
         }
       ],
       "mechanics": {
-        "durationFormula": "return 6",
-        "hitrollBonusFormula": "return 2",
-        "savingMagicBonusFormula": "return 5",
         "note": "Bless grants +2 hitroll and +5 saving vs magic for 6 hours"
-      }
+      },
+      "effects": [
+        {
+          "kind": "apply_affect",
+          "duration": 6,
+          "renewal": "average",
+          "modifiers": [
+            { "stat": "hitroll", "modifier": 2 },
+            { "stat": "saving_magic", "modifier": 5 }
+          ],
+          "messages": {
+            "recipient": "You feel righteous.",
+            "wearOff": "You feel less righteous."
+          }
+        }
+      ]
     },
     {
       "id": 5,

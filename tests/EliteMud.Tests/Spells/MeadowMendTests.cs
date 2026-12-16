@@ -253,9 +253,11 @@ public sealed class MeadowMendTests : IDisposable
     /// <summary>Scenario 3: a definition the engine can't run in full is kept, reported, and offered to nobody.</summary>
     [Theory]
     [InlineData("""{"kind": "sparkle"}""",
-        "effects[0] has unknown kind 'sparkle' (there is: heal, restores hit points, up to the target's maximum)")]
+        "effects[0] has unknown kind 'sparkle' (there is: heal, restores hit points, up to the target's maximum; " +
+        "apply_affect, gives the target bonuses to stats for a time, renewed by a recast)")]
     [InlineData("""{"kind": "heal", "amount": "return 7"}, {"kind": "sparkle"}""",
-        "effects[1] has unknown kind 'sparkle' (there is: heal, restores hit points, up to the target's maximum); " +
+        "effects[1] has unknown kind 'sparkle' (there is: heal, restores hit points, up to the target's maximum; " +
+        "apply_affect, gives the target bonuses to stats for a time, renewed by a recast); " +
         "a spell has one effect for now, and this one has 2")]
     [InlineData("""{"kind": "heal", "amount": "return 7"}, {"kind": "heal", "amount": "return 7"}""",
         "a spell has one effect for now, and this one has 2")]

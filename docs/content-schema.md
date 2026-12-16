@@ -497,13 +497,44 @@ The file is at `"version": 2`, which added `effects`.
 - `minimumPosition` - the lowest position to cast it in: `Fighting` or `Standing` (so not in a fight). Missing or
   misspelled: a warning, and `Standing`.
 - `effects` - what the spell does, made of effects the engine knows, so a spell needs no code of its own. For now a
-  spell can have one effect, `heal`, and only with `targetType` `SingleAlly`:
+  spell can have one effect, and only with `targetType` `SingleAlly`:
 
   | Kind | What it does | Fields |
   |---|---|---|
   | `heal` | restores hit points, up to the target's maximum (legacy `mag_points`, magic.c:415); an amount below 0 restores nothing, and a target above their maximum keeps what they have | `amount`: a number of `LevelInputs`, the hit points to restore. Casting supplies the caster's level, and a formula may use `random`: each cast rolls afresh. |
+  | `apply_affect` | gives the target bonuses to stats for a time, as one affect of the spell with one timer (legacy `mag_affects`, magic.c:526); a recast while it is on renews its time | `duration`: a number of `LevelInputs`, at least 0, the game hours it lasts; it may use `random`, rolled once per cast. `modifiers`: a list of one or more `{ "stat", "modifier" }`, each a stat effects can change, by its key (as an item's bonuses), and a number of `LevelInputs` without `random`. `renewal` (optional, `"average"`): how a recast renews the time left. `messages` (optional): `recipient`, `room` and `wearOff` text. |
 
-  Cure light (16) and cure critic (15) are written this way. A spell that has `effects` can be cast only if the engine
+  Cure light (16) and cure critic (15) are heals; armor (1) and bless (3) are `apply_affect`:
+
+  ```json
+  {
+    "kind": "apply_affect",
+    "duration": 6,
+    "renewal": "average",
+    "modifiers": [
+      { "stat": "hitroll", "modifier": 2 },
+      { "stat": "saving_magic", "modifier": 5 }
+    ],
+    "messages": { "recipient": "You feel righteous.", "wearOff": "You feel less righteous." }
+  }
+  ```
+
+  **Timed affects.** The affect lasts while its hours count down, one each game hour; the hour it is at 0 is its
+  last, and it goes the hour after (legacy affect_update), so a duration of 6 lasts 7 ticks. A spell's affect is one
+  per character: cast again while it is on, it gives the fresh bonuses, at the new caster's level, and its renewal
+  policy decides the time. `average`, the only one, is halfway between the hours left and a fresh cast's, rounded
+  down: bless with 2 hours left is renewed to (2 + 6) / 2 = 4, and with 6 left stays 6. Two spells that change the
+  same stat both count. A save keeps the affect's spell, hours left and level, never its bonuses or its lines: they
+  are the content's when the character logs in, so a changed bonus reaches everyone who has it, for the time they
+  had left. A save of an affect whose spell the content no longer has, or can't cast, grants nothing and is kept as
+  it was, with a warning, until the spell is back.
+
+  **Messages.** All three are optional; one left out, or `""`, is the game's own line. `recipient` is what the
+  target is told instead of `You cast <spell> on <target>.`/nothing (the caster is still told that they cast it on
+  someone else); `room` is what the others in the room see, besides the magic words; `wearOff` is what the target is
+  told when it ends, instead of `The <spell> spell wears off.`, and a mob is told nothing. Each is an act() template
+  (`$n` the caster, `$N` the target) and may hold a choice, `{less protected^little exposed^less armored}`, picked
+  for each one who sees it, when they see it. A spell that has `effects` can be cast only if the engine
   can run all of them: an unknown `kind`, a field the kind doesn't take, a missing `amount`, a value of the wrong
   type, more than one effect, or another `targetType` leaves it out with a warning naming its number, name and why
   (`Spell 999 'meadow mend' can't be cast: effects[0] has unknown kind 'sparkle' ...`). The warning gives every
@@ -529,19 +560,23 @@ The file is at `"version": 2`, which added `effects`.
   `uses random, which it can't`; so does `randomseed`, and `math["random"]` (text elsewhere, as in `#"random"`,
   doesn't count); a name built or kept in a variable while it runs
   (`math["ran" .. "dom"]`) fails when it runs.
-- `mechanics` - the formulas of the spells written as a class in code (armor, bless, burning hands, lightning bolt,
-  magic missile): `damageFormula`, or `durationFormula` with the bonuses of an affect. A spell with a class of its own
-  can't have `effects`; it is left out with a warning. Whether a cast fails is no formula: it is the same roll for
-  every spell (`SpellCasting`). A character's saved affect holds its time left and the level it was cast at, not its
-  bonuses: they are worked out again from these formulas when the character logs in, so a changed bonus reaches
-  characters who have the affect, for the time they had left. An affect saved before saves held the level keeps its
-  saved amount for a bonus whose formula reads `level`.
+- `mechanics` - the formulas of the spells written as a class in code (burning hands, lightning bolt, magic
+  missile): `damageFormula`. A spell with a class of its own can't have `effects`; it is left out with a warning.
+  Whether a cast fails is no formula: it is the same roll for every spell (`SpellCasting`). An affect saved before
+  saves held the level keeps its saved amount for a bonus whose formula reads `level`.
 - A spell with neither `effects` nor a class can't be cast, and is left out with a warning.
 
 **Version 1 content.** Before `effects`, a heal was `mechanics.healingFormula`. A spell written that way, without
 `effects`, is still read as one `heal` with that `amount`, for a `targetType` of `Self` or `SingleAlly`, so older
 content keeps working; its formula is checked as `<name>.healingFormula`. Another target leaves it out with a warning. A spell with both `effects` and a `healingFormula` is left out with a warning, since it says
 two things.
+
+Armor (1) and bless (3) were classes, with `mechanics.durationFormula` and `armorClassBonusFormula`, or
+`hitrollBonusFormula` and `savingMagicBonusFormula`. Written that way, without `effects`, either is read as the
+`apply_affect` above, its numbers the formulas where written and the class's numbers (24 and −20; 6, +2 and +5)
+where not; a formula is checked as `<name>.<field>` (`armor.armorClassBonusFormula`). Either with `effects` and one of
+those formulas is left out with a warning (`it has effects and a mechanics.durationFormula, the old way to write a
+timed affect; keep one`).
 
 Roll dice separately: 3d8 is `random(1, 8) + random(1, 8) + random(1, 8)`, not `random(3, 24)`.
 
@@ -552,7 +587,7 @@ Roll dice separately: 3d8 is `random(1, 8) + random(1, 8) + random(1, 8)`, not `
 
   | Inputs | Variables | Used by |
   |---|---|---|
-  | `LevelInputs` | `level` | damage, duration and bonus formulas, and a heal's `amount` |
+  | `LevelInputs` | `level` | damage formulas, a heal's `amount`, and an `apply_affect`'s `duration` and `modifier` |
   | `SkillCheckInputs` | `skillPercent` | skill hit checks |
   | `DefenseCheckInputs` | `damage`, `skillPercent` | dodge/parry activation |
   | `DefenseEffectInputs` | `damage`, `level` | dodge/parry effect |

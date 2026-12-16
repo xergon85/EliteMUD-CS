@@ -530,14 +530,15 @@ internal static partial class ContentLoader
                 minimumPosition ?? Position.Standing,
                 classRestrictions,
                 mechanics,
-                ReadEffects(spell.Effects) ?? AdaptHealingFormula(mechanics))
+                ReadEffects(spell.Effects) ?? AdaptHealingFormula(mechanics) ?? AdaptOldBuff(spell.Id, mechanics))
             {
-                // Both ways to write a heal: neither wins, and the spell can't be cast until one goes
+                // Both ways to write a heal or a timed affect: neither wins, and the spell can't be cast until one goes
                 ContentProblems =
                 [
                     .. spell.Effects is { ValueKind: not JsonValueKind.Null } && mechanics?.HealingFormula != null
                         ? ["it has effects and a mechanics.healingFormula, the old way to write a heal; keep one"]
                         : Array.Empty<string>(),
+                    .. OldBuffFieldsBesideEffects(spell.Effects, mechanics),
                     .. KindsWrittenTwice(spell.Effects)
                 ]
             };

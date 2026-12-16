@@ -1,3 +1,4 @@
+using EliteMud.Application.Affects;
 using EliteMud.Game;
 
 namespace EliteMud.Application.Stats;
@@ -30,6 +31,13 @@ public record StatInfo(string Key, Type Stat)
 
     /// <summary>Whether the modifier is one of this stat's.</summary>
     public virtual bool Makes(IStatModifier modifier) => false;
+
+    /// <summary>
+    /// An affect's bonus to this stat, by that rule; null when the stat takes no modifier. Only a
+    /// <see cref="ModifiableStatInfo{T}"/> makes one, through <see cref="AffectBonus.Of{T}"/>: internal, so no other
+    /// stat can.
+    /// </summary>
+    internal virtual AffectBonus? Bonus(Func<int?, int?> amount) => null;
 }
 
 /// <summary>A modifiable stat as the catalog lists it, which makes its modifiers.</summary>
@@ -40,6 +48,8 @@ public sealed record ModifiableStatInfo<T>(string Key) : StatInfo(Key, typeof(T)
     public override IStatModifier Modifier(int amount) => new StatModifier<T>(amount);
 
     public override bool Makes(IStatModifier modifier) => modifier is StatModifier<T>;
+
+    internal override AffectBonus Bonus(Func<int?, int?> amount) => AffectBonus.Of<T>(amount);
 }
 
 /// <summary>A save a character may make, such as against a spell's damage: only a saving throw can be one.</summary>

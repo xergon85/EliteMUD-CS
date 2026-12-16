@@ -1,8 +1,10 @@
 using System.Collections.Immutable;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using EliteMud.Application.Formulas;
 using EliteMud.Application.Stats;
 using EliteMud.Scripting;
+using MoonSharp.Interpreter;
 
 namespace EliteMud.Application.Effects;
 
@@ -79,11 +81,17 @@ public sealed class NumberField<TInputs>(string name, string purpose, Randomness
 {
     public Randomness Randomness => randomness;
 
+    /// <summary>
+    /// The least it may be, if any: a number written below it is a problem in the content, and a formula that comes
+    /// below it fails when it is worked out, before anything is done with it.
+    /// </summary>
+    public int? AtLeast { get; init; }
+
     /// <summary>The formula's inputs: their properties are its variables.</summary>
     public Type Inputs => typeof(TInputs);
 
     public override string Takes =>
-        "a whole number, or a formula of "
+        "a whole number" + (AtLeast is { } least ? $" of at least {least}" : "") + ", or a formula of "
         + string.Join(", ", Inputs.GetProperties().Select(input => FormulaEvaluator.ToVariableName(input.Name)))
         + (randomness == Randomness.Forbidden ? " without random" : "");
 
@@ -94,8 +102,11 @@ public sealed class NumberField<TInputs>(string name, string purpose, Randomness
     {
         switch (value.ValueKind)
         {
+            case JsonValueKind.Number when value.TryGetInt32(out var number) && number < AtLeast:
+                reader.Problem(at, $"is {number}; it takes {Takes}");
+                return null!;
             case JsonValueKind.Number when value.TryGetInt32(out var number):
-                return new BoundNumber<TInputs>(number, null, reader.Formulas);
+                return new BoundNumber<TInputs>(number, null, reader.Formulas, AtLeast);
             case JsonValueKind.Number:
                 reader.Problem(at, value.GetRawText().IndexOfAny(['.', 'e', 'E']) >= 0
                     ? $"is {value.GetRawText()}, which isn't a whole number"
@@ -105,7 +116,7 @@ public sealed class NumberField<TInputs>(string name, string purpose, Randomness
                 var formula = new FormulaSlot(
                     reader.Name(at), value.GetString(), typeof(TInputs), FormulaResult.Number, randomness);
                 reader.Slots.Add(formula);
-                return new BoundNumber<TInputs>(0, formula, reader.Formulas);
+                return new BoundNumber<TInputs>(0, formula, reader.Formulas, AtLeast);
             default:
                 return reader.Malformed<BoundNumber<TInputs>>(at, value, Takes);
         }
@@ -118,14 +129,51 @@ public sealed class BoundNumber<TInputs> where TInputs : notnull
     private readonly int _written;
     private readonly FormulaSlot? _formula;
     private readonly FormulaEvaluator _formulas;
+    private readonly int? _atLeast;
 
-    internal BoundNumber(int written, FormulaSlot? formula, FormulaEvaluator formulas) =>
-        (_written, _formula, _formulas) = (written, formula, formulas);
+    internal BoundNumber(int written, FormulaSlot? formula, FormulaEvaluator formulas, int? atLeast) =>
+        (_written, _formula, _formulas, _atLeast) = (written, formula, formulas, atLeast);
 
     /// <summary>The number for these inputs; a formula that may roll rolls afresh at each call.</summary>
-    public int At(TInputs inputs) => _formula is { } slot
-        ? _formulas.EvaluateInt(slot.Formula!, inputs, slot.Name, slot.Randomness)
-        : _written;
+    /// <exception cref="FormulaEvaluationException">If the formula fails, or comes below the least its field takes</exception>
+    public int At(TInputs inputs) => _formula is { } slot ? Checked(slot, Evaluate(slot, inputs)) : _written;
+
+    /// <summary>
+    /// The number when there are no inputs to give, as for a saved affect whose level an old save didn't hold: as
+    /// written, or what a formula that reads none of its inputs comes to; null for a formula that reads one.
+    /// </summary>
+    public int? WithoutInputs()
+    {
+        if (_formula is not { } slot)
+        {
+            return _written;
+        }
+
+        if (FormulaNames.FindUnknown(slot.Formula!, FormulaChecker.AllowedNames(typeof(NoInputs))).Count > 0)
+        {
+            return null;
+        }
+
+        // A name the formula declares can still be read before that, as in `local level = math.min(level, 30)`; a
+        // formula that fails for another reason fails here too
+        try
+        {
+            return Checked(slot, Evaluate(slot, new NoInputs()));
+        }
+        catch (FormulaEvaluationException error) when (error.InnerException is ScriptRuntimeException
+                                                       && error.Message.Contains("unknown variable"))
+        {
+            return null;
+        }
+    }
+
+    private int Evaluate(FormulaSlot slot, object inputs) =>
+        _formulas.EvaluateInt(slot.Formula!, inputs, slot.Name, slot.Randomness);
+
+    private int Checked(FormulaSlot slot, int number) => number < _atLeast
+        ? throw new FormulaEvaluationException(
+            $"Formula {slot.Name} ({slot.Formula}) came to {number}, below the least it takes, {_atLeast}.")
+        : number;
 }
 
 /// <summary>Text, as written: a message is a template its delivery fills in, not something read here.</summary>
@@ -185,8 +233,7 @@ public sealed class ObjectField<T>(string name, string purpose, Func<BoundFields
 
         var problems = reader.Problems.Count;
         var fields = reader.Object(
-            value.EnumerateObject().Select(field => KeyValuePair.Create(field.Name, field.Value)), at,
-            field => $"{at}.{field}", _parts);
+            value.EnumerateObject().Select(field => KeyValuePair.Create(field.Name, field.Value)), at, _parts);
         return reader.Problems.Count == problems ? make(fields) : default!;
     }
 }
@@ -197,14 +244,55 @@ public sealed class ListField<T>(string name, string purpose, EffectField<T> ent
 {
     public override IReadOnlyList<EffectField> Parts => [entry];
 
+    /// <summary>Whether an empty list is a problem in the content.</summary>
+    public bool AtLeastOne { get; init; }
+
     internal override string PartPath(string path, EffectField part) => $"{path}[]";
 
-    public override string Takes => "a list";
+    public override string Takes => AtLeastOne ? $"a list of one or more, each {entry.Takes}" : "a list";
 
-    internal override IReadOnlyList<T> Read(JsonElement value, string at, FieldReader reader) =>
-        value.ValueKind == JsonValueKind.Array
-            ? value.EnumerateArray().Select((item, index) => entry.Read(item, $"{at}[{index}]", reader)).ToList()
-            : reader.Malformed<IReadOnlyList<T>>(at, value, Takes);
+    internal override IReadOnlyList<T> Read(JsonElement value, string at, FieldReader reader)
+    {
+        if (value.ValueKind != JsonValueKind.Array)
+        {
+            return reader.Malformed<IReadOnlyList<T>>(at, value, Takes);
+        }
+
+        if (AtLeastOne && value.GetArrayLength() == 0)
+        {
+            reader.Problem(at, $"is an empty list; it takes {Takes}");
+        }
+
+        return value.EnumerateArray().Select((item, index) => entry.Read(item, $"{at}[{index}]", reader)).ToList();
+    }
+}
+
+/// <summary>
+/// One of the names it is made with, such as a policy's, bound to what that name stands for. The names are copied when
+/// it is made, so what is checked is what binds.
+/// </summary>
+public sealed class NamedField<T>(string name, string purpose, IEnumerable<KeyValuePair<string, T>> named)
+    : EffectField<T>(name, purpose)
+{
+    private readonly ImmutableSortedDictionary<string, T> _named =
+        ImmutableSortedDictionary.CreateRange(StringComparer.Ordinal, named);
+
+    public override string Takes => $"one of: {string.Join(", ", _named.Keys)}";
+
+    internal override T Read(JsonElement value, string at, FieldReader reader)
+    {
+        if (value.ValueKind != JsonValueKind.String)
+        {
+            return reader.Malformed<T>(at, value, Takes);
+        }
+
+        if (!_named.TryGetValue(value.GetString()!, out var chosen))
+        {
+            reader.Problem(at, $"is '{value.GetString()}'; it takes {Takes}");
+        }
+
+        return chosen!;
+    }
 }
 
 /// <summary>The values of one object's fields, as its fields declare them.</summary>
@@ -225,9 +313,11 @@ public sealed class BoundFields
 
 /// <summary>
 /// Reads one effect's fields from the content, for its kind: every problem, at its path, and every formula, named
-/// "&lt;spell&gt;.&lt;path&gt;" for the formula check.
+/// "&lt;spell&gt;.&lt;path&gt;" for the formula check. Paths are read inside the effect ("amount", "modifiers[1].stat")
+/// and told where <paramref name="locate"/> says they are written.
 /// </summary>
-internal sealed class FieldReader(string kind, string owner, FormulaEvaluator formulas, IReadOnlyList<StatInfo> stats)
+internal sealed class FieldReader(
+    string kind, string owner, Func<string, string> locate, FormulaEvaluator formulas, IReadOnlyList<StatInfo> stats)
 {
     public List<string> Problems { get; } = [];
 
@@ -238,9 +328,9 @@ internal sealed class FieldReader(string kind, string owner, FormulaEvaluator fo
     public IReadOnlyList<StatInfo> Stats => stats;
 
     /// <summary>What error messages call a field, e.g. "meadow mend.effects[0].amount"</summary>
-    public string Name(string at) => $"{owner}.{at}";
+    public string Name(string at) => $"{owner}.{locate(at)}";
 
-    public void Problem(string at, string problem) => Problems.Add($"{at} ({kind}) {problem}");
+    public void Problem(string at, string problem) => Problems.Add($"{locate(at)} ({kind}) {problem}");
 
     /// <summary>A value of the wrong JSON type: told, and none.</summary>
     public T Malformed<T>(string at, JsonElement value, string takes)
@@ -263,7 +353,7 @@ internal sealed class FieldReader(string kind, string owner, FormulaEvaluator fo
     public static IReadOnlyList<string> Defaults(
         string kind, IReadOnlyList<EffectField> fields, FormulaEvaluator formulas, IReadOnlyList<StatInfo> stats)
     {
-        var reader = new FieldReader(kind, $"{kind} default", formulas, stats);
+        var reader = new FieldReader(kind, $"{kind} default", path => path, formulas, stats);
         reader.ReadDefaults(fields.Select(field => (field, field.Name)));
         return [.. reader.Problems, .. FormulaChecker.Check(formulas, reader.Slots)];
     }
@@ -292,11 +382,9 @@ internal sealed class FieldReader(string kind, string owner, FormulaEvaluator fo
     /// An object's fields: none it doesn't take, none written twice, each it must have, and a null or blank one counts
     /// as not written. One not written is its default, read the same way.
     /// </summary>
-    /// <param name="at">Where the object is, e.g. "effects[0]"</param>
-    /// <param name="locate">Where each of its fields is</param>
+    /// <param name="at">Where the object is in the effect, e.g. "modifiers[1]", or "" for the effect itself</param>
     public BoundFields Object(
-        IEnumerable<KeyValuePair<string, JsonElement>> written, string at, Func<string, string> locate,
-        IReadOnlyList<EffectField> fields)
+        IEnumerable<KeyValuePair<string, JsonElement>> written, string at, IReadOnlyList<EffectField> fields)
     {
         var names = written.GroupBy(field => field.Key).ToList();
         foreach (var name in names
@@ -326,7 +414,7 @@ internal sealed class FieldReader(string kind, string owner, FormulaEvaluator fo
             var value = values.TryGetValue(field.Name, out var given) && !field.Blank(given) ? given : field.Default;
             if (value is { } read)
             {
-                bound[field] = field.ReadValue(read, locate(field.Name), this);
+                bound[field] = field.ReadValue(read, at.Length == 0 ? field.Name : $"{at}.{field.Name}", this);
             }
             else
             {

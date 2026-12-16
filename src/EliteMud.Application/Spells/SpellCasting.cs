@@ -1,3 +1,4 @@
+using EliteMud.Application.Affects;
 using EliteMud.Application.Combat;
 using EliteMud.Application.Effects;
 using EliteMud.Application.Skills;
@@ -138,30 +139,11 @@ public sealed class SpellCasting(
 
     private static IEnumerable<SkillMessage> GiveAffect(ISpellHandler spell, ICombatant caster, ICombatant target)
     {
-        var affect = spell.Affect;
-        if (affect != null)
+        if (spell.Affect is { } affect)
         {
             target.AddAffect(affect.Give(caster.Level, AffectOrigin.Cast(spell.Id)));
         }
 
-        // An affect without a text of its own is told as a cast
-        var (felt, seen) = (affect?.ToCharMessage, affect?.ToRoomMessage);
-        if (target == caster)
-        {
-            yield return new SkillMessage(
-                SkillMessageTarget.Actor, felt ?? "You cast $t on yourself.", Text: spell.Name);
-            seen ??= felt == null ? "$n casts $t." : null;
-        }
-        else
-        {
-            yield return new SkillMessage(SkillMessageTarget.Actor, "You cast $t on $N.", target, spell.Name);
-            yield return new SkillMessage(SkillMessageTarget.Victim, felt ?? "$n casts $t on you.", target, spell.Name);
-            seen ??= felt == null ? "$n casts $t on $N." : null;
-        }
-
-        if (seen != null)
-        {
-            yield return new SkillMessage(SkillMessageTarget.Others, seen, target, spell.Name);
-        }
+        return AffectMessages.Cast(spell.Affect, spell.Name, caster, target);
     }
 }

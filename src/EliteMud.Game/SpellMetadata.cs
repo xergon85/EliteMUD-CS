@@ -33,13 +33,19 @@ public sealed record SpellMetadata(
 /// </summary>
 /// <param name="At">Where it is in the spell: "effects[0]", or the older field it was adapted from</param>
 /// <param name="Adapted">Whether the loader made it from content written before effects, rather than read it</param>
+/// <param name="From">For an adapted effect, the older field each of its parts was made from, by path</param>
 public sealed record SpellEffect(
-    string? Kind, IReadOnlyList<KeyValuePair<string, JsonElement>> Fields, string At, bool Adapted = false)
+    string? Kind, IReadOnlyList<KeyValuePair<string, JsonElement>> Fields, string At, bool Adapted = false,
+    IReadOnlyDictionary<string, string>? From = null)
 {
     /// <summary>
-    /// Where a field is: "effects[0].amount", or for an effect adapted from one older field, that field.
+    /// Where a part of it is written, by its path in the effect ("" for the effect itself, "amount",
+    /// "modifiers[0].modifier"): "effects[0].amount", or for an adapted effect the older field it was made from,
+    /// or else <see cref="At"/>.
     /// </summary>
-    public string Locate(string field) => Adapted ? At : $"{At}.{field}";
+    public string Locate(string path) => Adapted
+        ? From?.GetValueOrDefault(path) ?? At
+        : path.Length == 0 ? At : $"{At}.{path}";
 }
 
 /// <summary>
