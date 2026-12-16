@@ -129,7 +129,8 @@ public class FormulaCheckerTests
     {
         var slots = AllSlots(Path.Combine(RealWorld.RepositoryRoot, "content")).ToList();
 
-        Assert.True(slots.Count >= 22, $"expected all skill and spell formula slots, found {slots.Count}");
+        // 17 since armor and bless write their numbers as numbers, which are no formula (docs/intents/25-armor-and-bless.md)
+        Assert.True(slots.Count >= 17, $"expected all skill and spell formula slots, found {slots.Count}");
         Assert.Empty(FormulaChecker.Check(_evaluator, slots));
     }
 

@@ -1,8 +1,12 @@
+using EliteMud.Application.Affects;
 using EliteMud.Application.Combat;
 using EliteMud.Application.Effects;
 using EliteMud.Application.Skills;
 using EliteMud.Application.World;
 using EliteMud.Game;
+using EliteMud.Scripting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace EliteMud.Application.Spells;
 
@@ -16,9 +20,14 @@ public sealed class SpellCasting(
     EffectiveStats stats,
     IWorldState world,
     MagicWords magicWords,
-    Random? random = null)
+    Random? random = null,
+    ILogger<SpellCasting>? log = null)
 {
+    /// <summary>What the caster is told when the content's formula for the spell fails as it is cast.</summary>
+    public const string BrokenSpell = "Something is wrong with that spell, and nothing happens.";
+
     private readonly Random _random = random ?? Random.Shared;
+    private readonly ILogger _log = log ?? NullLogger<SpellCasting>.Instance;
 
     /// <summary>
     /// Why the caster can't cast it now, or null. Ask before looking for a target: it costs nothing, while
@@ -50,9 +59,16 @@ public sealed class SpellCasting(
     public SkillResult Harm(ISpellHandler spell, Attack attack)
     {
         var (caster, victim) = (attack.Attacker, attack.Victim);
-        return Cast(spell, caster, () => spell.CalculateDamage(caster, victim) is { } damage
-            ? Damage(spell, attack, damage)
-            : GiveAffect(spell, caster, victim));
+        return Cast(spell, caster, () =>
+        {
+            if (spell.CalculateDamage(caster, victim) is { } damage)
+            {
+                return () => Damage(spell, attack, damage);
+            }
+
+            var affect = Affect(spell, caster);
+            return () => GiveAffect(spell, affect, caster, victim);
+        });
     }
 
     /// <summary>Any other spell. The attack rules have no say in it.</summary>
@@ -68,16 +84,26 @@ public sealed class SpellCasting(
         {
             if (spell.Effect is not { } effect)
             {
-                return GiveAffect(spell, caster, target);
+                var affect = Affect(spell, caster);
+                return () => GiveAffect(spell, affect, caster, target);
             }
 
-            outcome = effect.Apply(new EffectUse(spell, caster, target, caster.Level));
-            return outcome.Messages;
+            var prepared = effect.Prepare(new EffectUse(spell, caster, target, caster.Level));
+            return () =>
+            {
+                outcome = prepared.Apply();
+                return outcome.Messages;
+            };
         });
         return result with { Effect = outcome };
     }
 
-    private SkillResult Cast(ISpellHandler spell, ICombatant caster, Func<IEnumerable<SkillMessage>> effect)
+    /// <param name="prepare">
+    /// Works out what the spell does, every formula included, changing nothing, and returns what does it. A formula of
+    /// the content's that fails here costs the caster nothing but the wait: it is logged, and the spell does nothing.
+    /// </param>
+    private SkillResult Cast(
+        ISpellHandler spell, ICombatant caster, Func<Func<IEnumerable<SkillMessage>>> prepare)
     {
         magicWords.Say(caster, spell.Name);
         caster.Wait(spell.WaitStateRounds);
@@ -96,6 +122,18 @@ public sealed class SpellCasting(
                 new SkillMessage(SkillMessageTarget.Actor, "Your magic fizzles out and dies."),
                 new SkillMessage(SkillMessageTarget.Others, "$n's magic fizzles out and dies.")
             ]);
+        }
+
+        Func<IEnumerable<SkillMessage>> effect;
+        try
+        {
+            effect = prepare();
+        }
+        catch (FormulaEvaluationException error)
+        {
+            _log.LogError(error, "[Cast] {Caster} cast {Spell} ({Id}), whose formula failed: nothing happened",
+                caster.Name, spell.Name, spell.Id.Value);
+            return SkillResult.Failed(BrokenSpell);
         }
 
         caster.UseMana(spell.ManaCost);
@@ -136,32 +174,18 @@ public sealed class SpellCasting(
             spell.Name).Concat(outcome.Messages);
     }
 
-    private static IEnumerable<SkillMessage> GiveAffect(ISpellHandler spell, ICombatant caster, ICombatant target)
+    /// <summary>The spell's own affect, worked out for this cast, if it has one.</summary>
+    private static Affect? Affect(ISpellHandler spell, ICombatant caster) =>
+        spell.Affect?.Give(caster.Level, AffectOrigin.Cast(spell.Id));
+
+    private static IEnumerable<SkillMessage> GiveAffect(
+        ISpellHandler spell, Affect? affect, ICombatant caster, ICombatant target)
     {
-        var affect = spell.Affect;
         if (affect != null)
         {
-            target.AddAffect(affect.Give(caster.Level, AffectOrigin.Cast(spell.Id)));
+            target.AddAffect(affect);
         }
 
-        // An affect without a text of its own is told as a cast
-        var (felt, seen) = (affect?.ToCharMessage, affect?.ToRoomMessage);
-        if (target == caster)
-        {
-            yield return new SkillMessage(
-                SkillMessageTarget.Actor, felt ?? "You cast $t on yourself.", Text: spell.Name);
-            seen ??= felt == null ? "$n casts $t." : null;
-        }
-        else
-        {
-            yield return new SkillMessage(SkillMessageTarget.Actor, "You cast $t on $N.", target, spell.Name);
-            yield return new SkillMessage(SkillMessageTarget.Victim, felt ?? "$n casts $t on you.", target, spell.Name);
-            seen ??= felt == null ? "$n casts $t on $N." : null;
-        }
-
-        if (seen != null)
-        {
-            yield return new SkillMessage(SkillMessageTarget.Others, seen, target, spell.Name);
-        }
+        return AffectMessages.Cast(spell.Affect, spell.Name, caster, target);
     }
 }

@@ -9,8 +9,27 @@ namespace EliteMud.Scripting;
 /// <param name="InputsType">The input record; its properties become camelCase variables.</param>
 /// <param name="Result">Whether the formula returns a number or true/false.</param>
 /// <param name="Randomness">Whether the formula may use random, at the check and at every use.</param>
+/// <param name="Whole">
+/// For a number, the limits it is checked against before it is made whole, at the check and at every use
+/// (<see cref="FormulaEvaluator.EvaluateInt(FormulaSlot, object)"/>); null for none, the number made whole as it comes.
+/// </param>
 public sealed record FormulaSlot(
-    string Name, string? Formula, Type InputsType, FormulaResult Result, Randomness Randomness = Randomness.Allowed);
+    string Name, string? Formula, Type InputsType, FormulaResult Result, Randomness Randomness = Randomness.Allowed,
+    WholeNumber? Whole = null);
+
+/// <summary>
+/// A number that must come to a whole number the game can count: not 0/0 or 1/0, within an int, and at least
+/// <paramref name="AtLeast"/> if given, all checked before it is made whole, so -0.5 is below 0 while 3.7 is 3.
+/// </summary>
+public sealed record WholeNumber(int? AtLeast = null)
+{
+    /// <summary>Why the number isn't one, or null if it is.</summary>
+    public string? Refuses(double number) =>
+        double.IsNaN(number) || double.IsInfinity(number) ? "which is no number"
+        : number < AtLeast ? $"below the least it takes, {AtLeast}"
+        : number <= int.MinValue - 1.0 || number >= int.MaxValue + 1.0 ? "beyond the whole numbers the game can count"
+        : null;
+}
 
 public enum FormulaResult
 {

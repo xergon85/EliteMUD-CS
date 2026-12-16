@@ -92,8 +92,8 @@ public sealed class ActiveAffectTests : IDisposable
     [Fact]
     public void Bless_WithItsBonusesTheOtherWayRound_IsTheSame()
     {
-        var bless = (BlessSpell)_game.Service<SpellRegistry>().Find("bless")!;
-        var reversed = new FixtureSpell(bless, new Definition(bless) { Bonuses = [.. bless.Bonuses.Reverse()] });
+        var bless = _game.Service<SpellRegistry>().Find("bless")!;
+        var reversed = new FixtureSpell(bless, new Definition(bless.Affect!) { Bonuses = [.. bless.Affect!.Bonuses.Reverse()] });
         var told = new List<string[]>();
         var players = new List<TestConnection>();
         foreach (var spell in new ISpellHandler[] { bless, reversed })
@@ -126,12 +126,13 @@ public sealed class ActiveAffectTests : IDisposable
 
     /// <summary>
     /// Scenario 2: hitroll 1, a +3 ring, armor and bless make 6. Bless cast again by someone else is one bless again,
-    /// with a fresh timer for both bonuses, and armor is as it was. Without bless, 4; without the ring instead, 3.
+    /// its time renewed once for both bonuses, 4 to 5 (docs/intents/25-armor-and-bless.md), and armor is as it was.
+    /// Without bless, 4; without the ring instead, 3.
     /// </summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task BlessCastAgain_IsOneFreshBless_AndArmorStays(bool removeBless)
+    public async Task BlessCastAgain_IsOneRenewedBless_AndArmorStays(bool removeBless)
     {
         var hero = Caster("Hero", "bless");
         Know(hero, "armor");
@@ -150,7 +151,7 @@ public sealed class ActiveAffectTests : IDisposable
         await _game.Type(friend, "cast 'bless' hero");
 
         Assert.Equal([TestAffects.ArmorSource, TestAffects.BlessSource], hero1.Affects.Select(affect => affect.Source));
-        Assert.Equal([22, 6], hero1.Affects.Select(affect => affect.DurationHours));
+        Assert.Equal([22, 5], hero1.Affects.Select(affect => affect.DurationHours));
         AssertHitroll(hero1, gear: 3, affects: 2, value: 6);
 
         if (removeBless)
@@ -208,8 +209,8 @@ public sealed class ActiveAffectTests : IDisposable
     [Fact]
     public void AnAffectOfAnyKind_GoesTheWholeWay_WithoutASpellOfItsOwn()
     {
-        var bless = (BlessSpell)_game.Service<SpellRegistry>().Find("bless")!;
-        var ward = new Definition(bless)
+        var bless = _game.Service<SpellRegistry>().Find("bless")!;
+        var ward = new Definition(bless.Affect!)
         {
             Source = new AffectSource("ward", 1), Name = "Ward", Bonuses = [AffectBonus.Of<Damroll>(_ => 3)],
             ToCharMessage = "You feel warded.", WearOffMessage = "Your ward fades."

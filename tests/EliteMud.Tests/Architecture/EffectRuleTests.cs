@@ -97,14 +97,19 @@ public sealed class EffectRuleTests
         var kinds = Assemblies.SelectMany(assembly => assembly.GetTypes())
             .Where(type => !type.IsAbstract && Closings(type).Any() && !type.GetInterfaces().Any(contract =>
                 contract.IsGenericType && contract.GetGenericTypeDefinition() == typeof(IEffectHandler<,>)))
-            .Select(type => (Type: type, Kind: Activator.CreateInstance(type)))
+            .Select(type => (Type: type, Kind: type == typeof(ApplyAffectEffect)
+                ? new ApplyAffectEffect(GameEffects.Renewals())
+                : Activator.CreateInstance(type)))
             .ToList();
         var names = kinds
             .SelectMany(kind => FieldNames((IReadOnlyList<EffectField>)Read(kind, nameof(HealEffect.Fields))))
             .Concat(kinds.Select(kind => (string)Read(kind, nameof(HealEffect.Kind))))
+            .Concat(GameEffects.Renewals().Select(policy => policy.Key))
             .ToHashSet();
         Assert.Contains("test-fields", names);
         Assert.Contains("recipient", names);
+        Assert.Contains("wearOff", names);
+        Assert.Contains("average", names);
 
         var loader = CSharpSyntaxTree.ParseText(File.ReadAllText(
                 Path.Combine(RealWorld.RepositoryRoot, "src", "EliteMud.Server", "ContentLoader.cs")))

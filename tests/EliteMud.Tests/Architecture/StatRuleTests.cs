@@ -69,12 +69,14 @@ public sealed class StatRuleTests
     ];
 
     /// <summary>
-    /// The only places that name a stat by its key: the stat itself, and the two places that translate an older
-    /// vocabulary into keys: the content adapter's old item spellings and the legacy importer's C apply numbers.
+    /// The only places that name a stat by its key: the stat itself, and the places that translate an older
+    /// vocabulary into keys: the content adapter's old item spellings, its armor and bless as written before effects,
+    /// and the legacy importer's C apply numbers.
     /// </summary>
     private static readonly string[] KeyTranslations =
     [
         Path.Combine("EliteMud.Server", "ContentLoader.ItemModifiers.cs"),
+        Path.Combine("EliteMud.Server", "ContentLoader.OldBuffs.cs"),
         Path.Combine("EliteMud.Legacy", "Import", "LegacyImportLookup.cs")
     ];
 

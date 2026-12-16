@@ -3,6 +3,7 @@ using ArchUnitNET.Loader;
 using ArchUnitNET.xUnit;
 using EliteMud.Application.Affects;
 using EliteMud.Application.Commands;
+using EliteMud.Application.Effects;
 using EliteMud.Application.Session;
 using EliteMud.Application.Spells;
 using EliteMud.Application.Stats;
@@ -48,7 +49,7 @@ public sealed class AffectRuleTests
                 "EliteMud.Application/Stats/ActiveAffects.cs", "EliteMud.Application/World/EffectiveStats.cs",
                 "EliteMud.Application/Commands/AffectsCommand.cs", "EliteMud.Application/Commands/StatCommand.cs",
                 "EliteMud.Server/GameTickService.cs", "EliteMud.Application/Session/SavedAffects.cs",
-                "EliteMud.Application/World/WorldPopulation.cs"
+                "EliteMud.Application/World/WorldPopulation.cs", "EliteMud.Application/Affects/AffectMessages.cs"
             }
             .Select(file => Path.Combine(RealWorld.RepositoryRoot, "src", file))
     ];
@@ -63,8 +64,9 @@ public sealed class AffectRuleTests
     public void ThePath_DependsOnNoSpell_AndNotOnTheOldRows()
     {
         IArchRule rule = Types().That().HaveFullNameMatching(PathTypes)
-            .Should().NotDependOnAny(typeof(ArmorSpell), typeof(BlessSpell))
-            .Because("what an affect gives is its definition's");
+            .Should().NotDependOnAny(typeof(ApplyAffectEffect), typeof(ApplyAffectHandler), typeof(ContentAffect),
+                typeof(IRenewalPolicy), typeof(AverageRenewal), typeof(RenewalPolicies))
+            .Because("what an affect gives, and how a recast renews it, is its definition's");
         IArchRule oldRows = Types().That().HaveFullNameMatching(PathTypes)
             .And().DoNotHaveFullNameMatching($"^{System.Text.RegularExpressions.Regex.Escape(SavedAffects)}")
             .Should().NotDependOnAny(Types().That().HaveFullName("EliteMud.Application.Session.OldAffectRows"))
@@ -74,21 +76,39 @@ public sealed class AffectRuleTests
         oldRows.Check(Game);
     }
 
+    /// <summary>What every spell is cast through, which takes a spell's number as its identity, and names no other.</summary>
+    private static readonly string[] Casting =
+    [
+        .. new[] { "EliteMud.Application/Spells/EffectSpell.cs", "EliteMud.Application/Commands/CastCommand.cs" }
+            .Select(file => Path.Combine(RealWorld.RepositoryRoot, "src", file))
+    ];
+
     /// <summary>
-    /// Read as syntax, the path names no spell, no spell number and no spell's content name: no branch on armor or
-    /// bless, whether by class, by number or by name.
+    /// Read as syntax, the path names no spell, no spell number, no spell's content name and no renewal policy: no
+    /// branch on armor or bless, whether by class, by number or by name, and none on how a recast renews. What casts
+    /// every spell names none either, though it has a spell's number.
     /// </summary>
-    [Fact]
-    public void ThePath_NamesNoSpell()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ThePath_NamesNoSpell(bool path)
     {
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            nameof(ArmorSpell), nameof(BlessSpell), "Armor", "Bless", nameof(SpellId)
+            "ArmorSpell", "BlessSpell", "Armor", "Bless", nameof(AverageRenewal)
         };
-        var spellNames = ContentLoader.LoadSpells(Path.Combine(RealWorld.RepositoryRoot, "content")).Values
-            .Select(spell => spell.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (path)
+        {
+            names.Add(nameof(SpellId));
+        }
 
-        foreach (var file in Sources)
+        var spellNames = ContentLoader.LoadSpells(Path.Combine(RealWorld.RepositoryRoot, "content")).Values
+            .Select(spell => spell.Name)
+            .Concat(GameEffects.Renewals().Select(policy => policy.Key))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        Assert.Contains("average", spellNames);
+
+        foreach (var file in path ? Sources : Casting)
         {
             var root = CSharpSyntaxTree.ParseText(File.ReadAllText(file)).GetRoot();
             Assert.DoesNotContain(root.DescendantTokens(), token =>

@@ -1,3 +1,4 @@
+using System.Globalization;
 using MoonSharp.Interpreter;
 
 namespace EliteMud.Scripting;
@@ -54,6 +55,29 @@ public sealed class FormulaEvaluator
     /// <returns>Integer result (truncated toward zero)</returns>
     /// <exception cref="FormulaEvaluationException">If the formula fails, reads an unknown variable or returns the wrong type</exception>
     public int EvaluateInt(
+        string formula, object context, string? name = null, Randomness randomness = Randomness.Allowed) =>
+        (int)EvaluateNumber(formula, context, name, randomness);
+
+    /// <summary>
+    /// Evaluate a slot's number formula with its inputs, as the formula check and every use do: once, so one that
+    /// rolls rolls once, and checked against the slot's <see cref="FormulaSlot.Whole"/> before it is made whole.
+    /// </summary>
+    /// <exception cref="FormulaEvaluationException">If the formula fails, or comes to a number its slot refuses</exception>
+    public int EvaluateInt(FormulaSlot slot, object inputs)
+    {
+        var number = EvaluateNumber(slot.Formula!, inputs, slot.Name, slot.Randomness);
+        return slot.Whole?.Refuses(number) is { } why
+            ? throw new FormulaEvaluationException(
+                $"Formula {slot.Name} ({slot.Formula}) came to {number.ToString(CultureInfo.InvariantCulture)}, {why}.")
+            : (int)number;
+    }
+
+    /// <summary>
+    /// Evaluate a formula that returns a number, as Lua has it: a fraction, a number beyond an int's or not a number
+    /// at all (0/0, 1/0) as it came, for a caller that checks it before making it whole.
+    /// </summary>
+    /// <exception cref="FormulaEvaluationException">If the formula fails, reads an unknown variable or returns the wrong type</exception>
+    public double EvaluateNumber(
         string formula, object context, string? name = null, Randomness randomness = Randomness.Allowed)
     {
         var result = Evaluate(formula, context, name, randomness);
@@ -63,7 +87,7 @@ public sealed class FormulaEvaluator
                 $"{Describe(formula, name)} returned {result.Type} but expected a number.");
         }
 
-        return (int)result.Number;
+        return result.Number;
     }
 
     /// <summary>
@@ -190,9 +214,11 @@ public sealed class FormulaEvaluator
         // Legacy EliteMUD: number(from, to) returns from..to inclusive
         if (randomness == Randomness.Allowed)
         {
-            builtIns["random"] = (Func<int, int, int>)((min, max) =>
+            // The bounds as Lua has them, checked before they are made whole (toward 0, as they always were)
+            builtIns["random"] = (Func<double, double, int>)((min, max) =>
             {
-                return _random.Next(min, max + 1); // +1 because Random.Next is exclusive on upper bound
+                CheckRange(min, max);
+                return _random.Next((int)min, (int)max + 1); // +1 because Random.Next is exclusive on upper bound
             });
         }
 
@@ -212,6 +238,39 @@ public sealed class FormulaEvaluator
     }
 
     /// <summary>
+    /// Lua's math.random, after checking its range as random's: math.random() as it is, math.random(m) as
+    /// random(1, m), math.random(m, n) as random(m, n), each bound as Lua reads it ("6" is 6); a bound that isn't a
+    /// number is an error here, before it rolls.
+    /// </summary>
+    private static DynValue CheckedMathRandom(DynValue random, ScriptExecutionContext context, CallbackArguments arguments)
+    {
+        var values = arguments.GetArray();
+        if (values.Length > 0)
+        {
+            var bounds = values.Take(2).Select(value => value.CastToNumber()
+                ?? throw new ScriptRuntimeException(
+                    $"random: {value.ToPrintString()} is no number")).ToList();
+            var (min, max) = bounds.Count == 1 ? (1, bounds[0]) : (bounds[0], bounds[1]);
+            CheckRange(min, max);
+        }
+
+        return context.GetScript().Call(random, values);
+    }
+
+    /// <summary>
+    /// A range the dice can roll: numbers, from the least to the most, within an int and short of its largest (Next
+    /// is exclusive above). Any other is the formula's error, told as one, never the CLR's.
+    /// </summary>
+    private static void CheckRange(double min, double max)
+    {
+        if (!(min <= max) || min < int.MinValue || max >= int.MaxValue)
+        {
+            throw new ScriptRuntimeException(
+                $"random: no number from {min.ToString(CultureInfo.InvariantCulture)} to {max.ToString(CultureInfo.InvariantCulture)}");
+        }
+    }
+
+    /// <summary>
     /// An empty table that reads through to <paramref name="source"/> and refuses writes, so a formula can't
     /// replace e.g. math.floor for every other formula. Without randomness, it refuses math.random and randomseed too.
     /// </summary>
@@ -219,8 +278,11 @@ public sealed class FormulaEvaluator
     {
         var proxy = new Table(_script);
         var metatable = new Table(_script);
+        var random = source.Get("random");
         metatable["__index"] = randomness == Randomness.Allowed
-            ? source
+            ? (Func<Table, DynValue, DynValue>)((_, key) => key.String == "random"
+                ? DynValue.NewCallback((context, arguments) => CheckedMathRandom(random, context, arguments))
+                : source.Get(key))
             : (Func<Table, DynValue, DynValue>)((_, key) =>
                 key.String is "random" or "randomseed" ? throw NoRandom() : source.Get(key));
         metatable["__newindex"] = (Action<Table, DynValue, DynValue>)((_, key, _) =>

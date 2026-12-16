@@ -1,3 +1,4 @@
+using EliteMud.Application.Affects;
 using EliteMud.Application.Ai;
 using EliteMud.Application.Combat;
 using EliteMud.Application.Commands.Shared;
@@ -32,15 +33,16 @@ internal sealed class TestGame : IDisposable
     /// <param name="spells">The spells there are, by id (default: the content's)</param>
     /// <param name="admin">Whether players may use admin commands such as setspell</param>
     /// <param name="effects">Kinds of effect to add to the game's own, for the test</param>
+    /// <param name="renewals">The renewal policies content can name (default: the game's own)</param>
     public TestGame(
         WorldState world, Random? random = null, AttackRules? attackRules = null,
         IReadOnlyDictionary<int, SpellMetadata>? spells = null, bool admin = false,
-        Action<EffectCatalog>? effects = null)
+        Action<EffectCatalog>? effects = null, RenewalPolicies? renewals = null)
     {
         _world = world;
         _services = BuildServices(
             world, random ?? Random.Shared, attackRules, spells ?? ContentLoader.LoadSpells(Content), admin,
-            effects ?? (_ => { }));
+            effects ?? (_ => { }), renewals);
     }
 
     /// <summary>One of the game's services, such as <see cref="SpellCasting"/>.</summary>
@@ -115,14 +117,14 @@ internal sealed class TestGame : IDisposable
     // What ServerBootstrap registers, without the database and the network
     private static ServiceProvider BuildServices(
         WorldState world, Random random, AttackRules? attackRules, IReadOnlyDictionary<int, SpellMetadata> spellsById,
-        bool admin, Action<EffectCatalog> effects)
+        bool admin, Action<EffectCatalog> effects, RenewalPolicies? renewals)
     {
         var skills = new SkillMetadataRegistry(ContentLoader.LoadSkills(Content));
         var spells = new SpellMetadataRegistry(spellsById);
         var formulas = new FormulaEvaluator(random);
         var rules = RulesContentLoader.Load(Content).Rules;
         var stats = new EffectiveStats(rules, random);
-        var catalog = GameEffects.Catalog(formulas, stats);
+        var catalog = GameEffects.Catalog(formulas, stats, renewals);
         effects(catalog);
         var services = new ServiceCollection()
             .AddFakeLogging()

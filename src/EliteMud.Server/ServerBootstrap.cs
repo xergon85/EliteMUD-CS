@@ -99,31 +99,10 @@ internal static class ServerBootstrap
             scripts = BuildBootstrapScriptDefinitions();
         }
 
+        var rules = BuildRules(contentRoot);
         var (skillMetadataRegistry, spellMetadataRegistry, formulaEvaluator, skillRegistry, spellRegistry,
-            rulesContent, loadErrors, stats) = BuildRules(contentRoot);
-
-        // Fail fast: a broken class/race file or formula would otherwise only show up in the middle of play
-        var rulesErrors = loadErrors
-            .Concat(RulesContentLoader.CheckClassReferences(
-                rulesContent, skillMetadataRegistry.GetAll(), spellMetadataRegistry.GetAll()))
-            .ToList();
-        if (rulesErrors.Count > 0)
-        {
-            throw new ContentConfigurationException(
-                $"{rulesErrors.Count} problem(s) in class/race/progression content:\n  " + string.Join("\n  ", rulesErrors));
-        }
-
-        Log.LogInformation(
-            "Rules content: {Classes} classes, {Races} races, {XpCurves} XP curves, {LevelUpProfiles} level-up profiles.",
-            rulesContent.Classes.Count, rulesContent.Races.Count, rulesContent.XpCurves.Count,
-            rulesContent.LevelUpProfiles.Count);
-
-        var formulaErrors = CheckFormulas(formulaEvaluator, skillRegistry, spellRegistry, rulesContent);
-        if (formulaErrors.Count > 0)
-        {
-            throw new ContentConfigurationException(
-                $"{formulaErrors.Count} content formula(s) are broken:\n  " + string.Join("\n  ", formulaErrors));
-        }
+            rulesContent, loadErrors, stats) = rules;
+        StopOnBrokenRules(rules);
 
         var worldState = BuildWorldState(world, mobs, objects, zones);
         var scriptEngine = BuildScriptEngine(scripts);
@@ -293,57 +272,89 @@ internal static class ServerBootstrap
     }
 
     /// <summary>
+    /// What startup refuses to start with: a broken class/race file or formula, which would otherwise only show up in
+    /// the middle of play.
+    /// </summary>
+    /// <exception cref="ContentConfigurationException">If there is any</exception>
+    internal static void StopOnBrokenRules(LoadedRules rules)
+    {
+        var rulesErrors = rules.LoadErrors
+            .Concat(RulesContentLoader.CheckClassReferences(rules.Rules, rules.Skills.GetAll(), rules.Spells.GetAll()))
+            .ToList();
+        if (rulesErrors.Count > 0)
+        {
+            throw new ContentConfigurationException(
+                $"{rulesErrors.Count} problem(s) in class/race/progression content:\n  " + string.Join("\n  ", rulesErrors));
+        }
+
+        Log.LogInformation(
+            "Rules content: {Classes} classes, {Races} races, {XpCurves} XP curves, {LevelUpProfiles} level-up profiles.",
+            rules.Rules.Classes.Count, rules.Rules.Races.Count, rules.Rules.XpCurves.Count,
+            rules.Rules.LevelUpProfiles.Count);
+
+        var formulaErrors = CheckFormulas(rules.Formulas, rules.SkillRegistry, rules.SpellRegistry, rules.Rules);
+        if (formulaErrors.Count > 0)
+        {
+            throw new ContentConfigurationException(
+                $"{formulaErrors.Count} content formula(s) are broken:\n  " + string.Join("\n  ", formulaErrors));
+        }
+    }
+
+    /// <summary>
     /// Load the zone files and check them, printing every finding. Returns the number of errors.
     /// Used by "--validate".
     /// </summary>
-    public static int ValidateContent()
+    public static int ValidateContent() => ValidateContent(ResolveContentRoot(), Console.Out);
+
+    /// <summary>The same, for that content folder (its zones beside it), printed to that writer.</summary>
+    internal static int ValidateContent(string contentRoot, TextWriter output)
     {
-        var zonesDirectory = Path.Combine(ResolveContentRoot(), "..", "zones");
+        var zonesDirectory = Path.Combine(contentRoot, "..", "zones");
         var (world, mobs, objects, zones, itemFindings) = ContentLoader.LoadFromZoneFiles(zonesDirectory);
         if (world is null)
         {
-            Console.WriteLine($"No world content found in {zonesDirectory}.");
+            output.WriteLine($"No world content found in {zonesDirectory}.");
             return 1;
         }
 
-        var findings = Validate(world, mobs, objects, zones, itemFindings);
-        Console.WriteLine();
+        var findings = Validate(world, mobs, objects, zones, itemFindings, contentRoot);
+        output.WriteLine();
         foreach (var line in ContentValidationReport.Details(findings))
         {
-            Console.WriteLine(line);
+            output.WriteLine(line);
         }
 
         var (skillMetadata, spellMetadata, formulaEvaluator, skillRegistry, spellRegistry, rulesContent, loadErrors, _) =
-            BuildRules(ResolveContentRoot());
+            BuildRules(contentRoot);
         var rulesErrors = loadErrors
             .Concat(RulesContentLoader.CheckClassReferences(rulesContent, skillMetadata.GetAll(), spellMetadata.GetAll()))
             .ToList();
         foreach (var error in rulesErrors)
         {
-            Console.WriteLine($"Error\tBroken rules content\t{error}");
+            output.WriteLine($"Error\tBroken rules content\t{error}");
         }
 
         var formulaErrors = CheckFormulas(formulaEvaluator, skillRegistry, spellRegistry, rulesContent);
         foreach (var error in formulaErrors)
         {
-            Console.WriteLine($"Error\tBroken formula\t{error.ReplaceLineEndings(" ")}");
+            output.WriteLine($"Error\tBroken formula\t{error.ReplaceLineEndings(" ")}");
         }
 
-        Console.WriteLine();
-        Console.WriteLine("Summary:");
+        output.WriteLine();
+        output.WriteLine("Summary:");
         foreach (var line in ContentValidationReport.Summarize(findings))
         {
-            Console.WriteLine($"  {line}");
+            output.WriteLine($"  {line}");
         }
 
         if (rulesErrors.Count > 0)
         {
-            Console.WriteLine($"  Error    {rulesErrors.Count,5}  Broken rules content");
+            output.WriteLine($"  Error    {rulesErrors.Count,5}  Broken rules content");
         }
 
         if (formulaErrors.Count > 0)
         {
-            Console.WriteLine($"  Error    {formulaErrors.Count,5}  Broken formula");
+            output.WriteLine($"  Error    {formulaErrors.Count,5}  Broken formula");
         }
 
         return ContentValidationReport.CountErrors(findings) + rulesErrors.Count + formulaErrors.Count;
@@ -424,7 +435,7 @@ internal static class ServerBootstrap
         IReadOnlyList<ZoneDefinition> zones,
         IReadOnlyList<ContentFinding> itemFindings)
     {
-        var findings = Validate(world, mobs, objects, zones, itemFindings);
+        var findings = Validate(world, mobs, objects, zones, itemFindings, ResolveContentRoot());
         if (findings.Count == 0)
         {
             Log.LogInformation("Content check: no problems found.");
@@ -443,13 +454,14 @@ internal static class ServerBootstrap
         IReadOnlyList<MobDefinition> mobs,
         IReadOnlyList<ObjectDefinition> objects,
         IReadOnlyList<ZoneDefinition> zones,
-        IReadOnlyList<ContentFinding> itemFindings) =>
+        IReadOnlyList<ContentFinding> itemFindings,
+        string contentRoot) =>
         ContentValidator.Validate(
             world,
             mobs.GroupBy(mob => mob.Id).ToDictionary(group => group.Key, group => group.First()),
             objects.GroupBy(obj => obj.Id).ToDictionary(group => group.Key, group => group.First()),
             zones,
-            ContentLoader.LoadAcceptedFindings(ResolveContentRoot()),
+            ContentLoader.LoadAcceptedFindings(contentRoot),
             itemFindings);
 
     private static WorldState BuildWorldState(

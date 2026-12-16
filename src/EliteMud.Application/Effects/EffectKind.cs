@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using EliteMud.Application.Affects;
 using EliteMud.Application.Skills;
 using EliteMud.Application.Stats;
 using EliteMud.Game;
@@ -26,6 +27,17 @@ public abstract class EffectKind<TEffect, TResult>
     /// <summary>The concrete effect for this use, with its numbers worked out at the use's level.</summary>
     protected abstract TEffect Resolve(BoundFields fields, EffectUse use);
 
+    /// <summary>
+    /// The affect the effect gives, made once from its fields for the one it belongs to when the content binds; null
+    /// for a kind that gives none. That one definition gives it at each use
+    /// (<see cref="Resolve(BoundFields, EffectUse, IAffectDefinition)"/>) and restores it from a save, which needs no use.
+    /// </summary>
+    protected virtual IAffectDefinition? Affect(BoundFields fields, EffectOwner owner) => null;
+
+    /// <summary>The concrete effect for this use of a kind that gives an affect: the one <see cref="Affect"/> made.</summary>
+    protected virtual TEffect Resolve(BoundFields fields, EffectUse use, IAffectDefinition affect) =>
+        Resolve(fields, use);
+
     /// <summary>What those who see it are told.</summary>
     protected abstract IEnumerable<SkillMessage> Tell(TResult result, EffectUse use);
 
@@ -33,24 +45,30 @@ public abstract class EffectKind<TEffect, TResult>
     /// <param name="declared">The kind as the catalog read and checked it when it was added</param>
     /// <remarks>An effect with any problem isn't bound, so no part of it is ever used.</remarks>
     internal EffectBinding Bind(
-        SpellEffect content, string owner, EffectDeclaration declared, FormulaEvaluator formulas,
+        SpellEffect content, EffectOwner owner, EffectDeclaration declared, FormulaEvaluator formulas,
         IReadOnlyList<StatInfo> stats, IEffectHandler<TEffect, TResult> handler)
     {
-        var reader = new FieldReader(declared.Kind, owner, formulas, stats);
-        var fields = reader.Object(content.Fields, content.At, content.Locate, declared.Fields);
+        var reader = new FieldReader(declared.Kind, owner.Name, content.Locate, formulas, stats);
+        var fields = reader.Object(content.Fields, "", declared.Fields);
         return reader.Problems.Count > 0
             ? new EffectBinding(null, reader.Problems)
-            : new EffectBinding(new Bound(this, fields, reader.Slots, handler), []);
+            : new EffectBinding(new Bound(this, fields, Affect(fields, owner), reader.Slots, handler), []);
     }
 
     private sealed class Bound(
-        EffectKind<TEffect, TResult> kind, BoundFields fields, IReadOnlyList<FormulaSlot> formulas,
-        IEffectHandler<TEffect, TResult> handler) : IBoundEffect
+        EffectKind<TEffect, TResult> kind, BoundFields fields, IAffectDefinition? affect,
+        IReadOnlyList<FormulaSlot> formulas, IEffectHandler<TEffect, TResult> handler) : IBoundEffect
     {
-        public IEffectOutcome Apply(EffectUse use)
+        public IAffectDefinition? Affect => affect;
+
+        public PreparedEffect Prepare(EffectUse use)
         {
-            var result = handler.Apply(kind.Resolve(fields, use), use.Target);
-            return new EffectOutcome<TResult>(result, kind.Tell(result, use).ToList());
+            var effect = affect is null ? kind.Resolve(fields, use) : kind.Resolve(fields, use, affect);
+            return new PreparedEffect(() =>
+            {
+                var result = handler.Apply(effect, use.Target);
+                return new EffectOutcome<TResult>(result, kind.Tell(result, use).ToList());
+            });
         }
 
         public IEnumerable<FormulaSlot> FormulaSlots => formulas;

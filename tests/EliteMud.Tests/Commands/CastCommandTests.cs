@@ -1,3 +1,5 @@
+using EliteMud.Application.Affects;
+using EliteMud.Application.Combat;
 using EliteMud.Application.Commands;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Effects;
@@ -165,17 +167,25 @@ public sealed class CastCommandTests : IDisposable
         AssertNothingSpent(caster);
     }
 
+    /// <summary>
+    /// A harmful spell that only gives an affect takes an attack, and lands without a fight. No spell of the game is
+    /// one: armor, which these tests used to make harmful, is content now, and effects are for allies
+    /// (docs/intents/25-armor-and-bless.md). So curse, written here, gives armor's affect at an enemy.
+    /// </summary>
     [Fact]
-    public async Task Cast_AHarmfulSpellThatOnlyGivesAnAffect_LandsWithoutAFight()
+    public void AHarmfulSpellThatOnlyGivesAnAffect_LandsWithoutAFight()
     {
-        var game = Game(Curse());
+        var game = Game();
         var caster = Caster(game);
-        var onlooker = Player(game, "Onlooker");
         var guard = Mob("guard");
+        var curse = new Curse(game.Service<SpellRegistry>().Find("armor")!);
+        var attack = Assert.IsType<AttackAttempt.Allowed>(
+            Attack.Start(caster.Context.Player, guard, game.Service<AttackRules>())).Attack;
 
-        await game.Type(caster, "cast 'curse' guard");
+        var result = game.Service<SpellCasting>().Harm(curse, attack);
 
-        Assert.Equal(new[] { "You cast curse on a guard." }, caster.Lines());
+        Assert.Equal(["Actor You cast $t on $N.", "Victim You feel someone protecting you."],
+            result.Messages.Select(message => $"{message.Target} {message.Template}"));
         Assert.Equal([("armor_class", -20)], TestAffects.Bonuses(Assert.Single(guard.Affects)));
         Assert.Null(caster.Context.Player.Fighting);
         Assert.Null(guard.Fighting);
@@ -184,15 +194,14 @@ public sealed class CastCommandTests : IDisposable
     }
 
     [Fact]
-    public async Task Cast_AHarmfulSpellThatOnlyGivesAnAffect_InALawfulRoom_IsRefused()
+    public void AHarmfulSpellThatOnlyGivesAnAffect_InALawfulRoom_IsRefused()
     {
-        var game = Game(Curse());
+        var game = Game();
         var caster = Caster(game, Temple);
         var guard = Mob("guard", Temple);
 
-        await game.Type(caster, "cast 'curse' guard");
-
-        Assert.Equal(new[] { Lawful }, caster.Lines());
+        Assert.Equal(new AttackAttempt.Refused(Lawful),
+            Attack.Start(caster.Context.Player, guard, game.Service<AttackRules>()));
         Assert.Empty(guard.Affects);
         AssertNothingSpent(caster);
     }
@@ -771,15 +780,17 @@ public sealed class CastCommandTests : IDisposable
         AssertPaidFor(caster, new SpellId(16));
     }
 
-    /// <summary>The armor spell, made harmful by its data: it only gives an affect.</summary>
-    private static Dictionary<int, SpellMetadata> Curse()
+    /// <summary>Armor at an enemy: a harmful spell that only gives an affect.</summary>
+    private sealed class Curse(ISpellHandler armor) : ISpellHandler
     {
-        var spells = Spells();
-        spells[1] = spells[1] with
+        public SpellId Id => armor.Id;
+
+        public SpellMetadata Metadata { get; } = armor.Metadata with
         {
             Name = "curse", TargetType = nameof(SpellTargetType.SingleEnemy)
         };
-        return spells;
+
+        public IAffectDefinition? Affect => armor.Affect;
     }
 
     private static Dictionary<int, SpellMetadata> Spells() =>

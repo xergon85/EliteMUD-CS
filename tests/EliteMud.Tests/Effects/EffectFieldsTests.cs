@@ -52,7 +52,8 @@ public sealed class EffectFieldsTests : IDisposable
     public void OneBinding_GivesEveryFieldItsValue_AtEachLevel()
     {
         var definition = ContentLoader.LoadSpells(Folder(Ward))[997];
-        Assert.Empty(Catalog().Bind(Assert.Single(definition.Effects!), definition.Name).Problems);
+        Assert.Empty(Catalog().Bind(Assert.Single(definition.Effects!),
+            new EffectOwner(AffectSource.Spell(new SpellId(997)), definition.Name)).Problems);
         var spell = Registry(Ward).Find("test ward")!;
 
         var high = Use(spell, level: 20);
@@ -337,7 +338,7 @@ public sealed class EffectFieldsTests : IDisposable
         var game = GameEffects.Catalog(new FormulaEvaluator(), new EffectiveStats(RulesContent.Empty));
         var effect = Assert.Single(ContentLoader.LoadSpells(Folder(Ward))[997].Effects!);
 
-        Assert.StartsWith("effects[0] has unknown kind 'test-fields'", Assert.Single(game.Bind(effect, "test ward").Problems));
+        Assert.StartsWith("effects[0] has unknown kind 'test-fields'", Assert.Single(game.Bind(effect, new EffectOwner(AffectSource.Spell(new SpellId(997)), "test ward")).Problems));
         Assert.DoesNotContain("test-", File.ReadAllText(
             Path.Combine(RealWorld.RepositoryRoot, "content", "spells", "spells.json")));
     }

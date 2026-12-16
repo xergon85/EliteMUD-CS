@@ -71,11 +71,12 @@ public sealed class EffectCatalogTests : IDisposable
             .Add(new MarkEffect(), new MarkHandler());
 
         var binding = catalog.Bind(
-            new SpellEffect("sparkle", [], "effects[0]"), "meadow mend");
+            new SpellEffect("sparkle", [], "effects[0]"), new EffectOwner(AffectSource.Spell(new SpellId(999)), "meadow mend"));
 
         Assert.Null(binding.Effect);
         Assert.Equal(
             ["effects[0] has unknown kind 'sparkle' (there is: heal, restores hit points, up to the target's maximum; " +
+             "apply_affect, gives the target bonuses to stats for a time, renewed by a recast; " +
              "test-mark, marks the target with a number)"],
             binding.Problems);
     }

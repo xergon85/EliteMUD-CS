@@ -126,7 +126,7 @@ public sealed class AffectTickTests : IDisposable
 
         Assert.Empty(caster.Context.Player.Affects);
         Assert.Empty(guard.Affects);
-        Assert.Equal(new[] { "You feel less protected." }, caster.Lines());
+        Assert.Equal(new[] { "You feel little exposed." }, caster.Lines()); // armor's second ending: the dice are 1
     }
 
     [Fact]
