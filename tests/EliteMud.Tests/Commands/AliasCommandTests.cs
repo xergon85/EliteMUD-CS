@@ -4,7 +4,7 @@ using EliteMud.Game;
 using EliteMud.Server.Adapters.Commands.Shared;
 using EliteMud.Tests.Ai;
 using EliteMud.Tests.Server;
-
+using EliteMud.Tests.Spells;
 namespace EliteMud.Tests.Commands;
 
 /// <summary>
@@ -227,7 +227,7 @@ public sealed class AliasCommandTests : IDisposable
 
         await _game.Type(_player, "cast 'armor' z");
 
-        Assert.Equal(AffectType.Armor, Assert.Single(zugerunerweisen.Affects).Type);
+        Assert.Equal(TestAffects.ArmorSource, Assert.Single(zugerunerweisen.Affects).Source);
     }
 
     [Fact]
@@ -321,5 +321,5 @@ public sealed class AliasCommandTests : IDisposable
         1, name, $"a {name}", "It is here.", "Desc", "Weapon",
         new List<string> { "Take" }, new List<string>(),
         new ObjectDetails { Weapon = new ObjectWeapon(5, 1, 11, 10) },
-        new List<int>(), 1, 10, new List<ObjectAffect>()));
+        new List<int>(), 1, 10, new List<IStatModifier>()));
 }

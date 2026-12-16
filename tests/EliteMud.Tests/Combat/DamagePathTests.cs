@@ -4,6 +4,7 @@ using EliteMud.Application.Combat.DamageSteps;
 using EliteMud.Application.Commands;
 using EliteMud.Application.Progression;
 using EliteMud.Application.Skills;
+using EliteMud.Application.Stats;
 using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Scripting;
@@ -165,7 +166,7 @@ public class DamagePathTests
         Assert.Equal(Temple, victim.RoomId);
         Assert.True(victim.SaveRequested);
         Assert.Equal(Position.Standing, victim.Position);
-        Assert.Equal(fixture.Stats.Get(victim, AffectLocation.MaxHit), victim.HitPoints);
+        Assert.Equal(fixture.Stats.Read<MaxHit>(victim).Value, victim.HitPoints);
         Assert.Equal(5000 - 3333, victim.Experience);
         Assert.True(fixture.Attacker.Experience >= killerExperience + 1250);
         Assert.Null(fixture.Attacker.Fighting);
@@ -276,7 +277,7 @@ public class DamagePathTests
         Assert.Equal(Temple, victim.RoomId);
         Assert.True(victim.SaveRequested);
         Assert.Equal(Position.Standing, victim.Position);
-        Assert.Equal(fixture.Stats.Get(victim, AffectLocation.MaxHit), victim.HitPoints);
+        Assert.Equal(fixture.Stats.Read<MaxHit>(victim).Value, victim.HitPoints);
         Assert.Equal(5000 - 3333, victim.Experience);
         Assert.True(fixture.Attacker.Experience >= killerExperience + 1250);
         Assert.Null(fixture.Attacker.Fighting);
@@ -413,14 +414,14 @@ public class DamagePathTests
     private static ObjectInstance Shield() => new(900, new ObjectDefinition(
         900, "shield", "a shield", "A shield is here.", "Desc", "Armor",
         new List<string> { "Take", "Shield" }, new List<string>(), null, new List<int>(), 1, 10,
-        new List<ObjectAffect>()));
+        new List<IStatModifier>()));
 
     /// <summary>Without dice, so it adds nothing to the damage.</summary>
     private static ObjectInstance Dagger() => new(901, new ObjectDefinition(
         901, "dagger", "a dagger", "A dagger is here.", "Desc", "Weapon",
         new List<string> { "Take", "Wield" }, new List<string>(),
         new ObjectDetails { Weapon = new ObjectWeapon(0, 0, DamageType: 11, 10) }, new List<int>(), 1, 10,
-        new List<ObjectAffect>()));
+        new List<IStatModifier>()));
 
     private static List<string> Lines(SkillResult result) =>
         result.Messages

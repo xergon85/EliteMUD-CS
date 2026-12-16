@@ -8,6 +8,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Testing;
+using EliteMud.Tests.Spells;
 using Xunit;
 
 namespace EliteMud.Tests.Session;
@@ -76,7 +77,7 @@ public class CharacterMapperPersistenceTests : IDisposable
         var character = CreateCharacter("TestPlayer", account.AccountId);
         character.Position = saved.ToString();
 
-        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, NullLogger.Instance);
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, NullLogger.Instance);
 
         Assert.Equal(Position.Standing, player.Position);
         Assert.Null(player.Fighting);
@@ -88,7 +89,7 @@ public class CharacterMapperPersistenceTests : IDisposable
     public void Save_KnownSkillsAndSpells_ByTheirNumber()
     {
         var character = CreateCharacter("TestPlayer", accountId: 1);
-        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, NullLogger.Instance);
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, NullLogger.Instance);
         player.SetSkill(SkillType.Kick, 40);
         player.SetSkill(SkillType.SecondAttack, 85);
         player.SetSpell(new SpellId(32), 70);
@@ -114,7 +115,7 @@ public class CharacterMapperPersistenceTests : IDisposable
         character.LastSpellgainTimes = """{"CureSeriousWounds":"2026-01-23T12:34:56Z"}""";
         var log = new FakeLogger();
 
-        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, log);
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, log);
 
         Assert.Empty(log.Collector.GetSnapshot());
         Assert.Equal(40, player.GetSkill(SkillType.Kick));
@@ -151,7 +152,7 @@ public class CharacterMapperPersistenceTests : IDisposable
         _dbContext.ChangeTracker.Clear();
         var log = new FakeLogger();
 
-        var player = CharacterMapper.ToPlayerState(Stored(), 1, _worldState, log);
+        var player = CharacterMapper.ToPlayerState(Stored(), 1, _worldState, TestAffects.Definitions, log);
         player.SetSkill(SkillType.Kick, 41);
         var character = Stored();
         CharacterMapper.UpdateCharacterFromPlayerState(character, player);
@@ -197,7 +198,7 @@ public class CharacterMapperPersistenceTests : IDisposable
         _dbContext.ChangeTracker.Clear();
         var log = new FakeLogger();
 
-        var player = CharacterMapper.ToPlayerState(Stored(), 1, _worldState, log);
+        var player = CharacterMapper.ToPlayerState(Stored(), 1, _worldState, TestAffects.Definitions, log);
 
         Assert.Equal(80, player.GetSpell(new SpellId(999)));
         Assert.Equal(Time, player.GetAllSpellgainTimes()[new SpellId(999)]);
@@ -208,7 +209,7 @@ public class CharacterMapperPersistenceTests : IDisposable
         _dbContext.SaveChanges();
         _dbContext.ChangeTracker.Clear();
         character = Stored();
-        var loaded = CharacterMapper.ToPlayerState(character, 1, _worldState, log);
+        var loaded = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, log);
 
         Assert.Empty(log.Collector.GetSnapshot());
         Assert.Equal("""{"999":80,"32":70}""", character.Spells);
@@ -235,7 +236,7 @@ public class CharacterMapperPersistenceTests : IDisposable
         character.Spells = $$"""{"{{key}}":40}""";
         var log = new FakeLogger();
 
-        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, log);
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, log);
         CharacterMapper.UpdateCharacterFromPlayerState(character, player);
 
         Assert.Empty(player.GetAllSpells());
@@ -256,7 +257,7 @@ public class CharacterMapperPersistenceTests : IDisposable
         character.Spells = $$"""{"{{number}}":150}""";
         var log = new FakeLogger();
 
-        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, log);
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, log);
         CharacterMapper.UpdateCharacterFromPlayerState(character, player);
 
         Assert.Equal(100, player.GetSpell(new SpellId(number)));
@@ -282,7 +283,7 @@ public class CharacterMapperPersistenceTests : IDisposable
         character.LastSpellgainTimes = $$"""{"{{name}}":"2026-01-23T12:34:56Z"}""";
         var log = new FakeLogger();
 
-        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, log);
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, log);
         CharacterMapper.UpdateCharacterFromPlayerState(character, player);
 
         Assert.Empty(log.Collector.GetSnapshot());
@@ -300,7 +301,7 @@ public class CharacterMapperPersistenceTests : IDisposable
         character.Skills = """{"Kick":4""";
         var log = new FakeLogger();
 
-        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, log);
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, log);
         player.SetSkill(SkillType.Bash, 10);
         CharacterMapper.UpdateCharacterFromPlayerState(character, player);
 
@@ -314,7 +315,7 @@ public class CharacterMapperPersistenceTests : IDisposable
     public void SaveThenLoad_GivesTheSameSkillsAndSpells()
     {
         var character = CreateCharacter("TestPlayer", accountId: 1);
-        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, NullLogger.Instance);
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, NullLogger.Instance);
         player.SetSkill(SkillType.Kick, 40);
         player.SetSkill(SkillType.Dodge, 90);
         player.SetSpell(new SpellId(15), 65);
@@ -324,7 +325,7 @@ public class CharacterMapperPersistenceTests : IDisposable
         var log = new FakeLogger();
 
         CharacterMapper.UpdateCharacterFromPlayerState(character, player);
-        var loaded = CharacterMapper.ToPlayerState(character, 1, _worldState, log);
+        var loaded = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, log);
 
         Assert.Empty(log.Collector.GetSnapshot());
         Assert.Equal(player.GetAllSkills(), loaded.GetAllSkills());
@@ -333,24 +334,18 @@ public class CharacterMapperPersistenceTests : IDisposable
         Assert.Equal(player.GetAllSpellgainTimes(), loaded.GetAllSpellgainTimes());
     }
 
-    /// <summary>Bless has two affects of the same type, and a blessed player keeps both after logging in again.</summary>
+    /// <summary>Bless has two bonuses, and a blessed player keeps both after logging in again.</summary>
     [Fact]
-    public void Load_KeepsEveryAffectOfASpell()
+    public void Load_KeepsEveryBonusOfASpell()
     {
         var character = CreateCharacter("Blessed", 1);
-        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, NullLogger.Instance);
-        player.AddAffects(
-        [
-            new Affect { Type = AffectType.Bless, Location = AffectLocation.Hitroll, Modifier = 2, DurationHours = 6 },
-            new Affect { Type = AffectType.Bless, Location = AffectLocation.SavingMagic, Modifier = 5, DurationHours = 6 }
-        ]);
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, NullLogger.Instance);
+        player.AddAffect(TestAffects.Bless(hours: 6));
         CharacterMapper.UpdateCharacterFromPlayerState(character, player);
 
-        var loaded = CharacterMapper.ToPlayerState(character, 1, _worldState, NullLogger.Instance);
+        var loaded = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, NullLogger.Instance);
 
-        Assert.Equal(
-            [AffectLocation.Hitroll, AffectLocation.SavingMagic],
-            loaded.Affects.Select(affect => affect.Location));
+        Assert.Equal([("hitroll", 2), ("saving_magic", 5)], TestAffects.Bonuses(Assert.Single(loaded.Affects)));
     }
 
     /// <summary>
@@ -361,17 +356,14 @@ public class CharacterMapperPersistenceTests : IDisposable
     public void Load_AnAffectAtZeroHours_LastsUntilTheNextTick()
     {
         var character = CreateCharacter("Armored", 1);
-        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, NullLogger.Instance);
-        player.AddAffects(
-        [
-            new Affect { Type = AffectType.Armor, Location = AffectLocation.ArmorClass, Modifier = -20, DurationHours = 0 }
-        ]);
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, NullLogger.Instance);
+        player.AddAffect(TestAffects.Armor(hours: 0));
         CharacterMapper.UpdateCharacterFromPlayerState(character, player);
 
-        var loaded = CharacterMapper.ToPlayerState(character, 1, _worldState, NullLogger.Instance);
+        var loaded = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, NullLogger.Instance);
 
-        Assert.Equal(AffectType.Armor, Assert.Single(loaded.Affects).Type);
-        Assert.Equal(AffectType.Armor, Assert.Single(loaded.TickAffects()).Type);
+        Assert.Equal(TestAffects.ArmorSource, Assert.Single(loaded.Affects).Source);
+        Assert.Equal(TestAffects.ArmorSource, Assert.Single(loaded.TickAffects()).Source);
         Assert.Empty(loaded.Affects);
     }
 
@@ -379,14 +371,11 @@ public class CharacterMapperPersistenceTests : IDisposable
     public void Load_AnAffectBelowZeroHours_IsNotLoaded()
     {
         var character = CreateCharacter("Expired", 1);
-        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, NullLogger.Instance);
-        player.AddAffects(
-        [
-            new Affect { Type = AffectType.Armor, Location = AffectLocation.ArmorClass, Modifier = -20, DurationHours = -1 }
-        ]);
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, NullLogger.Instance);
+        player.AddAffect(TestAffects.Armor(hours: -1));
         CharacterMapper.UpdateCharacterFromPlayerState(character, player);
 
-        var loaded = CharacterMapper.ToPlayerState(character, 1, _worldState, NullLogger.Instance);
+        var loaded = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, NullLogger.Instance);
 
         Assert.Empty(loaded.Affects);
     }
@@ -400,7 +389,7 @@ public class CharacterMapperPersistenceTests : IDisposable
         var caster = CreateCharacter("Caster", account.AccountId);
         _dbContext.Characters.AddRange(caster, CreateCharacter("Other", account.AccountId));
 
-        var player = CharacterMapper.ToPlayerState(caster, 1, _worldState, NullLogger.Instance);
+        var player = CharacterMapper.ToPlayerState(caster, 1, _worldState, TestAffects.Definitions, NullLogger.Instance);
         player.Aliases.Set("mm", "cast 'magic missile'");
         player.Aliases.Set("a", "cast 'armor'");
         player.Aliases.Set("b", "bash");
@@ -414,7 +403,7 @@ public class CharacterMapperPersistenceTests : IDisposable
         Assert.Empty(Load("Other"));
 
         IReadOnlyList<Alias> Load(string name) => CharacterMapper.ToPlayerState(
-            _dbContext.Characters.Single(saved => saved.Name == name), 1, _worldState, NullLogger.Instance).Aliases.All;
+            _dbContext.Characters.Single(saved => saved.Name == name), 1, _worldState, TestAffects.Definitions, NullLogger.Instance).Aliases.All;
     }
 
     [Fact]
@@ -422,7 +411,7 @@ public class CharacterMapperPersistenceTests : IDisposable
     {
         var character = CreateCharacter("TestPlayer", accountId: 1);
         character.Aliases = """[{"Name":"mm","Text":"cast 32"}]""";
-        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, NullLogger.Instance);
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, NullLogger.Instance);
 
         player.Aliases.Clear();
         CharacterMapper.UpdateCharacterFromPlayerState(character, player);
@@ -444,7 +433,7 @@ public class CharacterMapperPersistenceTests : IDisposable
         character.Aliases = saved;
         character.Spells = """{"CureLightWounds":80}""";
 
-        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, NullLogger.Instance);
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, NullLogger.Instance);
 
         Assert.Empty(player.Aliases.All);
         Assert.Equal(80, player.GetSpell(new SpellId(16)));
@@ -466,7 +455,7 @@ public class CharacterMapperPersistenceTests : IDisposable
         typeof(Character).GetProperty(field)!.SetValue(character, "[{broken");
         var log = new FakeLogger();
 
-        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, log);
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, log);
 
         var warning = Assert.Single(Warnings(log));
         Assert.StartsWith($"[Load] Character 7 'TestPlayer': {field} can't be read (", warning);
@@ -485,7 +474,7 @@ public class CharacterMapperPersistenceTests : IDisposable
         });
         var log = new FakeLogger();
 
-        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, log);
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, log);
 
         Assert.Equal(3, player.Equipment[EquipmentSlot.Wield].Definition.Id);
         Assert.Matches(
@@ -501,7 +490,7 @@ public class CharacterMapperPersistenceTests : IDisposable
         character.Aliases = """[{"Name":"mm"},{"Name":"toolongname","Text":"say hi"},{"Name":"k","Text":"kill"}]""";
         var log = new FakeLogger();
 
-        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, log);
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, log);
 
         Assert.Equal([new Alias("k", "kill")], player.Aliases.All);
         Assert.Equal(
@@ -521,7 +510,7 @@ public class CharacterMapperPersistenceTests : IDisposable
         character.Aliases = """[{"Name":"k","Text":"kill"}]""";
         var log = new FakeLogger();
 
-        CharacterMapper.ToPlayerState(character, 1, _worldState, log);
+        CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, log);
 
         Assert.Empty(log.Collector.GetSnapshot());
     }
@@ -580,7 +569,7 @@ public class CharacterMapperPersistenceTests : IDisposable
         Assert.All(inventoryItems[0].Contents, item => Assert.Equal(2, item.ObjectDefinitionId)); // All are wheat (ID=2)
 
         // Act - Load into new player state
-        var loadedPlayer = CharacterMapper.ToPlayerState(character, 2, _worldState, NullLogger.Instance);
+        var loadedPlayer = CharacterMapper.ToPlayerState(character, 2, _worldState, TestAffects.Definitions, NullLogger.Instance);
 
         // Assert - Check player has bag in inventory
         Assert.Single(loadedPlayer.Inventory);
@@ -634,7 +623,7 @@ public class CharacterMapperPersistenceTests : IDisposable
         Assert.Single(inventoryItems[0].Contents[0].Contents); // sword inside innerBag
 
         // Act - Load into new player state
-        var loadedPlayer = CharacterMapper.ToPlayerState(character, 2, _worldState, NullLogger.Instance);
+        var loadedPlayer = CharacterMapper.ToPlayerState(character, 2, _worldState, TestAffects.Definitions, NullLogger.Instance);
 
         // Assert - Check structure
         Assert.Single(loadedPlayer.Inventory);
@@ -695,7 +684,7 @@ public class CharacterMapperPersistenceTests : IDisposable
         Assert.Single(inventoryItems[0].Contents); // Sword inside chest
 
         // Act - Load into new player state
-        var loadedPlayer = CharacterMapper.ToPlayerState(character, 2, _worldState, NullLogger.Instance);
+        var loadedPlayer = CharacterMapper.ToPlayerState(character, 2, _worldState, TestAffects.Definitions, NullLogger.Instance);
 
         // Assert - Check state is restored
         var loadedChest = loadedPlayer.Inventory.First();
@@ -739,7 +728,7 @@ public class CharacterMapperPersistenceTests : IDisposable
         Assert.Empty(inventoryItems[0].Contents); // Empty bag
 
         // Act - Load into new player state
-        var loadedPlayer = CharacterMapper.ToPlayerState(character, 2, _worldState, NullLogger.Instance);
+        var loadedPlayer = CharacterMapper.ToPlayerState(character, 2, _worldState, TestAffects.Definitions, NullLogger.Instance);
 
         // Assert - Check bag is still there and empty
         Assert.Single(loadedPlayer.Inventory);
@@ -795,7 +784,7 @@ public class CharacterMapperPersistenceTests : IDisposable
         Assert.Contains(3, contentIds); // sword
 
         // Act - Load into new player state
-        var loadedPlayer = CharacterMapper.ToPlayerState(character, 2, _worldState, NullLogger.Instance);
+        var loadedPlayer = CharacterMapper.ToPlayerState(character, 2, _worldState, TestAffects.Definitions, NullLogger.Instance);
 
         // Assert - Check both bags and contents
         Assert.Equal(2, loadedPlayer.Inventory.Count);
@@ -839,7 +828,7 @@ public class CharacterMapperPersistenceTests : IDisposable
         _dbContext.SaveChanges();
 
         // Load and verify initial state
-        var loadedPlayer1 = CharacterMapper.ToPlayerState(character, 2, _worldState, NullLogger.Instance);
+        var loadedPlayer1 = CharacterMapper.ToPlayerState(character, 2, _worldState, TestAffects.Definitions, NullLogger.Instance);
         var loadedChest1 = loadedPlayer1.Inventory.First();
         Assert.True(loadedChest1!.IsClosed);
         Assert.False(loadedChest1.IsLocked);
@@ -853,7 +842,7 @@ public class CharacterMapperPersistenceTests : IDisposable
         _dbContext.SaveChanges();
 
         // Load again and verify modified state
-        var loadedPlayer2 = CharacterMapper.ToPlayerState(character, 3, _worldState, NullLogger.Instance);
+        var loadedPlayer2 = CharacterMapper.ToPlayerState(character, 3, _worldState, TestAffects.Definitions, NullLogger.Instance);
         var loadedChest2 = loadedPlayer2.Inventory.First();
         Assert.False(loadedChest2!.IsClosed);
         Assert.True(loadedChest2.IsLocked);
@@ -901,7 +890,7 @@ public class CharacterMapperPersistenceTests : IDisposable
         Assert.Equal(3, inventoryItems[0].Contents.Count); // 3 wheats inside, order preserved by array index
 
         // Act - Load into new player state
-        var loadedPlayer = CharacterMapper.ToPlayerState(character, 2, _worldState, NullLogger.Instance);
+        var loadedPlayer = CharacterMapper.ToPlayerState(character, 2, _worldState, TestAffects.Definitions, NullLogger.Instance);
 
         // Assert - Items loaded in correct order (preserved by SequenceOrder)
         var loadedBag = loadedPlayer.Inventory.First();
@@ -958,7 +947,7 @@ public class CharacterMapperPersistenceTests : IDisposable
         Assert.Contains(3, contentIds); // sword
 
         // Act - Load into new player state
-        var loadedPlayer = CharacterMapper.ToPlayerState(character, 2, _worldState, NullLogger.Instance);
+        var loadedPlayer = CharacterMapper.ToPlayerState(character, 2, _worldState, TestAffects.Definitions, NullLogger.Instance);
 
         // Assert - Check equipped bag still has contents
         var equipment = loadedPlayer.Equipment;
@@ -1032,7 +1021,7 @@ public class CharacterMapperPersistenceTests : IDisposable
             Values: new[] { 100, 0, 0, 0 },
             Weight: 5,
             Cost: 10,
-            Affects: Array.Empty<ObjectAffect>()
+            Modifiers: Array.Empty<IStatModifier>()
         );
     }
 
@@ -1060,7 +1049,7 @@ public class CharacterMapperPersistenceTests : IDisposable
             Values: new[] { 200, 0, 0, 0 },
             Weight: 50,
             Cost: 100,
-            Affects: Array.Empty<ObjectAffect>()
+            Modifiers: Array.Empty<IStatModifier>()
         );
     }
 
@@ -1079,7 +1068,7 @@ public class CharacterMapperPersistenceTests : IDisposable
             Values: new[] { 0, 0, 0, 0 },
             Weight: 10,
             Cost: 5,
-            Affects: Array.Empty<ObjectAffect>()
+            Modifiers: Array.Empty<IStatModifier>()
         );
     }
 }

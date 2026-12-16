@@ -5,6 +5,7 @@ using EliteMud.Application.Commands;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Progression;
 using EliteMud.Application.Skills;
+using EliteMud.Application.Stats;
 using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Scripting;
@@ -13,11 +14,11 @@ using EliteMud.Server.Adapters.Commands.Look;
 using EliteMud.Server.Adapters.Commands.Shared;
 using EliteMud.Tests.Ai;
 using EliteMud.Tests.Server;
+using EliteMud.Tests.Spells;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Testing;
-
 namespace EliteMud.Tests.Combat;
 
 /// <summary>
@@ -40,7 +41,7 @@ public sealed class CombatTickTests : IDisposable
     private static readonly ObjectDefinition RingOfLife = new(
         Ring, "ring", "a ring of life", "A ring lies here.", "Desc", "Worn",
         new List<string>(), new List<string>(), null, new List<int>(), 1, 100,
-        new List<ObjectAffect> { new(AffectLocation.MaxHit, 50) });
+        new List<IStatModifier> { new StatModifier<MaxHit>(50) });
     private const int Temple = CharacterStart.StartRoom;
 
     private static readonly string Content = Path.Combine(RealWorld.RepositoryRoot, "content");
@@ -480,14 +481,7 @@ public sealed class CombatTickTests : IDisposable
     [Fact]
     public void ASpellThatWearsOff_TellsOnlyThatPlayer()
     {
-        Fighter.AddAffect(new Affect
-        {
-            Type = AffectType.Armor,
-            Location = AffectLocation.Armor,
-            Modifier = -20,
-            DurationHours = 0,
-            WearOffMessage = "You feel less protected."
-        });
+        Fighter.AddAffect(TestAffects.Armor(hours: 0));
 
         _tick.ProcessAffects();
 
@@ -581,7 +575,7 @@ public sealed class CombatTickTests : IDisposable
         new(id, name, name, $"{name} lies here.", "Desc", "Weapon",
             new List<string>(), new List<string>(),
             new ObjectDetails { Weapon = new ObjectWeapon(1, 4, 0, 0) },
-            new List<int>(), weight, 100, new List<ObjectAffect>());
+            new List<int>(), weight, 100, new List<IStatModifier>());
 }
 
 /// <summary>Dice that roll one value, which a test can change.</summary>

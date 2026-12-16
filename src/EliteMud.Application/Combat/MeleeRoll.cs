@@ -1,4 +1,5 @@
 using EliteMud.Application.Skills;
+using EliteMud.Application.Stats;
 using EliteMud.Application.World;
 using EliteMud.Game;
 
@@ -55,9 +56,9 @@ public sealed class MeleeRoll
 
         return _calculator.AttackHits(
             _stats.Thac0(attacker),
-            ToHit(attacker),
-            _stats.Get(victim, AffectLocation.ArmorClass),
-            _stats.Get(victim, AffectLocation.Dexterity),
+            _stats.Read<ToHit>(attacker).Value,
+            _stats.Read<ArmorClass>(victim).Value,
+            _stats.Read<Dexterity>(victim).Value,
             victimAwake: victim.Position > Position.Sleeping,
             victimOutOfMovement: victim is PlayerState { Movement: < 1 });
     }
@@ -71,7 +72,7 @@ public sealed class MeleeRoll
     /// <param name="offHand">The dual-wield attack, which swings the held weapon</param>
     public int Damage(ICombatant attacker, ICombatant victim, bool offHand = false)
     {
-        var damage = StrengthDamage(attacker) + _stats.Get(attacker, AffectLocation.Damroll);
+        var damage = StrengthDamage(attacker) + _stats.Read<Damroll>(attacker).Value;
 
         var weapon = Weapon(attacker, offHand);
         var weaponDetails = weapon?.Definition.Details?.Weapon;
@@ -80,7 +81,7 @@ public sealed class MeleeRoll
             damage += _calculator.RollDice(weaponDetails.DiceCount, weaponDetails.DiceSides);
             damage += _calculator.ApplyWeaponEffects(weapon.Definition.Flags, victim);
             // Legacy fight.c:1466: the flames burn unless the victim makes a physical save
-            if (weapon.Definition.Flags.Contains("Flame") && !_stats.Saves(victim, AffectLocation.SavingPhysical))
+            if (weapon.Definition.Flags.Contains("Flame") && !_stats.Saves(victim, new SavingThrow<SavingPhysical>()))
             {
                 damage += _calculator.RollDice(3, 6);
             }
@@ -112,16 +113,9 @@ public sealed class MeleeRoll
         return _calculator.RollDice(attack.DamageDiceCount, attack.DamageDiceSides) + attack.DamageBonus;
     }
 
-    /// <summary>Legacy: str_app tohit + hitroll + (int − 13) / 3 + (wis − 13) / 3.</summary>
-    private int ToHit(ICombatant combatant) =>
-        StrengthApply.ToHit(_stats.Get(combatant, AffectLocation.Strength), _stats.StrengthAdd(combatant))
-        + _stats.Get(combatant, AffectLocation.Hitroll)
-        + (_stats.Get(combatant, AffectLocation.Intelligence) - 13) / 3
-        + (_stats.Get(combatant, AffectLocation.Wisdom) - 13) / 3;
-
     /// <summary>Legacy str_app[STRENGTH_APPLY_INDEX(ch)].todam.</summary>
     private int StrengthDamage(ICombatant combatant) =>
-        StrengthApply.ToDamage(_stats.Get(combatant, AffectLocation.Strength), _stats.StrengthAdd(combatant));
+        StrengthApply.ToDamage(_stats.Read<Strength>(combatant).Value, _stats.StrengthAdd(combatant));
 
     /// <summary>
     /// The weapon an attack swings (legacy hit(), fight.c:1244): for the dual-wield attack the held item if it's a

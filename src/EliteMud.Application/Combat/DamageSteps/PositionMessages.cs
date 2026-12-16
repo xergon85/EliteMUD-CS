@@ -1,4 +1,5 @@
 using EliteMud.Application.Skills;
+using EliteMud.Application.Stats;
 using EliteMud.Application.World;
 using EliteMud.Game;
 
@@ -49,7 +50,7 @@ public sealed class PositionMessages : IDamageStep
     /// <summary>Both lines can come with one hit; legacy checks them separately, a miss included.</summary>
     private void Wounds(DamageContext context, PlayerState victim)
     {
-        var maxHitPoints = _stats.Get(victim, AffectLocation.MaxHit);
+        var maxHitPoints = _stats.Read<MaxHit>(victim).Value;
         if (context.Damage > maxHitPoints / 5)
         {
             context.Messages.Add(new SkillMessage(SkillMessageTarget.Victim, "That Really did HURT!", victim));

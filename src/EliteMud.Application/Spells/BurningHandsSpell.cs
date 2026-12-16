@@ -1,4 +1,5 @@
 using EliteMud.Application.Formulas;
+using EliteMud.Application.Stats;
 using EliteMud.Game;
 using EliteMud.Scripting;
 
@@ -20,7 +21,7 @@ public sealed class BurningHandsSpell : ISpellHandler, IFormulaSource
 
     public SpellMetadata Metadata { get; }
 
-    public AffectLocation? DamageSave => AffectLocation.SavingPhysical;
+    public SavingThrow DamageSave => new SavingThrow<SavingPhysical>();
 
     public int? CalculateDamage(ICombatant caster, ICombatant target)
     {

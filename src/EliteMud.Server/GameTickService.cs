@@ -1,6 +1,7 @@
 using EliteMud.Application.Ai;
 using EliteMud.Application.Combat;
 using EliteMud.Application.Session;
+using EliteMud.Application.Stats;
 using EliteMud.Application.World;
 using EliteMud.Data;
 using EliteMud.Data.Repositories;
@@ -157,13 +158,12 @@ internal sealed class GameTickService
         {
             try
             {
-                // One message per spell, though it may have several affects (bless)
-                foreach (var spell in character.TickAffects().GroupBy(affect => affect.Type))
+                // One message per affect, however many bonuses it has (bless)
+                foreach (var affect in character.TickAffects())
                 {
                     // Use custom wear-off message if available, otherwise use generic message
-                    var message = spell.Select(affect => affect.WearOffMessage).FirstOrDefault(text => text != null)
-                        ?? $"The {spell.Key.ToString().ToLowerInvariant()} spell wears off.";
-                    _output.SendLine(character, message);
+                    _output.SendLine(character,
+                        affect.WearOffMessage ?? $"The {affect.Name.ToLowerInvariant()} spell wears off.");
                 }
             }
             catch (Exception ex)
@@ -189,9 +189,9 @@ internal sealed class GameTickService
             try
             {
                 // Apply regeneration
-                var effectiveMaxHP = _stats.Get(player, AffectLocation.MaxHit);
-                var effectiveMaxMana = _stats.Get(player, AffectLocation.MaxMana);
-                var effectiveMaxMove = _stats.Get(player, AffectLocation.MaxMovement);
+                var effectiveMaxHP = _stats.Read<MaxHit>(player).Value;
+                var effectiveMaxMana = _stats.Read<MaxMana>(player).Value;
+                var effectiveMaxMove = _stats.Read<MaxMovement>(player).Value;
                 bool didRegen = RegenerationService.RegeneratePlayer(player, effectiveMaxHP, effectiveMaxMana, effectiveMaxMove);
                 
                 if (didRegen)

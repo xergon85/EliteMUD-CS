@@ -3,6 +3,7 @@ using EliteMud.Game;
 using EliteMud.Server;
 using EliteMud.Tests.Ai;
 using EliteMud.Tests.Server;
+using EliteMud.Tests.Spells;
 
 namespace EliteMud.Tests.Combat;
 
@@ -46,13 +47,13 @@ public sealed class ResistanceTests : IDisposable
     /// shows 2: at level 10 magic missile does 28, burning hands 9 and lightning bolt 16; half rounds down.
     /// </summary>
     [Theory]
-    [InlineData("magic missile", AffectLocation.SavingMagic, 14)]
-    [InlineData("magic missile", AffectLocation.SavingPhysical, 28)]
-    [InlineData("burning hands", AffectLocation.SavingPhysical, 4)]
-    [InlineData("burning hands", AffectLocation.SavingMagic, 9)]
-    [InlineData("lightning bolt", AffectLocation.SavingPhysical, 8)]
-    [InlineData("lightning bolt", AffectLocation.SavingMagic, 16)]
-    public async Task ASave_HalvesTheDamage(string spell, AffectLocation save, int damage)
+    [InlineData("magic missile", "saving_magic", 14)]
+    [InlineData("magic missile", "saving_physical", 28)]
+    [InlineData("burning hands", "saving_physical", 4)]
+    [InlineData("burning hands", "saving_magic", 9)]
+    [InlineData("lightning bolt", "saving_physical", 8)]
+    [InlineData("lightning bolt", "saving_magic", 16)]
+    public async Task ASave_HalvesTheDamage(string spell, string save, int damage)
     {
         var game = Game(roll: 2);
         var caster = Caster(game, spell);
@@ -73,7 +74,7 @@ public sealed class ResistanceTests : IDisposable
         var caster = Caster(game, "magic missile", Pit);
         var rival = Player(game, "Rival", Pit);
         var onlooker = Player(game, "Onlooker", Pit);
-        rival.Context.Player.AddAffect(Resistance(AffectLocation.MagicResistance, 100));
+        rival.Context.Player.AddAffect(Resistance("magic_resistance", 100));
 
         await game.Type(caster, "cast 'magic missile' rival");
 
@@ -99,7 +100,7 @@ public sealed class ResistanceTests : IDisposable
         var game = Game(roll);
         var caster = Caster(game, "magic missile");
         var guard = Guard();
-        guard.AddAffect(Resistance(AffectLocation.MagicResistance, 100));
+        guard.AddAffect(Resistance("magic_resistance", 100));
 
         await game.Type(caster, "cast 'magic missile' guard");
 
@@ -135,9 +136,9 @@ public sealed class ResistanceTests : IDisposable
         caster.Lines();
         await game.Type(caster, "affects");
 
-        Assert.Equal(
-            new[] { (AffectLocation.Hitroll, 2, 6), (AffectLocation.SavingMagic, 5, 6) },
-            caster.Context.Player.Affects.Select(affect => (affect.Location, affect.Modifier, affect.DurationHours)));
+        var bless = Assert.Single(caster.Context.Player.Affects);
+        Assert.Equal([("hitroll", 2), ("saving_magic", 5)], TestAffects.Bonuses(bless));
+        Assert.Equal(6, bless.DurationHours);
         var shown = string.Join("\n", caster.Lines());
         Assert.Contains("Hit Roll by +2", shown);
         Assert.Contains("Saving Throw vs Magic by +5", shown);
@@ -153,7 +154,8 @@ public sealed class ResistanceTests : IDisposable
         caster.Context.Player.WaitState = 0;
         await game.Type(caster, "cast 'bless'");
 
-        Assert.Equal(2, caster.Context.Player.Affects.Count);
+        Assert.Equal([("hitroll", 2), ("saving_magic", 5)],
+            TestAffects.Bonuses(Assert.Single(caster.Context.Player.Affects)));
     }
 
     [Fact]
@@ -163,10 +165,7 @@ public sealed class ResistanceTests : IDisposable
         var caster = Caster(game, "bless");
         await game.Type(caster, "cast 'bless'");
         caster.Lines();
-        foreach (var affect in caster.Context.Player.Affects)
-        {
-            affect.DurationHours = 0; // the last hour
-        }
+        Assert.Single(caster.Context.Player.Affects).DurationHours = 0; // the last hour
 
         game.Regenerate();
 
@@ -210,7 +209,7 @@ public sealed class ResistanceTests : IDisposable
         var caster = Caster(game, spell);
         var friend = Player(game, "Friend");
         friend.Context.Player.HitPoints = 50;
-        friend.Context.Player.AddAffect(Resistance(AffectLocation.MagicResistance, 100));
+        friend.Context.Player.AddAffect(Resistance("magic_resistance", 100));
 
         await game.Type(caster, $"cast '{spell}' friend");
 
@@ -218,14 +217,8 @@ public sealed class ResistanceTests : IDisposable
         Assert.True(friend.Context.Player.HitPoints > 50 || friend.Context.Player.Affects.Count > 1);
     }
 
-    /// <summary>An affect of its own type, so it doesn't replace another.</summary>
-    private static Affect Resistance(AffectLocation location, int modifier) => new()
-    {
-        Type = AffectType.DetectMagic,
-        Location = location,
-        Modifier = modifier,
-        DurationHours = 10
-    };
+    /// <summary>An affect of its own source, so it doesn't replace another.</summary>
+    private static Affect Resistance(string stat, int modifier) => TestAffects.Of(TestAffects.Bonus(stat, modifier));
 
     private TestGame Game(int roll = 1)
     {

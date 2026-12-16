@@ -1,8 +1,9 @@
+using EliteMud.Application.Stats;
 using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Server;
 using EliteMud.Tests.Server;
-
+using EliteMud.Tests.Spells;
 namespace EliteMud.Tests.Commands;
 
 /// <summary>
@@ -204,18 +205,15 @@ public sealed class InformationCommandTests : IDisposable
     {
         Hero.AddAffect(new Affect
         {
-            Type = AffectType.Bless, Location = AffectLocation.Hitroll, Modifier = 2, DurationHours = 6
+            Source = TestAffects.BlessSource, Name = "Bless", Modifiers = [new StatModifier<Hitroll>(2)], DurationHours = 6
         });
-        Hero.AddAffect(new Affect
-        {
-            Type = AffectType.Armor, Location = AffectLocation.ArmorClass, Modifier = -20, DurationHours = 1
-        });
+        Hero.AddAffect(TestAffects.Armor(hours: 1));
     }
 
     private static ObjectInstance Item(int instanceId, int id, string name) =>
         new(instanceId, new ObjectDefinition(
             id, name, name, $"{name} lies here.", "", "Other", new List<string>(), new List<string>(), null,
-            new List<int>(), 1, 1, new List<ObjectAffect>()));
+            new List<int>(), 1, 1, new List<IStatModifier>()));
 
     // Only the player who typed it sees anything; expected text is written with the game's #X color codes
     private async Task Shows(string line, string expected)

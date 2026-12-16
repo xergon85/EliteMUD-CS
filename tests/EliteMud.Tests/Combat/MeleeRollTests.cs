@@ -1,12 +1,13 @@
 using EliteMud.Application.Combat;
 using EliteMud.Application.Skills;
+using EliteMud.Application.Stats;
 using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Scripting;
 using EliteMud.Server;
 using EliteMud.Tests.Ai;
 using EliteMud.Tests.Server;
-
+using EliteMud.Tests.Spells;
 namespace EliteMud.Tests.Combat;
 
 /// <summary>
@@ -52,13 +53,13 @@ public class MeleeRollTests
             new Dictionary<int, MobDefinition> { [100] = mobDefinition },
             new Dictionary<int, ObjectDefinition>
             {
-                [Plate] = Worn(Plate, "plate", new ObjectAffect(AffectLocation.ArmorClass, -100)),
-                [RingOfDamage] = Worn(RingOfDamage, "ring", new ObjectAffect(AffectLocation.Damroll, 5)),
+                [Plate] = Worn(Plate, "plate", new StatModifier<ArmorClass>(-100)),
+                [RingOfDamage] = Worn(RingOfDamage, "ring", new StatModifier<Damroll>(5)),
                 [Sword] = Weapon(Sword, "sword", weight: 40, diceSides: 4),
                 [Dagger] = Weapon(Dagger, "dagger", weight: 16, diceSides: 6),
                 [Axe] = Weapon(Axe, "axe", weight: 64, diceSides: 8),
                 [FlamingSword] = Weapon(FlamingSword, "sword", weight: 40, diceSides: 4) with { Flags = ["Flame"] },
-                [Wand] = Worn(Wand, "wand", new ObjectAffect(AffectLocation.Hitroll, 0)) with
+                [Wand] = Worn(Wand, "wand", new StatModifier<Hitroll>(0)) with
                 {
                     Type = "Wand", Weight = 12
                 }
@@ -89,13 +90,7 @@ public class MeleeRollTests
     [Fact]
     public void AnArmorSpell_MakesAHitMiss()
     {
-        _victim.AddAffect(new Affect
-        {
-            Type = AffectType.Armor,
-            Location = AffectLocation.Armor,
-            Modifier = -60, // AC 40: (40 − 20) / 10 = 2, so 17 or more hits
-            DurationHours = 10
-        });
+        _victim.AddAffect(TestAffects.Lasting(10, new StatModifier<ArmorClass>(-60))); // AC 40: (40 − 20) / 10 = 2, so 17 or more hits
 
         Assert.False(Roll(15).Hits(_attacker, _victim));
     }
@@ -103,13 +98,7 @@ public class MeleeRollTests
     [Fact]
     public void ABlessSpellsHitroll_Counts()
     {
-        _attacker.AddAffect(new Affect
-        {
-            Type = AffectType.Bless,
-            Location = AffectLocation.Hitroll,
-            Modifier = 5, // THAC0 15: 7 or more hits
-            DurationHours = 10
-        });
+        _attacker.AddAffect(TestAffects.Lasting(10, new StatModifier<Hitroll>(5))); // THAC0 15: 7 or more hits
 
         Assert.True(Roll(8).Hits(_attacker, _victim));
         Assert.False(Roll(8).Hits(Player(3, "Other"), _victim));
@@ -166,13 +155,7 @@ public class MeleeRollTests
     [Fact]
     public void AMobsStrengthAffect_AddsDamage()
     {
-        _mob.AddAffect(new Affect
-        {
-            Type = AffectType.Bless,
-            Location = AffectLocation.Strength,
-            Modifier = 9, // 19: +7
-            DurationHours = 10
-        });
+        _mob.AddAffect(TestAffects.Lasting(10, new StatModifier<Strength>(9))); // 19: +7
 
         Assert.Equal(2 + 1 + 7, Roll(1).Damage(_mob, _victim));
     }
@@ -301,13 +284,7 @@ public class MeleeRollTests
     public void AMobsDexterityAffect_ChangesHowEasilyItIsHit()
     {
         Assert.False(Roll(19).Hits(_attacker, _mob)); // AC (10 − 16) / 10 = 0: needs 20
-        _mob.AddAffect(new Affect
-        {
-            Type = AffectType.Bless,
-            Location = AffectLocation.Dexterity,
-            Modifier = -10, // dexterity 0: AC 10 / 10 = 1, so 19 hits
-            DurationHours = 10
-        });
+        _mob.AddAffect(TestAffects.Lasting(10, new StatModifier<Dexterity>(-10))); // dexterity 0: AC 10 / 10 = 1, so 19 hits
 
         Assert.True(Roll(19).Hits(_attacker, _mob));
     }
@@ -348,13 +325,7 @@ public class MeleeRollTests
     public void AFlamingWeapon_BurnsUnlessTheVictimSaves(int physicalSave, int damage)
     {
         Wear(_attacker, FlamingSword, EquipmentSlot.Wield);
-        _victim.AddAffect(new Affect
-        {
-            Type = AffectType.Bless,
-            Location = AffectLocation.SavingPhysical,
-            Modifier = physicalSave,
-            DurationHours = 10
-        });
+        _victim.AddAffect(TestAffects.Lasting(10, new StatModifier<SavingPhysical>(physicalSave)));
 
         Assert.Equal(damage, Roll(4).Damage(_attacker, _victim));
     }
@@ -398,15 +369,9 @@ public class MeleeRollTests
     {
         var stats = _mob.Definition.Stats with { Intelligence = intelligence };
         var mob = new MobInstance(9, _mob.Definition with { Stats = stats });
-        mob.AddAffect(new Affect
-        {
-            Type = AffectType.Bless,
-            Location = AffectLocation.Intelligence,
-            Modifier = modifier,
-            DurationHours = 10
-        });
+        mob.AddAffect(TestAffects.Lasting(10, new StatModifier<Intelligence>(modifier)));
 
-        Assert.Equal(effective, new EffectiveStats(Rules).Get(mob, AffectLocation.Intelligence));
+        Assert.Equal(effective, new EffectiveStats(Rules).Read<Intelligence>(mob).Value);
     }
 
     private MeleeRoll Roll(int dice) => Roll(new FixedRandom(dice));
@@ -442,11 +407,11 @@ public class MeleeRollTests
         new(id, name, name, $"A {name} lies here.", "Desc", "Weapon",
             new List<string>(), new List<string>(),
             new ObjectDetails { Weapon = new ObjectWeapon(1, diceSides, 0, 0) },
-            new List<int>(), weight, 100, new List<ObjectAffect>());
+            new List<int>(), weight, 100, new List<IStatModifier>());
 
-    private static ObjectDefinition Worn(int id, string name, ObjectAffect affect) =>
+    private static ObjectDefinition Worn(int id, string name, IStatModifier modifier) =>
         new(id, name, name, $"A {name} lies here.", "Desc", "Worn",
-            new List<string>(), new List<string>(), null, new List<int>(), 1, 100, new List<ObjectAffect> { affect });
+            new List<string>(), new List<string>(), null, new List<int>(), 1, 100, new List<IStatModifier> { modifier });
 }
 
 /// <summary>Dice that roll the given values in order, then repeat the last one.</summary>

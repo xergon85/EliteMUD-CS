@@ -197,8 +197,8 @@ For `hold`, an object of type `Light` with the `Take` wear flag uses the light s
           "description": "The edge is blunted from practice."
         }
       ],
-      "affects": [
-        { "location": "Strength", "modifier": 1 }
+      "modifiers": [
+        { "stat": "strength", "modifier": 1 }
       ],
       "bitvectors": [],
       "specialProc": null
@@ -210,6 +210,45 @@ For `hold`, an object of type `Light` with the `Take` wear flag uses the light s
 ### Notes
 - `extraFlags` maps to legacy `extra_flags` bits.
 - `wearFlags` maps to legacy `wear_flags` bits.
+
+### Bonuses (`modifiers`)
+What an item adds to a stat while it is worn. Each entry names a stat by its key and gives the amount:
+
+```json
+"modifiers": [
+  { "stat": "hitroll", "modifier": 3 },
+  { "stat": "saving_magic", "modifier": 5 }
+]
+```
+
+- `stat` is a key from the stat catalog (`EliteMud.Application.StatCatalog`, generated from the stats in
+  `src/EliteMud.Application/Stats`), written exactly: `strength`, `dexterity`, `intelligence`, `wisdom`,
+  `constitution`, `charisma`, `hitroll`, `damroll`, `armor_class` (flat; lower is better), `max_hit`, `max_mana`,
+  `max_movement`, `saving_physical`, `saving_mental`, `saving_magic`, `saving_poison`, `magic_resistance`. A stat added
+  to the catalog can be used here at once.
+- A key that isn't a stat is an error (`Unknown item modifier`, with the closest key when one is near), and so is a
+  stat items can't change, such as `to_hit` (`Read-only item modifier`), and so is an entry with no `stat` or no
+  `modifier` (`Incomplete item modifier`; `0` written out is a bonus of 0), or one of the wrong JSON type, such as
+  `"modifier": "3"` (`Malformed item modifier`; nothing is converted). A legacy bonus the game doesn't have yet
+  (`age`, `weight`, `height`, `gold`, `experience`, `class`, `level`, the skill bonuses `jump` to `dive`,
+  `bitvector2`) is a warning (`Inactive item modifier`) until the catalog has a stat with that key; `none` with 0 is
+  nothing. The server still starts, without
+  that one bonus; `--validate` reports each at its file, object and field, e.g.
+  `zones/zone_030_Test.json, object 3050 (a ring), modifiers[1]`.
+- Armor class from body armor isn't written here: an `Armor` item's `details.armor.armorClass` counts times its slot's
+  factor (body 3, head and legs 2, others 1, from `wearFlags`), and `details.armor.hitPoints` and
+  `details.weapon.hitPoints` add to `max_hit`, as before.
+- The legacy import writes `modifiers`. The zone files it wrote before list bonuses as `affects`
+  (`{ "location": "Hitroll", "modifier": 2 }`), which still load, with these spellings besides the keys (any case):
+  `Str`, `Dex`, `Int`, `Wis`, `Con`, `Cha`, `Armor`/`AC`/`ArmorClass` (flat armor class), `SavingPhysical`,
+  `SavingMental`, `SavingMagic`, `SavingPoison`, `MagicResistance`, `Hit`/`HP`/`MaxHit`, `Mana`/`MaxMana`,
+  `Move`/`Movement`/`MaxMovement`. A number is not a location. An item with both lists is an error
+  (`Mixed item modifier formats`) and only `modifiers` counts, except that an empty `"affects": []` beside
+  `modifiers` is allowed (the import wrote one on every item). Either list, when written, must be a JSON array: one
+  bonus without its brackets, or `null`, is a `Malformed item modifier` error at the list, and the item loads without
+  it (and without the old list). An old entry needs its `location` and `modifier` too (`Incomplete item modifier`).
+- An object is worn where `wearSlots` says, else `wearFlags` (both loaders), and its armor rating is scaled by the same
+  slots.
 
 ## Zones (Resets/Spawns)
 **File:** `content/zones/zones.json`
@@ -266,8 +305,8 @@ This config covers what the index can't decide:
 ### Content check (`content/meta/accepted-findings.json`)
 The server checks the loaded world at startup and prints a summary (warning mode).
 `dotnet run --project src/EliteMud.Server -- --validate` prints every finding and exits with the number of errors.
-It reports broken references (exits, door keys, every reset type, portals), door keys nothing creates, and zones that
-can't be reached from the Temple. Findings that were looked at and accepted go in `accepted-findings.json`, each with
+It reports broken references (exits, door keys, every reset type, portals), door keys nothing creates, zones that
+can't be reached from the Temple, and item bonuses that can't be bound to a stat (see Objects). Findings that were looked at and accepted go in `accepted-findings.json`, each with
 a reason; an entry matches by category plus text in the location and message. An entry that matches nothing is
 reported. A test fails on any open error or warning.
 
@@ -466,18 +505,41 @@ The file is at `"version": 2`, which added `effects`.
 
   | Kind | What it does | Fields |
   |---|---|---|
-  | `heal` | restores hit points, up to the target's maximum (legacy `mag_points`, magic.c:415); an amount below 0 restores nothing, and a target above their maximum keeps what they have | `amount`: a formula with `LevelInputs`, the hit points to restore. Casting supplies the caster's level, and each cast rolls afresh. |
+  | `heal` | restores hit points, up to the target's maximum (legacy `mag_points`, magic.c:415); an amount below 0 restores nothing, and a target above their maximum keeps what they have | `amount`: a number of `LevelInputs`, the hit points to restore. Casting supplies the caster's level, and a formula may use `random`: each cast rolls afresh. |
 
   Cure light (16) and cure critic (15) are written this way. A spell that has `effects` can be cast only if the engine
-  can run all of them: an unknown `kind`, a field the kind doesn't take, a missing `amount`, more than one effect, or
-  another `targetType` leaves it out with a warning naming its number, name and why (`Spell 999 'meadow mend' can't be
-  cast: effects[0] has unknown kind 'sparkle' ...`). The rest of the content loads. A spell left out is still defined:
-  `spells` shows it to those who know it, and characters keep knowing it, but neither `cast` nor `setspell` offers it.
-  A broken `amount` formula on a spell that can be cast stops the server, as any formula does.
+  can run all of them: an unknown `kind`, a field the kind doesn't take, a missing `amount`, a value of the wrong
+  type, more than one effect, or another `targetType` leaves it out with a warning naming its number, name and why
+  (`Spell 999 'meadow mend' can't be cast: effects[0] has unknown kind 'sparkle' ...`). The warning gives every
+  problem of the effect, each at its path, such as `effects[0].amount (heal) is true; it takes a whole number, or a
+  formula of level`. A field that is `null` counts as not written; a field written twice in one object leaves the spell
+  out (`effects[0] (heal) has amount twice`), and so does `kind` written twice (`effects[0] has kind twice`). A field
+  a kind lets the content leave out takes the kind's default, which is read like a written value and checked when the
+  game starts. The rest of the content loads. A spell left out is
+  still defined: `spells` shows it to those who know it, and characters keep knowing it, but neither `cast` nor
+  `setspell` offers it. A broken `amount` formula on a spell that can be cast stops the server, as any formula does.
+
+  **Numbers.** A number field, such as `amount`, takes either form:
+
+  | Written | Is |
+  |---|---|
+  | `"amount": 7` | the whole number 7 at every use. A fraction (`2.5`, `7.0`) or a number beyond what a whole number can hold (about ±2.1 billion) leaves the spell out. |
+  | `"amount": "return 7 + div(level, 4)"` | a formula (see Formulas), worked out at each use with the field's inputs. |
+
+  Text is always a formula: `"amount": "7"` isn't Lua and stops the server as a broken formula, named by its path
+  (`meadow mend.effects[0].amount`). `true`, an object or a list is the wrong type. A kind says for each number
+  whether its formula may use `random`; one whose number is kept and worked out again later, such as a bonus, may
+  not, and the check refuses it by any name (`random`, `math.random`, `local m = math; m.random`), saying the formula
+  `uses random, which it can't`; so does `randomseed`, and `math["random"]` (text elsewhere, as in `#"random"`,
+  doesn't count); a name built or kept in a variable while it runs
+  (`math["ran" .. "dom"]`) fails when it runs.
 - `mechanics` - the formulas of the spells written as a class in code (armor, bless, burning hands, lightning bolt,
   magic missile): `damageFormula`, or `durationFormula` with the bonuses of an affect. A spell with a class of its own
   can't have `effects`; it is left out with a warning. Whether a cast fails is no formula: it is the same roll for
-  every spell (`SpellCasting`).
+  every spell (`SpellCasting`). A character's saved affect holds its time left and the level it was cast at, not its
+  bonuses: they are worked out again from these formulas when the character logs in, so a changed bonus reaches
+  characters who have the affect, for the time they had left. An affect saved before saves held the level keeps its
+  saved amount for a bonus whose formula reads `level`.
 - A spell with neither `effects` nor a class can't be cast, and is left out with a warning.
 
 **Version 1 content.** Before `effects`, a heal was `mechanics.healingFormula`. A spell written that way, without

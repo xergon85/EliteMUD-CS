@@ -1,3 +1,4 @@
+using EliteMud.Application.Stats;
 using EliteMud.Game;
 using EliteMud.Scripting;
 
@@ -10,17 +11,33 @@ public sealed record EffectBinding(IBoundEffect? Effect, IReadOnlyList<string> P
 /// The kinds of effect the content can name, each with its handler. The kinds the game has are added in
 /// <see cref="GameEffects"/>.
 /// </summary>
-public sealed class EffectCatalog(FormulaEvaluator formulas)
+/// <param name="stats">The stats effects can name: the game's catalog unless given</param>
+public sealed class EffectCatalog(FormulaEvaluator formulas, IReadOnlyList<StatInfo>? stats = null)
 {
+    private readonly IReadOnlyList<StatInfo> _stats = stats ?? StatCatalog.All;
+
     private readonly Dictionary<string, (string Purpose, Func<SpellEffect, string, EffectBinding> Bind)> _kinds = new();
 
-    /// <summary>A kind and its handler: they must agree on the concrete effect and the result.</summary>
+    /// <summary>
+    /// A kind and its handler: they must agree on the concrete effect and the result. Its name, purpose and fields are
+    /// read once, here, and what is checked here is what binds the content.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">If the kind is added twice, or has a default content couldn't have</exception>
     public EffectCatalog Add<TEffect, TResult>(
         EffectKind<TEffect, TResult> kind, IEffectHandler<TEffect, TResult> handler)
     {
-        if (!_kinds.TryAdd(kind.Kind, (kind.Purpose, (content, owner) => kind.Bind(content, owner, formulas, handler))))
+        var declared = new EffectDeclaration(kind.Kind, kind.Purpose, [.. kind.Fields]);
+        var defaults = FieldReader.Defaults(declared.Kind, declared.Fields, formulas, _stats);
+        if (defaults.Count > 0)
         {
-            throw new InvalidOperationException($"Effect kind '{kind.Kind}' is added twice.");
+            throw new InvalidOperationException(
+                $"Effect kind '{declared.Kind}' has a default content couldn't have: {string.Join("; ", defaults)}");
+        }
+
+        if (!_kinds.TryAdd(declared.Kind,
+                (declared.Purpose, (content, owner) => kind.Bind(content, owner, declared, formulas, _stats, handler))))
+        {
+            throw new InvalidOperationException($"Effect kind '{declared.Kind}' is added twice.");
         }
 
         return this;

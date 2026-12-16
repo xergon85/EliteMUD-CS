@@ -1,4 +1,5 @@
 using System.Net;
+using EliteMud.Application.Affects;
 using EliteMud.Application.Ai;
 using EliteMud.Application.Combat;
 using EliteMud.Application.Commands.Shared;
@@ -39,17 +40,18 @@ internal static class ServerBootstrap
         IReadOnlyList<MobDefinition> mobs;
         IReadOnlyList<ObjectDefinition> objects;
         IReadOnlyList<ZoneDefinition> zones;
+        IReadOnlyList<ContentFinding> itemFindings;
 
         // Try loading from zone-grouped files first
         var zonesDirectory = Path.Combine(contentRoot, "..", "zones");
         if (Directory.Exists(zonesDirectory))
         {
             Log.LogInformation("Found zone-grouped content in {Path}", zonesDirectory);
-            (world, mobs, objects, zones) = ContentLoader.LoadFromZoneFiles(zonesDirectory);
+            (world, mobs, objects, zones, itemFindings) = ContentLoader.LoadFromZoneFiles(zonesDirectory);
 
             if (world is not null)
             {
-                PrintValidationSummary(world, mobs, objects, zones);
+                PrintValidationSummary(world, mobs, objects, zones, itemFindings);
                 return CreateServerFromContent(port, world, mobs, objects, zones, contentRoot);
             }
         }
@@ -68,8 +70,13 @@ internal static class ServerBootstrap
         }
 
         mobs = ContentLoader.LoadMobs(contentRoot);
-        objects = ContentLoader.LoadObjects(contentRoot);
+        (objects, itemFindings) = ContentLoader.LoadObjects(contentRoot);
         zones = ContentLoader.LoadZones(contentRoot);
+        foreach (var line in ContentValidationReport.Details(itemFindings))
+        {
+            Log.LogWarning("Item bonus skipped: {Finding}", line);
+        }
+
         Log.LogInformation(
             "Loaded {Mobs} mobs, {Objects} objects, {Zones} zones from {Path}.",
             mobs.Count, objects.Count, zones.Count, contentRoot);
@@ -142,6 +149,7 @@ internal static class ServerBootstrap
             .AddSingleton(spellMetadataRegistry)
             .AddSingleton(skillRegistry)
             .AddSingleton(spellRegistry)
+            .AddSingleton(AffectDefinitions.Of(spellRegistry))
             .AddSingleton(formulaEvaluator)
             .AddSingleton(rulesContent)
             .AddSingleton<ExperienceService>()
@@ -193,7 +201,8 @@ internal static class ServerBootstrap
         var saveQueue = services.GetRequiredService<CharacterSaveQueue>();
 
         var server = new TelnetServer(IPAddress.Any, port, promptCatalog, commandRouter, connectionRegistry,
-            authHandler, services, ipBanService, worldState, saveQueue, services.GetRequiredService<GameStateGate>(),
+            authHandler, services, ipBanService, worldState, services.GetRequiredService<AffectDefinitions>(), saveQueue,
+            services.GetRequiredService<GameStateGate>(),
             services.GetRequiredService<ILogger<TelnetServer>>(), services.GetRequiredService<ILogger<TelnetSession>>());
         return (server, tickService, services.GetRequiredService<InputPulse>());
     }
@@ -290,14 +299,14 @@ internal static class ServerBootstrap
     public static int ValidateContent()
     {
         var zonesDirectory = Path.Combine(ResolveContentRoot(), "..", "zones");
-        var (world, mobs, objects, zones) = ContentLoader.LoadFromZoneFiles(zonesDirectory);
+        var (world, mobs, objects, zones, itemFindings) = ContentLoader.LoadFromZoneFiles(zonesDirectory);
         if (world is null)
         {
             Console.WriteLine($"No world content found in {zonesDirectory}.");
             return 1;
         }
 
-        var findings = Validate(world, mobs, objects, zones);
+        var findings = Validate(world, mobs, objects, zones, itemFindings);
         Console.WriteLine();
         foreach (var line in ContentValidationReport.Details(findings))
         {
@@ -412,9 +421,10 @@ internal static class ServerBootstrap
         WorldDefinition world,
         IReadOnlyList<MobDefinition> mobs,
         IReadOnlyList<ObjectDefinition> objects,
-        IReadOnlyList<ZoneDefinition> zones)
+        IReadOnlyList<ZoneDefinition> zones,
+        IReadOnlyList<ContentFinding> itemFindings)
     {
-        var findings = Validate(world, mobs, objects, zones);
+        var findings = Validate(world, mobs, objects, zones, itemFindings);
         if (findings.Count == 0)
         {
             Log.LogInformation("Content check: no problems found.");
@@ -432,13 +442,15 @@ internal static class ServerBootstrap
         WorldDefinition world,
         IReadOnlyList<MobDefinition> mobs,
         IReadOnlyList<ObjectDefinition> objects,
-        IReadOnlyList<ZoneDefinition> zones) =>
+        IReadOnlyList<ZoneDefinition> zones,
+        IReadOnlyList<ContentFinding> itemFindings) =>
         ContentValidator.Validate(
             world,
             mobs.GroupBy(mob => mob.Id).ToDictionary(group => group.Key, group => group.First()),
             objects.GroupBy(obj => obj.Id).ToDictionary(group => group.Key, group => group.First()),
             zones,
-            ContentLoader.LoadAcceptedFindings(ResolveContentRoot()));
+            ContentLoader.LoadAcceptedFindings(ResolveContentRoot()),
+            itemFindings);
 
     private static WorldState BuildWorldState(
         WorldDefinition world,

@@ -160,11 +160,9 @@ public sealed class MobInstance : ICombatant
 
     public IReadOnlyList<Affect> Affects => _affects.All;
 
-    public void AddAffect(Affect affect) => _affects.Add([affect]);
+    public void AddAffect(Affect affect) => _affects.Add(affect);
 
-    public void AddAffects(IReadOnlyCollection<Affect> affects) => _affects.Add(affects);
-
-    public bool RemoveAffect(AffectType type) => _affects.Remove(type);
+    public bool RemoveAffect(AffectSource source) => _affects.Remove(source);
 
     public List<Affect> TickAffects() => _affects.Tick();
     

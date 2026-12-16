@@ -99,11 +99,11 @@ public class PortalCommandTests : IDisposable
             12037, "entrance circus", "Circus Maximus entrance", "Long", "Desc", "Portal",
             new List<string>(), new List<string>(), null,
             new List<int> { Destination, portalFlags, TicketId, minLevel, -1, -1 },
-            0, 0, new List<ObjectAffect>());
+            0, 0, new List<IStatModifier>());
         var ticketDef = new ObjectDefinition(
             TicketId, "ticket circus", "an circus ticket", "Long", "Desc", "Key",
             new List<string> { "Take" }, new List<string>(), null, new List<int>(),
-            1, 10, new List<ObjectAffect>());
+            1, 10, new List<IStatModifier>());
 
         var portal = new ObjectInstance(1, portalDef);
         var roomObjects = new List<ObjectInstance> { portal };

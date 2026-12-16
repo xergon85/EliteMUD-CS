@@ -2,6 +2,7 @@ using EliteMud.Application.Effects;
 using EliteMud.Application.Formulas;
 using EliteMud.Application.Skills;
 using EliteMud.Game;
+using EliteMud.Scripting;
 
 namespace EliteMud.Tests.Effects;
 
@@ -14,16 +15,16 @@ public readonly record struct Marked(int Value);
 /// <summary><c>test-mark</c>: its value is a formula at the level supplied.</summary>
 public sealed class MarkEffect : EffectKind<Mark, Marked>
 {
-    private static readonly NumberFormula<LevelInputs> Value = new("value", "the number to mark with");
+    private static readonly NumberField<LevelInputs> Value = new("value", "the number to mark with", Randomness.Allowed);
 
     public override string Kind => "test-mark";
 
     public override string Purpose => "marks the target with a number";
 
-    protected override IReadOnlyList<IEffectField> Fields => [Value];
+    public override IReadOnlyList<EffectField> Fields => [Value];
 
     protected override Mark Resolve(BoundFields fields, EffectUse use) =>
-        new(fields.Evaluate(Value, new LevelInputs(use.Level)));
+        new(fields.Get(Value).At(new LevelInputs(use.Level)));
 
     protected override IEnumerable<SkillMessage> Tell(Marked marked, EffectUse use) =>
         [new(SkillMessageTarget.Actor, $"Your $t marks $N with {marked.Value}.", use.Target, use.Spell.Name)];

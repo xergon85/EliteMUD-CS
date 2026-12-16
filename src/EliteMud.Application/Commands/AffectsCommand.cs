@@ -1,4 +1,5 @@
 using EliteMud.Application.Commands.Shared;
+using EliteMud.Application.Stats;
 using EliteMud.Game;
 using System.Text;
 
@@ -24,75 +25,56 @@ public sealed class AffectsCommand : ICommand
         output.AppendLine("#GAffects:#N");
         output.AppendLine();
 
+        // One entry per bonus, as each used to be an affect of its own; an affect with none has one entry
         foreach (var affect in affects)
         {
-            // Format: "Spell: Armor"
-            var spellName = GetAffectName(affect.Type);
-            output.AppendLine($"#CSpell:#N {spellName}");
-
-            // Format: "  Modifies: Armor Class by -20"
-            if (affect.Modifier != 0)
+            foreach (var modifier in affect.Modifiers.DefaultIfEmpty())
             {
-                var locationName = GetLocationName(affect.Location);
-                var modifierText = affect.Modifier > 0 ? $"+{affect.Modifier}" : $"{affect.Modifier}";
-                output.AppendLine($"  #YModifies:#N {locationName} by {modifierText}");
-            }
+                // Format: "Spell: Armor"
+                output.AppendLine($"#CSpell:#N {affect.Name}");
 
-            // Format: "  Duration: 24 hours"
-            var hoursText = affect.DurationHours == 1 ? "hour" : "hours";
-            output.AppendLine($"  #BDuration:#N {affect.DurationHours} {hoursText}");
-            
-            output.AppendLine();
+                // Format: "  Modifies: Armor Class by -20"
+                if (modifier is { Amount: not 0 } bonus)
+                {
+                    var modifierText = bonus.Amount > 0 ? $"+{bonus.Amount}" : $"{bonus.Amount}";
+                    output.AppendLine($"  #YModifies:#N {StatName(bonus)} by {modifierText}");
+                }
+
+                // Format: "  Duration: 24 hours"
+                var hoursText = affect.DurationHours == 1 ? "hour" : "hours";
+                output.AppendLine($"  #BDuration:#N {affect.DurationHours} {hoursText}");
+
+                output.AppendLine();
+            }
         }
 
         context.Reply(output.ToString().TrimEnd());
     }
 
-    /// <summary>
-    /// Get friendly name for affect type.
-    /// </summary>
-    private static string GetAffectName(AffectType type)
-    {
-        return type switch
-        {
-            AffectType.Armor => "Armor",
-            AffectType.Bless => "Bless",
-            AffectType.Curse => "Curse",
-            AffectType.Poison => "Poison",
-            AffectType.DetectInvisibility => "Detect Invisibility",
-            AffectType.DetectMagic => "Detect Magic",
-            AffectType.DetectPoison => "Detect Poison",
-            AffectType.Sanctuary => "Sanctuary",
-            _ => type.ToString()
-        };
-    }
+    /// <summary>The name of the stat a bonus changes; its key for a stat with no name here.</summary>
+    private static string StatName(IStatModifier modifier) =>
+        StatCatalog.All.FirstOrDefault(stat => stat.Makes(modifier)) is { } stat
+            ? StatNames.GetValueOrDefault(stat.Stat, stat.Key)
+            : "None";
 
-    /// <summary>
-    /// Get friendly name for affect location.
-    /// </summary>
-    private static string GetLocationName(AffectLocation location)
+    private static readonly Dictionary<Type, string> StatNames = new()
     {
-        return location switch
-        {
-            AffectLocation.None => "None",
-            AffectLocation.Strength => "Strength",
-            AffectLocation.Dexterity => "Dexterity",
-            AffectLocation.Intelligence => "Intelligence",
-            AffectLocation.Wisdom => "Wisdom",
-            AffectLocation.Constitution => "Constitution",
-            AffectLocation.Charisma => "Charisma",
-            AffectLocation.MaxHit => "Max Hit Points",
-            AffectLocation.MaxMana => "Max Mana",
-            AffectLocation.MaxMovement => "Max Movement",
-            AffectLocation.ArmorClass => "Armor Class",
-            AffectLocation.Hitroll => "Hit Roll",
-            AffectLocation.Damroll => "Damage Roll",
-            AffectLocation.SavingPhysical => "Saving Throw vs Physical",
-            AffectLocation.SavingMental => "Saving Throw vs Mental",
-            AffectLocation.SavingMagic => "Saving Throw vs Magic",
-            AffectLocation.SavingPoison => "Saving Throw vs Poison",
-            AffectLocation.MagicResistance => "Magic Resistance",
-            _ => location.ToString()
-        };
-    }
+        [typeof(Strength)] = "Strength",
+        [typeof(Dexterity)] = "Dexterity",
+        [typeof(Intelligence)] = "Intelligence",
+        [typeof(Wisdom)] = "Wisdom",
+        [typeof(Constitution)] = "Constitution",
+        [typeof(Charisma)] = "Charisma",
+        [typeof(MaxHit)] = "Max Hit Points",
+        [typeof(MaxMana)] = "Max Mana",
+        [typeof(MaxMovement)] = "Max Movement",
+        [typeof(ArmorClass)] = "Armor Class",
+        [typeof(Hitroll)] = "Hit Roll",
+        [typeof(Damroll)] = "Damage Roll",
+        [typeof(SavingPhysical)] = "Saving Throw vs Physical",
+        [typeof(SavingMental)] = "Saving Throw vs Mental",
+        [typeof(SavingMagic)] = "Saving Throw vs Magic",
+        [typeof(SavingPoison)] = "Saving Throw vs Poison",
+        [typeof(MagicResistance)] = "Magic Resistance"
+    };
 }
