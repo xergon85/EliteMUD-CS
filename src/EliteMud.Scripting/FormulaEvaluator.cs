@@ -54,6 +54,15 @@ public sealed class FormulaEvaluator
     /// <returns>Integer result (truncated toward zero)</returns>
     /// <exception cref="FormulaEvaluationException">If the formula fails, reads an unknown variable or returns the wrong type</exception>
     public int EvaluateInt(
+        string formula, object context, string? name = null, Randomness randomness = Randomness.Allowed) =>
+        (int)EvaluateNumber(formula, context, name, randomness);
+
+    /// <summary>
+    /// Evaluate a formula that returns a number, as Lua has it: a fraction, a number beyond an int's or not a number
+    /// at all (0/0, 1/0) as it came, for a caller that checks it before making it whole.
+    /// </summary>
+    /// <exception cref="FormulaEvaluationException">If the formula fails, reads an unknown variable or returns the wrong type</exception>
+    public double EvaluateNumber(
         string formula, object context, string? name = null, Randomness randomness = Randomness.Allowed)
     {
         var result = Evaluate(formula, context, name, randomness);
@@ -63,7 +72,7 @@ public sealed class FormulaEvaluator
                 $"{Describe(formula, name)} returned {result.Type} but expected a number.");
         }
 
-        return (int)result.Number;
+        return result.Number;
     }
 
     /// <summary>

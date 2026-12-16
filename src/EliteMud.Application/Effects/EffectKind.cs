@@ -61,11 +61,14 @@ public abstract class EffectKind<TEffect, TResult>
     {
         public IAffectDefinition? Affect => affect;
 
-        public IEffectOutcome Apply(EffectUse use)
+        public PreparedEffect Prepare(EffectUse use)
         {
             var effect = affect is null ? kind.Resolve(fields, use) : kind.Resolve(fields, use, affect);
-            var result = handler.Apply(effect, use.Target);
-            return new EffectOutcome<TResult>(result, kind.Tell(result, use).ToList());
+            return new PreparedEffect(() =>
+            {
+                var result = handler.Apply(effect, use.Target);
+                return new EffectOutcome<TResult>(result, kind.Tell(result, use).ToList());
+            });
         }
 
         public IEnumerable<FormulaSlot> FormulaSlots => formulas;

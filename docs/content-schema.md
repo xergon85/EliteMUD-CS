@@ -502,7 +502,7 @@ The file is at `"version": 2`, which added `effects`.
   | Kind | What it does | Fields |
   |---|---|---|
   | `heal` | restores hit points, up to the target's maximum (legacy `mag_points`, magic.c:415); an amount below 0 restores nothing, and a target above their maximum keeps what they have | `amount`: a number of `LevelInputs`, the hit points to restore. Casting supplies the caster's level, and a formula may use `random`: each cast rolls afresh. |
-  | `apply_affect` | gives the target bonuses to stats for a time, as one affect of the spell with one timer (legacy `mag_affects`, magic.c:526); a recast while it is on renews its time | `duration`: a number of `LevelInputs`, at least 0, the game hours it lasts; it may use `random`, rolled once per cast. `modifiers`: a list of one or more `{ "stat", "modifier" }`, each a stat effects can change, by its key (as an item's bonuses), and a number of `LevelInputs` without `random`. `renewal` (optional, `"average"`): how a recast renews the time left. `messages` (optional): `recipient`, `room` and `wearOff` text. |
+  | `apply_affect` | gives the target bonuses to stats for a time, as one affect of the spell with one timer (legacy `mag_affects`, magic.c:526); a recast while it is on renews its time | `duration`: a number of `LevelInputs`, at least 0, the game hours it lasts; it may use `random`, rolled once per cast. `modifiers`: a list of one or more `{ "stat", "modifier" }`, each a stat effects can change, by its key (as an item's bonuses), and a number of `LevelInputs` without `random`; each stat once per effect. `renewal` (optional, `"average"`): how a recast renews the time left. `messages` (optional): `recipient`, `room` and `wearOff` text. |
 
   Cure light (16) and cure critic (15) are heals; armor (1) and bless (3) are `apply_affect`:
 
@@ -528,6 +528,18 @@ The file is at `"version": 2`, which added `effects`.
   are the content's when the character logs in, so a changed bonus reaches everyone who has it, for the time they
   had left. A save of an affect whose spell the content no longer has, or can't cast, grants nothing and is kept as
   it was, with a warning, until the spell is back.
+
+  **Each stat once.** One effect changes a stat once: a second `armor_class` in the same `modifiers` leaves the spell
+  out (`effects[0].modifiers[1].stat (apply_affect) is 'armor_class' a second time; an effect changes each stat
+  once`), since a save that holds a bonus's amount without its level tells the bonuses apart by their stat. Two
+  spells that change the same stat still both count.
+
+  **A duration that comes to no number of hours.** A `duration` formula is checked as it is worked out, before it is
+  made whole: below 0 (`-0.5` included), not a number (`0/0`, `1/0`) or beyond what a whole number can hold
+  (`1e12`) is the content's mistake. The cast then does nothing: the caster is told `Something is wrong with that
+  spell, and nothing happens.`, pays no mana, learns nothing, and keeps the wait of a cast; the target keeps what
+  they had; the error is logged with the formula's name (`<spell>.effects[0].duration`). A positive fraction is its
+  whole hours (`3.7` is 3). Any formula of a spell that fails as it is cast is handled so, before anything is spent.
 
   **Messages.** All three are optional; one left out, or `""`, is the game's own line. `recipient` is what the
   target is told instead of `You cast <spell> on <target>.`/nothing (the caster is still told that they cast it on

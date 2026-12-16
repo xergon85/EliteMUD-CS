@@ -9,8 +9,11 @@ using EliteMud.Scripting;
 
 namespace EliteMud.Application.Effects;
 
-/// <summary>Give this affect, at that level, from that origin: what apply_affect comes to for one use.</summary>
-public sealed record ApplyAffect(ContentAffect Affect, int Level, AffectOrigin Origin);
+/// <summary>
+/// What apply_affect comes to for one use: the affect of that definition, fresh, its hours and bonuses worked out at
+/// the use's level, before anything changes.
+/// </summary>
+public sealed record ApplyAffect(ContentAffect Definition, Affect Fresh);
 
 /// <summary>
 /// The affect apply_affect gave, the hours it has, and, when it renewed one that was on, the hours that one had left.
@@ -38,7 +41,11 @@ public sealed class ApplyAffectEffect : EffectKind<ApplyAffect, AffectGiven>
 
     private static readonly ListField<AffectBonus> Modifiers = new("modifiers", "stats it changes",
         new ObjectField<AffectBonus>("bonus", "stat and the amount it changes",
-            bonus => Bonus(bonus.Get(Stat), bonus.Get(Amount)), Stat, Amount)) { AtLeastOne = true };
+            bonus => Bonus(bonus.Get(Stat), bonus.Get(Amount)), Stat, Amount))
+    {
+        // Each stat once: a save of bonuses without their level tells them apart by their stat
+        AtLeastOne = true, UniqueBy = (Stat, bonus => bonus.Stat.Key)
+    };
 
     private static readonly EffectField<string> Recipient =
         new TextField("recipient", "line the one it lands on gets, instead of that it was cast").Or("");
@@ -76,7 +83,7 @@ public sealed class ApplyAffectEffect : EffectKind<ApplyAffect, AffectGiven>
         throw new UnreachableException("apply_affect is always bound with its affect");
 
     protected override ApplyAffect Resolve(BoundFields fields, EffectUse use, IAffectDefinition affect) =>
-        new((ContentAffect)affect, use.Level, AffectOrigin.Cast(use.Spell.Id));
+        new((ContentAffect)affect, affect.Give(use.Level, AffectOrigin.Cast(use.Spell.Id)));
 
     protected override IEnumerable<SkillMessage> Tell(AffectGiven given, EffectUse use) =>
         AffectMessages.Cast(given.Affect, use.Spell.Name, use.Actor, use.Target);
@@ -133,21 +140,21 @@ public sealed class ContentAffect : IAffectDefinition
 }
 
 /// <summary>
-/// Gives an affect to anyone, players and mobs alike: worked out whole first, then renewing the time left of one of
-/// its source that is on, then on the target in one step.
+/// Gives an affect, worked out whole already, to anyone, players and mobs alike: renewing the time left of one of its
+/// source that is on, then on the target in one step.
 /// </summary>
 public sealed class ApplyAffectHandler : IEffectHandler<ApplyAffect, AffectGiven>
 {
     public AffectGiven Apply(ApplyAffect apply, ICombatant target)
     {
-        var affect = ((IAffectDefinition)apply.Affect).Give(apply.Level, apply.Origin);
+        var affect = apply.Fresh;
         int? left = target.Affects.FirstOrDefault(on => on.Source == affect.Source)?.DurationHours;
         if (left is { } hours)
         {
-            affect.DurationHours = apply.Affect.Renew(hours, affect.DurationHours);
+            affect.DurationHours = apply.Definition.Renew(hours, affect.DurationHours);
         }
 
         target.AddAffect(affect);
-        return new AffectGiven(apply.Affect, affect.DurationHours, left);
+        return new AffectGiven(apply.Definition, affect.DurationHours, left);
     }
 }

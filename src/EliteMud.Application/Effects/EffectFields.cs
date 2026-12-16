@@ -83,7 +83,9 @@ public sealed class NumberField<TInputs>(string name, string purpose, Randomness
 
     /// <summary>
     /// The least it may be, if any: a number written below it is a problem in the content, and a formula that comes
-    /// below it fails when it is worked out, before anything is done with it.
+    /// below it fails when it is worked out, before anything is done with it. So does a formula of such a field that
+    /// comes to no number (0/0, 1/0) or to more than a whole number can hold: it is checked before it is made whole,
+    /// so -0.5 fails rather than being 0, while 3.7 is 3.
     /// </summary>
     public int? AtLeast { get; init; }
 
@@ -135,8 +137,10 @@ public sealed class BoundNumber<TInputs> where TInputs : notnull
         (_written, _formula, _formulas, _atLeast) = (written, formula, formulas, atLeast);
 
     /// <summary>The number for these inputs; a formula that may roll rolls afresh at each call.</summary>
-    /// <exception cref="FormulaEvaluationException">If the formula fails, or comes below the least its field takes</exception>
-    public int At(TInputs inputs) => _formula is { } slot ? Checked(slot, Evaluate(slot, inputs)) : _written;
+    /// <exception cref="FormulaEvaluationException">
+    /// If the formula fails, or, for a field with a least value, comes below it, to no number or beyond a whole number
+    /// </exception>
+    public int At(TInputs inputs) => _formula is { } slot ? Evaluate(slot, inputs) : _written;
 
     /// <summary>
     /// The number when there are no inputs to give, as for a saved affect whose level an old save didn't hold: as
@@ -158,7 +162,7 @@ public sealed class BoundNumber<TInputs> where TInputs : notnull
         // formula that fails for another reason fails here too
         try
         {
-            return Checked(slot, Evaluate(slot, new NoInputs()));
+            return Evaluate(slot, new NoInputs());
         }
         catch (FormulaEvaluationException error) when (error.InnerException is ScriptRuntimeException
                                                        && error.Message.Contains("unknown variable"))
@@ -167,13 +171,24 @@ public sealed class BoundNumber<TInputs> where TInputs : notnull
         }
     }
 
-    private int Evaluate(FormulaSlot slot, object inputs) =>
-        _formulas.EvaluateInt(slot.Formula!, inputs, slot.Name, slot.Randomness);
+    /// <summary>Worked out once, so a formula that rolls rolls once; checked before it is made whole.</summary>
+    private int Evaluate(FormulaSlot slot, object inputs)
+    {
+        if (_atLeast is not { } least)
+        {
+            return _formulas.EvaluateInt(slot.Formula!, inputs, slot.Name, slot.Randomness);
+        }
 
-    private int Checked(FormulaSlot slot, int number) => number < _atLeast
-        ? throw new FormulaEvaluationException(
-            $"Formula {slot.Name} ({slot.Formula}) came to {number}, below the least it takes, {_atLeast}.")
-        : number;
+        var number = _formulas.EvaluateNumber(slot.Formula!, inputs, slot.Name, slot.Randomness);
+        var why = double.IsNaN(number) || double.IsInfinity(number) ? "which is no number"
+            : number < least ? $"below the least it takes, {least}"
+            : number >= int.MaxValue + 1.0 ? "beyond the whole numbers the game can count"
+            : null;
+        return why is null
+            ? (int)number
+            : throw new FormulaEvaluationException(
+                $"Formula {slot.Name} ({slot.Formula}) came to {number.ToString(System.Globalization.CultureInfo.InvariantCulture)}, {why}.");
+    }
 }
 
 /// <summary>Text, as written: a message is a template its delivery fills in, not something read here.</summary>
@@ -247,6 +262,12 @@ public sealed class ListField<T>(string name, string purpose, EffectField<T> ent
     /// <summary>Whether an empty list is a problem in the content.</summary>
     public bool AtLeastOne { get; init; }
 
+    /// <summary>
+    /// If set, no two entries may have the same key: one that repeats an earlier one's is a problem at its part
+    /// (<c>modifiers[1].stat</c>), named by that key.
+    /// </summary>
+    public (EffectField Part, Func<T, string> Key)? UniqueBy { get; init; }
+
     internal override string PartPath(string path, EffectField part) => $"{path}[]";
 
     public override string Takes => AtLeastOne ? $"a list of one or more, each {entry.Takes}" : "a list";
@@ -263,7 +284,21 @@ public sealed class ListField<T>(string name, string purpose, EffectField<T> ent
             reader.Problem(at, $"is an empty list; it takes {Takes}");
         }
 
-        return value.EnumerateArray().Select((item, index) => entry.Read(item, $"{at}[{index}]", reader)).ToList();
+        var entries = value.EnumerateArray().Select((item, index) => entry.Read(item, $"{at}[{index}]", reader)).ToList();
+        if (UniqueBy is var (part, key))
+        {
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var (read, index) in entries.Select((read, index) => (read, index)).Where(read => read.read is not null))
+            {
+                if (!seen.Add(key(read)))
+                {
+                    reader.Problem($"{at}[{index}].{part.Name}",
+                        $"is '{key(read)}' a second time; an effect changes each {part.Name} once");
+                }
+            }
+        }
+
+        return entries;
     }
 }
 

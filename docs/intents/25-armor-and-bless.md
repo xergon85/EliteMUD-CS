@@ -233,6 +233,22 @@ do (`BuffFixture`).
      unknown-kind warnings (`MeadowMendTests`, `EffectCatalogTests`) and the two harmful-affect tests in
      `CastCommandTests` (see Different on purpose).
 
+8. **From the owner's review.** A duration that comes to no number of hours when it is cast must not end the
+   caster's connection or charge them; a stat written twice in one effect must not make a save's amount count twice;
+   a duration must be checked before it is made whole.
+   - Tests: `BuffFailureTests.ADurationThatIsNoNumberOfHours_ChangesNothing_AndKeepsTheCasterConnected` (11 cases: a
+     duration of `-5`, `-0.5`, `1e12`, `-1e12`, `2147483648`, `1/0`, `-1/0` and `0/0`, at the level 20 friend's cast,
+     fresh and renewing the hero's bless copy: `Something is wrong with that spell, and nothing happens.`, mana 100,
+     proficiency 90 and no spellgain time, the hero's affect the same object with the same hours, level, origin and
+     bonuses, one error logged with the `FormulaEvaluationException` naming `test blessing.effects[0].duration`, and
+     the friend still connected and typing), `BuffFailureTests.APositiveFraction_IsItsWholeHours` (`3.7` is 3),
+     `BuffFailureTests.ARandomDuration_RollsOnce` (one `random(1, 20)` roll, the check before it is given included),
+     `BuffFailureTests.AStatWrittenTwice_LeavesTheSpellOut` (`armor_class` twice, one of them by level, and `hitroll`
+     at 0 and 2 around a `damroll`: `effects[0].modifiers[1].stat (apply_affect) is 'armor_class' a second time; an
+     effect changes each stat once`, and the spell is left out), `BuffFailureTests.TheSameStat_FromTwoSpells_Stacks`
+     (armor's −20 and a copy's −10 make −30). Concentration, no-magic rooms and ordinary casts keep their tests
+     (`CastCommandTests`, `CastDamageTests`), unchanged and passing.
+
 The engine stays generic: `AffectRuleTests.ThePath_DependsOnNoSpell_AndNotOnTheOldRows` (the affect path depends on
 no `apply_affect` type and no renewal policy), `AffectRuleTests.ThePath_NamesNoSpell` (read as syntax: no
 `ArmorSpell`, `BlessSpell`, `Armor`, `Bless`, `AverageRenewal`, spell name or policy name in the affect path,
@@ -245,9 +261,11 @@ only in the stats' own files and the content adapter's old vocabularies, now wit
 Written before the code, against `776d587`: the tests of scenarios 1, 2, 3, 4 and 6 (20 cases), of which 15 failed
 and 5 passed (the two fresh casts, bless's expiry and armor's first phrase with dice 0, bless 6 staying 6, and a
 retired armor staying retired), as they should: the classes did that already. `BuffContentTests` was written once
-`apply_affect` existed.
+`apply_affect` existed. Scenario 8's tests were written before their fixes: the 11 duration cases and the 2
+repeated-stat cases failed (an exception through the input pulse, which ended the connection, a one-tick affect for
+`-0.5`, or the spell bound), and the fraction, the one roll and the stacking passed, as they should.
 
-The full suite: 1,622 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
+The full suite: 1,638 tests, all passing but `LegacyImporterTests.ImportAsync_WritesObjectData`, which fails at
 `776d587` too (1,571 of 1,572 there). `--validate` on the real content finds no spell or formula problem and exits 0,
 and the server starts with the seven spells and no warning.
 
@@ -320,6 +338,19 @@ public sealed class ApplyAffectHandler : IEffectHandler<ApplyAffect, AffectGiven
   they are left out.
 - `content/spells/spells.json`: armor and bless are the JSON above. `ArmorSpell`, `BlessSpell` and `SpellFormula` are
   gone.
+- A bound effect is prepared, then applied: `IBoundEffect.Prepare(use)` works out the concrete effect, every formula
+  included, and changes nothing; the `PreparedEffect` it returns applies it once (`Apply(use)` does both).
+  `apply_affect`'s `Resolve` makes the fresh `Affect`, hours and bonuses worked out, and its handler only renews the
+  time and adds it. `SpellCasting.Cast` prepares after the concentration roll and the no-magic check and before the
+  mana: a `FormulaEvaluationException` there is logged (`[Cast] Friend cast test blessing (998), whose formula
+  failed: nothing happened`) and the caster is told `SpellCasting.BrokenSpell`, with no mana spent and no
+  improvement. A damage spell's damage and a class spell's affect are worked out in the same step. It knows no kind.
+- `FormulaEvaluator.EvaluateNumber` gives a formula's number as Lua has it. A `NumberField` with `AtLeast` checks it
+  before making it whole: below the least, no number, or beyond an int fails with `FormulaEvaluationException`; a
+  positive fraction is truncated, as `EvaluateInt` always did. A field without `AtLeast` (a heal's amount, a
+  modifier) is read as before.
+- `ListField.UniqueBy` (a part and a key): an entry whose key repeats an earlier one's is a problem at that part.
+  `apply_affect`'s `modifiers` are unique by stat.
 - Tests: `TestGame(renewals: ...)`; `BuffFixture`; `CastCommandTests`' curse is a test handler on armor's definition.
 - `docs/content-schema.md`: `apply_affect`, timed affects, messages and the old way to write armor and bless.
 
@@ -338,7 +369,16 @@ public sealed class ApplyAffectHandler : IEffectHandler<ApplyAffect, AffectGiven
 - A field's missing-value warning reads `has no modifier, the amount it changes the stat by, at the level it is given
   at`: `apply_affect`'s purposes are nouns, as `has no X, the ...` needs.
 
+- A cast whose formula fails is a failed cast the caster pays nothing for, but its wait. Before, it threw: the mana
+  was spent and the input pulse ended the caster's connection.
+
 ## Left for later
+
+- Parked by the owner at review: `WithoutInputs()` telling a missing input by its error message rather than a typed
+  exception; the two `Resolve` overloads and the `UnreachableException`; the legacy 999 cap, affect order and the
+  `--validate` summary below.
+- A renewal policy that gives fewer than 0 hours throws in the handler, after the mana: `average` can't, and a
+  policy is code, not content.
 
 - Legacy caps a joined duration at 999; nothing here reaches it, and a policy that could would declare it.
 - An affect given without an effect (a class spell's `Affect`, or a harmful spell's, through `SpellCasting.GiveAffect`)
