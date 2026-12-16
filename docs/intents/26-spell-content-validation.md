@@ -128,7 +128,9 @@ cast), `EachEntry_IsChecked` (an entry that isn't an object, one without `id`, o
 `TextThatIsNotUnicode_IsAnError_AtIt` (an escaped lone surrogate as a name, a field's name, inside an effect, or
 the envelope's description), `ABrokenEntry_StillClaimsItsId` (such an entry with id 3, or with `id` and `Id` both 3, leaves bless out too),
 `AFileThatCantBeRead_IsAnError` (a folder in the file's place; bytes that aren't UTF-8) and
-`AnUnreadableId_IsNoId_InTheFinding` (a finding never makes up an id or a name). The real
+`AnUnreadableId_IsNoId_InTheFinding` (a finding never makes up an id or a name) and
+`TheReport_StaysOneLineEach_AndShort` (a tab or line break in a name is escaped in the report; a duplicate names at
+most three other places, `and 2 more`). The real
 server command was run once on a broken copy (see the pull request).
 
 ## Not this time

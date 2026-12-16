@@ -150,7 +150,8 @@ internal static partial class ContentLoader
         {
             foreach (var claim in claimed)
             {
-                var others = string.Join(", ", claimed.Where(other => other != claim).Select(other => other.At));
+                var rest = claimed.Where(other => other != claim).Select(other => other.At).ToList();
+                var others = string.Join(", ", rest.Take(3)) + (rest.Count > 3 ? $" and {rest.Count - 3} more" : "");
                 findings.Add(new SpellFinding(ContentSeverity.Error, SpellFinding.DuplicateId, SpellsFileName,
                     $"{claim.At}.id", claim.Id, claim.Name,
                     $"is {claim.Id}, as at {others}; no spell with this id counts until only one has it"));

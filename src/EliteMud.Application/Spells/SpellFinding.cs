@@ -39,5 +39,9 @@ public sealed record SpellFinding(
     /// <summary>One line: where and what.</summary>
     public string Detail => $"{Location}: {Message}";
 
-    public ContentFinding ToContentFinding() => new(Severity, Category, Location, Message);
+    /// <summary>As the report prints it: one line of tab-separated columns, so a tab or line break in it is escaped.</summary>
+    public ContentFinding ToContentFinding() => new(Severity, Category, OneLine(Location), OneLine(Message));
+
+    private static string OneLine(string text) =>
+        text.Replace("\t", "\\t").Replace("\r", "\\r").Replace("\n", "\\n");
 }

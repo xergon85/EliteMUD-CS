@@ -506,6 +506,33 @@ public sealed class SpellValidationTests : IDisposable
         Assert.Null(rules.SpellRegistry.Find("bless"));
     }
 
+    /// <summary>
+    /// A name with a tab and a line break is one line of the report, and many copies of one id each name at most three
+    /// of the others.
+    /// </summary>
+    [Fact]
+    public void TheReport_StaysOneLineEach_AndShort()
+    {
+        var file = BuffFixture.SpellsFile();
+        for (var copy = 0; copy < 5; copy++)
+        {
+            file["spells"]!.AsArray().Add(JsonNode.Parse("""{"id": 3, "name": "two\tparts\nof it"}"""));
+        }
+
+        var content = Content(file, zones: false);
+        var output = new StringWriter();
+        ServerBootstrap.ValidateContent(content, output);
+
+        Assert.Contains(
+            "Error\tDuplicate spell id\tspells/spells.json, spells[1].id (spell 3 'bless')\tis 3, as at spells[7], " +
+            "spells[8], spells[9] and 2 more; no spell with this id counts until only one has it",
+            output.ToString().Split(Environment.NewLine));
+        Assert.Contains(
+            "Error\tDuplicate spell id\tspells/spells.json, spells[7].id (spell 3 'two\\tparts\\nof it')\tis 3, as at " +
+            "spells[1], spells[8], spells[9] and 2 more; no spell with this id counts until only one has it",
+            output.ToString().Split(Environment.NewLine));
+    }
+
     /// <summary>An id or name that can't be read isn't made up: the finding names neither.</summary>
     [Fact]
     public void AnUnreadableId_IsNoId_InTheFinding()
