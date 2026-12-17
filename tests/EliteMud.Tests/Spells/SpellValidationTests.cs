@@ -574,6 +574,47 @@ public sealed class SpellValidationTests : IDisposable
         Assert.Equal([TestAffects.ArmorSource], hero.Context.Player.Affects.Select(affect => affect.Source));
     }
 
+    /// <summary>
+    /// Names written in another case all the way down, Spells, Effects, MinimumPosition, ClassRestrictions and Class:
+    /// each finding's path is as written.
+    /// </summary>
+    [Fact]
+    public void PathsInAnotherCase_AreToldAsWritten_AllTheWayDown()
+    {
+        var file = BuffFixture.SpellsFile();
+        static void Rename(JsonObject owner, string from, string to)
+        {
+            var value = owner[from];
+            owner.Remove(from);
+            owner[to] = value;
+        }
+
+        var bless = BuffFixture.Spell(file, 3);
+        bless["effects"]![0]!["modifiers"]![0]!["stat"] = "hitrol";
+        Rename(bless, "effects", "Effects");
+        var cure = BuffFixture.Spell(file, 16);
+        cure.Remove("minimumPosition");
+        cure["MinimumPosition"] = "Figthing";
+        var armor = BuffFixture.Spell(file, 1);
+        var again = armor["classRestrictions"]![0]!.DeepClone().AsObject();
+        Rename(again, "class", "Class");
+        armor["classRestrictions"]!.AsArray().Add(again);
+        Rename(armor, "classRestrictions", "ClassRestrictions");
+        Rename(file, "spells", "Spells");
+        var last = armor["ClassRestrictions"]!.AsArray().Count - 1;
+
+        var rules = Check(Content(file),
+        [
+            ($"Spells[0].ClassRestrictions[{last}].Class", "is 'magic-user', already restricted at ClassRestrictions[0]"),
+            ("Spells[1].Effects[0].modifiers[0].stat", "Effects[0].modifiers[0].stat (apply_affect) is 'hitrol', which is no stat")
+        ]);
+
+        Assert.Equal(("Spells[4].MinimumPosition", "has no valid minimumPosition ('Figthing'); using Standing."),
+            Assert.Single(rules.SpellFindings, finding => finding.Severity == ContentSeverity.Warning) is var warning
+                ? (warning.Path, warning.Message)
+                : default);
+    }
+
     /// <summary>An entry that isn't an object, or has no id: told at the entry.</summary>
     [Theory]
     [InlineData("5", "is 5; it takes an object, one spell")]

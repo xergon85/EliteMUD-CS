@@ -154,7 +154,9 @@ light: `--validate`'s formula line names `armor.mechanics.durationFormula`),
 `spells[1].classRestrictions[1].class`, bless out), `TheRegistry_TellsByFindingsOnly` (the registry takes no logger)
 and `NoZones_NoSkills_AndABadSpell_AreAllTold`. From the eighth Codex review, also seen failing first:
 `EmptyEffects_OnASpellWrittenInCode_IsAnError` (`"effects": []` on magic missile is still an error at
-`spells[6].effects`) and `ADuplicateId_IsToldAsWritten` (a copy of bless with `Id` is told at `spells[7].Id`). The real
+`spells[6].effects`) and `ADuplicateId_IsToldAsWritten` (a copy of bless with `Id` is told at `spells[7].Id`); from
+the ninth, `PathsInAnotherCase_AreToldAsWritten_AllTheWayDown` (`Spells`, `Effects`, `MinimumPosition`,
+`ClassRestrictions` and `Class`: every path as written, `Spells[1].Effects[0].modifiers[0].stat`). The real
 server command was run once on a broken copy (see the pull request).
 
 ## Not this time

@@ -90,18 +90,19 @@ internal static partial class ContentLoader
                 FileError("", "has no spells, the list of spells");
             }
 
-            return spells is { } entries ? ReadEntries(entries, findings) : none;
+            return spells is { } entries ? ReadEntries(entries, envelope.Spelled("spells"), findings) : none;
         }
     }
 
-    private static SpellFile ReadEntries(JsonElement entries, List<SpellFinding> findings)
+    /// <param name="listed">The list's name as written: "spells", or "Spells"</param>
+    private static SpellFile ReadEntries(JsonElement entries, string listed, List<SpellFinding> findings)
     {
         var spells = new Dictionary<int, SpellMetadata>();
         var claims = new List<(int Id, string At, string IdAt, string? Name, bool Kept)>();
         var leftOut = 0;
         foreach (var (entry, index) in entries.EnumerateArray().Select((entry, index) => (entry, index)))
         {
-            var at = $"spells[{index}]";
+            var at = $"{listed}[{index}]";
             if (entry.ValueKind != JsonValueKind.Object)
             {
                 findings.Add(new SpellFinding(ContentSeverity.Error, SpellFinding.MalformedSpell, SpellsFileName, at,
@@ -138,8 +139,8 @@ internal static partial class ContentLoader
 
             if (position is not null)
             {
-                findings.Add(Found(ContentSeverity.Warning, SpellFinding.DefaultUsed, $"{at}.minimumPosition",
-                    $"has no valid minimumPosition ('{position}'); using Standing."));
+                findings.Add(Found(ContentSeverity.Warning, SpellFinding.DefaultUsed, position.Value.At,
+                    $"has no valid minimumPosition ('{position.Value.Written}'); using Standing."));
             }
 
             spells[spell.Id] = spell with { Source = new ContentSource(SpellsFileName, at) };
@@ -236,7 +237,8 @@ internal static partial class ContentLoader
     /// written, if they can be read; and its minimumPosition as written if that isn't one the game takes, which it
     /// reads as Standing.
     /// </summary>
-    private static (SpellMetadata Spell, int? Id, string? Name, string? Position) ReadSpell(JsonFields spell)
+    private static (SpellMetadata Spell, int? Id, string? Name, (string Written, string At)? Position) ReadSpell(
+        JsonFields spell)
     {
         if (!spell.Has("id"))
         {
@@ -281,7 +283,7 @@ internal static partial class ContentLoader
             id, name ?? string.Empty, description ?? string.Empty, type ?? string.Empty, school ?? string.Empty,
             minimumLevel, manaCost, castTimeRounds, waitStateRounds, targetType ?? "Self",
             minimumPosition ?? Position.Standing, restrictions, mechanics,
-            ReadEffects(effects) ?? AdaptHealingFormula(mechanics) ?? AdaptOldBuff(id, mechanics))
+            ReadEffects(effects, spell.Spelled("effects")) ?? AdaptHealingFormula(mechanics) ?? AdaptOldBuff(id, mechanics))
         {
             // Both ways to write a heal or a timed affect: neither wins, and the spell can't be cast until one goes
             ContentProblems =
@@ -294,10 +296,11 @@ internal static partial class ContentLoader
                     ]
                     : Array.Empty<ContentProblem>(),
                 .. OldBuffConflicts(id, effects, mechanics),
-                .. KindsWrittenTwice(effects)
+                .. KindsWrittenTwice(effects, spell.Spelled("effects"))
             ]
         };
-        return (metadata, written, name, minimumPosition is null ? position ?? string.Empty : null);
+        return (metadata, written, name,
+            minimumPosition is null ? (position ?? string.Empty, spell.At("minimumPosition")) : null);
     }
 
     private static Dictionary<string, ClassSpellRestriction> ReadRestrictions(JsonFields spell)
@@ -347,7 +350,8 @@ internal static partial class ContentLoader
 
             if (firstAt.TryGetValue(name, out var first))
             {
-                spell.Error($"{at}[{index}].class", $"is '{name}', already restricted at classRestrictions[{first}]");
+                spell.Error(restriction.At("class"),
+                    $"is '{name}', already restricted at {spell.Spelled("classRestrictions")}[{first}]");
                 continue;
             }
 
@@ -387,23 +391,25 @@ internal static partial class ContentLoader
     /// than lost. Null if the spell has none, as content written before effects. The kind reads the fields, nulls and
     /// names written twice included.
     /// </summary>
-    private static IReadOnlyList<SpellEffect>? ReadEffects(JsonElement? effects) =>
-        effects?.EnumerateArray().Select(ReadEffect).ToList();
+    /// <param name="listed">The list's name as written: "effects", or "Effects"</param>
+    private static IReadOnlyList<SpellEffect>? ReadEffects(JsonElement? effects, string listed) =>
+        effects?.EnumerateArray().Select((effect, index) => ReadEffect(effect, $"{listed}[{index}]")).ToList();
 
     /// <summary>
     /// An effect whose kind is written twice, a null copy included: JSON readers disagree on which counts, so neither
     /// does. Every other field written twice is its kind's to tell.
     /// </summary>
-    private static IEnumerable<ContentProblem> KindsWrittenTwice(JsonElement? effects) =>
+    private static IEnumerable<ContentProblem> KindsWrittenTwice(JsonElement? effects, string listed) =>
         effects is { } list
             ? list.EnumerateArray()
                 .Select((effect, index) => (effect, index))
                 .Where(effect => effect.effect.ValueKind == JsonValueKind.Object
                                  && effect.effect.EnumerateObject().Count(field => field.Name == "kind") > 1)
-                .Select(effect => new ContentProblem($"effects[{effect.index}].kind", $"effects[{effect.index}] has kind twice"))
+                .Select(effect => new ContentProblem(
+                    $"{listed}[{effect.index}].kind", $"{listed}[{effect.index}] has kind twice"))
             : [];
 
-    private static SpellEffect ReadEffect(JsonElement effect, int index)
+    private static SpellEffect ReadEffect(JsonElement effect, string at)
     {
         string? kind = null;
         var parameters = new List<KeyValuePair<string, JsonElement>>();
@@ -424,7 +430,7 @@ internal static partial class ContentLoader
             }
         }
 
-        return new SpellEffect(kind, parameters, $"effects[{index}]");
+        return new SpellEffect(kind, parameters, at);
     }
 
     /// <summary>
@@ -440,12 +446,11 @@ internal static partial class ContentLoader
         private readonly HashSet<string> _read = new(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>The path to a field, spelled as written (its first copy), or as named if it isn't written.</summary>
-        public string At(string name)
-        {
-            var spelled = written.EnumerateObject().Select(ReadableName)
-                .FirstOrDefault(field => string.Equals(field, name, StringComparison.OrdinalIgnoreCase)) ?? name;
-            return at.Length == 0 ? spelled : $"{at}.{spelled}";
-        }
+        public string At(string name) => at.Length == 0 ? Spelled(name) : $"{at}.{Spelled(name)}";
+
+        /// <summary>A field's name as written (its first copy), or as named if it isn't written.</summary>
+        public string Spelled(string name) => written.EnumerateObject().Select(ReadableName)
+            .FirstOrDefault(field => string.Equals(field, name, StringComparison.OrdinalIgnoreCase)) ?? name;
 
         public void Error(string path, string message) => error(path.Length == 0 ? at : path, message);
 
