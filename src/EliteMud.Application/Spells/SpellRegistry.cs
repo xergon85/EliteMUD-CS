@@ -22,8 +22,8 @@ public sealed class SpellRegistry
     public SpellRegistry(
         SpellMetadataRegistry metadataRegistry, FormulaEvaluator formulaEvaluator, EffectCatalog effects)
     {
-        var written = DiscoverSpells(metadataRegistry, formulaEvaluator);
-        foreach (var definition in metadataRegistry.GetAll())
+        var (written, wrongTarget) = DiscoverSpells(metadataRegistry, formulaEvaluator);
+        foreach (var definition in metadataRegistry.GetAll().Where(definition => !wrongTarget.Contains(definition.Id)))
         {
             IReadOnlyList<ContentProblem>? problems;
             ISpellHandler? spell = null;
@@ -64,7 +64,7 @@ public sealed class SpellRegistry
     public IReadOnlyList<SpellFinding> Findings => _findings;
 
     /// <summary>How many spells the content defines that can't be cast.</summary>
-    public int Refused { get; }
+    public int Refused { get; private set; }
 
     /// <summary>
     /// The spell someone typed, by its number or its name. The start of a name works too; if several fit, the lowest
@@ -93,10 +93,11 @@ public sealed class SpellRegistry
     /// the content doesn't define is left out, with a warning finding, before it is made.
     /// </summary>
     /// <exception cref="InvalidOperationException">If two classes are written for one number</exception>
-    private Dictionary<SpellId, ISpellHandler> DiscoverSpells(
+    private (Dictionary<SpellId, ISpellHandler> Spells, HashSet<int> WrongTarget) DiscoverSpells(
         SpellMetadataRegistry metadataRegistry, FormulaEvaluator formulaEvaluator)
     {
         var spells = new Dictionary<SpellId, ISpellHandler>();
+        var wrongTarget = new HashSet<int>();
         var numbers = new Dictionary<SpellId, Type>();
         var assembly = Assembly.GetExecutingAssembly(); // EliteMud.Application
 
@@ -121,12 +122,33 @@ public sealed class SpellRegistry
                 continue;
             }
 
+            // The class is written for one target: a definition that gives another, or none, leaves the spell out
+            var definition = metadataRegistry.Get(number)!;
+            var target = Target(type);
+            var leftOut = definition.TargetWritten?.LeftOut;
+            if (leftOut is not null
+                || !string.Equals(definition.TargetType, target.ToString(), StringComparison.OrdinalIgnoreCase))
+            {
+                _findings.Add(new SpellFinding(
+                    ContentSeverity.Error, SpellFinding.CantBeCast, definition.Source?.File,
+                    Join(definition.Source?.Path, definition.TargetWritten?.Path ?? "targetType"), definition.Id,
+                    definition.Name,
+                    $"{leftOut ?? $"is '{definition.TargetType}'"}; {type.Name} is written for {target}"));
+                wrongTarget.Add(definition.Id);
+                Refused++;
+                continue;
+            }
+
             // Instantiate the spell with SpellMetadataRegistry and FormulaEvaluator parameters
             spells[number] = (ISpellHandler)Activator.CreateInstance(type, metadataRegistry, formulaEvaluator)!;
         }
 
-        return spells;
+        return (spells, wrongTarget);
     }
+
+    /// <summary>The target a spell class is written for, which it has before it is made.</summary>
+    private static SpellTargetType Target(Type type) => (SpellTargetType)type
+        .GetProperty(nameof(IWrittenSpell.Target), BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!;
 
     /// <summary>The number a spell class is written for, which it has before it is made.</summary>
     /// <exception cref="InvalidOperationException">If it isn't an <see cref="IWrittenSpell"/></exception>

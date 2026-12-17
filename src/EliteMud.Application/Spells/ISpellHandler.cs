@@ -64,4 +64,10 @@ public interface ISpellHandler
 public interface IWrittenSpell : ISpellHandler
 {
     static abstract SpellId Number { get; }
+
+    /// <summary>
+    /// What it is cast at. The definition must say the same, or the registry leaves the spell out: the class is written
+    /// for that target alone.
+    /// </summary>
+    static abstract SpellTargetType Target { get; }
 }

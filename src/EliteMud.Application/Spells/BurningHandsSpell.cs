@@ -19,6 +19,8 @@ public sealed class BurningHandsSpell : IWrittenSpell, IFormulaSource
 
     public static SpellId Number => new(5);
 
+    public static SpellTargetType Target => SpellTargetType.SingleEnemy;
+
     public SpellId Id => Number;
 
     public SpellMetadata Metadata { get; }

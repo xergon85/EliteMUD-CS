@@ -297,7 +297,14 @@ internal static partial class ContentLoader
                     : Array.Empty<ContentProblem>(),
                 .. OldBuffConflicts(id, effects, mechanics),
                 .. KindsWrittenTwice(effects, spell.Spelled("effects"))
-            ]
+            ],
+            // Self when not written, as for any spell; a spell that needs another target says so
+            TargetWritten = new WrittenTarget(spell.Spelled("targetType"), spell.Kind("targetType") switch
+            {
+                JsonValueKind.Undefined => "is missing",
+                JsonValueKind.Null => "is null",
+                _ => null
+            })
         };
         return (metadata, written, name,
             minimumPosition is null ? (position ?? string.Empty, spell.At("minimumPosition")) : null);

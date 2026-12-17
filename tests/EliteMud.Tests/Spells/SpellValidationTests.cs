@@ -552,6 +552,94 @@ public sealed class SpellValidationTests : IDisposable
         Assert.Equal(6, rules.SpellRegistry.GetAllSpells().Count);
     }
 
+    /// <summary>Every target a damage spell written in code can't take, missing and null included, on each of them.</summary>
+    public static TheoryData<int, string, string, string?> WrongTargets()
+    {
+        var data = new TheoryData<int, string, string, string?>();
+        foreach (var (id, at, spell) in new[]
+                 {
+                     (5, "spells[2]", "BurningHandsSpell"), (30, "spells[5]", "LightningBoltSpell"),
+                     (32, "spells[6]", "MagicMissileSpell")
+                 })
+        {
+            foreach (var written in new[] { null, "null", "Self", "SingleAlly", "AreaEnemy", "AreaAlly", "Room" })
+            {
+                data.Add(id, at, spell, written);
+            }
+        }
+
+        return data;
+    }
+
+    /// <summary>
+    /// A damage spell written in code is cast at an enemy: a targetType missing, null or another one leaves it out, an
+    /// error at its targetType saying what it is and what the spell takes; the other six cast.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(WrongTargets))]
+    public void ASpellWrittenInCode_TakesOnlyItsTarget(int id, string at, string spell, string? written)
+    {
+        var file = BuffFixture.SpellsFile();
+        var entry = BuffFixture.Spell(file, id);
+        entry.Remove("targetType");
+        if (written is not null)
+        {
+            entry["targetType"] = written == "null" ? null : written;
+        }
+
+        var given = written switch { null => "is missing", "null" => "is null", _ => $"is '{written}'" };
+        var rules = Check(Content(file), [($"{at}.targetType", $"{given}; {spell} is written for SingleEnemy")]);
+
+        Assert.Null(rules.SpellRegistry.Find(id.ToString()));
+        Assert.Equal(6, rules.SpellRegistry.GetAllSpells().Count);
+        Assert.Equal(1, rules.DisabledSpells);
+    }
+
+    /// <summary>The target as written, in another case: told there; and singleenemy, in another case, is SingleEnemy.</summary>
+    [Fact]
+    public void ASpellsTarget_IsToldAsWritten_AndReadWithoutRegardToCase()
+    {
+        var file = BuffFixture.SpellsFile();
+        var missile = BuffFixture.Spell(file, 32);
+        missile.Remove("targetType");
+        missile["TargetType"] = "Self";
+        BuffFixture.Spell(file, 30)["targetType"] = "singleenemy";
+
+        var rules = Check(Content(file), [("spells[6].TargetType", "is 'Self'; MagicMissileSpell is written for SingleEnemy")]);
+
+        Assert.NotNull(rules.SpellRegistry.Find("lightning bolt"));
+    }
+
+    /// <summary>
+    /// Magic missile written for the caster: neither setspell nor cast, by number or name, at a guard or none, has it.
+    /// No mana, no wait, no gain, no fight, and the player stays.
+    /// </summary>
+    [Fact]
+    public async Task ASpellWithTheWrongTarget_CantBeGrantedOrCast()
+    {
+        var file = BuffFixture.SpellsFile();
+        BuffFixture.Spell(file, 32)["targetType"] = "Self";
+        var game = _fixture.Game(ContentLoader.LoadSpells(Content(file)).ToDictionary(), admin: true);
+        var guard = _fixture.Guard();
+        var hero = _fixture.Player(game, "Hero", 10, 32);
+        var player = hero.Context.Player;
+        player.SetSpell(new SpellId(32), 60);
+        var hitPoints = guard.HitPoints;
+
+        var outcomes = new List<object>();
+        foreach (var line in new[] { "cast 32 guard", "cast 'magic missile' guard", "cast 32", "cast 'magic missile'" })
+        {
+            outcomes.Add(await game.Type(hero, line));
+        }
+
+        outcomes.Add(await game.Type(hero, "setspell 'magic missile' 90"));
+
+        Assert.All(outcomes, outcome => Assert.Equal("Continue", outcome.ToString()));
+        Assert.Equal([Unknown, Unknown, Unknown, Unknown, "Unknown spell: magic missile"], hero.Lines().Take(5));
+        Assert.Equal((100, 0, 60), (player.Mana, player.WaitState, player.GetSpell(new SpellId(32))));
+        Assert.Equal((null, null, hitPoints), (player.Fighting, guard.Fighting, guard.HitPoints));
+    }
+
     /// <summary>Magic missile with a misspelled targetType, cast by number and by name: unknown, and the player stays.</summary>
     [Fact]
     public async Task ASpellWithATargetTypeThatIsNone_CantBeCast_AndThePlayerStays()
