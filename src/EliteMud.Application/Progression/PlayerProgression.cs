@@ -71,7 +71,7 @@ public sealed class PlayerProgression
         {
             var levelUp = _experience.AdvanceLevel(characterClass, race, at, abilities);
             levelUps.Add(levelUp);
-            abilities = levelUp.Abilities;
+            abilities = AsStored(levelUp.Abilities);
         }
 
         if (rebuilt)
@@ -156,6 +156,16 @@ public sealed class PlayerProgression
         player.Dexterity,
         player.Constitution,
         player.Charisma);
+
+    /// <summary>The scores as a player holds them, each in a signed byte, as the next level-up reads them.</summary>
+    private static AbilityScores AsStored(AbilityScores abilities) => new(
+        (sbyte)abilities.Strength,
+        (sbyte)abilities.StrengthAdd,
+        (sbyte)abilities.Intelligence,
+        (sbyte)abilities.Wisdom,
+        (sbyte)abilities.Dexterity,
+        (sbyte)abilities.Constitution,
+        (sbyte)abilities.Charisma);
 
     private static void Apply(PlayerState player, AbilityScores abilities)
     {
