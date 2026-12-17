@@ -4,7 +4,8 @@
 
 A player can already earn XP, level up and see a title. The remaining work is to
 start characters with the right racial values and let them accumulate practice
-sessions. Teaching at a guild is a separate feature.
+sessions. The [training plan](class-training.md) separates the session balance from
+class access, improvement through use and spending sessions at a guild.
 
 ## What already works
 

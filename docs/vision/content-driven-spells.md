@@ -4,6 +4,11 @@ _Living design notes · Updated 16 December 2026 · Armor and Bless checked at `
 
 ## Pick up here
 
+Start with the [spell job overview](../plans/spell-jobs.md) for the current
+sequence, dependencies and open questions. [Class training](../plans/class-training.md)
+owns learning requirements. A spell can be known and cast even when no current
+class can teach it. The notes below explain the examples.
+
 **[Meadow Mend merged](https://github.com/xergon85/EliteMUD-CS/pull/178).** Cure Light and Cure
 Critic now share one heal effect. The [completed job](https://github.com/xergon85/EliteMUD-CS/blob/15a0d50e49a143e1df3757ab573a112ca1805af8/docs/intents/20-meadow-mend.md)
 shows how a builder can add Meadow Mend without recompiling. The production file still has seven spells.
@@ -30,17 +35,18 @@ binds structured fields and numeric inputs using the immutable declaration check
 Casting and login share one validated definition. A recast averages the remaining and
 fresh durations once for the whole affect and uses the fresh bonuses.
 
-**Proposed next job for [#31](https://github.com/xergon85/EliteMUD-CS/issues/31).**
+**Damage job sent for [#31](https://github.com/xergon85/EliteMUD-CS/issues/31).**
 Migrate the three existing damage spells, then prove a builder can add **Mind Jab**
-through content alone. Reserve invented spells for tests. This candidate keeps
+and **Gravity Focus** through content alone. Gravity Focus still faces magic
+resistance but has no save. Reserve invented spells for tests. Mind Jab keeps
 legacy ID 79, deals 3d6 + min(level, 20) and uses a mental save for half
 (`spells.h:93`, `spellconst.c:97`, `spell_parser.c:1000`, `magic.c:268–271`).
 Magic Missile uses a magic save. Burning Hands and Lightning Bolt use physical
 saves. Against a target with only a guaranteed mental save and no magic
 resistance, only Mind Jab should be halved. Check the level cap at 19, 20 and 21.
 
-**Open question.** How should a hostile effect receive the checked `Attack` from
-`Attack.Start`? Keep permission there, costs in casting and fight resolution in
+**Damage job boundary.** A hostile effect receives the checked `Attack` from
+`Attack.Start`. Keep permission there, costs in casting and fight resolution in
 `CombatDamage`. Prove that resistance still costs mana without starting a fight.
 Keep this to one effect on one enemy. Chill Touch can test combining effects later.
 

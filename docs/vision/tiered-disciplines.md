@@ -31,5 +31,5 @@ can they share without class-specific exceptions? If two disciplines teach the
 same spell, which learning level, cap and practice difficulty apply? If a
 specialization changes a tier, what happens to proficiency already earned?
 
-Leave [current class access](../content-schema.md#class-restrictions) in place
-while exploring [content organization](content-tooling-and-export.md#organizing-content-for-builders).
+Start with [explicit class training entries](../plans/class-training.md#proposed-class-document).
+Revisit shared tiers only after comparing real progressions.

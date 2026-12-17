@@ -14,127 +14,209 @@ A legacy catalog entry can represent unfinished or immortal-only content.
 
 ## Spells
 
-The [shipped definitions](../../content/spells/spells.json) use legacy spell IDs.
+Spell files use legacy spell IDs. The snapshot predates the move to individual files in [#185](https://github.com/xergon85/EliteMUD-CS/pull/185).
 The [spell registry](../../src/EliteMud.Application/Spells/SpellRegistry.cs) exposes castable entries
-to `cast` and `setspell`. For proposed mechanics, see [content-driven spells](../vision/content-driven-spells.md).
+to `cast` and `setspell`. For proposed jobs, see [mechanic coverage](../plans/spell-jobs.md#which-mechanics-cover-the-most-spells).
+
+For unported spells the last column describes **legacy behavior or a porting question**.
+Implementation stays empty until the port exists. Check registrations in
+`spell_parser.c:998–1207`, amounts and affects in `magic.c:125–877`, and the
+[defense audit](legacy-spell-defenses.md) for exceptions. A damage save halves
+the amount. “No save” still allows magic resistance. All divisions below use
+legacy integer arithmetic. An all-XX row in `spellconst.c:173–304` gives no
+class a mortal minimum level.
+
+Durations give the **initial counter** in game hours. A tick at zero removes
+the affect (`spell_parser.c:43–67`). Armor starts at 24 and expires on the
+25th update. See the [parity check](#spell-parity-check) before copying a spell.
 
 | Legacy ID | Spell | Status | Implementation | Behavior or follow-up |
 | ---: | --- | --- | --- | --- |
 | 1 | Armor | Playable | Content · `apply_affect` | Timed affect. −20 armor class for 24 in-game hours. |
-| 2 | Teleport | Unported | — | — |
+| 2 | Teleport | Unported | — | Self teleport to a random eligible room. Check origin and destination restrictions. |
 | 3 | Bless | Playable | Content · `apply_affect` | Timed affect. +2 hitroll and +5 magic save for 6 in-game hours, with one timer. |
-| 4 | Blindness | Unported | — | — |
+| 4 | Blindness | Unported | — | Already blind → resistance → level → magic save. Blind, −4 hitroll and +40 AC for 2 game hours. |
 | 5 | Burning Hands | Playable | C# handler + Lua damage formula | Single enemy. 3d8 + 3 damage. Physical save for half. |
-| 6 | Call Lightning | Unported | — | — |
-| 7 | Charm Person | Unported | — | — |
-| 8 | Chill Touch | Unported | — | Design example for combining damage with a harmful timed affect. |
-| 9 | Clone | Unported | — | — |
-| 10 | Color Spray | Unported | — | — |
-| 11 | Control Weather | Unported | — | — |
-| 12 | Create Food | Unported | — | — |
-| 13 | Create Water | Unported | — | — |
-| 14 | Cure Blind | Unported | — | — |
+| 6 | Call Lightning | Unported | — | Single-target damage, physical save. |
+| 7 | Charm Person | Unported | — | Follower eligibility and Charm-specific save. No general resistance roll. |
+| 8 | Chill Touch | Unported | — | Physical save for half damage. Separate magic save shortens the accumulating Strength penalty. |
+| 9 | Clone | Unported | — | Named in the catalog without an active spell registration. |
+| 10 | Color Spray | Unported | — | Single-target damage, magic save. |
+| 11 | Control Weather | Unported | — | Weather change without a character target. See `magic.c:1183`. |
+| 12 | Create Food | Unported | — | Create object 7090. Handle a missing prototype. |
+| 13 | Create Water | Unported | — | Targets a carried or equipped object. See `magic.c:1225`. |
+| 14 | Cure Blind | Unported | — | Remove Blindness by spell ID. Tell the caster if nothing changed. |
 | 15 | Cure Critic | Playable | Content · `heal` | Restores 3d8 + 3 HP. |
 | 16 | Cure Light | Playable | Content · `heal` | Restores 1d8 + 1 + floor(level / 16) HP. |
-| 17 | Curse | Unported | — | — |
-| 18 | Detect Alignment | Unported | — | — |
-| 19 | Detect Invisibility | Unported | — | — |
-| 20 | Detect Magic | Unported | — | — |
-| 21 | Detect Poison | Unported | — | — |
-| 22 | Dispel Evil | Unported | — | — |
-| 23 | Earthquake | Unported | — | — |
-| 24 | Enchant Weapon | Unported | — | — |
-| 25 | Energy Drain | Unported | — | — |
-| 26 | Fireball | Unported | — | — |
-| 27 | Harm | Unported | — | — |
-| 28 | Heal | Unported | — | Design example for ordered effects. Remove blindness, then restore HP. |
-| 29 | Invisibility | Unported | — | — |
+| 17 | Curse | Unported | — | Resistance → magic save → level. Check the duplicate −1 hitroll application before porting. |
+| 18 | Detect Alignment | Unported | — | Self only. Detect alignment for 12 + level game hours. |
+| 19 | Detect Invisibility | Unported | — | Self only. Detect invisible characters for 12 + level game hours. |
+| 20 | Detect Magic | Unported | — | Self only. Detect magic for 12 + level game hours. |
+| 21 | Detect Poison | Unported | — | Report current poison status immediately. No timed detection buff. All-XX row. |
+| 22 | Dispel Evil | Unported | — | Alignment can redirect damage to the caster or protect the target. No save. |
+| 23 | Earthquake | Unported | — | Area damage. 2d8 + min(level / 4, 30), no save. |
+| 24 | Enchant Weapon | Unported | — | Targets a carried or equipped weapon. See `magic.c:1265`. |
+| 25 | Energy Drain | Unported | — | Falls through to Earthquake damage but keeps the magic save. Decide whether to reproduce it. All-XX row. |
+| 26 | Fireball | Unported | — | Single-target damage, physical save. |
+| 27 | Harm | Unported | — | Single-target damage, magic save. |
+| 28 | Heal | Unported | — | Remove blindness silently, then heal 100 + 3d8 HP even if already sighted. |
+| 29 | Invisibility | Unported | — | Character path grants invisibility and −40 AC. Check object targeting separately. |
 | 30 | Lightning Bolt | Playable | C# handler + Lua damage formula | Single enemy. (2d8 + 4) × floor(min(level, 60) / 4) damage. Physical save for half. |
-| 31 | Locate Object | Unported | — | — |
+| 31 | Locate Object | Unported | — | Object lookup by search text. See `magic.c:1301`. |
 | 32 | Magic Missile | Playable | C# handler + Lua damage formula | Single enemy. 4d6 + 2 × min(level, 15) damage. Magic save for half. |
-| 33 | Poison | Unported | — | — |
-| 34 | Protection From Evil | Unported | — | — |
-| 35 | Remove Curse | Unported | — | — |
-| 36 | Sanctuary | Unported | — | — |
-| 37 | Shocking Grasp | Unported | — | — |
-| 38 | Sleep | Unported | — | — |
-| 39 | Strength | Unported | — | — |
-| 40 | Summon | Unported | — | — |
-| 41 | Ventriloquate | Unported | — | — |
-| 42 | Word Of Recall | Unported | — | — |
-| 43 | Remove Poison | Unported | — | — |
-| 44 | Sense Life | Unported | — | — |
-| 45 | Fly | Unported | — | — |
-| 46 | Infravision | Unported | — | Design example for sharing a vision property between a timed affect and equipment. |
-| 47 | Cat Eyes | Unported | — | — |
-| 48 | Arc Fire | Unported | — | — |
-| 49 | Freeze Foes | Unported | — | — |
-| 50 | Word Of Healing | Unported | — | — |
-| 51 | Levitation | Unported | — | — |
-| 52 | Warstrike | Unported | — | — |
-| 53 | Identify | Unported | — | — |
-| 54 | Animate Dead | Unported | — | — |
-| 55 | Fear | Unported | — | — |
-| 56 | Fire Breath | Unported | — | — |
-| 57 | Gas Breath | Unported | — | — |
-| 58 | Frost Breath | Unported | — | — |
-| 59 | Acid Breath | Unported | — | — |
-| 60 | Lightning Breath | Unported | — | — |
-| 61 | Regeneration | Unported | — | — |
-| 62 | Flesh Restore | Unported | — | — |
-| 63 | Shocking Sphere | Unported | — | — |
-| 64 | Flesh Anew | Unported | — | — |
-| 65 | Instant Wolf | Unported | — | — |
-| 66 | Instant Slayer | Unported | — | — |
-| 67 | Vorpal Plating | Unported | — | — |
-| 68 | Quick Fix | Unported | — | — |
-| 69 | Holy Water | Unported | — | — |
-| 70 | Mage Gauntlets | Unported | — | — |
-| 71 | Mystic Shield | Unported | — | — |
-| 72 | Star Flare | Unported | — | — |
-| 73 | Spectre Touch | Unported | — | — |
-| 74 | Phase Door | Unported | — | — |
-| 75 | Mystical Coat | Unported | — | — |
-| 76 | Death Strike | Unported | — | — |
-| 77 | Ice Storm | Unported | — | — |
-| 78 | Stone To Flesh | Unported | — | — |
-| 79 | Mind Jab | Unported | — | Proposed first new content-driven damage spell in [#31](https://github.com/xergon85/EliteMUD-CS/issues/31). Mental save for half. |
-| 80 | Phase Blur | Unported | — | — |
-| 81 | True Sight | Unported | — | — |
-| 82 | Wind Warrior | Unported | — | — |
-| 83 | Wind Ogre | Unported | — | — |
-| 84 | Wind Dragon | Unported | — | — |
-| 85 | Disrupt Illusion | Unported | — | — |
-| 86 | Mind Blade | Unported | — | — |
-| 87 | Rimefang | Unported | — | — |
-| 88 | Maelstrom | Unported | — | — |
-| 89 | Elemental Summoning | Unported | — | — |
-| 90 | Gravity Focus | Unported | — | — |
-| 91 | Group Heal | Unported | — | Legacy example for group targeting, per-recipient cost, and effect ordering. |
-| 92 | Group Recall | Unported | — | — |
-| 93 | Improved Bless | Unported | — | — |
-| 94 | Phase Knife | Unported | — | — |
-| 95 | Flame Ray | Unported | — | — |
-| 96 | Psychic Scream | Unported | — | — |
-| 97 | Project Force | Unported | — | — |
-| 98 | Detonate | Unported | — | — |
-| 99 | Phasefire | Unported | — | — |
-| 100 | Drain Life | Unported | — | Legacy example for using one damage roll for both damage and caster healing. |
-| 101 | Shadow Knife | Unported | — | — |
-| 102 | Disintegrate | Unported | — | — |
-| 103 | Dragon Breath | Unported | — | — |
-| 104 | Terrorweave | Unported | — | — |
-| 105 | Elemental Cannon | Unported | — | — |
-| 106 | Unleash Mind | Unported | — | — |
-| 107 | Phantasmal Killer | Unported | — | — |
-| 108 | Water Breathing | Unported | — | — |
-| 109 | Clan Recall | Unported | — | — |
-| 110 | Holy Wrath | Unported | — | — |
-| 111 | Locate Person | Unported | — | — |
+| 33 | Poison | Unported | — | Resistance and poison save can negate. Character path applies poison and −2 Strength. |
+| 34 | Protection From Evil | Unported | — | Self only. Protection from evil for 24 game hours. Verify which rules consume the flag. |
+| 35 | Remove Curse | Unported | — | Remove Curse by source on characters. Check object handling separately. |
+| 36 | Sanctuary | Unported | — | White aura for 4 game hours. Combat halves incoming damage before the cap. |
+| 37 | Shocking Grasp | Unported | — | Single-target damage, physical save. |
+| 38 | Sleep | Unported | — | Level, magic save, Sleep-specific save and resistance. Applies sleep and changes position. |
+| 39 | Strength | Unported | — | Add +1 Strength through level 18, +2 above. Recasts add bonuses and average remaining and fresh time. |
+| 40 | Summon | Unported | — | World target with eligibility checks and an NPC-only Summon save. Check the mana refund. |
+| 41 | Ventriloquate | Unported | — | Named in the catalog without an active spell registration. |
+| 42 | Word Of Recall | Unported | — | Self recall. Group Recall reuses the destination behavior. |
+| 43 | Remove Poison | Unported | — | Remove Poison by source on characters. Check object handling separately. |
+| 44 | Sense Life | Unported | — | Self only. Sense life with duration equal to caster level. |
+| 45 | Fly | Unported | — | Flight for 6 game hours. Distinct from hovering. |
+| 46 | Infravision | Unported | — | Infrared vision for 12 + level game hours. Compare timed and equipment sources. |
+| 47 | Cat Eyes | Unported | — | Self only. Grants the light flag for 15 ticks, distinct from infrared. |
+| 48 | Arc Fire | Unported | — | Single-target damage, physical save. Legacy wait is 6 beats. Decide how to round it. |
+| 49 | Freeze Foes | Unported | — | Named in the catalog without an active spell registration. |
+| 50 | Word Of Healing | Unported | — | Heal 2d8 HP. Legacy allows sitting, which the current spell schema cannot express. |
+| 51 | Levitation | Unported | — | Hover for 20 game hours. Distinct from flight. |
+| 52 | Warstrike | Unported | — | Single-target damage, magic save. |
+| 53 | Identify | Unported | — | Identify a character or an inventory or equipped item. See `magic.c:1617`. |
+| 54 | Animate Dead | Unported | — | Validate a corpse before summoning mob 3703. See `magic.c:946`. |
+| 55 | Fear | Unported | — | Named in the catalog without an active spell registration. |
+| 56 | Fire Breath | Unported | — | Area damage from 0 to max(10, caster HP / 4), magic save. |
+| 57 | Gas Breath | Unported | — | Area damage from 0 to max(10, caster HP / 4), poison save. |
+| 58 | Frost Breath | Unported | — | Area damage from 0 to max(10, caster HP / 4), magic save. |
+| 59 | Acid Breath | Unported | — | Area damage from 0 to max(10, caster HP / 4), poison save. |
+| 60 | Lightning Breath | Unported | — | Area damage from 0 to max(10, caster HP / 4), magic save. |
+| 61 | Regeneration | Unported | — | Regeneration for 6 game hours. Trace the recovery rule before porting. |
+| 62 | Flesh Restore | Unported | — | Heal 2d8 + 1 + level / 16 HP. Uses Cure Light messages. |
+| 63 | Shocking Sphere | Unported | — | Single-target damage, magic save. |
+| 64 | Flesh Anew | Unported | — | Heal 4d8 + 1 + level / 16 HP. Uses Heal messages. |
+| 65 | Instant Wolf | Unported | — | Summon level / 12 + 1 wolves from mob 3094. |
+| 66 | Instant Slayer | Unported | — | Summon mob 17010. Reuses Instant Wolf messages. |
+| 67 | Vorpal Plating | Unported | — | Ally buff. −30 AC for 12 game hours. |
+| 68 | Quick Fix | Unported | — | Heal 1d6 HP. Uses Cure Light messages. |
+| 69 | Holy Water | Unported | — | Named in the catalog without an active spell registration. |
+| 70 | Mage Gauntlets | Unported | — | Ally buff. +2 hitroll for 6 game hours. |
+| 71 | Mystic Shield | Unported | — | Self only. −40 AC for 24 game hours. |
+| 72 | Star Flare | Unported | — | Area damage. 5d8 + 2 × min(level, 50), magic save. |
+| 73 | Spectre Touch | Unported | — | Physical damage save and separate Strength penalty like Chill Touch. Later registration sets mana to 30. |
+| 74 | Phase Door | Unported | — | Named in the catalog without an active spell registration. |
+| 75 | Mystical Coat | Unported | — | Self only. −50 AC for 48 game hours. |
+| 76 | Death Strike | Unported | — | Level contest chooses target HP + 11 or zero. Magic save still applies. |
+| 77 | Ice Storm | Unported | — | Area damage. 6d10 + 10, physical save. |
+| 78 | Stone To Flesh | Unported | — | Named in the catalog without an active spell registration. |
+| 79 | Mind Jab | Unported | — | In the sent damage job. 3d6 + min(level, 20), mental save. |
+| 80 | Phase Blur | Unported | — | Self only. −40 AC for 3 game hours. Castable in combat. |
+| 81 | True Sight | Unported | — | Named in the catalog without an active spell registration. |
+| 82 | Wind Warrior | Unported | — | Named in the catalog without an active spell registration. |
+| 83 | Wind Ogre | Unported | — | Named in the catalog without an active spell registration. |
+| 84 | Wind Dragon | Unported | — | Named in the catalog without an active spell registration. |
+| 85 | Disrupt Illusion | Unported | — | Named in the catalog without an active spell registration. |
+| 86 | Mind Blade | Unported | — | Single-target damage, mental save. All-XX row. |
+| 87 | Rimefang | Unported | — | Single-target damage, magic save. |
+| 88 | Maelstrom | Unported | — | Area damage. 5d20, magic save. |
+| 89 | Elemental Summoning | Unported | — | Named in the catalog without an active spell registration. |
+| 90 | Gravity Focus | Unported | — | In the sent damage job. 1d100 + 100, no save. Standing, explicit target. |
+| 91 | Group Heal | Unported | — | Heal before clearing blindness. Costs 40 extra mana per recipient. All-XX row. |
+| 92 | Group Recall | Unported | — | Recall with 10 extra mana per recipient. All-XX row. |
+| 93 | Improved Bless | Unported | — | Registered but the affect handler is commented out. All-XX row. |
+| 94 | Phase Knife | Unported | — | Single-target damage, mental save. |
+| 95 | Flame Ray | Unported | — | Single-target damage, physical save. |
+| 96 | Psychic Scream | Unported | — | Single-target damage, mental save. |
+| 97 | Project Force | Unported | — | Single-target damage, physical save. |
+| 98 | Detonate | Unported | — | Single-target damage, physical save. |
+| 99 | Phasefire | Unported | — | Single-target damage, mental save. |
+| 100 | Drain Life | Unported | — | Heal caster by a quarter of raw damage, capped at 75, before the victim’s magic save. |
+| 101 | Shadow Knife | Unported | — | Single-target damage, mental save. |
+| 102 | Disintegrate | Unported | — | Damage code exists but registration is commented out in `spell_parser.c:1056`. |
+| 103 | Dragon Breath | Unported | — | Area damage. (1d20 + 10) × (min(level, 109) / 5), magic save. |
+| 104 | Terrorweave | Unported | — | Single-target damage, mental save. |
+| 105 | Elemental Cannon | Unported | — | Single-target damage, magic save. |
+| 106 | Unleash Mind | Unported | — | Single-target damage, mental save. |
+| 107 | Phantasmal Killer | Unported | — | Single-target damage, mental save. |
+| 108 | Water Breathing | Unported | — | Water breathing for 10 + level / 10 game hours. |
+| 109 | Clan Recall | Unported | — | Self recall with clan-specific destination rules. All-XX row. |
+| 110 | Holy Wrath | Unported | — | Self only. Hitroll scales with caster level for 4 game hours. Check averaging on unequal recasts. |
+| 111 | Locate Person | Unported | — | Character lookup by search text. All-XX row. See `magic.c:1338`. |
 
 [Meadow Mend](../vision/content-driven-spells.md#first-job--a-builder-can-cast-meadow-mend)
 and [Meadow Ward](../intents/25-armor-and-bless.md) are test fixtures for adding heals and timed
 buffs through content. They are outside the shipped catalog.
+
+## Spell parity check
+
+Static comparison on 17 December 2026 of the seven spells at `2dde7cc` and
+the damage branch at `ff8334c` against the frozen C source. The branch adds
+Mind Jab and Gravity Focus. Neither is counted as shipped in this snapshot.
+The nine base amounts, save choices where applicable, mana costs and minimum
+positions agree with `magic.c:125–339,415–459,526–544` and
+`spell_parser.c:998–1084`. Matching the amount alone does not establish parity.
+
+### Healing and recovery
+
+**Likely gameplay bug.** Cure Light and Cure Critic restore HP without updating
+position. Legacy calls `update_pos` after healing (`magic.c:461–464`,
+`fight.c:159–190`). In the port, `Effects/Heal.cs` writes HP and reports the
+amount. The position update in the combat damage path doesn't run for a cure.
+
+Try a player incapacitated at −3 HP. Restore 5 HP. Legacy returns them to
+standing at 2 HP. Check the recipient's next command in the port. Also try
+−6 → −4 (still incapacitated), a seated recipient who should stay seated and
+a mob. Reusing the damage path unchanged would stand a seated player.
+Keep the rule in character recovery so a new healing spell needs no special case.
+
+### Class data and improvement
+
+All seven original files differ from the legacy class tables. Examples below
+use minimum level / proficiency cap / difficulty. The last column lists classes
+with a mortal minimum in C and no eligible row in the port. Armor also adds
+magic-user at level 1 where legacy has no mortal minimum.
+
+| Spell | Example class | Port | Legacy | Missing classes |
+| --- | --- | --- | --- | --- |
+| Armor | Wizard | 1/95/5 | 80/5/1 | Monk, Bard, Druid, Ranger, Paladin |
+| Bless | Cleric | 3/95/6 | 10/95/5 | Monk, Knight, Ranger, Paladin |
+| Burning Hands | Wizard | 5/95/8 | 4/95/6 | Psionicist, Bard, Illusionist |
+| Cure Critic | Cleric | 8/95/8 | 15/95/4 | Monk, Bard, Knight, Wizard, Paladin |
+| Cure Light | Cleric | 1/95/5 | 2/95/6 | Monk, Knight, Ranger, Paladin |
+| Lightning Bolt | Magic-user | 10/95/10 | 40/85/5 | Bard |
+| Magic Missile | Wizard | 1/95/5 | 1/95/8 | Bard |
+
+Read the three arrays in `spellconst.c:177,306,435` at spell ID minus one.
+Mind Jab and Gravity Focus match all eligible class rows on the damage branch.
+Check each new spell independently before copying a class list.
+
+Changing JSON alone won't change proficiency gains. `SpellCasting.WhyNot`
+checks position, known proficiency and mana. `PlayerState.TryImproveSpell`
+uses a per-spell cooldown and a roll against proficiency. It never consults
+the class cap. Legacy checks eligibility, cap and a shared gain roll
+(`act.other.c:52–74`, `spec_procs.c:120–150,202–226`). For example, a
+single-class magic-user with Lightning Bolt at 85% can improve in the port.
+Keep class data repair separate from deciding how existing characters learn.
+
+### Known differences and boundaries
+
+- [Casting](../intents/06-casting-as-legacy.md#different-on-purpose) deliberately
+  defaults friendly spells to self and removes the wait for refused attacks
+  and missing targets. Legacy Bless also accepts item targets, but the object
+  dispatch is commented out (`spell_parser.c:455–463,1084`).
+- [Healing](../intents/20-meadow-mend.md) deliberately preserves excess HP
+  after gear changes. Legacy distinguishes partial and full healing in messages.
+  The port reports the restored amount. Quick Fix would inherit that difference.
+- [Armor and Bless](../intents/25-armor-and-bless.md) renew one timer and
+  use fresh bonuses. Legacy joins by location. Equal bonuses agree, but
+  recasting Bless with a counter of 2 mutates the shared C duration from
+  6 to 4 for hitroll and then to 3 for the magic save. The port gives both 4
+  (`magic.c:534–544`, `handler.c:421–449`).
+- Damage formulas are prepared before payment and resistance in the port.
+  Legacy rolls resistance before damage dice. The port rounds waits to combat
+  rounds. Check [spell-specific damage adjustments](legacy-spell-defenses.md#three-different-meanings-of-resistance)
+  separately before claiming parity for a spell such as Fireball.
 
 ## Skills
 

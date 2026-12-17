@@ -14,15 +14,15 @@ this with a disposable copy of the spell file.
 The Meadow Ward test copies Bless, changes the bonus and exercises renewal, expiry
 and restoration from a save before the first cast after startup.
 
-The [first proposed content job](plans/spell-content-validation.md) makes rejected
-spells visible at startup and in `--validate`. Then try moving the seven spells to
-[individual files](vision/content-tooling-and-export.md#organizing-content-for-builders).
-The [next spell mechanic](vision/content-driven-spells.md#pick-up-here) would let
-builders copy a single-target damage spell and choose its saving throw.
+[Spell validation](https://github.com/xergon85/EliteMUD-CS/pull/184) and
+[individual spell files](https://github.com/xergon85/EliteMUD-CS/pull/185) are
+on main. The damage job uses Mind Jab and Gravity Focus to test adding spells
+through content. The [next proposed job](plans/spell-jobs.md) applies the
+same discovery rules to class files.
 
 ## Where we are
 
-Based on merged work through [Armor and Bless](https://github.com/xergon85/EliteMUD-CS/pull/183).
+Based on merged work through [individual spell files](https://github.com/xergon85/EliteMUD-CS/pull/185).
 
 | Area | What works | What's missing |
 | --- | --- | --- |
@@ -48,6 +48,11 @@ Based on merged work through [Armor and Bless](https://github.com/xergon85/Elite
   keep the source and origin together. Both Bless bonuses share one timer.
 
 ## What comes next?
+
+The [spell and class overview](plans/spell-jobs.md#class-migration-and-training)
+proposes moving class files first, then moving spell and skill learning data.
+[Training rules](plans/class-training.md) explain what a guildmaster charges
+and why a character can know a spell they cannot currently practice.
 
 The order after the current spell work is open. Two questions matter for a
 playable game from level 1.

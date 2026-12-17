@@ -54,7 +54,7 @@ design decisions. Publishing is planned work. Today the server loads rules at st
   Generated schemas can document the model. Maintain validation in one place.
   Show the file, field path and likely intended ID for broken references.
   Distinguish invalid references from valid entries that nothing uses.
-- Edit class access on each skill. The editor can show the same data by class
+- Edit training on the [class definition](../plans/class-training.md). The editor can show the same data by ability
   or as a grid. Chart XP thresholds and allow regeneration from legacy rows.
   Preview formulas using their declared inputs and permitted helpers.
 - Publish classes, races, XP curves, level-up profiles, progression rules,
@@ -82,8 +82,8 @@ alternative homes for the same spell. If both declare ID 1, report both paths.
 Keep schemas and import staging outside the directories scanned for definitions.
 
 **Spell documents.** Use one flat JSON object per file under `content/rules/spells/`.
-Keep the numeric ID, current spell fields and class access. Renaming a file must
-preserve learned spells and active affects. A generated schema can offer the
+Keep the numeric ID. The [training migration](../plans/class-training.md#spell-learning-data) moves
+class access out of spells. Renaming a file must preserve learned spells and active affects. A generated schema can offer the
 defensive stats that [the effect accepts](content-driven-spells.md#pick-up-here).
 
 **Provisional versioning.** Try a required integer `version` beside `id`. Start at

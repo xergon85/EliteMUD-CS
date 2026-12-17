@@ -30,7 +30,15 @@ even when a definition is absent. A display name or array index is a poor save k
 | Where do practice sessions come from? | `limits.c:301–302` | Level-up awards at least one, using integer Wisdom divided by three. The balance caps at 100. |
 | What can a player see? | `act.other.c:472`, `spec_procs.c:276` | Follow `do_practice` and `practices` separately from the guild's training transaction. |
 | When does practice cost something? | `spec_procs.c:344–421` | Resolve the proficiency, check sessions, gold and maximum, then spend one session and the fee. Gain is integer `INT * difficulty / 5`, capped at the maximum. |
-| Who teaches it? | `spec_procs.c:423` onwards | Guild specials check membership before delegating to `guild`. |
+| Who teaches it? | `spec_procs.c:423` onwards | The four class guild specials delegate to `guild` after checking the command, player and awake trainer. Their membership checks are commented out. The generic trainer at `:2541` also delegates. |
+
+The fee is **10 × the square of the lowest learning level** across the
+character's classes (`spec_procs.c:158–200`). Eligibility checks each class
+against its own level. The minimum, cap and practice factor are resolved
+independently. The list and the purchase both call `skill_cost`. A level 22
+Psionicist / level 5 Wizard pays 640 gold for Quick Fix because Wizard learns
+it at 8. See [the worked example](../plans/class-training.md#how-class-contributions-combine)
+for the proposed exception for classes without mortal access.
 
 For [practice groundwork](https://github.com/xergon85/EliteMUD-CS/issues/27), distinguish
 the balance a player earns and saves from the later command that spends it.

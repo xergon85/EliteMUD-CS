@@ -47,6 +47,24 @@ it. Sessions can queue output while the gate is held.
 accounts and character progress. For a saved spell, the character remembers what
 they know and the loaded content determines what the spell does today.
 
+## Who owns training
+
+The class owns the learning level, proficiency cap and practice factor for
+each ability it teaches. Shared progression rules combine the character's
+classes. A class can contribute to the price, cap and practice gain before
+the character qualifies through it. A class that never teaches the ability
+contributes nothing. At least one class must qualify for training.
+
+The character owns earned proficiency. Changing class access preserves that
+knowledge. A known spell uses the ordinary casting checks independently of
+the learning level. Casting, item activation and restoration need no guild
+or class lookup for learning eligibility. Adding a teacher changes its class
+entry alone. Derive reverse lookups from the same data.
+
+This is the target ownership. The [class migration](plans/class-training.md)
+moves existing spell and skill restrictions in stages. See the [schema](content-schema.md)
+for the current file formats.
+
 ## Put each decision where every caller needs it
 
 Take [`bash guard`](intents/04-bash-is-one-command.md). What happens if a mob can
