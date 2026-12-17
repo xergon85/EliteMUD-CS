@@ -107,6 +107,19 @@ public sealed class SpellValidationTests : IDisposable
         Assert.Null(rules.SpellRegistry.Find("magic missile"));
     }
 
+    /// <summary>Magic missile, written in code, with an empty list of effects: still two ways to cast it, an error.</summary>
+    [Fact]
+    public void EmptyEffects_OnASpellWrittenInCode_IsAnError()
+    {
+        var file = BuffFixture.SpellsFile();
+        BuffFixture.Spell(file, 32)["effects"] = new JsonArray();
+
+        var rules = Check(Content(file),
+            [("spells[6].effects", "it has effects, and MagicMissileSpell is written for it in code")]);
+
+        Assert.Null(rules.SpellRegistry.Find("magic missile"));
+    }
+
     /// <summary>
     /// A formula of armor or cure light written the old way, broken: --validate names it where it is written,
     /// mechanics.durationFormula or mechanics.healingFormula.
@@ -692,14 +705,32 @@ public sealed class SpellValidationTests : IDisposable
             () => ServerBootstrap.StopOnBrokenRules(ServerBootstrap.BuildRules(content)));
     }
 
+    /// <summary>A copy of bless whose id is written Id: the duplicate is told at Id, as written.</summary>
+    [Fact]
+    public void ADuplicateId_IsToldAsWritten()
+    {
+        var file = BuffFixture.SpellsFile();
+        var copy = BuffFixture.Spell(file, 3).DeepClone().AsObject();
+        copy.Remove("id");
+        copy["Id"] = 3;
+        copy["name"] = "bless copy";
+        file["spells"]!.AsArray().Add(copy);
+
+        Check(Content(file),
+        [
+            ("spells[1].id", "is 3, as at spells[7]; no spell with this id counts until only one has it"),
+            ("spells[7].Id", "is 3, as at spells[1]; no spell with this id counts until only one has it")
+        ]);
+    }
+
     /// <summary>
     /// An entry with text that isn't Unicode, or with its id written twice alike, still claims it: it and bless are
     /// both out.
     /// </summary>
     [Theory]
-    [InlineData("""{"Id": 3, "name": "\uD800"}""", "spells[7].name", "is text that isn't valid Unicode, such as a lone \\uD800")]
-    [InlineData("""{"id": 3, "Id": 3}""", "spells[7].id", Twice)]
-    public void ABrokenEntry_StillClaimsItsId(string entry, string path, string why)
+    [InlineData("""{"Id": 3, "name": "\uD800"}""", "spells[7].name", "is text that isn't valid Unicode, such as a lone \\uD800", "Id")]
+    [InlineData("""{"id": 3, "Id": 3}""", "spells[7].id", Twice, "id")]
+    public void ABrokenEntry_StillClaimsItsId(string entry, string path, string why, string written)
     {
         var file = BuffFixture.SpellsFile();
         file["spells"]!.AsArray().Add(JsonNode.Parse("{}"));
@@ -709,7 +740,7 @@ public sealed class SpellValidationTests : IDisposable
         [
             (path, why),
             ("spells[1].id", "is 3, as at spells[7]; no spell with this id counts until only one has it"),
-            ("spells[7].id", "is 3, as at spells[1]; no spell with this id counts until only one has it")
+            ($"spells[7].{written}", "is 3, as at spells[1]; no spell with this id counts until only one has it")
         ], world: 1);
 
         Assert.Null(rules.SpellRegistry.Find("bless"));

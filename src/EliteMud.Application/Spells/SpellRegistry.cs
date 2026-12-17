@@ -34,14 +34,13 @@ public sealed class SpellRegistry
             else if (written.TryGetValue(new SpellId(definition.Id), out spell))
             {
                 // An adapted effect is told at the older field it was made from, which the file has
-                problems = definition.Effects is [var first, ..]
-                    ?
-                    [
-                        first.Adapted
-                            ? new ContentProblem(first.At, $"it has a {first.At}, and {spell.GetType().Name} is written for it in code")
-                            : new ContentProblem("effects", $"it has effects, and {spell.GetType().Name} is written for it in code")
-                    ]
-                    : null;
+                problems = definition.Effects switch
+                {
+                    null => null,
+                    [{ Adapted: true } first, ..] =>
+                        [new ContentProblem(first.At, $"it has a {first.At}, and {spell.GetType().Name} is written for it in code")],
+                    _ => [new ContentProblem("effects", $"it has effects, and {spell.GetType().Name} is written for it in code")]
+                };
             }
             else if (EffectSpell.TryBind(definition, effects, out var effectSpell, out problems))
             {

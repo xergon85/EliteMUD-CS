@@ -97,7 +97,7 @@ internal static partial class ContentLoader
     private static SpellFile ReadEntries(JsonElement entries, List<SpellFinding> findings)
     {
         var spells = new Dictionary<int, SpellMetadata>();
-        var claims = new List<(int Id, string At, string? Name, bool Kept)>();
+        var claims = new List<(int Id, string At, string IdAt, string? Name, bool Kept)>();
         var leftOut = 0;
         foreach (var (entry, index) in entries.EnumerateArray().Select((entry, index) => (entry, index)))
         {
@@ -119,9 +119,9 @@ internal static partial class ContentLoader
             findings.AddRange(errors.Select(error =>
                 Found(ContentSeverity.Error, SpellFinding.MalformedSpell, error.At, error.Message)));
             var kept = errors.Count == 0 && spell.Id >= 1;
-            if (ClaimedId(entry) is { } claimed and >= 1)
+            if (ClaimedId(entry) is ({ } claimed and >= 1, var written))
             {
-                claims.Add((claimed, at, name, kept));
+                claims.Add((claimed, at, $"{at}.{written}", name, kept));
             }
 
             if (!kept)
@@ -155,7 +155,7 @@ internal static partial class ContentLoader
                 var others = string.Join(", ", claimed.Where(other => other != claim).Take(3).Select(other => other.At))
                              + (more > 0 ? $" and {more} more" : "");
                 findings.Add(new SpellFinding(ContentSeverity.Error, SpellFinding.DuplicateId, SpellsFileName,
-                    $"{claim.At}.id", claim.Id, claim.Name,
+                    claim.IdAt, claim.Id, claim.Name,
                     $"is {claim.Id}, as at {others}; no spell with this id counts until only one has it"));
             }
 
@@ -167,19 +167,22 @@ internal static partial class ContentLoader
     }
 
     /// <summary>
-    /// The id an entry claims, broken or not: what every field named id says, if they all say one whole number. A name
+    /// The id an entry claims, broken or not, and its field's name as first written: what every field named id says,
+    /// if they all say one whole number. A name
     /// that can't be read as text names no id.
     /// </summary>
-    private static int? ClaimedId(JsonElement entry)
+    private static (int? Id, string Field) ClaimedId(JsonElement entry)
     {
-        var ids = entry.EnumerateObject()
+        var fields = entry.EnumerateObject()
             .Where(field => string.Equals(ReadableName(field), "id", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        var ids = fields
             .Select(field => field.Value.ValueKind == JsonValueKind.Number && field.Value.TryGetInt32(out var id)
                 ? id
                 : (int?)null)
             .Distinct()
             .ToList();
-        return ids is [{ } only] ? only : null;
+        return (ids is [{ } only] ? only : null, fields is [var first, ..] ? first.Name : "id");
     }
 
     /// <summary>A field's name, or null if it isn't valid Unicode.</summary>

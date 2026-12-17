@@ -152,7 +152,9 @@ saw nothing), `AnOldHeal_OnASpellWrittenInCode_IsToldAtTheHealingFormula` (`spel
 light: `--validate`'s formula line names `armor.mechanics.durationFormula`),
 `AClassRestriction_WithoutAClass_IsAnError` (missing, null, `""` or blank: one error at
 `spells[1].classRestrictions[1].class`, bless out), `TheRegistry_TellsByFindingsOnly` (the registry takes no logger)
-and `NoZones_NoSkills_AndABadSpell_AreAllTold`. The real
+and `NoZones_NoSkills_AndABadSpell_AreAllTold`. From the eighth Codex review, also seen failing first:
+`EmptyEffects_OnASpellWrittenInCode_IsAnError` (`"effects": []` on magic missile is still an error at
+`spells[6].effects`) and `ADuplicateId_IsToldAsWritten` (a copy of bless with `Id` is told at `spells[7].Id`). The real
 server command was run once on a broken copy (see the pull request).
 
 ## Not this time
