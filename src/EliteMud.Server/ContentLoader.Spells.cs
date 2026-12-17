@@ -323,6 +323,20 @@ internal static partial class ContentLoader
             var maxProficiency = restriction.Number("maxProficiency") ?? 0;
             var difficulty = restriction.Number("difficulty") ?? 0;
             restriction.Unknown();
+            // A restriction for no class would be dropped, and the spell quietly learnable by fewer classes
+            var noClass = name is not null
+                ? string.IsNullOrWhiteSpace(name) ? "is blank; it takes the name of a class" : null
+                : restriction.Kind("class") switch
+                {
+                    JsonValueKind.Undefined => "has no class; a class restriction names the class it is for",
+                    JsonValueKind.Null => "is null; it takes the name of a class",
+                    _ => null // of another type or written twice, which is told already
+                };
+            if (noClass is not null)
+            {
+                spell.Error(restriction.At("class"), noClass);
+            }
+
             if (string.IsNullOrWhiteSpace(name))
             {
                 continue;
@@ -436,6 +450,14 @@ internal static partial class ContentLoader
         public JsonFields Inner(JsonElement value, string path, string what) => new(value, path, what, error);
 
         public bool Has(string name) => Written(name).Any();
+
+        /// <summary>The JSON type a field is written as: Undefined if it isn't written, null if written twice.</summary>
+        public JsonValueKind? Kind(string name) => Written(name).ToList() switch
+        {
+            [] => JsonValueKind.Undefined,
+            [var only] => only.ValueKind,
+            _ => null
+        };
 
         /// <summary>A whole number; null if not written.</summary>
         public int? Number(string name) => Value(name) is { } value ? WholeNumber(name, value, "a whole number") : null;

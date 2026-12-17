@@ -639,6 +639,28 @@ public sealed class SpellValidationTests : IDisposable
         Assert.Equal(1, rules.DisabledSpells);
     }
 
+    /// <summary>A class restriction that names no class, missing, null, empty or blank: an error at its class.</summary>
+    [Theory]
+    [InlineData(null, "has no class; a class restriction names the class it is for")]
+    [InlineData("null", "is null; it takes the name of a class")]
+    [InlineData("\"\"", "is blank; it takes the name of a class")]
+    [InlineData("\"  \"", "is blank; it takes the name of a class")]
+    public void AClassRestriction_WithoutAClass_IsAnError(string? written, string why)
+    {
+        var file = BuffFixture.SpellsFile();
+        var restriction = BuffFixture.Spell(file, 3)["classRestrictions"]![1]!.AsObject();
+        restriction.Remove("class");
+        if (written is not null)
+        {
+            restriction["class"] = JsonNode.Parse(written);
+        }
+
+        var rules = Check(Content(file), [("spells[1].classRestrictions[1].class", why)]);
+
+        Assert.Null(rules.SpellRegistry.Find("bless"));
+        Assert.Equal(6, rules.SpellRegistry.GetAllSpells().Count);
+    }
+
     /// <summary>
     /// Classes are looked up as written, so "Cleric" beside "cleric" is no repeat but a class that doesn't exist: the
     /// existing class check refuses it, as one error in --validate and at startup.
