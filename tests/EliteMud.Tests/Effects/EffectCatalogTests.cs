@@ -1,6 +1,8 @@
 using System.Text.Json.Nodes;
+using EliteMud.Application;
 using EliteMud.Application.Effects;
 using EliteMud.Application.Spells;
+using EliteMud.Application.Stats;
 using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Scripting;
@@ -63,6 +65,19 @@ public sealed class EffectCatalogTests : IDisposable
 
         var error = Assert.Throws<InvalidOperationException>(() => catalog.Add(new MarkEffect(), new MarkHandler()));
         Assert.Equal("Effect kind 'test-mark' is added twice.", error.Message);
+    }
+
+    /// <summary>
+    /// A list of stats given to the catalog didn't pass the generator, so the catalog refuses the word for no save too.
+    /// </summary>
+    [Fact]
+    public void AStatCalledNone_IsRefused()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => new EffectCatalog(
+            new FormulaEvaluator(), [.. StatCatalog.All, new SavingThrowInfo<SavingMental>(SavingThrowField.NoSave)]));
+
+        Assert.Equal("A stat effects can name has the key 'none', which content writes for no saving throw.", error.Message);
+        _ = new EffectCatalog(new FormulaEvaluator(), [.. StatCatalog.All, new SavingThrowInfo<SavingMental>("none_shall_pass")]);
     }
 
     [Fact]

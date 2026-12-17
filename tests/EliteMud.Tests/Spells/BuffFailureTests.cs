@@ -38,6 +38,7 @@ public sealed class BuffFailureTests : IDisposable
     [InlineData("1e12", true)]
     [InlineData("-1e12", true)]
     [InlineData("2147483648", true)]
+    [InlineData("2147483647.5", true)]
     [InlineData("1/0", false)]
     [InlineData("-1/0", true)]
     [InlineData("0/0", true)]

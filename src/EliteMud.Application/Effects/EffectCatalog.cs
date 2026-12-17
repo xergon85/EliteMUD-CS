@@ -14,9 +14,10 @@ public sealed record EffectBinding(
 /// <see cref="GameEffects"/>.
 /// </summary>
 /// <param name="stats">The stats effects can name: the game's catalog unless given</param>
+/// <exception cref="InvalidOperationException">If a stat has the key content writes for no saving throw</exception>
 public sealed class EffectCatalog(FormulaEvaluator formulas, IReadOnlyList<StatInfo>? stats = null)
 {
-    private readonly IReadOnlyList<StatInfo> _stats = stats ?? StatCatalog.All;
+    private readonly IReadOnlyList<StatInfo> _stats = Nameable(stats ?? StatCatalog.All);
 
     private readonly Dictionary<string, (string Purpose, Func<SpellEffect, EffectOwner, EffectBinding> Bind)> _kinds =
         new();
@@ -65,4 +66,11 @@ public sealed class EffectCatalog(FormulaEvaluator formulas, IReadOnlyList<StatI
                     $"{content.At} has unknown kind '{content.Kind}' (there is: {known})")
         ]);
     }
+
+    /// <summary>The build refuses such a key (ESTAT010), but a list given here needn't come from it.</summary>
+    private static IReadOnlyList<StatInfo> Nameable(IReadOnlyList<StatInfo> stats) =>
+        stats.Any(stat => stat.Key == SavingThrowField.NoSave)
+            ? throw new InvalidOperationException(
+                $"A stat effects can name has the key '{SavingThrowField.NoSave}', which content writes for no saving throw.")
+            : stats;
 }

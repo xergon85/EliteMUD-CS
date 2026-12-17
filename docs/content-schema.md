@@ -540,7 +540,8 @@ error at its path.
 
   `save` is `saving_physical`, `saving_mental`, `saving_magic`, `saving_poison` or `none`: any stat the game lists as a
   saving throw. Missing, misspelled, or a stat that isn't a saving throw (`hitroll`, `magic_resistance`) is an error
-  at the field and leaves the spell out; nothing is read as `none` but `none`.
+  at the field and leaves the spell out; nothing is read as `none` but `none`, and no stat can have that key
+  (ESTAT010, when the game is built).
 
   The content chooses how much and which save; the game decides what they do. The attack rules must allow the target
   before anything is spent. Once the spell is paid for, the target's magic resistance comes first, whatever the
@@ -581,12 +582,16 @@ error at its path.
 
   **A duration that comes to no number of hours.** A `duration` formula is checked as it is worked out, before it is
   made whole: below 0 (`-0.5` included), not a number (`0/0`, `1/0`) or beyond what a whole number can hold
-  (`1e12`) is the content's mistake. The cast then does nothing: the caster is told `Something is wrong with that
+  (`1e12`, and `2147483647.5`, as the most is 2147483647) is the content's mistake. The cast then does nothing: the
+  caster is told `Something is wrong with that
   spell, and nothing happens.`, pays no mana, learns nothing, and keeps the wait of a cast; the target keeps what
   they had; the error is logged with the formula's name (`<spell>.effects[0].duration`). A positive fraction is its
   whole hours (`3.7` is 3). A `modifier` is checked the same way, but for the least: one that comes to no number or
-  beyond a whole number fails, and a negative one is a bonus below 0 (`-3.7` is −3). Any formula of a spell that fails
-  as it is cast is handled so, before anything is spent.
+  beyond a whole number fails, and a negative one is a bonus below 0 (`-3.7` is −3). Any formula of a spell that gives
+  an error as it is cast is handled so, before anything is spent. Two mistakes aren't caught yet, in any formula, a
+  skill's included: a function that calls itself without end, which in a spell disconnects the caster with no mana
+  spent, and a loop without end (`while true do end`), which stops the game for everyone. The check at startup works
+  out one sample, so it needn't meet either.
 
   **Messages.** All three are optional; one left out, or `""`, is the game's own line. `recipient` is what the
   target is told instead of `You cast <spell> on <target>.`/nothing (the caster is still told that they cast it on

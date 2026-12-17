@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using EliteMud.Application.Combat.DamageSteps;
 using EliteMud.Application.Commands;
 using EliteMud.Application.Session;
 using EliteMud.Application.Spells;
@@ -410,6 +411,7 @@ public sealed class DamageSpellTests : IDisposable
     [InlineData("0/0", "which is no number")]
     [InlineData("1/0", "which is no number")]
     [InlineData("2147483648", "beyond the whole numbers the game can count")]
+    [InlineData("2147483647.5", "beyond the whole numbers the game can count")]
     [InlineData("1e12", "beyond the whole numbers the game can count")]
     [InlineData("random(level, 10)", "random: no number from 20 to 10")]
     [InlineData("math.random(1, 2147483647)", "random: no number from 1 to 2147483647")]
@@ -448,6 +450,7 @@ public sealed class DamageSpellTests : IDisposable
     [Theory]
     [InlineData("return 0", 0)]
     [InlineData("return 3.7", 3)]
+    [InlineData("return 2147483647", CapDamage.MaxDamage)] // the most an amount can be; combat does at most 500
     public async Task ZeroAndAFraction_AreDamage(string amount, int damage)
     {
         var game = Game(amount, "none", new ScriptedDice());
@@ -464,6 +467,7 @@ public sealed class DamageSpellTests : IDisposable
     [Theory]
     [InlineData("return -0.5", "came to -0.5, below the least it takes, 0")]
     [InlineData("return 1e12", "came to 1000000000000, beyond the whole numbers the game can count")]
+    [InlineData("return 2147483647.5", "came to 2147483647.5, beyond the whole numbers the game can count")]
     [InlineData("return 1/0", "came to Infinity, which is no number")]
     [InlineData("return lvel", "reads unknown variable(s) 'lvel'")]
     [InlineData("return level +", "Lua syntax error")]

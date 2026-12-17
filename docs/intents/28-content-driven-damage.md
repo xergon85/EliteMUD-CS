@@ -162,6 +162,8 @@ failures) unless another class is named.
    - Tests: `AProtectedTarget_IsRefused_BeforeAnythingIsSpentOrRolled`,
      `AHitSavedDownTo0_StillStartsTheFight_AndAResistedOneDoesnt`, `DamageUseTests.ASpell_IsntCast_WithTheWrongUse`,
      `TheVictim_IsTheAttacks`, `PreparedDamage_HurtsOnce`, and `EffectAuthorizationTests.TheWaysAroundAnAttack_DontCompile`.
+     `EffectAuthorizationTests.ThereAreTwoUses` finds a third use in any assembly of the game, whatever kind of type it
+     is: it is shown a class, a record, a struct, a readonly record struct and a generic one.
      Lethal hits and experience: `CastDamageTests`. No-magic rooms and lost concentration: `CastCommandTests`.
 5. **Catch invalid declarations.** Try omitted, null, blank, numeric, unknown,
    `hitroll` and `magic_resistance` saves, a misspelled field beside a valid
@@ -176,7 +178,9 @@ failures) unless another class is named.
    - Tests: `ABadDamage_LeavesTheSpellOut_AtItsField`, `ABadListOfEffects_LeavesTheSpellOut`,
      `ASecondEffect_WithABadSave_IsToldToo`, `Damage_AtAnyoneButAnEnemy_LeavesTheSpellOut`,
      `TheOldDamageFormula_IsAnUnknownField`, `ASpellBrokenAndRepaired_IsKnownAsBefore`, and
-     `SpellValidationTests.ADamageSpell_TakesOnlyItsTarget` for the five shipped ones.
+     `SpellValidationTests.ADamageSpell_TakesOnlyItsTarget` for the five shipped ones. No stat can be named `none`:
+     `StatGeneratorTests.AStatCalledNone_FailsTheBuild_AtItsKey` and `AKeyMuchLikeNone_Builds`, and
+     `EffectCatalogTests.AStatCalledNone_IsRefused` for a list of stats given to the catalog.
 6. **A formula fails after concentration.** In a copied spell use a formula
    that passes startup but fails only at the tested level. Try a negative
    fraction, nonfinite value, overflow and invalid random bounds. The caster
@@ -185,7 +189,10 @@ failures) unless another class is named.
    Check a bad sample separately through startup and verification with the
    actual file and `effects[0].amount`. Preserve existing fatal formula policy.
    - Tests: `AFormulaThatFailsAtTheCast_CostsOnlyTheWait`, `ZeroAndAFraction_AreDamage`,
-     `ABadSample_StopsStartup_AndFailsVerification_AtItsFileAndField`.
+     `ABadSample_StopsStartup_AndFailsVerification_AtItsFileAndField`. All three try the edge of an int: 2147483647
+     is an amount, 2147483647.5 isn't. Both ends are in `WholeNumberTests`, as damage stops at 0 first, and a duration's
+     in `BuffFailureTests.ADurationThatIsNoNumberOfHours_ChangesNothing_AndKeepsTheCasterConnected`. Which failures
+     this covers, and the two it doesn't, is under "After the amount is worked out".
 7. **Review the boundary.** Prove the generic path with a second, test-only
    hostile operation that requires an attack without inflicting damage.
    Guard against a missing authorization check, a failed save binding and a
@@ -223,6 +230,14 @@ The black vial (14007) is a future design example. Keep the self-attack refusal.
 - `save` is a `SavingThrowField`. The stat generator lists each `ISavingThrow` as a `SavingThrowInfo<T>`, which makes
   the typed `SavingThrow<T>`, so there is no table of saves. The field binds to `SaveChoice.None` or
   `SaveChoice.Against(save)`.
+- `none` is reserved: a stat with that key, whatever it is, is the build error ESTAT010 at the key, and `EffectCatalog`
+  refuses a list of stats that has one. Before, a saving throw with that key silently meant no save. The generator
+  can't use the game's code, so it has its own copy of the word; the test gives it `SavingThrowField.NoSave`, the one
+  the field reads, so they can't drift apart.
+- A number is checked against an int's limits itself, before its fraction is dropped. Before, 2147483647.5 passed as
+  2147483647, and -2147483648.5 as -2147483648. The check is `WholeNumber`, which a buff's duration and modifiers
+  share, so they get the same rule. That is intended. A heal's amount and a skill's formulas have no `WholeNumber`
+  and are as before.
 - Combat is made after the content is checked, so `GameEffects.Catalog` takes a function that gives it at the hit.
 - `BurningHandsSpell`, `LightningBoltSpell`, `MagicMissileSpell`, `IWrittenSpell`, the search for spell classes,
   `CalculateDamage`, `DamageSave`, `SpellMetadataRegistry.HasSpell`, the unused `SpellCastResult` and spell
@@ -232,14 +247,25 @@ The black vial (14007) is a future design example. Keep the self-attack refusal.
 
 | What happens | Mana and wait | The victim | Who is told | The caster's connection |
 |---|---|---|---|---|
-| The formula fails | The wait only | Nothing, and nothing is rolled | The caster: the broken-spell line. The log: the error. | Stays |
+| The formula gives an error or an amount that isn't allowed (below) | The wait only | Nothing, and nothing is rolled | The caster: the broken-spell line. The log: the error. | Stays |
 | Magic resistance | Both | No damage, no save, no fight | Caster, victim and room | Stays |
 | A save | Both | Half, rounded down; the fight starts, even for 0 | Caster, victim and room | Stays |
 | A fault in the game's own code, in a roll or in combat | Both | Whatever was done before the fault stays | Nobody. The log: the error. | Ends |
 | A second `Apply`, after success or a fault | Nothing more | Nothing more | It throws to its caller | As for a fault |
 
+The first row covers what `FormulaEvaluator` reports as a `FormulaEvaluationException`: an error Lua gives, such as an
+unknown name, arithmetic on nothing or bounds `random` can't use; a result that is no number; and a number below 0,
+not finite or beyond an int. Two failures aren't covered. Both were there before this change, and any formula can
+do them, a skill's included. In a damage spell:
+
+- **Recursion without end**, such as `if level < 15 then return 3 end local function f() return f() + 1 end return f()`
+  at level 20. It overruns the Lua interpreter, which throws something else, so the caster is disconnected and told
+  nothing. No mana is spent and no damage done.
+- **A loop without end**, such as `if level < 15 then return 3 end while true do end`. It never returns, and the game
+  stops for everyone.
+
 The fault row is how every command behaves (`InputPulse`). This change keeps it and doesn't undo anything: a fault
-while the kill is told leaves a mob at or below 0 hit points with its death unfinished. Tests:
+while the kill is told can leave a mob at or below 0 hit points with its death unfinished. Tests:
 `AFaultAfterThePrice_EndsTheSession_AndIsntTriedAgain`, `DamageThatFailedHalfway_IsntAppliedAgain`.
 
 ## Different on purpose
@@ -257,6 +283,18 @@ while the kill is told leaves a mob at or below 0 hit points with its death unfi
 - Gravity Focus waits one two-second round for legacy's 20 beats, as the choices say.
 
 ## Left for later
+
+The owner decided these three:
+
+- One execution limit for all formulas, skills included, is the next job. It is for the two failures the table doesn't
+  cover.
+- A fault during a kill, which can leave a mob at or below 0 hit points with its death unfinished, is accepted for this
+  change and tracked separately.
+- An authorization gap, deferred to hostile affects: `apply_affect` on a `SingleAlly` spell can give another player a
+  harmful modifier without passing the attack rules. No shipped spell does. A negative modifier isn't always harmful
+  (armor gives -20 armor class), so closing it takes knowing what better means for each stat, not a check of the sign.
+
+Also:
 
 - `docs/vision/content-driven-spells.md` still proposes this job as the next one.
 - A hostile effect that gives a lasting affect. The tests' `CurseEffect` shows one lands, with no renewal of its own.

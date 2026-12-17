@@ -221,7 +221,8 @@ public sealed class StatField(string name, string purpose) : EffectField<StatInf
 /// </summary>
 public sealed class SavingThrowField(string name, string purpose) : EffectField<SaveChoice>(name, purpose)
 {
-    private const string NoSave = "none";
+    /// <summary>What content writes for no saving throw. No stat can have it for its key (ESTAT010).</summary>
+    public const string NoSave = "none";
 
     public override string Takes => $"the name of a saving throw, or {NoSave}";
 

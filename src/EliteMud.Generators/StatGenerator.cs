@@ -28,6 +28,10 @@ public sealed class StatGenerator : IIncrementalGenerator
     private const string Info = "global::" + Contracts + ".StatInfo";
     private const string ModifiableInfo = "global::" + Contracts + ".ModifiableStatInfo";
     private const string SavingThrowInfo = "global::" + Contracts + ".SavingThrowInfo";
+
+    /// <summary>What content writes for no saving throw: SavingThrowField.NoSave, which a test holds it to.</summary>
+    private const string NoSave = "none";
+
     private const string Combatant = "global::EliteMud.Game.ICombatant";
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -64,6 +68,7 @@ public sealed class StatGenerator : IIncrementalGenerator
             ? calculates[0].Parameters.Select(DescribeInput).ToImmutableArray()
             : ImmutableArray<Input>.Empty;
 
+        var key = ReadKey(type, syntax.SemanticModel, cancellation);
         return new StatModel(
             type.Name,
             type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
@@ -74,7 +79,8 @@ public sealed class StatGenerator : IIncrementalGenerator
             && type.TypeParameters.Length == 0
             && !type.IsFileLocal
             && type.BaseType?.AllInterfaces.Any(contract => Is(contract, StatContract)) != true,
-            ReadKey(type, syntax.SemanticModel, cancellation),
+            key?.Key,
+            key?.Place,
             Place.From(declaration.Identifier.GetLocation()),
             type.AllInterfaces.Any(contract => Is(contract, ModifiableContract)),
             type.AllInterfaces.Any(contract => Is(contract, SavingThrowContract)),
@@ -108,9 +114,9 @@ public sealed class StatGenerator : IIncrementalGenerator
 
     /// <summary>
     /// The stat's Key when it is a constant expression body (<c>Key => "luck"</c>), which nothing can change while the
-    /// game runs; otherwise null.
+    /// game runs, and where that is written; otherwise null.
     /// </summary>
-    private static string? ReadKey(INamedTypeSymbol type, SemanticModel model, CancellationToken cancellation)
+    private static (string Key, Place Place)? ReadKey(INamedTypeSymbol type, SemanticModel model, CancellationToken cancellation)
     {
         // A key written for the interface alone could differ from the one read here
         if (type.GetMembers().OfType<IPropertySymbol>()
@@ -136,7 +142,7 @@ public sealed class StatGenerator : IIncrementalGenerator
             ? model
             : model.Compilation.GetSemanticModel(value.SyntaxTree);
         return valueModel.GetConstantValue(value, cancellation) is { HasValue: true, Value: string { Length: > 0 } key }
-            ? key
+            ? (key, Place.From(value.GetLocation()))
             : null;
     }
 
@@ -170,6 +176,11 @@ public sealed class StatGenerator : IIncrementalGenerator
             if (stat.Key is null)
             {
                 Report(stat, StatDiagnostics.NoConstantKey, stat.Place, stat.Name);
+            }
+
+            if (stat.Key == NoSave)
+            {
+                Report(stat, StatDiagnostics.ReservedKey, stat.KeyPlace!, stat.Name, stat.Key);
             }
 
             var ways = stat.Ways().ToList();

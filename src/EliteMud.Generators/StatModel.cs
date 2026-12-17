@@ -16,6 +16,7 @@ internal sealed record StatModel(
     string Keyword,
     bool CanComplete,
     string? Key,
+    Place? KeyPlace,
     Place Place,
     bool Modifiable,
     bool SavingThrow,

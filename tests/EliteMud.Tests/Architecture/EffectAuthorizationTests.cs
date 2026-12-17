@@ -7,6 +7,7 @@ using EliteMud.Application.Combat;
 using EliteMud.Application.Effects;
 using EliteMud.Application.Spells;
 using EliteMud.Game;
+using EliteMud.Server;
 using EliteMud.Tests.Effects;
 using EliteMud.Tests.Stats;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
@@ -21,6 +22,13 @@ namespace EliteMud.Tests.Architecture;
 public sealed class EffectAuthorizationTests
 {
     private static readonly Assembly[] Assemblies = [typeof(IBoundEffect).Assembly, typeof(CurseEffect).Assembly];
+
+    /// <summary>Every assembly of the game, as built beside the tests.</summary>
+    private static readonly Assembly[] Game = Directory.GetFiles(AppContext.BaseDirectory, "EliteMud.*.dll")
+        .Select(file => Path.GetFileNameWithoutExtension(file))
+        .Where(name => name != typeof(CurseEffect).Assembly.GetName().Name)
+        .Select(Assembly.Load)
+        .ToArray();
 
     /// <summary>The effects' own types, and the kinds and handlers the tests add, which are made as the game's are.</summary>
     private static readonly Type[] Effects = Assemblies.SelectMany(assembly => assembly.GetTypes())
@@ -53,14 +61,26 @@ public sealed class EffectAuthorizationTests
         Assert.Equal("UseOfACast > ACast > ISpellHandler", WayToASpell([typeof(UseOfACast)]));
     }
 
-    /// <summary>There are the two uses, and the hostile one is made of an attack and nobody else.</summary>
+    /// <summary>
+    /// There are the two uses casting knows how to make, in all of the game: another would bind content that nothing can
+    /// use. Whatever kind of type it is, it is found.
+    /// </summary>
+    [Fact]
+    public void ThereAreTwoUses()
+    {
+        Assert.Contains(typeof(IBoundEffect).Assembly, Game);
+        Assert.Contains(typeof(ServerBootstrap).Assembly, Game);
+        Assert.Equal([typeof(FriendlyUse), typeof(HostileUse)],
+            Uses(Game.SelectMany(assembly => assembly.GetTypes())).OrderBy(type => type.Name));
+
+        Type[] strays = [typeof(UseOfACast), typeof(AStruct), typeof(ARecordStruct), typeof(ARecord), typeof(AGeneric<>)];
+        Assert.Equal(strays, Uses([.. strays, typeof(IEffectUse), typeof(ACast)]));
+    }
+
+    /// <summary>The hostile use is made of an attack and nobody else.</summary>
     [Fact]
     public void AHostileUse_IsMadeOfAnAttack_AndNamesNobodyElse()
     {
-        Assert.Equal([typeof(FriendlyUse), typeof(HostileUse)], Assemblies.SelectMany(assembly => assembly.GetTypes())
-            .Where(type => type.IsClass && type != typeof(UseOfACast) && typeof(IEffectUse).IsAssignableFrom(type))
-            .OrderBy(type => type.Name));
-
         var constructor = Assert.Single(typeof(HostileUse).GetConstructors(
             BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance));
         Assert.Equal([typeof(Attack), typeof(int), typeof(AffectOrigin)],
@@ -117,6 +137,9 @@ public sealed class EffectAuthorizationTests
             Assert.Equal([error], errors.Select(found => found.Id));
         }
     }
+
+    private static IEnumerable<Type> Uses(IEnumerable<Type> types) =>
+        types.Where(type => !type.IsInterface && typeof(IEffectUse).IsAssignableFrom(type));
 
     /// <summary>The types on the way from one of these to a spell handler, through base types and members; null if none.</summary>
     private static string? WayToASpell(IEnumerable<Type> from)
@@ -191,6 +214,30 @@ public sealed class EffectAuthorizationTests
         public ACast Cast => cast;
         public int Level => 1;
         public AffectOrigin Origin => AffectOrigin.Cast(cast.Spell.Id);
+    }
+
+    private struct AStruct : IEffectUse
+    {
+        public static bool Hostile => true;
+        public int Level => 1;
+        public AffectOrigin Origin => AffectOrigin.Cast(new SpellId(1));
+    }
+
+    private readonly record struct ARecordStruct(int Level, AffectOrigin Origin) : IEffectUse
+    {
+        public static bool Hostile => true;
+    }
+
+    private sealed record ARecord(int Level, AffectOrigin Origin) : IEffectUse
+    {
+        public static bool Hostile => true;
+    }
+
+    private sealed class AGeneric<T> : IEffectUse
+    {
+        public static bool Hostile => true;
+        public int Level => 1;
+        public AffectOrigin Origin => AffectOrigin.Cast(new SpellId(1));
     }
 
     private sealed record ACast(ISpellHandler Spell);

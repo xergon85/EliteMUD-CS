@@ -141,12 +141,12 @@ public sealed class SpellFileTests : IDisposable
         var immortal = _fixture.Player(game, "Immortal", 10);
         var friend = _fixture.Player(game, "Friend");
 
-        await game.Type(immortal, "setspell 'minor favor' 90");
+        await game.Type(immortal, "setspell 'minor favor' 100");
         await game.Type(immortal, "cast 'minor favor'");
         immortal.Context.Player.WaitState = 0;
         await game.Type(immortal, "cast 991 friend");
 
-        Assert.Equal(["You set your 'minor favor' spell to 90%.", "You feel righteous.", "You cast minor favor on Friend."],
+        Assert.Equal(["You set your 'minor favor' spell to 100%.", "You feel righteous.", "You cast minor favor on Friend."],
             immortal.Lines());
         Assert.Contains("You feel righteous.", friend.Lines());
         Assert.All(new[] { immortal, friend }, player => Assert.Equal(AffectSource.Spell(new SpellId(991)),
