@@ -49,7 +49,7 @@ public sealed class EffectSpell : ISpellHandler, IFormulaSource
         var found = bindings.SelectMany(binding => binding.Problems).ToList();
         if (bindings.Count != 1)
         {
-            found.Add(new ContentProblem("effects",
+            found.Add(new ContentProblem(metadata.WrittenAs("effects"),
                 $"a spell has one effect for now, and this one has {bindings.Count}"));
         }
 
@@ -59,7 +59,7 @@ public sealed class EffectSpell : ISpellHandler, IFormulaSource
             : [nameof(SpellTargetType.SingleAlly)];
         if (!targets.Contains(metadata.TargetType, StringComparer.OrdinalIgnoreCase))
         {
-            found.Add(new ContentProblem("targetType",
+            found.Add(new ContentProblem(metadata.WrittenAs("targetType"),
                 $"effects are for targetType {string.Join(" or ", targets)} for now, not '{metadata.TargetType}'"));
         }
 

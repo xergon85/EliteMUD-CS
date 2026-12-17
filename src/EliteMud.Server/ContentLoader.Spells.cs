@@ -299,12 +299,13 @@ internal static partial class ContentLoader
                 .. KindsWrittenTwice(effects, spell.Spelled("effects"))
             ],
             // Self when not written, as for any spell; a spell that needs another target says so
-            TargetWritten = new WrittenTarget(spell.Spelled("targetType"), spell.Kind("targetType") switch
+            TargetTypeLeftOut = spell.Kind("targetType") switch
             {
                 JsonValueKind.Undefined => "is missing",
                 JsonValueKind.Null => "is null",
                 _ => null
-            })
+            },
+            FieldNames = spell.Names()
         };
         return (metadata, written, name,
             minimumPosition is null ? (position ?? string.Empty, spell.At("minimumPosition")) : null);
@@ -454,6 +455,18 @@ internal static partial class ContentLoader
 
         /// <summary>The path to a field, spelled as written (its first copy), or as named if it isn't written.</summary>
         public string At(string name) => at.Length == 0 ? Spelled(name) : $"{at}.{Spelled(name)}";
+
+        /// <summary>Each field's name as written (its first copy), by name without regard to case.</summary>
+        public IReadOnlyDictionary<string, string> Names()
+        {
+            var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var name in written.EnumerateObject().Select(ReadableName).OfType<string>())
+            {
+                names.TryAdd(name, name);
+            }
+
+            return names;
+        }
 
         /// <summary>A field's name as written (its first copy), or as named if it isn't written.</summary>
         public string Spelled(string name) => written.EnumerateObject().Select(ReadableName)

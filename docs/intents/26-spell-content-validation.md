@@ -168,7 +168,9 @@ told as written; `singleenemy` is SingleEnemy), `ASpellWithTheWrongTarget_CantBe
 spell: magic missile`; mana, wait and proficiency unchanged, no fight, the player stays; before, it spent mana and
 helped the caster) and `WrittenSpellRuleTests.EachWrittenSpell_DeclaresItsTarget`.
 `WrittenSpellRuleTests.TheSharedCode_NamesNoWrittenSpell` (the reader, `SpellCasting` and `CastCommand` name no
-written spell class or number) passed from the start, as a guard. The SingleEnemy spells' own tests are unchanged. The real
+written spell class or number) passed from the start, as a guard. The SingleEnemy spells' own tests are unchanged.
+From the tenth Codex review: `WhatBindingFinds_IsToldAsWritten` (on cure light, `TargetType` effects can't be used at,
+and `Effects` with two: told at `spells[4].TargetType` and `spells[4].Effects`). The real
 server command was run once on a broken copy (see the pull request).
 
 ## Not this time
@@ -188,7 +190,7 @@ Who owns each rule:
 | An effect's fields, stats and defaults, unknown and repeated fields inside an effect | The kind's declaration and `FieldReader`, through `EffectCatalog.Bind` |
 | Duplicate ids | The reader, before anything is registered |
 | Whether a read spell can be cast | `SpellRegistry`, by `EffectSpell.TryBind` or a written class |
-| The target a spell written in code takes | The spell, `IWrittenSpell.Target`, checked by `SpellRegistry` against the definition before the class is made; the reader only records how `targetType` was written (`SpellMetadata.TargetWritten`) |
+| The target a spell written in code takes | The spell, `IWrittenSpell.Target`, checked by `SpellRegistry` against the definition before the class is made; the reader only records whether `targetType` was left out (`SpellMetadata.TargetTypeLeftOut`) and each field's name as written (`FieldNames`, `WrittenAs`) |
 | How findings are told | `SpellFinding` and `ContentValidationReport`; startup's `ServerBootstrap.ReportSpells`, `--validate`'s `ValidateContent` |
 
 - Game, `SpellMetadata.cs`: `ContentProblem(Path, Message)`, a problem at its path inside a definition, replaces the
@@ -309,6 +311,9 @@ if (!metadataRegistry.HasSpell(number))
 
 - Several independent mistakes in one spell can need several --validate runs, because an earlier rejection stops
   later binding checks.
+- What the adapters for content written before effects find is told at `mechanics.<field>` as the adapter names it,
+  even if the file writes `Mechanics` or `HealingFormula`: their paths are fixed strings, and carrying the written
+  names through them would change the adapters for old content only (found by the tenth Codex review).
 - A misspelled `minimumPosition` value (`Figthing`) is still a warning that selects `Standing`, as before. By the
   rule that a mistake never selects a default it could be an error; that is the owner's call.
 - No `did you mean` for an unknown spell field, as item bonuses have.

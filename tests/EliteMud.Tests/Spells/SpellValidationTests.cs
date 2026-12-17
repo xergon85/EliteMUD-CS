@@ -611,6 +611,25 @@ public sealed class SpellValidationTests : IDisposable
     }
 
     /// <summary>
+    /// What binding an effect spell finds is told at the field as written too: TargetType that effects can't be used
+    /// at, and Effects with two.
+    /// </summary>
+    [Theory]
+    [InlineData("TargetType", "\"SingleEnemy\"", "spells[4].TargetType",
+        "effects are for targetType SingleAlly for now, not 'SingleEnemy'")]
+    [InlineData("Effects", "[{\"kind\": \"heal\", \"amount\": 1}, {\"kind\": \"heal\", \"amount\": 2}]",
+        "spells[4].Effects", "a spell has one effect for now, and this one has 2")]
+    public void WhatBindingFinds_IsToldAsWritten(string field, string value, string path, string why)
+    {
+        var file = BuffFixture.SpellsFile();
+        var cure = BuffFixture.Spell(file, 16);
+        cure.Remove(field.ToLowerInvariant()[..1] + field[1..]);
+        cure[field] = JsonNode.Parse(value);
+
+        Check(Content(file), [(path, why)]);
+    }
+
+    /// <summary>
     /// Magic missile written for the caster: neither setspell nor cast, by number or name, at a guard or none, has it.
     /// No mana, no wait, no gain, no fight, and the player stays.
     /// </summary>

@@ -39,7 +39,11 @@ public sealed class SpellRegistry
                     null => null,
                     [{ Adapted: true } first, ..] =>
                         [new ContentProblem(first.At, $"it has a {first.At}, and {spell.GetType().Name} is written for it in code")],
-                    _ => [new ContentProblem("effects", $"it has effects, and {spell.GetType().Name} is written for it in code")]
+                    _ =>
+                    [
+                        new ContentProblem(definition.WrittenAs("effects"),
+                            $"it has effects, and {spell.GetType().Name} is written for it in code")
+                    ]
                 };
             }
             else if (EffectSpell.TryBind(definition, effects, out var effectSpell, out problems))
@@ -125,13 +129,13 @@ public sealed class SpellRegistry
             // The class is written for one target: a definition that gives another, or none, leaves the spell out
             var definition = metadataRegistry.Get(number)!;
             var target = Target(type);
-            var leftOut = definition.TargetWritten?.LeftOut;
+            var leftOut = definition.TargetTypeLeftOut;
             if (leftOut is not null
                 || !string.Equals(definition.TargetType, target.ToString(), StringComparison.OrdinalIgnoreCase))
             {
                 _findings.Add(new SpellFinding(
                     ContentSeverity.Error, SpellFinding.CantBeCast, definition.Source?.File,
-                    Join(definition.Source?.Path, definition.TargetWritten?.Path ?? "targetType"), definition.Id,
+                    Join(definition.Source?.Path, definition.WrittenAs("targetType")), definition.Id,
                     definition.Name,
                     $"{leftOut ?? $"is '{definition.TargetType}'"}; {type.Name} is written for {target}"));
                 wrongTarget.Add(definition.Id);

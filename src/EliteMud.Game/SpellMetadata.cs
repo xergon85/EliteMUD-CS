@@ -29,16 +29,17 @@ public sealed record SpellMetadata(
     public ContentSource? Source { get; init; }
 
     /// <summary>
-    /// How the content wrote targetType, for a spell that needs one target to check: null if the definition wasn't
-    /// read from content.
+    /// "is missing" or "is null" when the content wrote no target, so <see cref="TargetType"/> is Self by default, which
+    /// a spell that needs another target must not take; otherwise null.
     /// </summary>
-    public WrittenTarget? TargetWritten { get; init; }
-}
+    public string? TargetTypeLeftOut { get; init; }
 
-/// <summary>Where targetType is in a definition, as written, and whether it gave no target.</summary>
-/// <param name="Path">"targetType", or as written, "TargetType"</param>
-/// <param name="LeftOut">"is missing" or "is null" when no target was written, so the target is Self by default</param>
-public sealed record WrittenTarget(string Path, string? LeftOut);
+    /// <summary>Its fields' names as written, by name without regard to case, if it was read from content.</summary>
+    public IReadOnlyDictionary<string, string> FieldNames { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>A field's name as the content wrote it ("TargetType"), or as named if it didn't.</summary>
+    public string WrittenAs(string field) => FieldNames.GetValueOrDefault(field, field);
+}
 
 /// <summary>Where a definition is written: its file, relative to the content folder, and its path in it.</summary>
 /// <param name="File">e.g. "spells/spells.json"</param>
