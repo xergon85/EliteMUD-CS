@@ -12,23 +12,26 @@ namespace EliteMud.Tests.Spells;
 /// startup builds (with startup's report) and --validate, which must tell the same errors, by place and reason, and no
 /// other (docs/intents/26-spell-content-validation.md, 27-individual-spell-files.md). Deletes its copies.
 /// </summary>
-internal sealed class SpellContent : IDisposable
+/// <param name="repository">Whose content and zones a copy links to: the repository's own if not given</param>
+internal sealed class SpellContent(string? repository = null) : IDisposable
 {
     private readonly List<string> _roots = [];
+    private readonly string _repository = repository ?? RealWorld.RepositoryRoot;
 
     public void Dispose() => _roots.ForEach(root => Directory.Delete(root, recursive: true));
 
     /// <summary>
     /// A copy of the content with these spell files, its other folders and the zones beside it linked to the real ones
-    /// (no zones if not), and the old file of every spell when given.
+    /// (no zones if not), and the old file of every spell when given. Neither rules nor spells is linked, so nothing
+    /// written in the copy goes through to the real content.
     /// </summary>
     public string Folder(SpellTree? spells, bool zones = true, string? bundle = null)
     {
         var root = Directory.CreateTempSubdirectory("elitemud-spellcheck-").FullName;
         _roots.Add(root);
         var content = Directory.CreateDirectory(Path.Combine(root, "content")).FullName;
-        foreach (var folder in Directory.GetDirectories(Path.Combine(RealWorld.RepositoryRoot, "content"))
-                     .Where(folder => Path.GetFileName(folder) != "rules"))
+        foreach (var folder in Directory.GetDirectories(Path.Combine(_repository, "content"))
+                     .Where(folder => Path.GetFileName(folder) is not ("rules" or "spells")))
         {
             Directory.CreateSymbolicLink(Path.Combine(content, Path.GetFileName(folder)), folder);
         }
@@ -42,7 +45,7 @@ internal sealed class SpellContent : IDisposable
 
         if (zones)
         {
-            Directory.CreateSymbolicLink(Path.Combine(root, "zones"), Path.Combine(RealWorld.RepositoryRoot, "zones"));
+            Directory.CreateSymbolicLink(Path.Combine(root, "zones"), Path.Combine(_repository, "zones"));
         }
 
         return content;

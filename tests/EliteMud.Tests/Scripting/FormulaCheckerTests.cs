@@ -82,6 +82,12 @@ public class FormulaCheckerTests
         "dual wield.activationFormula",
     };
 
+    /// <summary>Every spell file of the content, as the game finds them, as JSON.</summary>
+    internal static List<JsonElement> ContentSpells(string contentRoot) =>
+        ContentDiscovery.Find(contentRoot, "rules/spells").Files
+            .Select(file => JsonDocument.Parse(File.ReadAllText(file.FullPath)).RootElement)
+            .ToList();
+
     [Fact]
     public void ContentFormulaFields_AllReachTheirSlots()
     {
@@ -91,9 +97,7 @@ public class FormulaCheckerTests
             .Select(slot => slot.Name)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var spells = Directory.EnumerateFiles(Path.Combine(contentRoot, "rules", "spells"), "*.json", SearchOption.AllDirectories)
-            .Select(file => JsonDocument.Parse(File.ReadAllText(file)).RootElement)
-            .ToList();
+        var spells = ContentSpells(contentRoot);
         var skills = JsonDocument.Parse(File.ReadAllText(Path.Combine(contentRoot, "skills", "skills.json")))
             .RootElement.GetProperty("skills").EnumerateArray().ToList();
         Assert.Equal([1, 3, 5, 15, 16, 30, 32], spells.Select(spell => spell.GetProperty("id").GetInt32()).Order());

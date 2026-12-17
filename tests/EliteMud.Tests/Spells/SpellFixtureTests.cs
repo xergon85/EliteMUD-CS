@@ -1,0 +1,54 @@
+using EliteMud.Tests.Scripting;
+using EliteMud.Tests.Server;
+
+namespace EliteMud.Tests.Spells;
+
+/// <summary>
+/// The helpers spell tests build their content with: they never write into the content they copy, and they choose the
+/// spell files as the game does. Each test works on a throwaway copy of the repository, never the repository itself.
+/// </summary>
+public sealed class SpellFixtureTests : IDisposable
+{
+    private readonly string _repository = Directory.CreateTempSubdirectory("elitemud-fixture-").FullName;
+
+    public void Dispose() => Directory.Delete(_repository, recursive: true);
+
+    /// <summary>
+    /// A copy given the old file of every spell writes it in the copy: a spells folder in the content copied from, as
+    /// in a checkout from before the split, keeps its own file.
+    /// </summary>
+    [Fact]
+    public void AnOldFileInTheCopy_LeavesTheRealOneAlone()
+    {
+        var real = Path.Combine(Directory.CreateDirectory(Path.Combine(_repository, "content", "spells")).FullName,
+            "spells.json");
+        File.WriteAllText(real, "the real bundle");
+        Directory.CreateDirectory(Path.Combine(_repository, "content", "classes"));
+        using var content = new SpellContent(_repository);
+
+        var copy = content.Folder(new SpellTree(), zones: false, bundle: "the test's bundle");
+
+        Assert.Equal("the real bundle", File.ReadAllText(real));
+        Assert.Equal("the test's bundle", File.ReadAllText(Path.Combine(copy, "spells", "spells.json")));
+        Assert.True(Directory.Exists(Path.Combine(copy, "classes")));
+    }
+
+    /// <summary>
+    /// A hidden file and folder beside the spells, as macOS leaves them (._bless.json): the tests' own readers of the
+    /// content skip them as the game does, so they see the seven spells.
+    /// </summary>
+    [Fact]
+    public void HiddenFilesBesideTheSpells_AreSkippedByTheTestReaders()
+    {
+        var content = Path.Combine(_repository, "content");
+        SpellTree.Shipped().WriteTo(content);
+        var spells = Path.Combine(content, "rules", "spells");
+        File.WriteAllBytes(Path.Combine(spells, "._bless.json"), "\u0000\u0005\u0016\u0007Mac OS X"u8.ToArray());
+        Directory.CreateDirectory(Path.Combine(spells, ".hidden"));
+        File.WriteAllText(Path.Combine(spells, ".hidden", "x.json"), "not json");
+
+        Assert.Equal(7, SpellTree.Shipped(content).Spells.Count);
+        Assert.Equal([1, 3, 5, 15, 16, 30, 32],
+            FormulaCheckerTests.ContentSpells(content).Select(spell => spell.GetProperty("id").GetInt32()).Order());
+    }
+}

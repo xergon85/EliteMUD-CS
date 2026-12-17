@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using EliteMud.Server;
 using EliteMud.Tests.Server;
 
 namespace EliteMud.Tests.Spells;
@@ -15,16 +16,16 @@ internal sealed class SpellTree
     private readonly SortedDictionary<string, JsonObject> _spells = new(StringComparer.Ordinal);
     private readonly SortedDictionary<string, string> _texts = new(StringComparer.Ordinal);
 
-    /// <summary>The content's spell files, each by its path under rules/spells. Never none.</summary>
+    /// <summary>The content's spell files, as the game finds them, each by its path under rules/spells. Never none.</summary>
+    /// <param name="contentRoot">The content folder: the repository's if not given</param>
     /// <exception cref="InvalidOperationException">If the content has no spell file, so no test can pass on none</exception>
-    public static SpellTree Shipped()
+    public static SpellTree Shipped(string? contentRoot = null)
     {
-        var root = Path.Combine(RealWorld.RepositoryRoot, "content", "rules", "spells");
+        var root = contentRoot ?? Path.Combine(RealWorld.RepositoryRoot, "content");
         var tree = new SpellTree();
-        foreach (var file in Directory.EnumerateFiles(root, "*.json", SearchOption.AllDirectories))
+        foreach (var file in ContentDiscovery.Find(root, Root).Files)
         {
-            tree._spells[Path.GetRelativePath(root, file).Replace('\\', '/')] =
-                JsonNode.Parse(File.ReadAllText(file))!.AsObject();
+            tree._spells[file.Path[(Root.Length + 1)..]] = JsonNode.Parse(File.ReadAllText(file.FullPath))!.AsObject();
         }
 
         return tree._spells.Count > 0 ? tree : throw new InvalidOperationException($"No spell files in {root}");
