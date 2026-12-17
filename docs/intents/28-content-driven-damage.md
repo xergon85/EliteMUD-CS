@@ -225,7 +225,8 @@ The black vial (14007) is a future design example. Keep the self-attack refusal.
   `SaveChoice.Against(save)`.
 - Combat is made after the content is checked, so `GameEffects.Catalog` takes a function that gives it at the hit.
 - `BurningHandsSpell`, `LightningBoltSpell`, `MagicMissileSpell`, `IWrittenSpell`, the search for spell classes,
-  `CalculateDamage`, `DamageSave`, the unused `SpellCastResult` and spell `DamageFormula` are gone. `EffectSpell` is the only spell handler.
+  `CalculateDamage`, `DamageSave`, `SpellMetadataRegistry.HasSpell`, the unused `SpellCastResult` and spell
+  `DamageFormula` are gone. `EffectSpell` is the only spell handler.
 
 ## After the amount is worked out
 
