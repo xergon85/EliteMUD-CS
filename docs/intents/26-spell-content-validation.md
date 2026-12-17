@@ -156,7 +156,19 @@ and `NoZones_NoSkills_AndABadSpell_AreAllTold`. From the eighth Codex review, al
 `EmptyEffects_OnASpellWrittenInCode_IsAnError` (`"effects": []` on magic missile is still an error at
 `spells[6].effects`) and `ADuplicateId_IsToldAsWritten` (a copy of bless with `Id` is told at `spells[7].Id`); from
 the ninth, `PathsInAnotherCase_AreToldAsWritten_AllTheWayDown` (`Spells`, `Effects`, `MinimumPosition`,
-`ClassRestrictions` and `Class`: every path as written, `Spells[1].Effects[0].modifiers[0].stat`). The real
+`ClassRestrictions` and `Class`: every path as written, `Spells[1].Effects[0].modifiers[0].stat`).
+
+From the owner's final review, each seen failing first: `ASpellWrittenInCode_TakesOnlyItsTarget` (burning hands,
+lightning bolt and magic missile, each with `targetType` missing, `null`, `Self`, `SingleAlly`, `AreaEnemy`,
+`AreaAlly` or `Room`: one error at `spells[i].targetType`, such as `is null; LightningBoltSpell is written for
+SingleEnemy`, the spell out, six cast, one disabled, through the reader, startup's `ReportSpells` and
+`ValidateContent` with the exact count), `ASpellsTarget_IsToldAsWritten_AndReadWithoutRegardToCase` (`TargetType`
+told as written; `singleenemy` is SingleEnemy), `ASpellWithTheWrongTarget_CantBeGrantedOrCast` (magic missile written
+`Self`: `cast` by number and by name, at the guard or none, gives the unknown spell's words, `setspell` `Unknown
+spell: magic missile`; mana, wait and proficiency unchanged, no fight, the player stays; before, it spent mana and
+helped the caster) and `WrittenSpellRuleTests.EachWrittenSpell_DeclaresItsTarget`.
+`WrittenSpellRuleTests.TheSharedCode_NamesNoWrittenSpell` (the reader, `SpellCasting` and `CastCommand` name no
+written spell class or number) passed from the start, as a guard. The SingleEnemy spells' own tests are unchanged. The real
 server command was run once on a broken copy (see the pull request).
 
 ## Not this time
@@ -176,6 +188,7 @@ Who owns each rule:
 | An effect's fields, stats and defaults, unknown and repeated fields inside an effect | The kind's declaration and `FieldReader`, through `EffectCatalog.Bind` |
 | Duplicate ids | The reader, before anything is registered |
 | Whether a read spell can be cast | `SpellRegistry`, by `EffectSpell.TryBind` or a written class |
+| The target a spell written in code takes | The spell, `IWrittenSpell.Target`, checked by `SpellRegistry` against the definition before the class is made; the reader only records how `targetType` was written (`SpellMetadata.TargetWritten`) |
 | How findings are told | `SpellFinding` and `ContentValidationReport`; startup's `ServerBootstrap.ReportSpells`, `--validate`'s `ValidateContent` |
 
 - Game, `SpellMetadata.cs`: `ContentProblem(Path, Message)`, a problem at its path inside a definition, replaces the
@@ -203,6 +216,11 @@ Who owns each rule:
 - Application, `Spells/SpellFinding.cs`: a finding's severity, category, file, path, id, name and message, its
   `Location` (`spells/spells.json, spells[1].effects[0].renewel (spell 3 'bless')`) and `ToContentFinding()`, so
   `--validate` prints, sorts, summarizes and counts it with the world's findings.
+- A spell class declares its target, `static abstract SpellTargetType Target`, beside its `Number`: burning hands,
+  lightning bolt and magic missile `SingleEnemy`. Before the class is made, the registry checks it against the
+  definition: `targetType` missing, `null` or another target is a `Spell can't be cast` error at `targetType` as
+  written, and the spell is left out. Effect spells keep their rules, and a missing `targetType` there is still
+  `Self`. Legacy agrees: all three are `TAR_CHAR_ROOM | TAR_FIGHT_VICT`, offensive (spell_parser.c:998, 1010, 1016).
 - `SpellRegistry` tells a spell it refuses only as a `SpellFinding` per problem (`Findings`, `Refused`): it takes no
   logger, so startup logs each problem once (`ReportSpells`) and every other caller, such as the tests' `TestGame`,
   reads the findings. An adapted effect on a spell written in code is told at the field it came from
@@ -267,6 +285,9 @@ if (!metadataRegistry.HasSpell(number))
   returning 1. Without skill metadata as well, it tells that as one error and goes on.
 - A `targetType` that names no target (`SingleEnmey`, or `"999"`, which `Enum.Parse` would take) leaves the spell out
   with an error. Before, it passed, and casting the spell threw.
+- The damage spells written in code (burning hands, lightning bolt, magic missile) now need `"targetType":
+  "SingleEnemy"`, written out; anything else, or none, leaves the spell out with an error. Before, any target was
+  accepted: with `Self`, magic missile spent mana, could improve, and said it worked, and did no damage.
 - A class restriction without a class (missing, null, empty or blank) leaves the spell out with an error. Before, it
   was dropped without a word.
 - Content written before effects is told at its `mechanics` field: findings at `spells[6].mechanics.healingFormula`,

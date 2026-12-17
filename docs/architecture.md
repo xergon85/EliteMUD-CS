@@ -119,8 +119,11 @@ formula checks and required class, race and progression checks remain fatal.
 This is the target policy. The spell file follows it
 ([spell content validation](intents/26-spell-content-validation.md)): its reader owns
 document shape, JSON types and unknown or repeated fields; the adapters own the old
-formats; an effect's declaration and binding own its fields, stats and defaults.
-Other content types still need the same treatment.
+formats; an effect's declaration and binding own its fields, stats and defaults. A spell
+written in code owns what it needs of its definition: it declares its target
+(`IWrittenSpell.Target`), and the registry checks the definition against it before the
+class is made. The reader, casting and the commands name no such spell
+(`WrittenSpellRuleTests`). Other content types still need the same treatment.
 
 Try to make validation and execution disagree. A stat getter can return a different key
 from its initializer. A default can be invalid even if every current spell overrides it.

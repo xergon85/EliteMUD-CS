@@ -499,6 +499,9 @@ The file is at `"version": 2`, which added `effects`.
 - `targetType` - one of `Self`, `SingleEnemy`, `SingleAlly`, `AreaEnemy`, `AreaAlly`, `Room` (case doesn't matter;
   a number such as `"2"` isn't one). Missing: `Self`. Anything else: an error, and the spell is left out.
   `SingleEnemy` is a harmful spell, which the attack rules must allow. `SingleAlly` is for yourself if no one is named.
+  A spell written in code is cast at the target it was written for: burning hands, lightning bolt and magic missile
+  take `SingleEnemy` only, written out. Missing, `null` or another target is an error at `targetType`
+  (`is 'Self'; MagicMissileSpell is written for SingleEnemy`), and the spell is left out.
 - `minimumPosition` - the lowest position to cast it in: `Fighting` or `Standing` (so not in a fight). Missing or
   misspelled: a warning, and `Standing`. Not text: an error, and the spell is left out.
 - `effects` - what the spell does, made of effects the engine knows, so a spell needs no code of its own. For now a
@@ -618,7 +621,7 @@ Error	Spell can't be cast	spells/spells.json, spells[7].effects[0].renewel (spel
 | `Malformed spell file` | error | The file can't be read, isn't JSON (with the parser's line and column), isn't an object, has no `spells`, `spells` isn't a list, or the envelope (`version`, `description`, `spells`) has a field of the wrong type, a field it doesn't take, or one written twice. No spell is read from a file that isn't JSON or whose `spells` isn't a list; the other content is still checked. |
 | `Malformed spell` | error | An entry that isn't an object or has no `id`, a `targetType` that names no target, a class restriction whose `class` is missing, null or blank, or a field of the entry, of a class restriction or of `mechanics` that is of the wrong JSON type, that it doesn't take, or that is written twice (names match without regard to case, as always, and the path names the field as written), a class restricted twice in one spell (matched as written, as classes are looked up), or text that isn't valid Unicode (`"\uD800"`). The entry is left out; the others are read. |
 | `Duplicate spell id` | error | Two or more entries with one `id`, broken ones included: each is told, with where the others are, and none of them counts, whatever their order. |
-| `Spell can't be cast` | error | An entry that was read, but whose effects don't bind (each problem at its path, `spells[i].effects[0]...`, or for content written before effects at the `mechanics` field it came from), or that writes a heal or timed affect two ways. It is left out of play as described above. |
+| `Spell can't be cast` | error | A spell written in code whose `targetType` isn't the one it is written for, or an entry that was read, but whose effects don't bind (each problem at its path, `spells[i].effects[0]...`, or for content written before effects at the `mechanics` field it came from), or that writes a heal or timed affect two ways. It is left out of play as described above. |
 | `Spell left out` | warning | An `id` below 1, a spell written in code (burning hands, lightning bolt, magic missile) that no usable entry defines, or no spell file. |
 | `Spell default used` | warning | A missing or misspelled `minimumPosition`, read as `Standing`. |
 
