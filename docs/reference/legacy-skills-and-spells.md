@@ -7,6 +7,8 @@ for callers. For an `ACMD` or `SPECIAL`, search the macro invocation with `-4`.
 
 These are legacy behaviours. Check the [intents](../intents/) for deliberate
 differences and the [spell vision](../vision/content-driven-spells.md) for design decisions.
+See the [implementation status tables](spell-and-skill-status.md) for current gameplay
+coverage and the mapping between legacy and C# skill IDs.
 
 ## Numbers and lookup
 

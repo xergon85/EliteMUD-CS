@@ -31,22 +31,79 @@ Casting and login share one validated definition. A recast averages the remainin
 fresh durations once for the whole affect and uses the fresh bonuses.
 
 **Proposed next job for [#31](https://github.com/xergon85/EliteMUD-CS/issues/31).**
-Let a builder copy Magic Missile under a new ID and change its damage and saving throw
-in content. Burning Hands and Lightning Bolt use physical saves, Magic Missile a magic
-save. Try the copy against a blessed target to show that the choice matters.
+Migrate the three existing damage spells, then prove a builder can add **Mind Jab**
+through content alone. Reserve invented spells for tests. This candidate keeps
+legacy ID 79, deals 3d6 + min(level, 20) and uses a mental save for half
+(`spells.h:93`, `spellconst.c:97`, `spell_parser.c:1000`, `magic.c:268–271`).
+Magic Missile uses a magic save. Burning Hands and Lightning Bolt use physical
+saves. Against a target with only a guaranteed mental save and no magic
+resistance, only Mind Jab should be halved. Check the level cap at 19, 20 and 21.
 
 **Open question.** How should a hostile effect receive the checked `Attack` from
 `Attack.Start`? Keep permission there, costs in casting and fight resolution in
 `CombatDamage`. Prove that resistance still costs mana without starting a fight.
 Keep this to one effect on one enemy. Chill Touch can test combining effects later.
 
-**Options under discussion.** A shared use can carry an optional attack and check it
-at runtime. Separate friendly and hostile preparation contracts can instead require
-an `Attack` for hostile uses. A third option is to prepare target-independent values
-and require the attack only when applying them. In each design, try calling the bound
-effect directly and try changing the victim after permission was granted.
-Can a hostile affect reuse the bonus and renewal logic without exposing a way to
-apply that hostile definition to an arbitrary character?
+**What an effect needs at #185.** Heal and ApplyAffect read the spell name for
+casting messages. ApplyAffect also reads the ID to construct a cast origin.
+Keep the name and stable source on the bound owner. Supply level and origin
+at activation. Reuse the existing `AffectOrigin` representation for saved buffs.
+Keep cast-specific wording at the presentation boundary. Test the same buff
+from a cast and an item with different levels and origins but one source.
+
+**Proposed contract after #185.** Keep formula slots and restore metadata on the
+common bound effect. Put execution on `IBoundEffect<TUse>.Prepare(TUse use)`.
+Friendly uses carry characters. Hostile uses take an `Attack` and derive both
+participants from it. Check the target against the bound contract at load time.
+Try a direct call with only a victim and a damage definition targeting an ally.
+Neither should reach a damage handler.
+
+**Authorized targeting example.** Armor accepts a recipient. Curse against
+another character requires an `Attack`. That path
+resolves defenses after payment and only then passes `attack.Victim` to the same
+internal renewal and application code. Hide the raw application entry point.
+Restoring an existing timer is independent of authorizing a new cast.
+
+**Counterexample to a single target path per spell.** A black vial (object 14007,
+`content/objects/objects.json`) invokes Heal (28), Strength (39), then Blindness
+(4) at level 80. The drinker is both actor and target. Heal removes existing
+blindness before the last spell tries to apply it again. In a lawful room the
+first two can succeed and the third is blocked. The vial is consumed either way
+(`spell_parser.c:408–420,443–453,629–647,1077,1088,1114`,
+`magic.c:564–586,844–849`). Keep the order and separate defensive rolls.
+
+**Proposal.** Keep `Attack.Start` for hostile actions against others. For an
+adverse potion effect let consumption supply a self-only input with exactly one
+character. Derive both participants from it. Retain the spell's defenses and
+room rules. Never expose a second target or relax the normal cast's self check.
+Test a protected drinker, a resisted dose and a lawful room. This is a future
+item requirement, outside the single-target damage migration.
+
+**Open question.** A typed binding protects a spell already classified as hostile.
+What catches a builder changing Curse to `SingleAlly`? A hostile behavior can
+require an enemy target at binding. Modifier sign alone cannot classify intent.
+Try mislabeling Curse and calling its bound effect directly as separate checks.
+
+**Proposed dispatch.** At load time bind a function that selects the input from
+the authorized spell use. For an ally heal select the recipient. For enemy damage
+pass the checked attack. A future caster heal within an enemy spell can select
+`attack.Attacker` without authorizing another target. Reject incompatible bindings
+at load time. Shared targeting can dispatch on the required input once before
+costs. A separate pair of execution classes may be unnecessary. Pass a parameterless
+preparation callback to casting so formula evaluation still happens after
+concentration. No effect kind switch in a command, wand or casting.
+
+Legacy wands require a target and a positive charge count, spend one charge,
+then invoke one spell at the item's level (zero means 14). Even a no-magic room
+can consume the charge. A staff spends once before iterating targets. Scrolls
+and potions can invoke up to three spells before consumption
+(`spell_parser.c:408–412,517,534–647`). Keep these costs outside effect execution.
+Decide separately what a broken formula should cost an item user.
+
+Keep the existing parameterless, single-use `PreparedEffect.Apply()` inside the
+same synchronous cast. No caller can substitute a victim at application. Single
+use alone cannot prevent a stale attack. Never queue a prepared cast or retain
+it for a later tick. For delayed actions acquire fresh permission when they run.
 
 **Design direction.** Keep spell knowledge out of damage. The leading proposal combines
 typed inputs with one-shot preparation. Bind the checked attack during preparation.
@@ -60,10 +117,80 @@ check and response for damage in C#, sharing the same halve-on-save rule across
 physical and magic saves. Bind names through the catalog when loading content.
 Try a copy of Magic Missile with a physical save, then try `hitroll` in the same field.
 
-**Next question.** Should ordinary spell damage include magic resistance automatically?
-Named slots such as `defenses.save` preserve the game's order and exclude duplicate
-saves. An ordered list lets builders change which check happens first. Try both while
-exploring [one file per spell](content-tooling-and-export.md#organizing-content-for-builders).
+**Open proposal — defense order per effect.** Compare Chill Touch with Curse.
+Both penalties use the same two stats in opposite orders. A fixed priority per stat
+or even per stat and effect kind cannot express both. Keep the roll with the stat.
+Try a named rule that owns the sequence and the consequence of a successful save.
+Bind it once and roll separately for each effect at use.
+
+| Legacy operation | Checks in order | Source |
+|---|---|---|
+| Chill Touch damage | Magic resistance can stop damage before the damage dice. A physical save halves the roll. | `magic.c:138,159–162,337–339` |
+| Chill Touch Strength penalty | A magic save sets the fresh counter to 1 instead of 4. A separate magic resistance roll can still prevent the penalty. | `magic.c:513–524` |
+| Curse | Magic resistance first. If it fails, a magic save can prevent the curse. The level check follows. | `magic.c:589–596` |
+| Blindness | Already blind, magic resistance, higher victim level, then magic save. Stop at the first refusal. | `magic.c:564–574` |
+
+**Ownership decision.** Game code defines defensive behavior. Builders cannot
+author check sequences or profiles. Start with ordinary C# functions for shared
+behavior. A distinct outcome can justify its own function without a general
+chain builder. Keep the precise representation open.
+
+**When order can change.** Simplify when the end result stays the same. Compare
+the chances of each outcome, feedback for every viewer, costs, combat, follow-up
+effects and persisted state. Check failures and recasts too. Flag changes in random
+draws separately. Equal success rates alone cannot establish equivalence.
+
+For the Chill Touch penalty alone, take a magic save of 50 and magic resistance
+of 51 (the resistance comparison is strict). With independent rolls either order
+gives 50% prevention, 25% counter 1 and 25% counter 4. With the same dice sequence
+of 20 then 80, legacy applies counter 1 while resistance first prevents it and
+skips the next roll. Decide whether repeatability matters before changing this.
+
+**Candidate for exact parity.** Reuse one check for a victim above
+the caster's character level. Put it before the save for Blindness and after it
+for Curse. Equal levels pass. Keep this inside effect resolution after payment.
+The C# function decides which check runs next. Return the reason so messages
+can differ without teaching the level check about spells.
+
+**Chill Touch and Spectre Touch share a second behavior.** One function can
+return a fresh duration of 1 or 4, or prevention after a separate resistance
+roll. Test it independently of renewal. Both use the same join settings as
+Strength (`magic.c:513–524,721–726`, `handler.c:421–449`). Recasting the same
+source averages time and adds modifiers. With 3 left and −1 Strength, a saved
+but unresisted recast gives counter 2 and −2. A resisted penalty leaves both
+unchanged. The port currently replaces magnitude. Decide how to persist a
+stacked modifier before porting these spells.
+
+Try a higher-level target with no magic resistance and a guaranteed magic save.
+Blindness fails on level without rolling the save and tells the caster “You fail.”
+Curse stops silently at the save. With a failed save Curse reaches the level check
+and tells the caster “Pick on someone your own size!” Compare rolls as well as text.
+
+Legacy dispatches damage then affects (`spell_parser.c:443–447,1008`). Try a resisted
+hit followed by a successful penalty on the same valid target. Check roll order and
+messages as well as final HP. The port currently prepares damage before resistance.
+Keep that difference visible when comparing random sequences.
+
+**[Legacy defense audit](../reference/legacy-spell-defenses.md), 17 December.**
+All 42 registered damage spells check magic resistance. 39 then use one save
+for half. Dispel Evil, Gravity Focus and Earthquake skip the save. Combat later
+applies a separate percentage keyed by attack ID, even for an unsaved hit.
+
+**Balance baseline.** Keep legacy chances and outcomes as the starting point.
+Keep the stat values and roll rules independently tunable in game code. The
+cast-type switch is commented out (`spell_parser.c:428–441`), but damage still
+selects and rolls saves (`magic.c:125–145,337–339`). Players initialize at zero
+(`db.c:3190–3191`). Bless adds five points to magic saves (`magic.c:534–542`).
+Loaded mobs default to half level on the four saves, with separate magic resistance
+at zero and optional overrides (`db.c:1668–1694`). Test zero and nonzero values
+so a disabled check cannot look correct simply because the target had no chance.
+
+**Next question.** Can one damage rule cover all 42 defense sequences with a
+required save stat or explicit `none`? Prove it with magic and physical saves.
+Keep spell-specific behavior like Drain Life's gain between resistance and the
+save visible for later. Compare exact order with a shared order for negating
+penalties before porting them. Changing feedback or roll consumption needs an
+explicit decision.
 
 **Review lesson.** Make the boundary testable. A new effect leaves casting unchanged.
 A new stat must work without a legacy code. Include the contracts in the architecture

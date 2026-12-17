@@ -81,17 +81,27 @@ For example, `rules/spells/armor.json` and `rules/spells/wards/armor.json` are
 alternative homes for the same spell. If both declare ID 1, report both paths.
 Keep schemas and import staging outside the directories scanned for definitions.
 
-**Proposed first experiment.** Start with what a builder copies or reviews together.
-Try one versioned file per spell in `content/rules/spells/`, following the individual
-files for classes and races. Keep the stable numeric ID inside the file. Renaming
-the file must preserve learned spells and active affects. Keep class access with
-the spell for this experiment. A generated schema can offer the defensive stats
-that [the effect accepts](content-driven-spells.md#pick-up-here).
+**Spell documents.** Use one flat JSON object per file under `content/rules/spells/`.
+Keep the numeric ID, current spell fields and class access. Renaming a file must
+preserve learned spells and active affects. A generated schema can offer the
+defensive stats that [the effect accepts](content-driven-spells.md#pick-up-here).
 
-Try a disposable directory with the seven spells. Read the current bundle and
-individual files through adapters into the same validation. Compare the loaded
-definitions, try a copied spell, and report both paths for a repeated ID. Never
-let file order pick the winner. Keep one authoritative copy of each definition.
+**Provisional versioning.** Try a required integer `version` beside `id`. Start at
+1 for the individual document format. The existing bundle's version 2 describes
+a different document. Change the version when an older document needs different
+interpretation. Moving a file or tuning a spell leaves its version alone.
+
+**Migration proposal after [#184](https://github.com/xergon85/EliteMUD-CS/pull/184).**
+Split the seven spells once and compare their loaded definitions with the original
+bundle, excluding source locations. Retire bundle loading if no deployment needs
+it. Report a remaining `spells/spells.json` with migration instructions. Never
+merge it or fall back to it. Preserve support for older spell fields independently
+of this choice.
+
+Keep the actual location through binding, for example
+`rules/spells/wards/bless.json, effects[0].renewal`. Collect ID claims across the
+whole input before registration, including a readable ID on an otherwise invalid
+spell. Try a copy in a nested directory and report both paths for a repeated ID.
 
 For world content, compare a directory per zone with its reset commands, rooms,
 mobs and objects against the CLI's existing grouped files. Check a mob used by
