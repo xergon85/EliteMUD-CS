@@ -151,6 +151,18 @@ document carries an integer `version`; a reader refuses one it doesn't know inst
 of guessing from its shape. The next content type brings its folder and its reader.
 Classes and races keep their own reader until they move.
 
+Telling a regular file from a named pipe without opening it needs the file's type,
+which .NET doesn't give. `ContentDiscovery` calls `SystemNative_LStat` in
+`libSystem.Native`, the runtime's own native library, and reads only the mode, the
+second 32-bit field of its status record, in values that are the same on every Unix.
+It is internal to .NET, accepted by the owner for now. A failed call, or a runtime
+without the entry point, tells the entry as `can't be looked at` and doesn't read it,
+so a change in .NET shows as every spell file failing discovery, not as a crash or a
+blocked start (`ContentDiscoveryTests.TheLook_AtAFileThatIsntThere_SaysWhy`,
+`WhatIsntARegularFile_IsTold_WithoutBeingOpened`). If a .NET changes it, call
+`lstat` from libc with each platform's layout instead, or use a public API should
+.NET add one; keep those tests.
+
 ## Decide what a failed action can change
 
 Trace one failure through the whole command. A caster losing concentration pays half

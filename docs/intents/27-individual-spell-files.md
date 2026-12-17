@@ -256,8 +256,9 @@ public static SpellFile ReadSpells(string contentRoot);
 - A broken spell formula is named at its file and field, `rules/spells/magic-missile.json, mechanics.damageFormula
   (spell 32 'magic missile')`; before, `magic missile.damageFormula` (owner's review, finding 3,
   `ABrokenFormula_IsToldAtItsFileAndField`).
-- A `.json` name under `rules/spells` that isn't a regular file is an error at its path and is never opened
-  (owner's review, finding 2, `ANamedPipe_IsAnError_AndDoesntHoldUpTheCheck`).
+- A `.json` name under `rules/spells` that isn't a regular file, or whose type can't be looked at, is an error at its
+  path and is never opened (owner's review, findings 2 and 5, `ANamedPipe_IsAnError_AndDoesntHoldUpTheCheck`). This
+  calls the runtime's internal `SystemNative_LStat`; see [architecture](../architecture.md#organize-content-for-builders).
 - With no spell file, the warning is at `rules/spells` (`isn't there` or `has no spell file`); before, at
   `spells/spells.json`. It is left out when the old file is there, whose error says where spells go.
 - The envelope's checks (`spells` missing, not a list, `description`, `spels`) are gone with the envelope:
@@ -293,6 +294,24 @@ Four findings on the pull request, each with its regression test written first a
 4. **Test readers found files their own way.** `SpellTree.Shipped` and `FormulaCheckerTests` listed every `.json`
    below `rules/spells`, hidden files and linked folders included. Both choose files with `ContentDiscovery.Find` now
    (`SpellFixtureTests.HiddenFilesBesideTheSpells_AreSkippedByTheTestReaders`; it failed on the `._bless.json`).
+
+The owner's second look, through d5762a2, found two more:
+
+5. **The file check failed open.** A failed `lstat` took the entry for a regular file. Now it is a failure at the
+   entry's path, `can't be looked at: <the system's reason>`, and the entry isn't read. A runtime without
+   `SystemNative_LStat` (`DllNotFoundException`, `EntryPointNotFoundException`) is told the same way, per entry; no
+   other exception is caught, since any other would be a bug, not a file that can't be looked at. The look is a
+   parameter of an internal `Find` overload, so a test can make it fail
+   (`ContentDiscoveryTests.AFileThatCantBeLookedAt_IsTold_AndNotFound`, which passed once the parameter was there:
+   it shows the wiring), and the real look is tested on a missing file
+   (`TheLook_AtAFileThatIsntThere_SaysWhy`; it failed first, the look saying it was a file). The dependency on the
+   runtime's internal entry point, and what to do if .NET changes it, is in
+   [architecture](../architecture.md#organize-content-for-builders).
+6. **The fixture's exclusion told case apart.** A content folder named `Spells` was linked, and on a file system
+   that doesn't tell case apart (this machine's) the old bundle went through it into the real file. `rules` and
+   `spells` are excluded in any case now (`SpellFixtureTests.FoldersNamedInAnotherCase_AreNotLinkedEither`, with
+   `Spells` and `Rules` in a throwaway repository; it failed with the real bundle overwritten). Where case counts,
+   the test still checks neither is linked.
 
 ## Left for later
 
