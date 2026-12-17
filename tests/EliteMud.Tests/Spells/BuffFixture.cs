@@ -8,7 +8,7 @@ using EliteMud.Tests.Server;
 namespace EliteMud.Tests.Spells;
 
 /// <summary>
-/// A yard with players and a guard, and copies of the content's spell file to change, for the timed buff tests
+/// A yard with players and a guard, and copies of the content's spell files to change, for the timed buff tests
 /// (docs/intents/25-armor-and-bless.md). Disposes its games, connections and folders.
 /// </summary>
 internal sealed class BuffFixture : IDisposable
@@ -46,33 +46,21 @@ internal sealed class BuffFixture : IDisposable
         _folders.ForEach(folder => Directory.Delete(folder, recursive: true));
     }
 
-    /// <summary>The content's spell file, to change.</summary>
-    public static JsonObject SpellsFile() => JsonNode.Parse(File.ReadAllText(
-        Path.Combine(RealWorld.RepositoryRoot, "content", "spells", "spells.json")))!.AsObject();
-
-    /// <summary>The spell with that id in the file.</summary>
-    public static JsonObject Spell(JsonObject file, int id) =>
-        file["spells"]!.AsArray().Single(spell => (int)spell!["id"]! == id)!.AsObject();
-
-    /// <summary>A copy of bless at another id and name, with this one effect.</summary>
-    public static JsonObject CopyOfBless(JsonObject file, int id, string name, string effect)
+    /// <summary>A copy of bless at another id and name, with this one effect, in its own file.</summary>
+    public static JsonObject CopyOfBless(SpellTree spells, int id, string name, string effect)
     {
-        var copy = Spell(file, 3).DeepClone().AsObject();
-        copy["id"] = id;
-        copy["name"] = name;
+        var copy = spells.Copy(3, $"{name.Replace(' ', '-')}.json", id, name);
         copy.Remove("mechanics");
         copy["effects"] = JsonNode.Parse($"[{effect}]");
-        file["spells"]!.AsArray().Add(copy);
         return copy;
     }
 
-    /// <summary>A content folder holding the spell file, and the content's skills when asked, as startup reads it.</summary>
-    public string Folder(JsonObject spells, bool skills = false)
+    /// <summary>A content folder holding the spell files, and the content's skills when asked, as startup reads it.</summary>
+    public string Folder(SpellTree spells, bool skills = false)
     {
         var content = Directory.CreateTempSubdirectory("elitemud-buffs-").FullName;
         _folders.Add(content);
-        Directory.CreateDirectory(Path.Combine(content, "spells"));
-        File.WriteAllText(Path.Combine(content, "spells", "spells.json"), spells.ToJsonString());
+        spells.WriteTo(content);
         if (skills)
         {
             File.Copy(
@@ -83,8 +71,8 @@ internal sealed class BuffFixture : IDisposable
         return content;
     }
 
-    /// <summary>The spells of that file, read by the loader.</summary>
-    public Dictionary<int, SpellMetadata> Spells(JsonObject file) => ContentLoader.LoadSpells(Folder(file)).ToDictionary();
+    /// <summary>The spells of those files, read by the loader.</summary>
+    public Dictionary<int, SpellMetadata> Spells(SpellTree spells) => ContentLoader.LoadSpells(Folder(spells)).ToDictionary();
 
     public TestGame Game(
         Dictionary<int, SpellMetadata>? spells = null, Random? random = null, bool admin = false,

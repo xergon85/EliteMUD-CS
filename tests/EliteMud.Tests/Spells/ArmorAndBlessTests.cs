@@ -112,8 +112,8 @@ public sealed class ArmorAndBlessTests : IDisposable
     [Fact]
     public async Task AnApplicationLine_WithAChoice_IsOneOfItsChoices()
     {
-        var file = BuffFixture.SpellsFile();
-        BuffFixture.Spell(file, Armor)["effects"]![0]!["messages"] = JsonNode.Parse(
+        var file = SpellTree.Shipped();
+        file.Spell(Armor)["effects"]![0]!["messages"] = JsonNode.Parse(
             """{"recipient": "You feel {warded^shielded}.", "room": "$n is {wrapped^wreathed} in light."}""");
         var game = _fixture.Game(_fixture.Spells(file), new SettableRandom(1));
         var caster = _fixture.Player(game, "Caster", 10, Armor);
@@ -132,8 +132,8 @@ public sealed class ArmorAndBlessTests : IDisposable
     [Fact]
     public async Task TheTarget_IsNamedInEveryLine()
     {
-        var file = BuffFixture.SpellsFile();
-        var armor = BuffFixture.Spell(file, Armor)["effects"]![0]!;
+        var file = SpellTree.Shipped();
+        var armor = file.Spell(Armor)["effects"]![0]!;
         armor["duration"] = 0;
         armor["messages"] = JsonNode.Parse(
             """{"recipient": "A ward wraps around $N.", "room": "A ward wraps around $N.", "wearOff": "The ward around $N fades."}""");
@@ -187,10 +187,10 @@ public sealed class ArmorAndBlessTests : IDisposable
     [InlineData(true)]
     public async Task ARenewalFromSomeoneElse_KeepsTheOtherSources_AndAFailedCastChangesNothing(bool reversed)
     {
-        var file = BuffFixture.SpellsFile();
+        var file = SpellTree.Shipped();
         if (reversed)
         {
-            var modifiers = BuffFixture.Spell(file, Bless)["effects"]![0]!["modifiers"]!.AsArray();
+            var modifiers = file.Spell(Bless)["effects"]![0]!["modifiers"]!.AsArray();
             var hitroll = modifiers[0]!;
             modifiers.RemoveAt(0);
             modifiers.Add(hitroll);
@@ -240,7 +240,7 @@ public sealed class ArmorAndBlessTests : IDisposable
     [Fact]
     public async Task FormulasByLevel_AreWorkedOutAtTheCastersLevel_AndRestoredAtIt()
     {
-        var file = BuffFixture.SpellsFile();
+        var file = SpellTree.Shipped();
         BuffFixture.CopyOfBless(file, 998, "test blessing", """
             {"kind": "apply_affect", "duration": "return 4 + div(level, 2)",
              "modifiers": [{"stat": "hitroll", "modifier": "return 1 + div(level, 10)"}]}
@@ -271,7 +271,7 @@ public sealed class ArmorAndBlessTests : IDisposable
     [Fact]
     public async Task ARandomDuration_RollsOncePerCast_AndNeverOnRestore()
     {
-        var file = BuffFixture.SpellsFile();
+        var file = SpellTree.Shipped();
         BuffFixture.CopyOfBless(file, 998, "test blessing", """
             {"kind": "apply_affect", "duration": "return random(1, 20)", "modifiers": [{"stat": "hitroll", "modifier": 2}]}
             """);
@@ -302,7 +302,7 @@ public sealed class ArmorAndBlessTests : IDisposable
     [Fact]
     public void ARandomBonus_FailsTheCheck_AtItsPath()
     {
-        var file = BuffFixture.SpellsFile();
+        var file = SpellTree.Shipped();
         BuffFixture.CopyOfBless(file, 998, "test blessing", """
             {"kind": "apply_affect", "duration": 6,
              "modifiers": [{"stat": "hitroll", "modifier": "if level > 10 then return random(1, 6) end return 2"}]}
@@ -312,7 +312,7 @@ public sealed class ArmorAndBlessTests : IDisposable
         var error = Assert.Single(ServerBootstrap.CheckFormulas(rules.Formulas, rules.SkillRegistry,
             rules.SpellRegistry, RulesContentLoader.Load(Path.Combine(RealWorld.RepositoryRoot, "content")).Rules));
 
-        Assert.Contains("formula test blessing.effects[0].modifiers[0].modifier (", error);
+        Assert.Contains("formula rules/spells/test-blessing.json, effects[0].modifiers[0].modifier (spell 998 'test blessing') (", error);
         Assert.Contains("uses random, which it can't", error);
     }
 

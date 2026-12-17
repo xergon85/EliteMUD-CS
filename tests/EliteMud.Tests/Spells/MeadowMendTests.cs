@@ -126,7 +126,8 @@ public sealed class MeadowMendTests : IDisposable
     [Fact]
     public void AnAmountOfQuotedDigits_IsABrokenFormula()
     {
-        var content = Folder(SpellsFile("""{"kind": "heal", "amount": "7"}"""));
+        var spells = WithMeadowMend("""{"kind": "heal", "amount": "7"}""");
+        var content = Folder(spells);
         File.Copy(
             Path.Combine(RealWorld.RepositoryRoot, "content", "skills", "skills.json"),
             Path.Combine(Directory.CreateDirectory(Path.Combine(content, "skills")).FullName, "skills.json"));
@@ -137,7 +138,8 @@ public sealed class MeadowMendTests : IDisposable
             RulesContentLoader.Load(Path.Combine(RealWorld.RepositoryRoot, "content")).Rules);
 
         var error = Assert.Single(errors);
-        Assert.StartsWith("Lua syntax error in formula meadow mend.effects[0].amount (\"7\")", error);
+        Assert.StartsWith(
+            $"Lua syntax error in formula {spells.FileOf(999)}, effects[0].amount (spell 999 'meadow mend') (\"7\")", error);
     }
 
     /// <summary>Scenario 2: what the heal restored, not what it asked for, is in the messages.</summary>
@@ -310,7 +312,7 @@ public sealed class MeadowMendTests : IDisposable
     {
         var spells = Spells(
             Heal("return 7"),
-            """{"id": 2, "name": "cure blindness", "targetType": "SingleAlly", "effects": [{"kind": "unblind"}]}""");
+            """{"version": 1, "id": 2, "name": "cure blindness", "targetType": "SingleAlly", "effects": [{"kind": "unblind"}]}""");
         var game = Game(spells, admin: true);
         var caster = Player(game, "Caster");
         caster.Context.Player.HitPoints = 50;
@@ -372,8 +374,8 @@ public sealed class MeadowMendTests : IDisposable
     [InlineData(15, "cure critic")]
     public void ABrokenAmount_StopsTheServer_NamingIt(int id, string name)
     {
-        var file = SpellsFile(Heal("return 7"));
-        var spell = file["spells"]!.AsArray().Single(spell => (int)spell!["id"]! == id)!;
+        var file = WithMeadowMend(Heal("return 7"));
+        var spell = file.Spell(id);
         spell["effects"]![0]!["amount"] = "return level +";
         var content = Folder(file);
         File.Copy(
@@ -386,7 +388,7 @@ public sealed class MeadowMendTests : IDisposable
             RulesContentLoader.Load(Path.Combine(RealWorld.RepositoryRoot, "content")).Rules);
 
         var error = Assert.Single(errors);
-        Assert.Contains($"{name}.effects[0].amount", error);
+        Assert.Contains($"{file.FileOf(id)}, effects[0].amount (spell {id} '{name}')", error);
         Assert.Contains("syntax error", error);
     }
 
@@ -397,8 +399,8 @@ public sealed class MeadowMendTests : IDisposable
     [Fact]
     public async Task AHealingFormula_TheOldWay_IsAHealOfThatAmount()
     {
-        var file = SpellsFile(Heal("return 7"));
-        var spell = file["spells"]!.AsArray().Single(spell => (int)spell!["id"]! == 999)!.AsObject();
+        var file = WithMeadowMend(Heal("return 7"));
+        var spell = file.Spell(999);
         spell.Remove("effects");
         spell["mechanics"] = JsonNode.Parse("""{"healingFormula": "return 7"}""");
         spell["targetType"] = "Self";
@@ -421,12 +423,11 @@ public sealed class MeadowMendTests : IDisposable
     [Fact]
     public void TheLoader_AdaptsAHealingFormula_AndKeepsBothWhenThereAreTwoWays()
     {
-        var file = SpellsFile(Heal("return 7"));
-        var spells = file["spells"]!.AsArray();
-        var old = spells.Single(spell => (int)spell!["id"]! == 999)!.AsObject();
+        var file = WithMeadowMend(Heal("return 7"));
+        var old = file.Spell(999);
         old.Remove("effects");
         old["mechanics"] = JsonNode.Parse("""{"healingFormula": "return 7"}""");
-        var critic = spells.Single(spell => (int)spell!["id"]! == 15)!;
+        var critic = file.Spell(15);
         critic["mechanics"] = JsonNode.Parse("""{"healingFormula": "return 9"}""");
 
         var loaded = ContentLoader.LoadSpells(Folder(file));
@@ -457,8 +458,8 @@ public sealed class MeadowMendTests : IDisposable
     [InlineData(true, "Room", "effects are for targetType Self or SingleAlly for now, not 'Room'")]
     public void AnEffect_ForATargetItCantBeUsedOn_LeavesTheSpellOut(bool oldWay, string target, string why)
     {
-        var file = SpellsFile(Heal("return 7"));
-        var spell = file["spells"]!.AsArray().Single(spell => (int)spell!["id"]! == 999)!.AsObject();
+        var file = WithMeadowMend(Heal("return 7"));
+        var spell = file.Spell(999);
         spell["targetType"] = target;
         if (oldWay)
         {
@@ -482,8 +483,8 @@ public sealed class MeadowMendTests : IDisposable
     [InlineData(32, null, "it has effects, and MagicMissileSpell is written for it in code")]
     public void EffectsAndAnotherWayToCast_LeaveTheSpellOut(int id, string? mechanics, string why)
     {
-        var file = SpellsFile(Heal("return 7"));
-        var spell = file["spells"]!.AsArray().Single(spell => (int)spell!["id"]! == id)!;
+        var file = WithMeadowMend(Heal("return 7"));
+        var spell = file.Spell(id);
         spell["effects"] = JsonNode.Parse($"[{Heal("return 7")}]");
         if (mechanics != null)
         {
@@ -503,33 +504,25 @@ public sealed class MeadowMendTests : IDisposable
 
     /// <summary>The content's spells and Meadow Mend: cure light as the content has it, numbered 999.</summary>
     private Dictionary<int, SpellMetadata> Spells(string effects, params string[] more) =>
-        ContentLoader.LoadSpells(Folder(SpellsFile(effects, more))).ToDictionary();
+        ContentLoader.LoadSpells(Folder(WithMeadowMend(effects, more))).ToDictionary();
 
-    private static JsonObject SpellsFile(string effects, params string[] more)
+    private static SpellTree WithMeadowMend(string effects, params string[] more)
     {
-        var file = JsonNode.Parse(File.ReadAllText(
-            Path.Combine(RealWorld.RepositoryRoot, "content", "spells", "spells.json")))!.AsObject();
-        var spells = file["spells"]!.AsArray();
-        var meadowMend = spells.Single(spell => (int)spell!["id"]! == 16)!.DeepClone();
-        meadowMend["id"] = 999;
-        meadowMend["name"] = "meadow mend";
-        meadowMend["effects"] = JsonNode.Parse($"[{effects}]");
-        spells.Add(meadowMend);
-        foreach (var spell in more)
+        var spells = SpellTree.Shipped();
+        spells.Copy(16, "meadow-mend.json", 999, "meadow mend")["effects"] = JsonNode.Parse($"[{effects}]");
+        foreach (var (spell, index) in more.Select((spell, index) => (spell, index)))
         {
-            spells.Add(JsonNode.Parse(spell));
+            spells.Add($"more-{index}.json", JsonNode.Parse(spell)!.AsObject());
         }
 
-        return file;
+        return spells;
     }
 
-    private string Folder(JsonObject spellsFile)
+    private string Folder(SpellTree spells)
     {
         var content = Directory.CreateTempSubdirectory("elitemud-meadow-mend-").FullName;
         _folders.Add(content);
-        Directory.CreateDirectory(Path.Combine(content, "spells"));
-        File.WriteAllText(Path.Combine(content, "spells", "spells.json"), spellsFile.ToJsonString());
-        return content;
+        return spells.WriteTo(content);
     }
 
     private static Dictionary<int, SpellMetadata> RealSpells() =>

@@ -95,7 +95,7 @@ public sealed class BuffFailureTests : IDisposable
     [InlineData("return -3.7", -3)]
     public async Task AModifierThatIsNoWholeNumber_ChangesNothing(string modifier, int? given)
     {
-        var file = BuffFixture.SpellsFile();
+        var file = SpellTree.Shipped();
         BuffFixture.CopyOfBless(file, Blessing, "test blessing", $$"""
             {"kind": "apply_affect", "duration": 6,
              "modifiers": [{"stat": "hitroll", "modifier": {{System.Text.Json.JsonSerializer.Serialize(modifier)}}}]}
@@ -170,7 +170,7 @@ public sealed class BuffFailureTests : IDisposable
     [InlineData("""[{"stat": "hitroll", "modifier": 1}, {"stat": "damroll", "modifier": 1}, {"stat": "hitroll", "modifier": 2}]""", 2)]
     public async Task AStatWrittenTwice_LeavesTheSpellOut(string modifiers, int second)
     {
-        var file = BuffFixture.SpellsFile();
+        var file = SpellTree.Shipped();
         BuffFixture.CopyOfBless(file, Blessing, "test blessing",
             $$"""{"kind": "apply_affect", "duration": 6, "modifiers": {{modifiers}}}""");
         var game = _fixture.Game(_fixture.Spells(file), admin: true);
@@ -192,7 +192,7 @@ public sealed class BuffFailureTests : IDisposable
     [Fact]
     public async Task TheSameStat_FromTwoSpells_Stacks()
     {
-        var file = BuffFixture.SpellsFile();
+        var file = SpellTree.Shipped();
         BuffFixture.CopyOfBless(file, Blessing, "test blessing",
             """{"kind": "apply_affect", "duration": 6, "modifiers": [{"stat": "armor_class", "modifier": -10}]}""");
         var game = _fixture.Game(_fixture.Spells(file));
@@ -209,9 +209,9 @@ public sealed class BuffFailureTests : IDisposable
     private TestGame Game(string duration) => _fixture.Game(_fixture.Spells(Copy(duration)));
 
     /// <summary>A copy of bless whose duration is this formula, giving +2 hitroll.</summary>
-    private static System.Text.Json.Nodes.JsonObject Copy(string duration)
+    private static SpellTree Copy(string duration)
     {
-        var file = BuffFixture.SpellsFile();
+        var file = SpellTree.Shipped();
         BuffFixture.CopyOfBless(file, Blessing, "test blessing", $$"""
             {"kind": "apply_affect", "duration": {{System.Text.Json.JsonSerializer.Serialize(duration)}},
              "modifiers": [{"stat": "hitroll", "modifier": 2}]}

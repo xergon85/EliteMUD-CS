@@ -41,7 +41,7 @@ public sealed class MeadowWardTests : IDisposable
     [Fact]
     public async Task MeadowWard_IsCheckedGrantedCastRenewedSavedAndWornOff_BesideBless()
     {
-        var file = BuffFixture.SpellsFile();
+        var file = SpellTree.Shipped();
         BuffFixture.CopyOfBless(file, 998, "meadow ward", MeadowWard);
         var content = _fixture.Folder(file, skills: true);
 

@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "id": 30,
+  "name": "lightning bolt",
+  "description": "A powerful stroke of lightning arcs toward your enemy",
+  "type": "Damage",
+  "school": "Evocation",
+  "minimumLevel": 10,
+  "manaCost": 22,
+  "castTimeRounds": 1,
+  "waitStateRounds": 1,
+  "targetType": "SingleEnemy",
+  "minimumPosition": "Fighting",
+  "classRestrictions": [
+    {
+      "class": "magic-user",
+      "minLevel": 10,
+      "maxProficiency": 95,
+      "difficulty": 10
+    },
+    {
+      "class": "wizard",
+      "minLevel": 10,
+      "maxProficiency": 95,
+      "difficulty": 10
+    },
+    {
+      "class": "warrior",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    }
+  ],
+  "mechanics": {
+    "damageFormula": "return (random(1, 8) + random(1, 8) + 4) * div(math.min(level, 60), 4)",
+    "note": "Lightning Bolt deals (2d8 + 4) x (level / 4) damage, with level at most 60; nothing below level 4"
+  }
+}

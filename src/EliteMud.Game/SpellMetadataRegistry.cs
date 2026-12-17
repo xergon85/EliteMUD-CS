@@ -1,11 +1,11 @@
 namespace EliteMud.Game;
 
 /// <summary>
-/// Registry for spell metadata loaded from content/spells/spells.json
+/// Registry for spell metadata loaded from content/rules/spells
 /// Provides fast lookups by spell number or name.
 /// 
 /// NOTE: Spell metadata is loaded once at server startup. To reload spell formulas
-/// after editing spells.json, restart the server with: dotnet run --project src/EliteMud.Server
+/// after editing a spell file, restart the server with: dotnet run --project src/EliteMud.Server
 /// 
 /// Hot reload (without restart) would require:
 /// - Making this registry mutable with ReaderWriterLockSlim for thread safety

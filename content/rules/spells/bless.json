@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "id": 3,
+  "name": "bless",
+  "description": "Invokes divine favor to enhance combat prowess",
+  "type": "Buff",
+  "school": "Enchantment",
+  "minimumLevel": 3,
+  "manaCost": 8,
+  "castTimeRounds": 1,
+  "waitStateRounds": 1,
+  "targetType": "SingleAlly",
+  "minimumPosition": "Standing",
+  "classRestrictions": [
+    {
+      "class": "cleric",
+      "minLevel": 3,
+      "maxProficiency": 95,
+      "difficulty": 6
+    },
+    {
+      "class": "druid",
+      "minLevel": 5,
+      "maxProficiency": 90,
+      "difficulty": 7
+    },
+    {
+      "class": "warrior",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    }
+  ],
+  "mechanics": {
+    "note": "Bless grants +2 hitroll and +5 saving vs magic for 6 hours"
+  },
+  "effects": [
+    {
+      "kind": "apply_affect",
+      "duration": 6,
+      "renewal": "average",
+      "modifiers": [
+        { "stat": "hitroll", "modifier": 2 },
+        { "stat": "saving_magic", "modifier": 5 }
+      ],
+      "messages": {
+        "recipient": "You feel righteous.",
+        "wearOff": "You feel less righteous."
+      }
+    }
+  ]
+}

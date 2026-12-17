@@ -43,7 +43,7 @@ public sealed class MagicMissileSpell : IWrittenSpell, IFormulaSource
     /// <summary>The content formulas this spell uses, for the load-time check.</summary>
     public IEnumerable<FormulaSlot> FormulaSlots =>
     [
-        new($"{Metadata.Name}.damageFormula", Metadata.Mechanics?.DamageFormula,
+        new($"{Metadata.Name}.mechanics.damageFormula", Metadata.Mechanics?.DamageFormula,
             typeof(LevelInputs), FormulaResult.Number)
     ];
 }

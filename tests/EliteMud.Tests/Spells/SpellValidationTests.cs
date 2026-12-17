@@ -15,21 +15,25 @@ namespace EliteMud.Tests.Spells;
 
 /// <summary>
 /// docs/intents/26-spell-content-validation.md: a builder finds every rejected spell in one run. Each case writes a
-/// copy of the real content with its spell file changed, and runs it through the reader, the rules startup builds
-/// (with startup's report) and --validate, which must tell the same errors, by path and reason, and no other.
+/// copy of the real content with its spell files changed, and runs it through the reader, the rules startup builds
+/// (with startup's report) and --validate, which must tell the same errors, by place and reason, and no other
+/// (<see cref="SpellContent.Check"/>). Since docs/intents/27-individual-spell-files.md each spell is a file of its own,
+/// so a place is that file and the field in it.
 /// </summary>
 public sealed class SpellValidationTests : IDisposable
 {
     private const string Unknown = "Sim Sala Bim Bam Bom???";
     private const string Twice = "is written twice; JSON readers disagree on which counts, so neither does";
+    private const string Copy = "rules/spells/test-blessing.json";
+    private const string Bless = "rules/spells/bless.json";
 
     private readonly BuffFixture _fixture = new();
-    private readonly List<string> _roots = [];
+    private readonly SpellContent _content = new();
 
     public void Dispose()
     {
         _fixture.Dispose();
-        _roots.ForEach(root => Directory.Delete(root, recursive: true));
+        _content.Dispose();
     }
 
     // ===== Scenario 1: baseline =====
@@ -38,7 +42,7 @@ public sealed class SpellValidationTests : IDisposable
     [Fact]
     public void TheContent_HasNoSpellFinding_AndEverySpellBinds()
     {
-        var rules = Check(Content(BuffFixture.SpellsFile()), []);
+        var rules = Check(Content(SpellTree.Shipped()), []);
 
         Assert.Empty(rules.SpellFindings);
         Assert.Equal([1, 3, 5, 15, 16, 30, 32], rules.SpellRegistry.GetAllSpells().Select(spell => spell.Id.Value));
@@ -49,31 +53,32 @@ public sealed class SpellValidationTests : IDisposable
     [Fact]
     public void AKnownWarning_Alone_PassesVerification()
     {
-        var file = BuffFixture.SpellsFile();
-        BuffFixture.Spell(file, 16).Remove("minimumPosition");
+        var file = SpellTree.Shipped();
+        file.Spell(16).Remove("minimumPosition");
 
         var rules = Check(Content(file), []);
 
         var warning = Assert.Single(rules.SpellFindings);
         Assert.Equal(
-            (ContentSeverity.Warning, "spells[4].minimumPosition", "has no valid minimumPosition (''); using Standing."),
-            (warning.Severity, warning.Path, warning.Message));
+            (ContentSeverity.Warning, "rules/spells/cure-light.json, minimumPosition",
+                "has no valid minimumPosition (''); using Standing."),
+            (warning.Severity, At(warning), warning.Message));
         Assert.NotNull(rules.SpellRegistry.Find("cure light"));
     }
 
     /// <summary>
-    /// Armor and bless written as before effects, and cure light as a version 1 heal: no finding, all cast. Written
-    /// both ways, the adapters' problems keep their own words, now at the field in the file.
+    /// Armor and bless written as before effects, and cure light as a heal before effects: no finding, all cast.
+    /// Written both ways, the adapters' problems keep their own words, at the field in the file.
     /// </summary>
     [Fact]
     public void OldFormats_StillBind_AndKeepTheirDiagnostics()
     {
-        var file = BuffFixture.SpellsFile();
-        var armor = BuffFixture.Spell(file, 1);
+        var file = SpellTree.Shipped();
+        var armor = file.Spell(1);
         armor.Remove("effects");
         armor["mechanics"] = JsonNode.Parse("""{"durationFormula": "return 24", "armorClassBonusFormula": "return -20"}""");
-        BuffFixture.Spell(file, 3).Remove("effects");
-        var cure = BuffFixture.Spell(file, 16);
+        file.Spell(3).Remove("effects");
+        var cure = file.Spell(16);
         cure.Remove("effects");
         cure["mechanics"] = JsonNode.Parse("""{"healingFormula": "return random(1, 8) + 1"}""");
 
@@ -84,7 +89,7 @@ public sealed class SpellValidationTests : IDisposable
         armor["mechanics"]!["healingFormula"] = "return 7";
         Check(Content(file),
         [
-            ("spells[0].mechanics.durationFormula",
+            ("rules/spells/armor.json, mechanics.durationFormula",
                 "it has a mechanics.healingFormula and a mechanics.durationFormula, two ways to write what it does; keep one")
         ]);
     }
@@ -96,13 +101,16 @@ public sealed class SpellValidationTests : IDisposable
     [Fact]
     public void AnOldHeal_OnASpellWrittenInCode_IsToldAtTheHealingFormula()
     {
-        var file = BuffFixture.SpellsFile();
-        var missile = BuffFixture.Spell(file, 32);
+        var file = SpellTree.Shipped();
+        var missile = file.Spell(32);
         missile.Remove("effects");
         missile["mechanics"]!["healingFormula"] = "return 7";
 
         var rules = Check(Content(file),
-            [("spells[6].mechanics.healingFormula", "it has a mechanics.healingFormula, and MagicMissileSpell is written for it in code")]);
+        [
+            ("rules/spells/magic-missile.json, mechanics.healingFormula",
+                "it has a mechanics.healingFormula, and MagicMissileSpell is written for it in code")
+        ]);
 
         Assert.Null(rules.SpellRegistry.Find("magic missile"));
     }
@@ -111,11 +119,11 @@ public sealed class SpellValidationTests : IDisposable
     [Fact]
     public void EmptyEffects_OnASpellWrittenInCode_IsAnError()
     {
-        var file = BuffFixture.SpellsFile();
-        BuffFixture.Spell(file, 32)["effects"] = new JsonArray();
+        var file = SpellTree.Shipped();
+        file.Spell(32)["effects"] = new JsonArray();
 
         var rules = Check(Content(file),
-            [("spells[6].effects", "it has effects, and MagicMissileSpell is written for it in code")]);
+            [("rules/spells/magic-missile.json, effects", "it has effects, and MagicMissileSpell is written for it in code")]);
 
         Assert.Null(rules.SpellRegistry.Find("magic missile"));
     }
@@ -125,13 +133,13 @@ public sealed class SpellValidationTests : IDisposable
     /// mechanics.durationFormula or mechanics.healingFormula.
     /// </summary>
     [Theory]
-    [InlineData(1, "durationFormula", "armor.mechanics.durationFormula")]
-    [InlineData(1, "armorClassBonusFormula", "armor.mechanics.armorClassBonusFormula")]
-    [InlineData(16, "healingFormula", "cure light.mechanics.healingFormula")]
+    [InlineData(1, "durationFormula", "rules/spells/armor.json, mechanics.durationFormula (spell 1 'armor')")]
+    [InlineData(1, "armorClassBonusFormula", "rules/spells/armor.json, mechanics.armorClassBonusFormula (spell 1 'armor')")]
+    [InlineData(16, "healingFormula", "rules/spells/cure-light.json, mechanics.healingFormula (spell 16 'cure light')")]
     public void AnOldFormula_IsToldWhereItIsWritten(int id, string field, string name)
     {
-        var file = BuffFixture.SpellsFile();
-        var spell = BuffFixture.Spell(file, id);
+        var file = SpellTree.Shipped();
+        var spell = file.Spell(id);
         spell.Remove("effects");
         spell["mechanics"] = id == 1
             ? JsonNode.Parse("""{"durationFormula": "return 24", "armorClassBonusFormula": "return -20"}""")
@@ -160,34 +168,31 @@ public sealed class SpellValidationTests : IDisposable
     // ===== Scenario 2: one run, several mistakes =====
 
     /// <summary>
-    /// Four mistakes in four entries, the last in bless moved to the end: all four, at their indexed paths, in one run.
-    /// The other spells cast, and bless gives no bonus.
+    /// Four mistakes in four files, the last in bless moved into a folder: all four, each at its file and field, in one
+    /// run. The other spells cast, and bless gives no bonus.
     /// </summary>
     [Fact]
     public async Task FourMistakes_AreAllFound_AndTheirSiblingsStillCast()
     {
-        var file = BuffFixture.SpellsFile();
-        var spells = file["spells"]!.AsArray();
-        var bless = BuffFixture.Spell(file, 3);
-        spells.Remove(bless);
-        spells.Add(bless);
-        BuffFixture.Spell(file, 16)["manaCost"] = new JsonObject();
-        var hands = BuffFixture.Spell(file, 5);
+        var file = SpellTree.Shipped();
+        file.Move(3, "wards/bless.json");
+        file.Spell(16)["manaCost"] = new JsonObject();
+        var hands = file.Spell(5);
         hands.Remove("school");
         hands["__twice"] = 1;
-        var bolt = BuffFixture.Spell(file, 30)["classRestrictions"]![0]!.AsObject();
+        var bolt = file.Spell(30)["classRestrictions"]![0]!.AsObject();
         bolt["minLevle"] = bolt["minLevel"]!.DeepClone();
         bolt.Remove("minLevel");
-        bless["effects"]![0]!["modifiers"]![1]!["stat"] = "saving_magci";
-        var text = file.ToJsonString().Replace("\"__twice\":1", "\"school\":\"Evocation\",\"school\":\"Fire\"");
+        file.Spell(3)["effects"]![0]!["modifiers"]![1]!["stat"] = "saving_magci";
+        file.Rewrite(5, text => text.Replace("\"__twice\":1", "\"school\":\"Evocation\",\"school\":\"Fire\""));
 
-        var content = Content(text);
+        var content = Content(file);
         var rules = Check(content,
         [
-            ("spells[1].school", Twice),
-            ("spells[3].manaCost", "is an object; it takes a whole number"),
-            ("spells[4].classRestrictions[0].minLevle", "isn't a field of a class restriction"),
-            ("spells[6].effects[0].modifiers[1].stat",
+            ("rules/spells/burning-hands.json, school", Twice),
+            ("rules/spells/cure-light.json, manaCost", "is an object; it takes a whole number"),
+            ("rules/spells/lightning-bolt.json, classRestrictions[0].minLevle", "isn't a field of a class restriction"),
+            ("rules/spells/wards/bless.json, effects[0].modifiers[1].stat",
                 "effects[0].modifiers[1].stat (apply_affect) is 'saving_magci', which is no stat")
         ]);
 
@@ -211,21 +216,22 @@ public sealed class SpellValidationTests : IDisposable
     [Fact]
     public void AMisspelledRenewal_IsAnError_AtTheMisspelling()
     {
-        var file = BuffFixture.SpellsFile();
+        var file = SpellTree.Shipped();
         BuffFixture.CopyOfBless(file, 990, "test blessing", BlessEffect().Replace("\"renewal\"", "\"renewel\""));
 
         var rules = Check(Content(file),
-            [("spells[7].effects[0].renewel", "effects[0] (apply_affect) has 'renewel', which apply_affect doesn't take")]);
+            [($"{Copy}, effects[0].renewel", "effects[0] (apply_affect) has 'renewel', which apply_affect doesn't take")]);
 
         Assert.Null(rules.SpellRegistry.Find("990"));
     }
 
-    /// <summary>Renewal left out is the default, average: 2 hours left and a fresh 6 renew to 4.</summary>
+    /// <summary>Renewal left out, in a nested folder, is the default, average: 2 hours left and a fresh 6 renew to 4.</summary>
     [Fact]
     public async Task RenewalLeftOut_IsAverage()
     {
-        var file = BuffFixture.SpellsFile();
+        var file = SpellTree.Shipped();
         BuffFixture.CopyOfBless(file, 990, "test blessing", BlessEffect().Replace("\"renewal\": \"average\",", ""));
+        file.Move(990, "wards/divine/test-blessing.json");
         var content = Content(file);
         Check(content, []);
         var game = _fixture.Game(ContentLoader.LoadSpells(content).ToDictionary());
@@ -245,15 +251,15 @@ public sealed class SpellValidationTests : IDisposable
 
     /// <summary>A field no spell or mechanics takes is an error at it, and the copy is out.</summary>
     [Theory]
-    [InlineData("manaCots", null, "spells[7].manaCots", "isn't a field of a spell")]
-    [InlineData("mechanics", """{"nte": "a note"}""", "spells[7].mechanics.nte", "isn't a field of mechanics")]
+    [InlineData("manaCots", null, "manaCots", "isn't a field of a spell")]
+    [InlineData("mechanics", """{"nte": "a note"}""", "mechanics.nte", "isn't a field of mechanics")]
     public void AnUnknownField_OfASpellOrItsMechanics_IsAnError(string field, string? value, string path, string why)
     {
-        var file = BuffFixture.SpellsFile();
+        var file = SpellTree.Shipped();
         var copy = BuffFixture.CopyOfBless(file, 990, "test blessing", BlessEffect());
         copy[field] = value is null ? 8 : JsonNode.Parse(value);
 
-        var rules = Check(Content(file), [(path, why)]);
+        var rules = Check(Content(file), [($"{Copy}, {path}", why)]);
 
         Assert.Null(rules.SpellRegistry.Find("990"));
     }
@@ -261,8 +267,8 @@ public sealed class SpellValidationTests : IDisposable
     // ===== Scenario 4: conflicting IDs =====
 
     /// <summary>
-    /// Two entries with bless's id, either way round, one of them broken too: both places are told, and neither bless
-    /// counts.
+    /// Two files with bless's id, the copy's path before or after bless's, one of them broken too: both places are
+    /// told, and neither bless counts.
     /// </summary>
     [Theory]
     [InlineData(false, false)]
@@ -270,22 +276,19 @@ public sealed class SpellValidationTests : IDisposable
     [InlineData(false, true)]
     public void TwoBlesses_AreBothOut_AndBothTold(bool first, bool broken)
     {
-        var file = BuffFixture.SpellsFile();
-        var copy = BuffFixture.Spell(file, 3).DeepClone().AsObject();
-        copy["name"] = "bless copy";
+        var file = SpellTree.Shipped();
+        var again = first ? "rules/spells/a-copy.json" : "rules/spells/z-copy.json";
+        var copy = file.Copy(3, again["rules/spells/".Length..], 3, "bless copy");
         if (broken)
         {
             copy["manaCost"] = "8";
         }
 
-        file["spells"]!.AsArray().Insert(first ? 0 : 7, copy);
-        var (original, again) = first ? ("spells[2]", "spells[0]") : ("spells[1]", "spells[7]");
-
         var rules = Check(Content(file),
         [
-            ($"{original}.id", $"is 3, as at {again}; no spell with this id counts until only one has it"),
-            ($"{again}.id", $"is 3, as at {original}; no spell with this id counts until only one has it"),
-            .. broken ? new[] { ($"{again}.manaCost", "is text; it takes a whole number") } : []
+            ($"{Bless}, id", $"is 3, as at {again}; no spell with this id counts until only one has it"),
+            ($"{again}, id", $"is 3, as at {Bless}; no spell with this id counts until only one has it"),
+            .. broken ? new[] { ($"{again}, manaCost", "is text; it takes a whole number") } : []
         ]);
 
         Assert.Null(rules.SpellRegistry.Find("3"));
@@ -299,25 +302,24 @@ public sealed class SpellValidationTests : IDisposable
     [InlineData(false)]
     public async Task MagicMissile_TwiceOrMissing_StaysOut_WithoutAConstructorException(bool twice)
     {
-        var file = BuffFixture.SpellsFile();
-        var missile = BuffFixture.Spell(file, 32);
+        var file = SpellTree.Shipped();
         if (twice)
         {
-            var copy = missile.DeepClone().AsObject();
-            copy["name"] = "missile copy";
-            file["spells"]!.AsArray().Add(copy);
+            file.Copy(32, "missile-copy.json", 32, "missile copy");
         }
         else
         {
-            file["spells"]!.AsArray().Remove(missile);
+            file.Remove(32);
         }
 
         var content = Content(file);
+        const string Missile = "rules/spells/magic-missile.json";
+        const string Other = "rules/spells/missile-copy.json";
         var rules = Check(content, twice
             ?
             [
-                ("spells[6].id", "is 32, as at spells[7]; no spell with this id counts until only one has it"),
-                ("spells[7].id", "is 32, as at spells[6]; no spell with this id counts until only one has it")
+                ($"{Missile}, id", $"is 32, as at {Other}; no spell with this id counts until only one has it"),
+                ($"{Other}, id", $"is 32, as at {Missile}; no spell with this id counts until only one has it")
             ]
             : []);
 
@@ -341,9 +343,9 @@ public sealed class SpellValidationTests : IDisposable
     public async Task ASpellBrokenAndRepaired_ComesBackAsItWas()
     {
         var gained = new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
-        var good = BuffFixture.SpellsFile();
+        var good = SpellTree.Shipped();
         BuffFixture.CopyOfBless(good, 990, "test blessing", BlessEffect());
-        var broken = BuffFixture.SpellsFile();
+        var broken = SpellTree.Shipped();
         BuffFixture.CopyOfBless(broken, 990, "test blessing", BlessEffect().Replace("\"hitroll\"", "\"hitrol\""));
         var character = BuffFixture.Character(null);
         var learner = new PlayerState(1, "Hero", BuffFixture.Yard, 10, "cleric", "human", sex: 1);
@@ -353,7 +355,10 @@ public sealed class SpellValidationTests : IDisposable
 
         var brokenContent = Content(broken);
         Check(brokenContent,
-            [("spells[7].effects[0].modifiers[0].stat", "effects[0].modifiers[0].stat (apply_affect) is 'hitrol', which is no stat")]);
+        [
+            ($"{Copy}, effects[0].modifiers[0].stat",
+                "effects[0].modifiers[0].stat (apply_affect) is 'hitrol', which is no stat")
+        ]);
         var game = _fixture.Game(ContentLoader.LoadSpells(brokenContent).ToDictionary(), admin: true);
         var hero = _fixture.Join(game, Load(character, game));
         await game.Type(hero, "cast 'test blessing'");
@@ -383,8 +388,8 @@ public sealed class SpellValidationTests : IDisposable
     [Fact]
     public void NoZones_AndABadSpell_AreBothTold()
     {
-        var file = BuffFixture.SpellsFile();
-        BuffFixture.Spell(file, 16)["manaCost"] = new JsonObject();
+        var file = SpellTree.Shipped();
+        file.Spell(16)["manaCost"] = new JsonObject();
         var content = Content(file, zones: false);
         var output = new StringWriter();
 
@@ -394,7 +399,7 @@ public sealed class SpellValidationTests : IDisposable
         var lines = output.ToString().Split(Environment.NewLine);
         Assert.Contains(lines, line => line.StartsWith("Error\tNo world content\t"));
         Assert.Contains(
-            "Error\tMalformed spell\tspells/spells.json, spells[4].manaCost (spell 16 'cure light')\tis an object; it takes a whole number",
+            "Error\tMalformed spell\trules/spells/cure-light.json, manaCost (spell 16 'cure light')\tis an object; it takes a whole number",
             lines);
     }
 
@@ -405,8 +410,8 @@ public sealed class SpellValidationTests : IDisposable
     [Fact]
     public void NoZones_NoSkills_AndABadSpell_AreAllTold()
     {
-        var file = BuffFixture.SpellsFile();
-        BuffFixture.Spell(file, 16)["manaCost"] = new JsonObject();
+        var file = SpellTree.Shipped();
+        file.Spell(16)["manaCost"] = new JsonObject();
         var content = Content(file, zones: false);
         Directory.Delete(Path.Combine(content, "skills"));
 
@@ -417,89 +422,101 @@ public sealed class SpellValidationTests : IDisposable
         Assert.Contains(lines, line => line.StartsWith("Error\tNo world content\t"));
         Assert.Contains(lines, line => line.StartsWith("Error\tBroken rules content\tskills/skills.json: ")
                                        && line.Contains("skill metadata not found in registry"));
-        Assert.Contains("Error\tMalformed spell\tspells/spells.json, spells[4].manaCost (spell 16 'cure light')\t" +
+        Assert.Contains("Error\tMalformed spell\trules/spells/cure-light.json, manaCost (spell 16 'cure light')\t" +
                         "is an object; it takes a whole number", lines);
         Assert.Equal(3, errors);
     }
 
-    /// <summary>A file that isn't JSON: the file and where the parser stopped; the world is still checked.</summary>
+    /// <summary>
+    /// A spell file that isn't JSON: the file and where the parser stopped; the other spells are read and the world is
+    /// still checked.
+    /// </summary>
     [Fact]
     public void AFileThatIsNotJson_IsToldWithItsLine_AndTheRestIsChecked()
     {
-        var content = Content("{\n  \"version\": 2,\n  \"spells\": [\n    { \"id\": 1, }\n  ]\n}");
+        var file = SpellTree.Shipped();
+        file.Text("broken.json", "{\n  \"version\": 1,\n  \"id\": 990,\n  \"name\": \"x\", }");
+        var content = Content(file);
 
-        var rules = Check(content, [("", "isn't JSON at line 4, column 16: The JSON object contains a trailing comma at the end which is not supported in this mode. Change the reader options.")]);
+        var rules = Check(content,
+        [
+            ("rules/spells/broken.json", "isn't JSON at line 4, column 16: The JSON object contains a trailing comma " +
+                                         "at the end which is not supported in this mode. Change the reader options.")
+        ]);
 
-        Assert.Equal(3, rules.SpellFindings.Count(finding => finding.Category == SpellFinding.LeftOut));
-        Assert.Equal(SpellFinding.MalformedFile, rules.SpellFindings[0].Category);
+        Assert.Equal(SpellFinding.MalformedFile, Assert.Single(rules.SpellFindings).Category);
+        Assert.Equal(7, rules.SpellRegistry.GetAllSpells().Count);
+        Assert.Equal(1, rules.DisabledSpells);
         var output = new StringWriter();
         ServerBootstrap.ValidateContent(content, output);
         Assert.Contains("Exit leads nowhere", output.ToString());
     }
 
-    /// <summary>The spells as something other than a list: told at spells, and nothing else stops.</summary>
-    [Fact]
-    public void SpellsThatAreNotAList_AreToldAtSpells()
-    {
-        Check(Content("""{"version": 2, "spells": {"id": 1, "name": "armor"}}"""),
-            [("spells", "is an object; it takes a list of spells")]);
-    }
-
     // ===== Every level the reader reads =====
 
-    /// <summary>The file as a whole: each mistake told once, at its path.</summary>
+    /// <summary>
+    /// A spell file as a whole: something other than an object, without its version or of another, an object without
+    /// an id, or with a field written twice. Each mistake told once, at its place; the seven spells beside it cast.
+    /// </summary>
     [Theory]
-    [InlineData("""[]""", "", "is a list; it takes an object with version, description and spells")]
-    [InlineData("""{"version": 2}""", "", "has no spells, the list of spells")]
-    [InlineData("""{"version": 2, "spells": null}""", "spells", "is null; it takes a list of spells")]
-    [InlineData("""{"version": "2", "spells": []}""", "version", "is text; it takes a whole number")]
-    [InlineData("""{"version": 2, "description": 1, "spells": []}""", "description", "is 1; it takes text")]
-    [InlineData("""{"version": 2, "spells": [], "spels": []}""", "spels", "isn't a field of the spell file")]
-    [InlineData("""{"version": 2, "spells": [], "spells": []}""", "spells", Twice)]
+    [InlineData("""5""", "", "is 5; it takes an object, one spell")]
+    [InlineData("""[]""", "", "is a list; it takes an object, one spell")]
+    [InlineData("""{"id": 990, "name": "x"}""", "", "has no version; a spell file is version 1")]
+    [InlineData("""{"version": "1", "id": 990, "name": "x"}""", "version", "is text; a spell file is version 1")]
+    [InlineData("""{"version": 99, "id": 990, "name": "x"}""", "version", "is 99; a spell file is version 1")]
+    [InlineData("""{"version": 2, "id": 990, "spells": []}""", "version", "is 2; a spell file is version 1")]
+    [InlineData("""{"version": null, "id": 990}""", "version", "is null; a spell file is version 1")]
+    [InlineData("""{"version": 1, "version": 1, "id": 990}""", "version", Twice)]
+    [InlineData("""{"version": 1, "name": "nameless"}""", "", "has no id")]
+    [InlineData("""{"version": 1, "id": 990, "name": "twice", "name": "again"}""", "name", Twice)]
     public void TheFile_IsChecked(string text, string path, string why)
     {
-        var rules = Check(Content(text, zones: false), [(path, why)], world: 1);
+        var file = SpellTree.Shipped();
+        file.Text("x.json", text);
 
-        Assert.All(rules.SpellFindings.Where(finding => finding.Severity == ContentSeverity.Error),
-            finding => Assert.Equal(SpellFinding.MalformedFile, finding.Category));
+        var rules = Check(Content(file, zones: false),
+            [(path.Length == 0 ? "rules/spells/x.json" : $"rules/spells/x.json, {path}", why)], world: 1);
+
+        Assert.Equal(7, rules.SpellRegistry.GetAllSpells().Count);
+        Assert.Equal(1, rules.DisabledSpells);
     }
 
     /// <summary>
-    /// A copy of bless, at spells[7], with one value of the wrong type or one entry that isn't what it should be: only
-    /// that, at its path; the copy is out and the other spells cast.
+    /// A copy of bless with one value of the wrong type or one entry that isn't what it should be: only that, at its
+    /// path; the copy is out and the other spells cast.
     /// </summary>
     [Theory]
-    [InlineData("id", "\"990\"", "spells[7].id", "is text; it takes a whole number")]
-    [InlineData("id", "null", "spells[7].id", "is null; it takes a whole number")]
-    [InlineData("name", "5", "spells[7].name", "is 5; it takes text")]
-    [InlineData("description", "[]", "spells[7].description", "is a list; it takes text")]
-    [InlineData("type", "{}", "spells[7].type", "is an object; it takes text")]
-    [InlineData("school", "true", "spells[7].school", "is true; it takes text")]
-    [InlineData("minimumLevel", "\"1\"", "spells[7].minimumLevel", "is text; it takes a whole number")]
-    [InlineData("manaCost", "1.5", "spells[7].manaCost", "is 1.5; it takes a whole number")]
-    [InlineData("castTimeRounds", "null", "spells[7].castTimeRounds", "is null; it takes a whole number")]
-    [InlineData("waitStateRounds", "3000000000", "spells[7].waitStateRounds", "is 3000000000; it takes a whole number")]
-    [InlineData("targetType", "1", "spells[7].targetType", "is 1; it takes text")]
-    [InlineData("minimumPosition", "8", "spells[7].minimumPosition", "is 8; it takes text")]
-    [InlineData("classRestrictions", "{}", "spells[7].classRestrictions", "is an object; it takes a list of class restrictions")]
-    [InlineData("classRestrictions", "[5]", "spells[7].classRestrictions[0]", "is 5; it takes an object with class, minLevel, maxProficiency and difficulty")]
-    [InlineData("classRestrictions[0].class", "1", "spells[7].classRestrictions[0].class", "is 1; it takes text")]
-    [InlineData("classRestrictions[0].minLevel", "\"3\"", "spells[7].classRestrictions[0].minLevel", "is text; it takes a whole number, or null")]
-    [InlineData("classRestrictions[0].maxProficiency", "null", "spells[7].classRestrictions[0].maxProficiency", "is null; it takes a whole number")]
-    [InlineData("classRestrictions[0].difficulty", "[]", "spells[7].classRestrictions[0].difficulty", "is a list; it takes a whole number")]
-    [InlineData("classRestrictions[0].level", "3", "spells[7].classRestrictions[0].level", "isn't a field of a class restriction")]
-    [InlineData("mechanics", "[]", "spells[7].mechanics", "is a list; it takes an object")]
-    [InlineData("mechanics", """{"note": 1}""", "spells[7].mechanics.note", "is 1; it takes text")]
-    [InlineData("mechanics", """{"damageFormula": 2}""", "spells[7].mechanics.damageFormula", "is 2; it takes text")]
-    [InlineData("effects", "{}", "spells[7].effects", "is an object; it takes a list of effects")]
-    [InlineData("effects", "\"heal\"", "spells[7].effects", "is text; it takes a list of effects")]
+    [InlineData("id", "\"990\"", "id", "is text; it takes a whole number")]
+    [InlineData("id", "null", "id", "is null; it takes a whole number")]
+    [InlineData("name", "5", "name", "is 5; it takes text")]
+    [InlineData("description", "[]", "description", "is a list; it takes text")]
+    [InlineData("type", "{}", "type", "is an object; it takes text")]
+    [InlineData("school", "true", "school", "is true; it takes text")]
+    [InlineData("minimumLevel", "\"1\"", "minimumLevel", "is text; it takes a whole number")]
+    [InlineData("manaCost", "1.5", "manaCost", "is 1.5; it takes a whole number")]
+    [InlineData("castTimeRounds", "null", "castTimeRounds", "is null; it takes a whole number")]
+    [InlineData("waitStateRounds", "3000000000", "waitStateRounds", "is 3000000000; it takes a whole number")]
+    [InlineData("targetType", "1", "targetType", "is 1; it takes text")]
+    [InlineData("minimumPosition", "8", "minimumPosition", "is 8; it takes text")]
+    [InlineData("classRestrictions", "{}", "classRestrictions", "is an object; it takes a list of class restrictions")]
+    [InlineData("classRestrictions", "[5]", "classRestrictions[0]", "is 5; it takes an object with class, minLevel, maxProficiency and difficulty")]
+    [InlineData("classRestrictions[0].class", "1", "classRestrictions[0].class", "is 1; it takes text")]
+    [InlineData("classRestrictions[0].minLevel", "\"3\"", "classRestrictions[0].minLevel", "is text; it takes a whole number, or null")]
+    [InlineData("classRestrictions[0].maxProficiency", "null", "classRestrictions[0].maxProficiency", "is null; it takes a whole number")]
+    [InlineData("classRestrictions[0].difficulty", "[]", "classRestrictions[0].difficulty", "is a list; it takes a whole number")]
+    [InlineData("classRestrictions[0].level", "3", "classRestrictions[0].level", "isn't a field of a class restriction")]
+    [InlineData("mechanics", "[]", "mechanics", "is a list; it takes an object")]
+    [InlineData("mechanics", """{"note": 1}""", "mechanics.note", "is 1; it takes text")]
+    [InlineData("mechanics", """{"damageFormula": 2}""", "mechanics.damageFormula", "is 2; it takes text")]
+    [InlineData("effects", "{}", "effects", "is an object; it takes a list of effects")]
+    [InlineData("effects", "\"heal\"", "effects", "is text; it takes a list of effects")]
     public void EachValue_IsChecked(string field, string value, string path, string why)
     {
-        var file = BuffFixture.SpellsFile();
+        var file = SpellTree.Shipped();
         var copy = BuffFixture.CopyOfBless(file, 990, "test blessing", BlessEffect());
         Set(copy, field, JsonNode.Parse(value));
 
-        var rules = Check(Content(file, zones: false), [(path, why)], world: 1);
+        var rules = Check(Content(file, zones: false), [($"{Copy}, {path}", why)], world: 1);
 
         Assert.Null(rules.SpellRegistry.Find("990"));
         Assert.Equal(7, rules.SpellRegistry.GetAllSpells().Count);
@@ -510,21 +527,22 @@ public sealed class SpellValidationTests : IDisposable
     /// mechanics, of a class restriction, and of a field written twice (its first copy).
     /// </summary>
     [Theory]
-    [InlineData("", "manaCost", "\"ManaCost\": {}", "spells[2].ManaCost", "is an object; it takes a whole number")]
-    [InlineData("mechanics", "damageFormula", "\"DamageFormula\": 5", "spells[2].mechanics.DamageFormula", "is 5; it takes text")]
+    [InlineData("", "manaCost", "\"ManaCost\": {}", "ManaCost", "is an object; it takes a whole number")]
+    [InlineData("mechanics", "damageFormula", "\"DamageFormula\": 5", "mechanics.DamageFormula", "is 5; it takes text")]
     [InlineData("classRestrictions[0]", "maxProficiency", "\"MaxProficiency\": \"x\"",
-        "spells[2].classRestrictions[0].MaxProficiency", "is text; it takes a whole number")]
-    [InlineData("", "manaCost", "\"ManaCost\": 5, \"manaCost\": 5", "spells[2].ManaCost", Twice)]
+        "classRestrictions[0].MaxProficiency", "is text; it takes a whole number")]
+    [InlineData("", "manaCost", "\"ManaCost\": 5, \"manaCost\": 5", "ManaCost", Twice)]
     public void AFieldInAnotherCase_IsToldAsWritten(string inside, string field, string written, string path, string why)
     {
-        var file = BuffFixture.SpellsFile();
-        var hands = BuffFixture.Spell(file, 5);
+        var file = SpellTree.Shipped();
+        var hands = file.Spell(5);
         var owner = inside.Length == 0 ? hands : Step(hands, inside)!.AsObject();
         owner.Remove(field);
         owner["__here"] = 1;
-        var content = Content(file.ToJsonString().Replace("\"__here\":1", written));
+        file.Rewrite(5, text => text.Replace("\"__here\":1", written));
+        var content = Content(file);
 
-        var rules = Check(content, [(path, why)]);
+        var rules = Check(content, [($"rules/spells/burning-hands.json, {path}", why)]);
 
         Assert.Equal(path, Assert.Single(ContentLoader.ReadSpells(content).Findings).Path);
         Assert.Null(rules.SpellRegistry.Find("burning hands"));
@@ -535,36 +553,35 @@ public sealed class SpellValidationTests : IDisposable
     /// at it, and the spell is out. Names only: "999" would parse as an enum value that isn't one.
     /// </summary>
     [Theory]
-    [InlineData(32, "spells[6].targetType", "SingleEnmey")]
-    [InlineData(32, "spells[6].targetType", "999")]
-    [InlineData(32, "spells[6].targetType", "")]
-    [InlineData(16, "spells[4].targetType", "SingleEnmey")]
-    [InlineData(16, "spells[4].targetType", "2")]
-    public void ATargetTypeThatIsNone_IsAnError_AtIt(int id, string path, string target)
+    [InlineData(32, "SingleEnmey")]
+    [InlineData(32, "999")]
+    [InlineData(32, "")]
+    [InlineData(16, "SingleEnmey")]
+    [InlineData(16, "2")]
+    public void ATargetTypeThatIsNone_IsAnError_AtIt(int id, string target)
     {
-        var file = BuffFixture.SpellsFile();
-        BuffFixture.Spell(file, id)["targetType"] = target;
+        var file = SpellTree.Shipped();
+        file.Spell(id)["targetType"] = target;
 
         var rules = Check(Content(file),
-            [(path, $"is '{target}'; it takes one of Self, SingleEnemy, SingleAlly, AreaEnemy, AreaAlly, Room")]);
+        [
+            ($"{file.FileOf(id)}, targetType",
+                $"is '{target}'; it takes one of Self, SingleEnemy, SingleAlly, AreaEnemy, AreaAlly, Room")
+        ]);
 
         Assert.Null(rules.SpellRegistry.Find(id.ToString()));
         Assert.Equal(6, rules.SpellRegistry.GetAllSpells().Count);
     }
 
     /// <summary>Every target a damage spell written in code can't take, missing and null included, on each of them.</summary>
-    public static TheoryData<int, string, string, string?> WrongTargets()
+    public static TheoryData<int, string, string?> WrongTargets()
     {
-        var data = new TheoryData<int, string, string, string?>();
-        foreach (var (id, at, spell) in new[]
-                 {
-                     (5, "spells[2]", "BurningHandsSpell"), (30, "spells[5]", "LightningBoltSpell"),
-                     (32, "spells[6]", "MagicMissileSpell")
-                 })
+        var data = new TheoryData<int, string, string?>();
+        foreach (var (id, spell) in new[] { (5, "BurningHandsSpell"), (30, "LightningBoltSpell"), (32, "MagicMissileSpell") })
         {
             foreach (var written in new[] { null, "null", "Self", "SingleAlly", "AreaEnemy", "AreaAlly", "Room" })
             {
-                data.Add(id, at, spell, written);
+                data.Add(id, spell, written);
             }
         }
 
@@ -577,10 +594,10 @@ public sealed class SpellValidationTests : IDisposable
     /// </summary>
     [Theory]
     [MemberData(nameof(WrongTargets))]
-    public void ASpellWrittenInCode_TakesOnlyItsTarget(int id, string at, string spell, string? written)
+    public void ASpellWrittenInCode_TakesOnlyItsTarget(int id, string spell, string? written)
     {
-        var file = BuffFixture.SpellsFile();
-        var entry = BuffFixture.Spell(file, id);
+        var file = SpellTree.Shipped();
+        var entry = file.Spell(id);
         entry.Remove("targetType");
         if (written is not null)
         {
@@ -588,7 +605,8 @@ public sealed class SpellValidationTests : IDisposable
         }
 
         var given = written switch { null => "is missing", "null" => "is null", _ => $"is '{written}'" };
-        var rules = Check(Content(file), [($"{at}.targetType", $"{given}; {spell} is written for SingleEnemy")]);
+        var rules = Check(Content(file),
+            [($"{file.FileOf(id)}, targetType", $"{given}; {spell} is written for SingleEnemy")]);
 
         Assert.Null(rules.SpellRegistry.Find(id.ToString()));
         Assert.Equal(6, rules.SpellRegistry.GetAllSpells().Count);
@@ -599,13 +617,14 @@ public sealed class SpellValidationTests : IDisposable
     [Fact]
     public void ASpellsTarget_IsToldAsWritten_AndReadWithoutRegardToCase()
     {
-        var file = BuffFixture.SpellsFile();
-        var missile = BuffFixture.Spell(file, 32);
+        var file = SpellTree.Shipped();
+        var missile = file.Spell(32);
         missile.Remove("targetType");
         missile["TargetType"] = "Self";
-        BuffFixture.Spell(file, 30)["targetType"] = "singleenemy";
+        file.Spell(30)["targetType"] = "singleenemy";
 
-        var rules = Check(Content(file), [("spells[6].TargetType", "is 'Self'; MagicMissileSpell is written for SingleEnemy")]);
+        var rules = Check(Content(file),
+            [("rules/spells/magic-missile.json, TargetType", "is 'Self'; MagicMissileSpell is written for SingleEnemy")]);
 
         Assert.NotNull(rules.SpellRegistry.Find("lightning bolt"));
     }
@@ -615,18 +634,17 @@ public sealed class SpellValidationTests : IDisposable
     /// at, and Effects with two.
     /// </summary>
     [Theory]
-    [InlineData("TargetType", "\"SingleEnemy\"", "spells[4].TargetType",
-        "effects are for targetType SingleAlly for now, not 'SingleEnemy'")]
+    [InlineData("TargetType", "\"SingleEnemy\"", "effects are for targetType SingleAlly for now, not 'SingleEnemy'")]
     [InlineData("Effects", "[{\"kind\": \"heal\", \"amount\": 1}, {\"kind\": \"heal\", \"amount\": 2}]",
-        "spells[4].Effects", "a spell has one effect for now, and this one has 2")]
-    public void WhatBindingFinds_IsToldAsWritten(string field, string value, string path, string why)
+        "a spell has one effect for now, and this one has 2")]
+    public void WhatBindingFinds_IsToldAsWritten(string field, string value, string why)
     {
-        var file = BuffFixture.SpellsFile();
-        var cure = BuffFixture.Spell(file, 16);
+        var file = SpellTree.Shipped();
+        var cure = file.Spell(16);
         cure.Remove(field.ToLowerInvariant()[..1] + field[1..]);
         cure[field] = JsonNode.Parse(value);
 
-        Check(Content(file), [(path, why)]);
+        Check(Content(file), [($"rules/spells/cure-light.json, {field}", why)]);
     }
 
     /// <summary>
@@ -636,8 +654,8 @@ public sealed class SpellValidationTests : IDisposable
     [Fact]
     public async Task ASpellWithTheWrongTarget_CantBeGrantedOrCast()
     {
-        var file = BuffFixture.SpellsFile();
-        BuffFixture.Spell(file, 32)["targetType"] = "Self";
+        var file = SpellTree.Shipped();
+        file.Spell(32)["targetType"] = "Self";
         var game = _fixture.Game(ContentLoader.LoadSpells(Content(file)).ToDictionary(), admin: true);
         var guard = _fixture.Guard();
         var hero = _fixture.Player(game, "Hero", 10, 32);
@@ -663,8 +681,8 @@ public sealed class SpellValidationTests : IDisposable
     [Fact]
     public async Task ASpellWithATargetTypeThatIsNone_CantBeCast_AndThePlayerStays()
     {
-        var file = BuffFixture.SpellsFile();
-        BuffFixture.Spell(file, 32)["targetType"] = "SingleEnmey";
+        var file = SpellTree.Shipped();
+        file.Spell(32)["targetType"] = "SingleEnmey";
         var game = _fixture.Game(ContentLoader.LoadSpells(Content(file)).ToDictionary());
         var hero = _fixture.Player(game, "Hero", 10, 32, 1);
 
@@ -682,13 +700,13 @@ public sealed class SpellValidationTests : IDisposable
     }
 
     /// <summary>
-    /// Names written in another case all the way down, Spells, Effects, MinimumPosition, ClassRestrictions and Class:
-    /// each finding's path is as written.
+    /// Names written in another case all the way down, Version, Effects, MinimumPosition, ClassRestrictions and Class:
+    /// each finding's path is as written, and Version is the version.
     /// </summary>
     [Fact]
     public void PathsInAnotherCase_AreToldAsWritten_AllTheWayDown()
     {
-        var file = BuffFixture.SpellsFile();
+        var file = SpellTree.Shipped();
         static void Rename(JsonObject owner, string from, string to)
         {
             var value = owner[from];
@@ -696,99 +714,94 @@ public sealed class SpellValidationTests : IDisposable
             owner[to] = value;
         }
 
-        var bless = BuffFixture.Spell(file, 3);
+        var bless = file.Spell(3);
         bless["effects"]![0]!["modifiers"]![0]!["stat"] = "hitrol";
         Rename(bless, "effects", "Effects");
-        var cure = BuffFixture.Spell(file, 16);
+        var cure = file.Spell(16);
         cure.Remove("minimumPosition");
         cure["MinimumPosition"] = "Figthing";
-        var armor = BuffFixture.Spell(file, 1);
+        var armor = file.Spell(1);
         var again = armor["classRestrictions"]![0]!.DeepClone().AsObject();
         Rename(again, "class", "Class");
         armor["classRestrictions"]!.AsArray().Add(again);
         Rename(armor, "classRestrictions", "ClassRestrictions");
-        Rename(file, "spells", "Spells");
+        Rename(file.Spell(15), "version", "Version");
         var last = armor["ClassRestrictions"]!.AsArray().Count - 1;
 
         var rules = Check(Content(file),
         [
-            ($"Spells[0].ClassRestrictions[{last}].Class", "is 'magic-user', already restricted at ClassRestrictions[0]"),
-            ("Spells[1].Effects[0].modifiers[0].stat", "Effects[0].modifiers[0].stat (apply_affect) is 'hitrol', which is no stat")
+            ($"rules/spells/armor.json, ClassRestrictions[{last}].Class", "is 'magic-user', already restricted at ClassRestrictions[0]"),
+            ($"{Bless}, Effects[0].modifiers[0].stat", "Effects[0].modifiers[0].stat (apply_affect) is 'hitrol', which is no stat")
         ]);
 
-        Assert.Equal(("Spells[4].MinimumPosition", "has no valid minimumPosition ('Figthing'); using Standing."),
+        Assert.Equal(("rules/spells/cure-light.json, MinimumPosition", "has no valid minimumPosition ('Figthing'); using Standing."),
             Assert.Single(rules.SpellFindings, finding => finding.Severity == ContentSeverity.Warning) is var warning
-                ? (warning.Path, warning.Message)
+                ? (At(warning), warning.Message)
                 : default);
-    }
-
-    /// <summary>An entry that isn't an object, or has no id: told at the entry.</summary>
-    [Theory]
-    [InlineData("5", "is 5; it takes an object, one spell")]
-    [InlineData("""{"name": "nameless"}""", "has no id")]
-    [InlineData("""{"id": 990, "name": "twice", "name": "again"}""", "spells[7].name")]
-    public void EachEntry_IsChecked(string entry, string why)
-    {
-        var file = BuffFixture.SpellsFile();
-        file["spells"]!.AsArray().Add(JsonNode.Parse(entry));
-        var text = entry.Contains("again")
-            ? file.ToJsonString().Replace("\"name\":\"twice\"", "\"name\":\"twice\",\"name\":\"again\"")
-            : file.ToJsonString();
-
-        Check(Content(text, zones: false), [why.StartsWith("spells") ? (why, Twice) : ("spells[7]", why)], world: 1);
+        Assert.NotNull(rules.SpellRegistry.Find("cure critic"));
     }
 
     /// <summary>
     /// Text JSON allows but no string can hold, an escaped lone surrogate, as a value or a field's name: an error at it,
-    /// and the entry is out; in the envelope, the file.
+    /// and the file is out.
     /// </summary>
     [Theory]
-    [InlineData("""{"id": 990, "name": "\uD800"}""", "spells[7].name", false)]
-    [InlineData("""{"id": 990, "\uD800": 1}""", "spells[7]", true)]
-    [InlineData("""{"id": 990, "effects": [{"kind": "heal", "amount": "\uD800"}]}""", "spells[7].effects[0].amount", false)]
-    [InlineData("""{"id": 990, "effects": [{"kind": "heal", "\uD800": 1}]}""", "spells[7].effects[0]", false)]
-    public void TextThatIsNotUnicode_IsAnError_AtIt(string entry, string path, bool name)
+    [InlineData("""{"version": 1, "id": 990, "name": "\uD800"}""", "name", false)]
+    [InlineData("""{"version": 1, "id": 990, "\uD800": 1}""", "", true)]
+    [InlineData("""{"version": 1, "id": 990, "effects": [{"kind": "heal", "amount": "\uD800"}]}""", "effects[0].amount", false)]
+    [InlineData("""{"version": 1, "id": 990, "effects": [{"kind": "heal", "\uD800": 1}]}""", "effects[0]", false)]
+    public void TextThatIsNotUnicode_IsAnError_AtIt(string text, string path, bool name)
     {
-        var file = BuffFixture.SpellsFile();
-        file["spells"]!.AsArray().Add(JsonNode.Parse("{}"));
-        var text = file.ToJsonString().Replace("{}]", entry + "]");
+        var file = SpellTree.Shipped();
+        file.Text("x.json", text);
+        var at = path.Length == 0 ? "rules/spells/x.json" : $"rules/spells/x.json, {path}";
 
-        var rules = Check(Content(text, zones: false), [(path, name ? "has a field name that isn't valid Unicode, such as a lone \\uD800" : "is text that isn't valid Unicode, such as a lone \\uD800")], world: 1);
-        Assert.Equal(7, rules.SpellRegistry.GetAllSpells().Count);
-        Assert.Equal(990, Assert.Single(rules.SpellFindings, finding => finding.Path == path).Id);
+        var rules = Check(Content(file, zones: false),
+        [
+            (at, name
+                ? "has a field name that isn't valid Unicode, such as a lone \\uD800"
+                : "is text that isn't valid Unicode, such as a lone \\uD800")
+        ], world: 1);
 
-        var envelope = BuffFixture.SpellsFile().ToJsonString()
-            .Replace("\"description\":\"Spell metadata for EliteMUD\"", "\"description\":\"\\uD800\"")
-            .Replace("\"version\":2", "\"version\":\"2\"");
-        rules = Check(Content(envelope, zones: false),
-            [("description", "is text that isn't valid Unicode, such as a lone \\uD800"), ("version", "is text; it takes a whole number")], world: 1);
         Assert.Equal(7, rules.SpellRegistry.GetAllSpells().Count);
+        Assert.Equal(990, Assert.Single(rules.SpellFindings, finding => At(finding) == at).Id);
     }
 
     /// <summary>
-    /// A spell file that can't be read (here a folder in its place), or whose UTF-8 isn't valid, is an error at the
-    /// file or at that text, and the rest is checked.
+    /// A spell file that can't be read, or whose UTF-8 isn't valid, is an error at the file or at that text, and the
+    /// rest is read and checked.
     /// </summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void AFileThatCantBeRead_IsAnError(bool folder)
+    public void AFileThatCantBeRead_IsAnError(bool locked)
     {
-        var content = Content("{}", zones: false);
-        var path = Path.Combine(content, "spells", "spells.json");
-        File.Delete(path);
-        if (folder)
+        if (locked && (OperatingSystem.IsWindows() || Environment.UserName == "root"))
         {
-            Directory.CreateDirectory(path);
+            return; // permissions don't keep root or Windows out
+        }
+
+        var file = SpellTree.Shipped();
+        file.Text("x.json", "{}");
+        var content = Content(file, zones: false);
+        var path = Path.Combine(content, "rules", "spells", "x.json");
+        if (locked)
+        {
+            File.SetUnixFileMode(path, UnixFileMode.None);
         }
         else
         {
-            File.WriteAllBytes(path, [.. "{\"version\": 2, \"description\": \""u8, 0xC3, 0x28, .. "\", \"spells\": []}"u8]);
+            File.WriteAllBytes(path,
+                [.. "{\"version\": 1, \"id\": 990, \"description\": \""u8, 0xC3, 0x28, .. "\"}"u8]);
         }
 
-        var finding = Assert.Single(ContentLoader.ReadSpells(content).Findings);
-        Assert.Equal((SpellFinding.MalformedFile, folder ? "" : "description"), (finding.Category, finding.Path));
-        Assert.StartsWith(folder ? "can't be read: " : "is text that isn't valid Unicode", finding.Message);
+        var read = ContentLoader.ReadSpells(content);
+        var finding = Assert.Single(read.Findings);
+        Assert.Equal(
+            (locked ? SpellFinding.MalformedFile : SpellFinding.MalformedSpell, "rules/spells/x.json", locked ? "" : "description"),
+            (finding.Category, finding.File, finding.Path));
+        Assert.StartsWith(locked ? "can't be read: " : "is text that isn't valid Unicode", finding.Message);
+        Assert.Equal(7, read.Spells.Count);
         Assert.Equal(2, ServerBootstrap.ValidateContent(content, new StringWriter()));
     }
 
@@ -799,12 +812,12 @@ public sealed class SpellValidationTests : IDisposable
     [Fact]
     public void AClassRestrictedTwice_IsAnError_AndTheSpellIsOut()
     {
-        var file = BuffFixture.SpellsFile();
-        BuffFixture.Spell(file, 3)["classRestrictions"]!.AsArray().Add(JsonNode.Parse(
+        var file = SpellTree.Shipped();
+        file.Spell(3)["classRestrictions"]!.AsArray().Add(JsonNode.Parse(
             """{"class": "cleric", "minLevel": 3, "maxProficiency": 10, "difficulty": 6}"""));
 
         var rules = Check(Content(file),
-            [("spells[1].classRestrictions[3].class", "is 'cleric', already restricted at classRestrictions[0]")]);
+            [($"{Bless}, classRestrictions[3].class", "is 'cleric', already restricted at classRestrictions[0]")]);
 
         Assert.Null(rules.SpellRegistry.Find("bless"));
         Assert.Equal(6, rules.SpellRegistry.GetAllSpells().Count);
@@ -819,15 +832,15 @@ public sealed class SpellValidationTests : IDisposable
     [InlineData("\"  \"", "is blank; it takes the name of a class")]
     public void AClassRestriction_WithoutAClass_IsAnError(string? written, string why)
     {
-        var file = BuffFixture.SpellsFile();
-        var restriction = BuffFixture.Spell(file, 3)["classRestrictions"]![1]!.AsObject();
+        var file = SpellTree.Shipped();
+        var restriction = file.Spell(3)["classRestrictions"]![1]!.AsObject();
         restriction.Remove("class");
         if (written is not null)
         {
             restriction["class"] = JsonNode.Parse(written);
         }
 
-        var rules = Check(Content(file), [("spells[1].classRestrictions[1].class", why)]);
+        var rules = Check(Content(file), [($"{Bless}, classRestrictions[1].class", why)]);
 
         Assert.Null(rules.SpellRegistry.Find("bless"));
         Assert.Equal(6, rules.SpellRegistry.GetAllSpells().Count);
@@ -840,8 +853,8 @@ public sealed class SpellValidationTests : IDisposable
     [Fact]
     public void AClassRestrictedTwice_InAnotherCase_IsAClassThatDoesNotExist()
     {
-        var file = BuffFixture.SpellsFile();
-        BuffFixture.Spell(file, 3)["classRestrictions"]!.AsArray().Add(JsonNode.Parse(
+        var file = SpellTree.Shipped();
+        file.Spell(3)["classRestrictions"]!.AsArray().Add(JsonNode.Parse(
             """{"class": "Cleric", "minLevel": 3, "maxProficiency": 10, "difficulty": 6}"""));
         var content = Content(file);
 
@@ -857,54 +870,55 @@ public sealed class SpellValidationTests : IDisposable
     [Fact]
     public void ADuplicateId_IsToldAsWritten()
     {
-        var file = BuffFixture.SpellsFile();
-        var copy = BuffFixture.Spell(file, 3).DeepClone().AsObject();
+        var file = SpellTree.Shipped();
+        var copy = file.Spell(3).DeepClone().AsObject();
         copy.Remove("id");
         copy["Id"] = 3;
         copy["name"] = "bless copy";
-        file["spells"]!.AsArray().Add(copy);
+        file.Add("copies/bless.json", copy);
+        const string Again = "rules/spells/copies/bless.json";
 
         Check(Content(file),
         [
-            ("spells[1].id", "is 3, as at spells[7]; no spell with this id counts until only one has it"),
-            ("spells[7].Id", "is 3, as at spells[1]; no spell with this id counts until only one has it")
+            ($"{Bless}, id", $"is 3, as at {Again}; no spell with this id counts until only one has it"),
+            ($"{Again}, Id", $"is 3, as at {Bless}; no spell with this id counts until only one has it")
         ]);
     }
 
     /// <summary>
-    /// An entry with text that isn't Unicode, or with its id written twice alike, still claims it: it and bless are
-    /// both out.
+    /// A file with text that isn't Unicode, or with its id written twice alike, still claims it: it and bless are both
+    /// out.
     /// </summary>
     [Theory]
-    [InlineData("""{"Id": 3, "name": "\uD800"}""", "spells[7].name", "is text that isn't valid Unicode, such as a lone \\uD800", "Id")]
-    [InlineData("""{"id": 3, "Id": 3}""", "spells[7].id", Twice, "id")]
-    public void ABrokenEntry_StillClaimsItsId(string entry, string path, string why, string written)
+    [InlineData("""{"version": 1, "Id": 3, "name": "\uD800"}""", "name", "is text that isn't valid Unicode, such as a lone \\uD800", "Id")]
+    [InlineData("""{"version": 1, "id": 3, "Id": 3}""", "id", Twice, "id")]
+    public void ABrokenEntry_StillClaimsItsId(string text, string path, string why, string written)
     {
-        var file = BuffFixture.SpellsFile();
-        file["spells"]!.AsArray().Add(JsonNode.Parse("{}"));
-        var text = file.ToJsonString().Replace("{}]", entry + "]");
+        var file = SpellTree.Shipped();
+        file.Text("x.json", text);
+        const string Broken = "rules/spells/x.json";
 
-        var rules = Check(Content(text, zones: false),
+        var rules = Check(Content(file, zones: false),
         [
-            (path, why),
-            ("spells[1].id", "is 3, as at spells[7]; no spell with this id counts until only one has it"),
-            ($"spells[7].{written}", "is 3, as at spells[1]; no spell with this id counts until only one has it")
+            ($"{Broken}, {path}", why),
+            ($"{Bless}, id", $"is 3, as at {Broken}; no spell with this id counts until only one has it"),
+            ($"{Broken}, {written}", $"is 3, as at {Bless}; no spell with this id counts until only one has it")
         ], world: 1);
 
         Assert.Null(rules.SpellRegistry.Find("bless"));
     }
 
     /// <summary>
-    /// A name with a tab and a line break is one line of the report and of startup's log, and many copies of one id each name at most three
-    /// of the others.
+    /// A name with a tab and a line break is one line of the report and of startup's log, and many copies of one id
+    /// each name at most three of the others.
     /// </summary>
     [Fact]
     public void TheReport_StaysOneLineEach_AndShort()
     {
-        var file = BuffFixture.SpellsFile();
+        var file = SpellTree.Shipped();
         for (var copy = 0; copy < 5; copy++)
         {
-            file["spells"]!.AsArray().Add(JsonNode.Parse("""{"id": 3, "name": "two\tparts\nof it"}"""));
+            file.Add($"copy-{copy}.json", JsonNode.Parse("""{"version": 1, "id": 3, "name": "two\tparts\nof it"}""")!.AsObject());
         }
 
         var content = Content(file, zones: false);
@@ -914,16 +928,14 @@ public sealed class SpellValidationTests : IDisposable
         ServerBootstrap.ReportSpells(ServerBootstrap.BuildRules(content), log);
 
         Assert.Contains(log.Collector.GetSnapshot(), record => record.Message ==
-            "Spell content: spells/spells.json, spells[7].id (spell 3 'two\\tparts\\nof it'): is 3, as at spells[1], " +
-            "spells[8], spells[9] and 2 more; no spell with this id counts until only one has it");
+            "Spell content: rules/spells/copy-0.json, id (spell 3 'two\\tparts\\nof it'): is 3, as at " +
+            "rules/spells/bless.json, rules/spells/copy-1.json, rules/spells/copy-2.json and 2 more; no spell with this " +
+            "id counts until only one has it");
 
         Assert.Contains(
-            "Error\tDuplicate spell id\tspells/spells.json, spells[1].id (spell 3 'bless')\tis 3, as at spells[7], " +
-            "spells[8], spells[9] and 2 more; no spell with this id counts until only one has it",
-            output.ToString().Split(Environment.NewLine));
-        Assert.Contains(
-            "Error\tDuplicate spell id\tspells/spells.json, spells[7].id (spell 3 'two\\tparts\\nof it')\tis 3, as at " +
-            "spells[1], spells[8], spells[9] and 2 more; no spell with this id counts until only one has it",
+            "Error\tDuplicate spell id\trules/spells/bless.json, id (spell 3 'bless')\tis 3, as at " +
+            "rules/spells/copy-0.json, rules/spells/copy-1.json, rules/spells/copy-2.json and 2 more; no spell with this " +
+            "id counts until only one has it",
             output.ToString().Split(Environment.NewLine));
     }
 
@@ -931,63 +943,26 @@ public sealed class SpellValidationTests : IDisposable
     [Fact]
     public void AnUnreadableId_IsNoId_InTheFinding()
     {
-        var file = BuffFixture.SpellsFile();
-        file["spells"]!.AsArray().Add(JsonNode.Parse("""{"name": 7}"""));
+        var file = SpellTree.Shipped();
+        file.Add("x.json", JsonNode.Parse("""{"version": 1, "name": 7}""")!.AsObject());
 
         var rules = Check(Content(file, zones: false),
-            [("spells[7]", "has no id"), ("spells[7].name", "is 7; it takes text")], world: 1);
+            [("rules/spells/x.json", "has no id"), ("rules/spells/x.json, name", "is 7; it takes text")], world: 1);
 
-        Assert.All(rules.SpellFindings, finding => Assert.Equal("spells/spells.json, " + finding.Path, finding.Location));
+        Assert.All(rules.SpellFindings, finding => Assert.Equal(At(finding), finding.Location));
     }
 
-    /// <summary>
-    /// What the reader, the rules startup builds, startup's report and --validate tell: the same errors, these and no
-    /// others; startup doesn't stop over them. <paramref name="world"/> is how many world errors --validate adds.
-    /// </summary>
+    private static string At(SpellFinding finding) => SpellContent.At(finding);
+
     private static ServerBootstrap.LoadedRules Check(
-        string content, IReadOnlyList<(string Path, string Message)> errors, int world = 0)
-    {
-        static IEnumerable<(string, string)> Errors(IEnumerable<SpellFinding> findings) => findings
-            .Where(finding => finding.Severity == ContentSeverity.Error)
-            .Select(finding => (finding.Path, finding.Message))
-            .Order();
+        string content, IReadOnlyList<(string At, string Message)> errors, int world = 0) =>
+        SpellContent.Check(content, errors, world);
 
-        var read = ContentLoader.ReadSpells(content);
-        var rules = ServerBootstrap.BuildRules(content);
-        ServerBootstrap.StopOnBrokenRules(rules);
-        var log = new FakeLogger();
-        ServerBootstrap.ReportSpells(rules, log);
-        Assert.Equal(
-            rules.SpellFindings.Select(finding => (finding.Severity == ContentSeverity.Error ? LogLevel.Error : LogLevel.Warning,
-                $"Spell content: {finding.Detail}")),
-            log.Collector.GetSnapshot().SkipLast(1).Select(record => (record.Level, record.Message)));
-        var output = new StringWriter();
-        var verified = ServerBootstrap.ValidateContent(content, output);
-
-        Assert.Equal(errors.Order(), Errors(rules.SpellFindings));
-        Assert.Equal(read.Findings, rules.SpellFindings.Take(read.Findings.Count));
-        Assert.Equal(errors.Count + world, verified);
-        var printed = output.ToString().Split(Environment.NewLine);
-        Assert.All(rules.SpellFindings, finding => Assert.Contains(
-            $"{finding.Severity}\t{finding.Category}\t{finding.Location}\t{finding.Message}", printed));
-        var summary = log.Collector.GetSnapshot()[^1];
-        if (rules.SpellFindings.Count == 0)
-        {
-            Assert.Equal(LogLevel.Information, summary.Level);
-        }
-        else
-        {
-            Assert.Equal(errors.Count > 0 ? LogLevel.Error : LogLevel.Warning, summary.Level);
-            Assert.Contains($"*** Spell content: {errors.Count} error(s), ", summary.Message);
-            Assert.Contains("dotnet run --project src/EliteMud.Server -- --validate", summary.Message);
-        }
-
-        return rules;
-    }
+    private string Content(SpellTree spells, bool zones = true) => _content.Folder(spells, zones);
 
     /// <summary>Bless's effect, as the content writes it.</summary>
     private static string BlessEffect() =>
-        BuffFixture.Spell(BuffFixture.SpellsFile(), 3)["effects"]![0]!.ToJsonString(
+        SpellTree.Shipped().Spell(3)["effects"]![0]!.ToJsonString(
             new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
 
     private PlayerState Load(EliteMud.Data.Entities.Character character, TestGame game) => CharacterMapper.ToPlayerState(
@@ -1018,31 +993,4 @@ public sealed class SpellValidationTests : IDisposable
     private static JsonNode? Step(JsonNode node, string part) => part.EndsWith(']')
         ? node[part[..part.IndexOf('[')]]![int.Parse(part[(part.IndexOf('[') + 1)..^1])]
         : node[part];
-
-    /// <summary>
-    /// A copy of the content with this spell file, its other folders and the zones beside it linked to the real ones
-    /// (no zones if not).
-    /// </summary>
-    private string Content(JsonObject spells, bool zones = true) => Content(spells.ToJsonString(), zones);
-
-    private string Content(string spells, bool zones = true)
-    {
-        var root = Directory.CreateTempSubdirectory("elitemud-spellcheck-").FullName;
-        _roots.Add(root);
-        var content = Directory.CreateDirectory(Path.Combine(root, "content")).FullName;
-        foreach (var folder in Directory.GetDirectories(Path.Combine(RealWorld.RepositoryRoot, "content"))
-                     .Where(folder => Path.GetFileName(folder) != "spells"))
-        {
-            Directory.CreateSymbolicLink(Path.Combine(content, Path.GetFileName(folder)), folder);
-        }
-
-        Directory.CreateDirectory(Path.Combine(content, "spells"));
-        File.WriteAllText(Path.Combine(content, "spells", "spells.json"), spells);
-        if (zones)
-        {
-            Directory.CreateSymbolicLink(Path.Combine(root, "zones"), Path.Combine(RealWorld.RepositoryRoot, "zones"));
-        }
-
-        return content;
-    }
 }

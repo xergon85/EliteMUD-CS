@@ -55,7 +55,7 @@ public sealed class SpellRegistry
             {
                 _findings.AddRange(problems.Select(problem => new SpellFinding(
                     ContentSeverity.Error, SpellFinding.CantBeCast, definition.Source?.File,
-                    Join(definition.Source?.Path, problem.Path), definition.Id, definition.Name, problem.Message)));
+                    problem.Path, definition.Id, definition.Name, problem.Message)));
                 Refused++;
                 continue;
             }
@@ -135,7 +135,7 @@ public sealed class SpellRegistry
             {
                 _findings.Add(new SpellFinding(
                     ContentSeverity.Error, SpellFinding.CantBeCast, definition.Source?.File,
-                    Join(definition.Source?.Path, definition.WrittenAs("targetType")), definition.Id,
+                    definition.WrittenAs("targetType"), definition.Id,
                     definition.Name,
                     $"{leftOut ?? $"is '{definition.TargetType}'"}; {type.Name} is written for {target}"));
                 wrongTarget.Add(definition.Id);
@@ -160,8 +160,4 @@ public sealed class SpellRegistry
         ? (SpellId)type.GetProperty(nameof(IWrittenSpell.Number), BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!
         : throw new InvalidOperationException(
             $"{type.Name} is a spell class without a number of its own: make it an {nameof(IWrittenSpell)}");
-
-    /// <summary>A path inside a definition, from where the definition is: "spells[1]" and "effects[0]".</summary>
-    private static string Join(string? at, string path) =>
-        string.IsNullOrEmpty(at) ? path : path.Length == 0 ? at : $"{at}.{path}";
 }
