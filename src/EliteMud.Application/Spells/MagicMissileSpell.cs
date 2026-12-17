@@ -6,7 +6,7 @@ using EliteMud.Scripting;
 namespace EliteMud.Application.Spells;
 
 /// <summary>Magic missile (legacy mag_damage, magic.c:142).</summary>
-public sealed class MagicMissileSpell : ISpellHandler, IFormulaSource
+public sealed class MagicMissileSpell : IWrittenSpell, IFormulaSource
 {
     private readonly FormulaEvaluator _formulaEvaluator;
 
@@ -17,7 +17,11 @@ public sealed class MagicMissileSpell : ISpellHandler, IFormulaSource
         _formulaEvaluator = formulaEvaluator;
     }
 
-    public SpellId Id => new(32);
+    public static SpellId Number => new(32);
+
+    public static SpellTargetType Target => SpellTargetType.SingleEnemy;
+
+    public SpellId Id => Number;
 
     public SpellMetadata Metadata { get; }
 

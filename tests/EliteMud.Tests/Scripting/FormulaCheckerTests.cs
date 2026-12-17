@@ -139,7 +139,7 @@ public class FormulaCheckerTests
         var skills = new SkillRegistry(new SkillMetadataRegistry(ContentLoader.LoadSkills(contentRoot)), _evaluator);
         var spells = new SpellRegistry(
             new SpellMetadataRegistry(ContentLoader.LoadSpells(contentRoot)), _evaluator,
-            GameEffects.Catalog(_evaluator, new EffectiveStats(RulesContent.Empty)), NullLogger<SpellRegistry>.Instance);
+            GameEffects.Catalog(_evaluator, new EffectiveStats(RulesContent.Empty)));
 
         return skills.GetAllActiveSkills().Cast<object>()
             .Concat(skills.GetAllPassiveSkills())

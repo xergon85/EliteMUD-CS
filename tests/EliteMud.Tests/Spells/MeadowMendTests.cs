@@ -231,8 +231,7 @@ public sealed class MeadowMendTests : IDisposable
         var formulas = new FormulaEvaluator();
         var catalog = new EffectCatalog(formulas).Add(new HealEffect(), new HealsNobody(asked));
         var spell = new SpellRegistry(
-            new SpellMetadataRegistry(Spells(Heal("return level"))), formulas, catalog,
-            NullLogger<SpellRegistry>.Instance).Find("meadow mend")!;
+            new SpellMetadataRegistry(Spells(Heal("return level"))), formulas, catalog).Find("meadow mend")!;
         var ally = new PlayerState(1, "Ally", Yard, level: 50, "cleric", "human", sex: 1);
 
         spell.Effect!.Apply(new EffectUse(spell, ally, ally, level));
@@ -292,9 +291,10 @@ public sealed class MeadowMendTests : IDisposable
         Assert.Equal(50, caster.Context.Player.HitPoints);
         Assert.Equal(caster.Context.Player.MaxMana, caster.Context.Player.Mana);
         Assert.Equal(0, caster.Context.Player.WaitState);
-        Assert.Equal(
-            [$"Spell 999 'meadow mend' can't be cast: {why}. Neither cast nor setspell offers it."],
-            game.Log.GetSnapshot().Where(record => record.Level == LogLevel.Warning).Select(record => record.Message));
+        var refusals = game.Service<SpellRegistry>().Refusals();
+        Assert.All(refusals, refusal => Assert.Equal(999, refusal.Id));
+        Assert.Equal(why, string.Join("; ", refusals.Select(refusal => refusal.Why)));
+        Assert.DoesNotContain(game.Log.GetSnapshot(), record => record.Level == LogLevel.Warning);
 
         await game.Type(caster, "spells");
         Assert.Contains(caster.Lines(), line => line.Contains("meadow mend"));
@@ -410,7 +410,7 @@ public sealed class MeadowMendTests : IDisposable
         await game.Type(caster, "cast 'meadow mend'");
 
         Assert.Equal(["You cast meadow mend and heal yourself for 7 hit points."], caster.Lines());
-        Assert.Equal("meadow mend.healingFormula", Assert.Single(((IFormulaSource)Registry(
+        Assert.Equal("meadow mend.mechanics.healingFormula", Assert.Single(((IFormulaSource)Registry(
             ContentLoader.LoadSpells(Folder(file)).ToDictionary()).Find("999")!).FormulaSlots).Name);
     }
 
@@ -432,23 +432,29 @@ public sealed class MeadowMendTests : IDisposable
         var loaded = ContentLoader.LoadSpells(Folder(file));
 
         var adapted = Assert.Single(loaded[999].Effects!);
-        Assert.Equal(("heal", "healingFormula", true, "return 7"),
+        Assert.Equal(("heal", "mechanics.healingFormula", true, "return 7"),
             (adapted.Kind, adapted.At, adapted.Adapted, Assert.Single(adapted.Fields, field => field.Key == "amount").Value.GetString()));
         Assert.Empty(loaded[999].ContentProblems);
         var both = loaded[15];
         Assert.Equal("effects[0]", Assert.Single(both.Effects!).At);
         Assert.Equal("return 9", both.Mechanics!.HealingFormula);
         Assert.Equal(
-            ["it has effects and a mechanics.healingFormula, the old way to write a heal; keep one"],
+            [
+                new ContentProblem("mechanics.healingFormula",
+                    "it has effects and a mechanics.healingFormula, the old way to write a heal; keep one")
+            ],
             both.ContentProblems);
     }
 
-    /// <summary>An effect is used on whoever the spell helps: not on an enemy, nor a target nobody can read.</summary>
+    /// <summary>
+    /// An effect is used on whoever the spell helps: not on an enemy, nor the room. (A target that is none, such as
+    /// SingelAlly, the reader refuses first: SpellValidationTests.ATargetTypeThatIsNone_IsAnError_AtIt.)
+    /// </summary>
     [Theory]
     [InlineData(false, "SingleEnemy", "effects are for targetType SingleAlly for now, not 'SingleEnemy'")]
     [InlineData(false, "Self", "effects are for targetType SingleAlly for now, not 'Self'")]
     [InlineData(true, "SingleEnemy", "effects are for targetType Self or SingleAlly for now, not 'SingleEnemy'")]
-    [InlineData(true, "SingelAlly", "effects are for targetType Self or SingleAlly for now, not 'SingelAlly'")]
+    [InlineData(true, "Room", "effects are for targetType Self or SingleAlly for now, not 'Room'")]
     public void AnEffect_ForATargetItCantBeUsedOn_LeavesTheSpellOut(bool oldWay, string target, string why)
     {
         var file = SpellsFile(Heal("return 7"));
@@ -461,26 +467,20 @@ public sealed class MeadowMendTests : IDisposable
         }
 
         var formulas = new FormulaEvaluator();
-        var log = new FakeLogger<SpellRegistry>();
         var registry = new SpellRegistry(
             new SpellMetadataRegistry(ContentLoader.LoadSpells(Folder(file))), formulas,
-            GameEffects.Catalog(formulas, new EffectiveStats(RulesContent.Empty)), log);
+            GameEffects.Catalog(formulas, new EffectiveStats(RulesContent.Empty)));
 
         Assert.Null(registry.Find("999"));
-        Assert.Equal(
-            [$"Spell 999 'meadow mend' can't be cast: {why}. Neither cast nor setspell offers it."],
-            log.Collector.GetSnapshot().Select(record => record.Message));
+        Assert.Equal([(999, why)], registry.Refusals());
     }
 
     /// <summary>Two ways to write what a spell does, or effects for a spell that has a class: nothing is guessed.</summary>
     [Theory]
     [InlineData(999, """{"healingFormula": "return 9"}""",
-        "Spell 999 'meadow mend' can't be cast: it has effects and a mechanics.healingFormula, the old way to " +
-        "write a heal; keep one. Neither cast nor setspell offers it.")]
-    [InlineData(32, null,
-        "Spell 32 'magic missile' can't be cast: it has effects, and MagicMissileSpell is written for it in code. " +
-        "Neither cast nor setspell offers it.")]
-    public void EffectsAndAnotherWayToCast_LeaveTheSpellOut(int id, string? mechanics, string warning)
+        "it has effects and a mechanics.healingFormula, the old way to write a heal; keep one")]
+    [InlineData(32, null, "it has effects, and MagicMissileSpell is written for it in code")]
+    public void EffectsAndAnotherWayToCast_LeaveTheSpellOut(int id, string? mechanics, string why)
     {
         var file = SpellsFile(Heal("return 7"));
         var spell = file["spells"]!.AsArray().Single(spell => (int)spell!["id"]! == id)!;
@@ -490,14 +490,13 @@ public sealed class MeadowMendTests : IDisposable
             spell["mechanics"] = JsonNode.Parse(mechanics);
         }
 
-        var log = new FakeLogger<SpellRegistry>();
         var formulas = new FormulaEvaluator();
         var registry = new SpellRegistry(
             new SpellMetadataRegistry(ContentLoader.LoadSpells(Folder(file))), formulas,
-            GameEffects.Catalog(formulas, new EffectiveStats(RulesContent.Empty)), log);
+            GameEffects.Catalog(formulas, new EffectiveStats(RulesContent.Empty)));
 
         Assert.Null(registry.Find(id.ToString()));
-        Assert.Equal([warning], log.Collector.GetSnapshot().Select(record => record.Message));
+        Assert.Equal([(id, why)], registry.Refusals());
     }
 
     private static string Heal(string amount) => $$"""{"kind": "heal", "amount": "{{amount}}"}""";
@@ -541,7 +540,7 @@ public sealed class MeadowMendTests : IDisposable
         var formulas = new FormulaEvaluator();
         return new SpellRegistry(
             new SpellMetadataRegistry(spells), formulas,
-            GameEffects.Catalog(formulas, new EffectiveStats(RulesContent.Empty)), NullLogger<SpellRegistry>.Instance);
+            GameEffects.Catalog(formulas, new EffectiveStats(RulesContent.Empty)));
     }
 
     private TestGame Game(Dictionary<int, SpellMetadata> spells, bool admin = false)

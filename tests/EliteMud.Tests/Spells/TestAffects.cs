@@ -29,7 +29,7 @@ internal static class TestAffects
     {
         var formulas = new FormulaEvaluator();
         return AffectDefinitions.Of(new SpellRegistry(new SpellMetadataRegistry(spells), formulas,
-            GameEffects.Catalog(formulas, new EffectiveStats(RulesContent.Empty)), NullLogger<SpellRegistry>.Instance));
+            GameEffects.Catalog(formulas, new EffectiveStats(RulesContent.Empty))));
     }
 
     /// <summary>Armor as the spell gives it.</summary>

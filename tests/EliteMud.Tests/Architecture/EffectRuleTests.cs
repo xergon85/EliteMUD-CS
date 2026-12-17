@@ -4,8 +4,10 @@ using ArchUnitNET.xUnit;
 using EliteMud.Application.Commands;
 using EliteMud.Application.Effects;
 using EliteMud.Application.Spells;
+using EliteMud.Application.World.Validation;
 using EliteMud.Game;
 using EliteMud.Server;
+using EliteMud.Server.Adapters.Commands.SetSpell;
 using EliteMud.Tests.Effects;
 using EliteMud.Tests.Server;
 using Microsoft.CodeAnalysis;
@@ -20,7 +22,9 @@ namespace EliteMud.Tests.Architecture;
 /// Casting understands casting; each kind of effect understands its own mechanics (docs/intents/20-meadow-mend.md). So
 /// casting, spells and the cast command know effects only through the generic contracts, and a new kind of effect
 /// changes none of them. Reading an effect's fields is generic too (docs/intents/24-effect-fields.md): the loader, the
-/// fields and the catalog know no kind and no field, so a new kind is its declaration, its handler and one line.
+/// fields and the catalog know no kind and no field, so a new kind is its declaration, its handler and one line. So
+/// does what checks and reports the spell content (docs/intents/26-spell-content-validation.md): a new field is its
+/// declaration, and the reader, the findings and their report, and the spell commands stay as they are.
 /// </summary>
 public sealed class EffectRuleTests
 {
@@ -32,7 +36,8 @@ public sealed class EffectRuleTests
     [
         typeof(SpellEffect), typeof(ContentLoader), typeof(EffectCatalog), typeof(EffectKind<,>), typeof(EffectField),
         typeof(EffectField<>), typeof(NumberField<>), typeof(BoundNumber<>), typeof(TextField), typeof(StatField),
-        typeof(ObjectField<>), typeof(ListField<>), typeof(BoundFields)
+        typeof(ObjectField<>), typeof(ListField<>), typeof(BoundFields), typeof(SpellRegistry), typeof(SpellFinding),
+        typeof(ContentValidationReport), typeof(SpellsCommand), typeof(SetSpellCommandHandler)
     ];
 
     private const string FieldReader = "EliteMud.Application.Effects.FieldReader";
@@ -41,10 +46,14 @@ public sealed class EffectRuleTests
         new[]
             {
                 "Effects/Effect.cs", "Effects/EffectCatalog.cs", "Effects/EffectFields.cs", "Effects/EffectKind.cs",
-                "Spells/EffectSpell.cs", "Spells/ISpellHandler.cs", "Spells/SpellCasting.cs", "Commands/CastCommand.cs"
+                "Spells/EffectSpell.cs", "Spells/ISpellHandler.cs", "Spells/SpellCasting.cs", "Commands/CastCommand.cs",
+                "Spells/SpellRegistry.cs", "Spells/SpellFinding.cs", "World/Validation/ContentValidationReport.cs",
+                "Commands/SpellsCommand.cs"
             }
             .Select(file => Path.Combine(RealWorld.RepositoryRoot, "src", "EliteMud.Application", file))
             .Append(Path.Combine(RealWorld.RepositoryRoot, "src", "EliteMud.Game", "SpellMetadata.cs"))
+            .Concat(new[] { "ServerBootstrap.cs", "Adapters/Commands/SetSpell/SetSpellCommandHandler.cs" }
+                .Select(file => Path.Combine(RealWorld.RepositoryRoot, "src", "EliteMud.Server", file)))
             .ToArray();
 
     private static readonly System.Reflection.Assembly[] Assemblies =
@@ -88,8 +97,10 @@ public sealed class EffectRuleTests
 
     /// <summary>
     /// The machinery names no kind and no field of any kind, the game's or the tests', as a string: read as syntax, so
-    /// comments don't count. In the loader that is where it reads effects; the adapter of version 1 heals, at the
-    /// content's edge, does name the heal.
+    /// comments don't count. That includes startup's and --validate's report and the spell commands, and in the spell
+    /// file's reader where it reads effects and its generic object reader; the spell's own fields may share a name with
+    /// some kind's (a test kind has a note, as mechanics has), and the adapters of version 1 heals and buffs, at the
+    /// content's edge, do name what they adapt to.
     /// </summary>
     [Fact]
     public void TheMachinery_NamesNoKindOrField()
@@ -111,15 +122,17 @@ public sealed class EffectRuleTests
         Assert.Contains("wearOff", names);
         Assert.Contains("average", names);
 
-        var loader = CSharpSyntaxTree.ParseText(File.ReadAllText(
-                Path.Combine(RealWorld.RepositoryRoot, "src", "EliteMud.Server", "ContentLoader.cs")))
-            .GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>()
-            .Where(method => method.Identifier.ValueText.StartsWith("ReadEffect"))
+        var reader = CSharpSyntaxTree.ParseText(File.ReadAllText(
+                Path.Combine(RealWorld.RepositoryRoot, "src", "EliteMud.Server", "ContentLoader.Spells.cs")))
+            .GetRoot().DescendantNodes()
+            .Where(node => node is MethodDeclarationSyntax method
+                           && method.Identifier.ValueText is "ReadEffects" or "ReadEffect" or "KindsWrittenTwice"
+                           || node is ClassDeclarationSyntax { Identifier.ValueText: "JsonFields" })
             .ToList();
-        Assert.Equal(2, loader.Count);
+        Assert.Equal(4, reader.Count);
         var machinery = MachinerySources
             .Select(file => CSharpSyntaxTree.ParseText(File.ReadAllText(file)).GetRoot())
-            .Concat(loader);
+            .Concat(reader);
 
         foreach (var node in machinery)
         {

@@ -162,8 +162,8 @@ public sealed class BuffContentTests : IDisposable
         Assert.Equal([("armor_class", -20)], TestAffects.Bonuses(player.Affects[0]));
         Assert.Equal([("hitroll", 2), ("saving_magic", 5)], TestAffects.Bonuses(player.Affects[1]));
         Assert.Equal(formulas
-                ? ["armor.durationFormula", "armor.armorClassBonusFormula", "bless.durationFormula",
-                    "bless.hitrollBonusFormula", "bless.savingMagicBonusFormula"]
+                ? ["armor.mechanics.durationFormula", "armor.mechanics.armorClassBonusFormula", "bless.mechanics.durationFormula",
+                    "bless.mechanics.hitrollBonusFormula", "bless.mechanics.savingMagicBonusFormula"]
                 : [],
             new[] { Armor, Bless }.SelectMany(id =>
                 ((IFormulaSource)game.Service<SpellRegistry>().Find(id.ToString())!).FormulaSlots
@@ -187,7 +187,7 @@ public sealed class BuffContentTests : IDisposable
 
         var error = Assert.Single(CheckFormulas(rules));
 
-        Assert.Contains("armor.armorClassBonusFormula", error);
+        Assert.Contains("armor.mechanics.armorClassBonusFormula", error);
         Assert.Contains("syntax error", error);
     }
 
@@ -263,7 +263,7 @@ public sealed class BuffContentTests : IDisposable
         BuffFixture.Spell(file, Armor)["effects"] = new JsonArray(Placeholder);
         var game = _fixture.Game(ContentLoader.LoadSpells(RawFolder(file, effect)).ToDictionary(), admin: true);
 
-        await AssertArmorIsOut(game, $"{why}. Neither cast nor setspell offers it.");
+        await AssertArmorIsOut(game, why);
     }
 
     /// <summary>Effects and an old formula of a timed affect, both written: neither wins.</summary>
@@ -277,8 +277,7 @@ public sealed class BuffContentTests : IDisposable
         var game = _fixture.Game(_fixture.Spells(file), admin: true);
 
         await AssertArmorIsOut(game,
-            $"it has effects and a mechanics.{field}, the old way to write a timed affect; keep one. " +
-            "Neither cast nor setspell offers it.");
+            $"it has effects and a mechanics.{field}, the old way to write a timed affect; keep one");
     }
 
     /// <summary>
@@ -296,7 +295,7 @@ public sealed class BuffContentTests : IDisposable
 
         await AssertArmorIsOut(game,
             "it has a mechanics.healingFormula and a mechanics.durationFormula, two ways to write what it does; " +
-            "keep one. Neither cast nor setspell offers it.");
+            "keep one");
     }
 
     /// <summary>
@@ -333,8 +332,7 @@ public sealed class BuffContentTests : IDisposable
         Assert.Equal([Unknown, "Unknown spell: armor"], hero.Lines().Take(2));
         Assert.Equal([TestAffects.BlessSource], player.Affects.Select(affect => affect.Source));
         Assert.Equal(100 - 8, player.Mana);
-        Assert.Equal($"Spell 1 'armor' can't be cast: {why}", Assert.Single(
-            game.Log.GetSnapshot(), record => record.Level == LogLevel.Warning).Message);
+        Assert.Equal([(1, why)], game.Service<SpellRegistry>().Refusals());
     }
 
     /// <summary>The content's spells, with armor and bless as they were written before effects.</summary>

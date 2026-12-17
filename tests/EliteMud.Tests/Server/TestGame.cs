@@ -137,7 +137,7 @@ internal sealed class TestGame : IDisposable
             .AddSingleton(formulas)
             .AddSingleton(new Application.Skills.SkillRegistry(skills, formulas))
             .AddSingleton(provider =>
-                new SpellRegistry(spells, formulas, catalog, provider.GetRequiredService<ILogger<SpellRegistry>>()))
+                new SpellRegistry(spells, formulas, catalog))
             .AddSingleton(rules)
             .AddSingleton<ExperienceService>()
             .AddSingleton<PlayerProgression>()

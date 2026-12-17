@@ -14,8 +14,8 @@ this with a disposable copy of the spell file.
 The Meadow Ward test copies Bless, changes the bonus and exercises renewal, expiry
 and restoration from a save before the first cast after startup.
 
-The [first proposed content job](plans/spell-content-validation.md) makes rejected
-spells visible at startup and in `--validate`. Then try moving the seven spells to
+[Spell content validation](intents/26-spell-content-validation.md) makes rejected
+spells visible at startup and in `--validate`. Next, try moving the seven spells to
 [individual files](vision/content-tooling-and-export.md#organizing-content-for-builders).
 The [next spell mechanic](vision/content-driven-spells.md#pick-up-here) would let
 builders copy a single-target damage spell and choose its saving throw.

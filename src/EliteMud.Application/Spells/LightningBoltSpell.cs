@@ -6,7 +6,7 @@ using EliteMud.Scripting;
 namespace EliteMud.Application.Spells;
 
 /// <summary>Lightning bolt (legacy mag_damage, magic.c:171). Below level 4 it does no damage.</summary>
-public sealed class LightningBoltSpell : ISpellHandler, IFormulaSource
+public sealed class LightningBoltSpell : IWrittenSpell, IFormulaSource
 {
     private readonly FormulaEvaluator _formulaEvaluator;
 
@@ -17,7 +17,11 @@ public sealed class LightningBoltSpell : ISpellHandler, IFormulaSource
         _formulaEvaluator = formulaEvaluator;
     }
 
-    public SpellId Id => new(30);
+    public static SpellId Number => new(30);
+
+    public static SpellTargetType Target => SpellTargetType.SingleEnemy;
+
+    public SpellId Id => Number;
 
     public SpellMetadata Metadata { get; }
 

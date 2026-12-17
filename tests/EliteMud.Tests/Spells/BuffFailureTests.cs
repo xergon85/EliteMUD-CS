@@ -181,10 +181,11 @@ public sealed class BuffFailureTests : IDisposable
         Assert.Equal(["Sim Sala Bim Bam Bom???"], hero.Lines());
         Assert.Empty(hero.Context.Player.Affects);
         Assert.Equal(
-            $"Spell 998 'test blessing' can't be cast: effects[0].modifiers[{second}].stat (apply_affect) is " +
-            $"'{(second == 1 ? "armor_class" : "hitroll")}' a second time; an effect changes each stat once. " +
-            "Neither cast nor setspell offers it.",
-            Assert.Single(game.Log.GetSnapshot(), record => record.Level == LogLevel.Warning).Message);
+            [
+                (998, $"effects[0].modifiers[{second}].stat (apply_affect) is " +
+                      $"'{(second == 1 ? "armor_class" : "hitroll")}' a second time; an effect changes each stat once")
+            ],
+            game.Service<SpellRegistry>().Refusals());
     }
 
     /// <summary>Two spells that change the same stat both count: armor's −20 and a copy's −10 make −30.</summary>
