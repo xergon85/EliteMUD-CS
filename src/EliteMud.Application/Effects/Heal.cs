@@ -14,7 +14,7 @@ public readonly record struct Heal(int Amount);
 public readonly record struct Healed(int Restored);
 
 /// <summary><c>heal</c> in the content (legacy mag_points, magic.c:415).</summary>
-public sealed class HealEffect : EffectKind<Heal, Healed>
+public sealed class HealEffect : EffectKind<FriendlyUse, Heal, Healed>
 {
     /// <summary>Hit points, at the level whoever uses it supplies: a caster's own; each use rolls afresh.</summary>
     public static readonly NumberField<LevelInputs> Amount = new("amount", "hit points to restore", Randomness.Allowed);
@@ -25,12 +25,12 @@ public sealed class HealEffect : EffectKind<Heal, Healed>
 
     public override IReadOnlyList<EffectField> Fields => [Amount];
 
-    protected override Heal Resolve(BoundFields fields, EffectUse use) =>
+    protected override Heal Resolve(BoundFields fields, FriendlyUse use) =>
         new(fields.Get(Amount).At(new LevelInputs(use.Level)));
 
-    protected override IEnumerable<SkillMessage> Tell(Healed healed, EffectUse use)
+    protected override IEnumerable<SkillMessage> Tell(Healed healed, FriendlyUse use, EffectOwner owner)
     {
-        var (name, target) = (use.Spell.Name, use.Target);
+        var (name, target) = (owner.Name, use.Target);
         return target == use.Actor
             ?
             [
@@ -50,15 +50,16 @@ public sealed class HealEffect : EffectKind<Heal, Healed>
 }
 
 /// <summary>Applies a heal to anyone, players and mobs alike.</summary>
-public sealed class HealHandler(EffectiveStats stats) : IEffectHandler<Heal, Healed>
+public sealed class HealHandler(EffectiveStats stats) : IEffectHandler<FriendlyUse, Heal, Healed>
 {
     /// <summary>
     /// Heals the target up to their maximum. A heal never takes hit points away: below 0 it restores nothing, since
     /// hurting someone takes an attack, and a target above their maximum, as after changing out of regeneration gear,
     /// keeps what they have.
     /// </summary>
-    public Healed Apply(Heal heal, ICombatant target)
+    public Healed Apply(Heal heal, FriendlyUse use)
     {
+        var target = use.Target;
         // A mob's maximum can be more than hit points can hold
         var maximum = Math.Min(stats.Read<MaxHit>(target).Value, short.MaxValue);
         var before = target.HitPoints;

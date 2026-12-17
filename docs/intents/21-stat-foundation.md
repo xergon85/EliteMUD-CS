@@ -199,7 +199,8 @@ error at that type, or its Calculate parameter, when it can't be wired.
 - `EliteMud.Generators` (new, netstandard2.0, as the compiler needs): `StatGenerator`, an incremental source
   generator. It finds the concrete types in the compilation that implement `IStat`, reads each one's `Key` as a
   constant, and writes the stat's `Resolve` and a `StatCatalog` for the assembly, which holds the keys it read. The build errors are in
-  `StatDiagnostics`, ESTAT001 to ESTAT009. Application takes it as an analyzer only
+  `StatDiagnostics`, ESTAT001 to ESTAT009 (ESTAT010, the reserved key `none`, came with
+  [intent 28](28-content-driven-damage.md)). Application takes it as an analyzer only
   (`OutputItemType="Analyzer" ReferenceOutputAssembly="false"`) and writes the generated files to its `obj` folder
   (`EmitCompilerGeneratedFiles`). Microsoft.CodeAnalysis is a private build-time package of the generator.
 - Application, `Stats/`:

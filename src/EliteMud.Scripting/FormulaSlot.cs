@@ -19,7 +19,7 @@ public sealed record FormulaSlot(
 
 /// <summary>
 /// A number that must come to a whole number the game can count: not 0/0 or 1/0, within an int, and at least
-/// <paramref name="AtLeast"/> if given, all checked before it is made whole, so -0.5 is below 0 while 3.7 is 3.
+/// <paramref name="AtLeast"/> if given, all checked before it is made whole, so -0.5 is below 0 and 2147483647.5 beyond an int, while 3.7 is 3.
 /// </summary>
 public sealed record WholeNumber(int? AtLeast = null)
 {
@@ -27,7 +27,7 @@ public sealed record WholeNumber(int? AtLeast = null)
     public string? Refuses(double number) =>
         double.IsNaN(number) || double.IsInfinity(number) ? "which is no number"
         : number < AtLeast ? $"below the least it takes, {AtLeast}"
-        : number <= int.MinValue - 1.0 || number >= int.MaxValue + 1.0 ? "beyond the whole numbers the game can count"
+        : number < int.MinValue || number > int.MaxValue ? "beyond the whole numbers the game can count"
         : null;
 }
 

@@ -1,6 +1,8 @@
 using System.Text.Json.Nodes;
+using EliteMud.Application;
 using EliteMud.Application.Effects;
 using EliteMud.Application.Spells;
+using EliteMud.Application.Stats;
 using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Scripting;
@@ -65,10 +67,23 @@ public sealed class EffectCatalogTests : IDisposable
         Assert.Equal("Effect kind 'test-mark' is added twice.", error.Message);
     }
 
+    /// <summary>
+    /// A list of stats given to the catalog didn't pass the generator, so the catalog refuses the word for no save too.
+    /// </summary>
+    [Fact]
+    public void AStatCalledNone_IsRefused()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => new EffectCatalog(
+            new FormulaEvaluator(), [.. StatCatalog.All, new SavingThrowInfo<SavingMental>(SavingThrowField.NoSave)]));
+
+        Assert.Equal("A stat effects can name has the key 'none', which content writes for no saving throw.", error.Message);
+        _ = new EffectCatalog(new FormulaEvaluator(), [.. StatCatalog.All, new SavingThrowInfo<SavingMental>("none_shall_pass")]);
+    }
+
     [Fact]
     public void AnUnknownKind_IsToldEveryKindThereIs()
     {
-        var catalog = GameEffects.Catalog(new FormulaEvaluator(), new EffectiveStats(RulesContent.Empty))
+        var catalog = GameEffects.Catalog(new FormulaEvaluator(), new EffectiveStats(RulesContent.Empty), NoCombat.Here)
             .Add(new MarkEffect(), new MarkHandler());
 
         var binding = catalog.Bind(
@@ -79,7 +94,7 @@ public sealed class EffectCatalogTests : IDisposable
             [
                 new ContentProblem("effects[0].kind",
                     "effects[0] has unknown kind 'sparkle' (there is: heal, restores hit points, up to the target's " +
-                    "maximum; apply_affect, gives the target bonuses to stats for a time, renewed by a recast; " +
+                    "maximum; damage, takes hit points away from an enemy who doesn't resist it; apply_affect, gives the target bonuses to stats for a time, renewed by a recast; " +
                     "test-mark, marks the target with a number)")
             ],
             binding.Problems);

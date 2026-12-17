@@ -75,7 +75,8 @@ action. A caller should get the reason for refusal without repeating the rule.
 | Change | What the author supplies | What stays unchanged |
 | --- | --- | --- |
 | Another spell using an existing effect | A file under `content/rules/spells/` with a fresh positive ID | C# spell classes, registration and casting |
-| Another effect kind | Its fields, typed behaviour and handler, registered together | `CastCommand`, `ISpellHandler`, `EffectSpell` and `SpellCasting` |
+| Another effect kind, helpful or hostile | Its fields, whether it takes an attack, typed behaviour and handler, registered together | `CastCommand`, `ISpellHandler`, `EffectSpell` and `SpellCasting` |
+| Another saving throw a spell can name | A stat that is an `ISavingThrow`, with any key but `none` | The damage effect, its `save` field and the spell code |
 | Another stat | A stat definition with its inputs and tests | The resolver, generated registration logic and legacy location codes |
 | Another rule for every attack | An `IAttackRule` and its place in the ordered list | Individual skills, spells and mob callers |
 | Another content type in its own folder | Its folder and a reader for its documents | `ContentDiscovery` and the other readers |
@@ -89,6 +90,28 @@ Use [architecture tests](../tests/EliteMud.Tests/Architecture/) to guard depende
 that must stay out. Include shared interfaces in the check. Adding a healing-specific
 method to `ISpellHandler` would teach every spell about healing even if casting never
 mentioned the concrete handler.
+
+### A hostile effect takes an attack
+
+An effect kind says what using it takes. `FriendlyUse` holds the actor and the target.
+`HostileUse` holds an `Attack`, which only `Attack.Start` gives out, and both
+participants come from it, so there is no other victim to pass. A bound effect is an
+`IBoundEffect<FriendlyUse>` or an `IBoundEffect<HostileUse>`, and a spell of a hostile one
+must be for `SingleEnemy`. Casting asks which it is once, for every kind
+([damage in content](intents/28-content-driven-damage.md)).
+
+| Question | Who answers it |
+| --- | --- |
+| May these characters fight here? | `Attack.Start`, before anything is spent. |
+| What does a cast cost, and what is worked out before it is paid? | `SpellCasting`. |
+| What do magic resistance and a save do to a spell's damage? | `DamageHandler`. |
+| What does a hit do, fight, death and experience included? | `CombatDamage`, which knows no spell and no save. |
+| What is it called, and what gave it? | `EffectOwner` supplies the name and `IEffectUse` the origin. |
+
+Effects know nothing of spells, so an item can use the same ones. `EffectAuthorizationTests`
+guards that through every signature an effect has, finds any third use in the game's
+assemblies, and shows that the ways around an attack don't compile. An `Attack` is for now: prepare and apply in the same action, and
+never keep one for a later tick.
 
 ## Run what we validated
 
@@ -120,15 +143,15 @@ formula checks and required class, race and progression checks remain fatal.
 This is the target policy. The spell files follow it
 ([spell content validation](intents/26-spell-content-validation.md)): their reader owns
 each file's version and shape, JSON types and unknown or repeated fields; the adapters own the old
-formats; an effect's declaration and binding own its fields, stats and defaults. A spell
-written in code owns what it needs of its definition: it declares its target
-(`IWrittenSpell.Target`), and the registry checks the definition against it before the
-class is made. The reader, casting and the commands name no such spell
-(`WrittenSpellRuleTests`). Other content types still need the same treatment.
+formats; an effect's declaration and binding own its fields, stats and defaults. No spell is
+written in code, and the reader, the registry, casting and the commands name none
+(`SpellRuleTests`). Other content types still need the same treatment.
 
 Try to make validation and execution disagree. A stat getter can return a different key
 from its initializer. A default can be invalid even if every current spell overrides it.
 A formula can take a different branch at level 20 than it did in the startup sample.
+Check a number against its limits before making it whole, or 2147483647.5 passes as an int.
+A word with a meaning of its own, such as a save of `none`, must be one no definition can take.
 Test the declaration, the inputs and the actual result where each becomes knowable.
 
 ## Organize content for builders
@@ -170,7 +193,9 @@ mana by design. A builder's formula failing after concentration succeeds is a di
 case. Decide which costs, waits, messages and state changes belong to each outcome.
 For a bad duration, a useful test starts with a working buff already on the caster.
 The existing buff, mana and proficiency should stay intact. The caster should hear
-that the cast failed and be able to issue the next command.
+that the cast failed and be able to issue the next command. A formula that recurses or loops
+without end doesn't meet this yet: nothing limits how long one runs
+([damage in content](intents/28-content-driven-damage.md)).
 
 Resolve values that can fail before committing the changes that depend on them. Roll
 once and use the result. A second evaluation can turn a checked roll into a different

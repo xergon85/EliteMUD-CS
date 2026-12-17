@@ -12,7 +12,10 @@ namespace EliteMud.Application.Stats;
 /// </summary>
 public interface IStat
 {
-    /// <summary>Its name in content and the catalog, written as a constant so the build can read it.</summary>
+    /// <summary>
+    /// Its name in content and the catalog, written as a constant so the build can read it. It can't be "none", which
+    /// content writes for no saving throw.
+    /// </summary>
     static abstract string Key { get; }
 
     /// <summary>Generated: the stat's effective value. Don't write it.</summary>

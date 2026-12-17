@@ -426,7 +426,6 @@ internal static partial class ContentLoader
         var mechanics = spell.Inner(written, spell.At("mechanics"), "mechanics");
         var read = new SpellMechanics
         {
-            DamageFormula = mechanics.Text("damageFormula"),
             HealingFormula = mechanics.Text("healingFormula"),
             DurationFormula = mechanics.Text("durationFormula"),
             ArmorClassBonusFormula = mechanics.Text("armorClassBonusFormula"),

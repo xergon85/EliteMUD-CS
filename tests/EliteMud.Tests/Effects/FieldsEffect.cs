@@ -21,7 +21,7 @@ public sealed record FieldBonus(StatInfo Stat, BoundNumber<LevelInputs> Amount);
 /// <c>test-fields</c>, only in the tests: the shape a timed bonus needs (a duration, a list of stat bonuses, optional
 /// messages), declared once. Its handler gives back what it is asked, so a test can see every field's value.
 /// </summary>
-public sealed class FieldsEffect : EffectKind<Fielded, Fielded>
+public sealed class FieldsEffect : EffectKind<FriendlyUse, Fielded, Fielded>
 {
     public static readonly NumberField<LevelInputs> Duration =
         new("duration", "game hours it lasts", Randomness.Allowed);
@@ -50,7 +50,7 @@ public sealed class FieldsEffect : EffectKind<Fielded, Fielded>
 
     public override IReadOnlyList<EffectField> Fields => [Duration, Modifiers, Messages];
 
-    protected override Fielded Resolve(BoundFields fields, EffectUse use)
+    protected override Fielded Resolve(BoundFields fields, FriendlyUse use)
     {
         var level = new LevelInputs(use.Level);
         return new Fielded(
@@ -59,15 +59,15 @@ public sealed class FieldsEffect : EffectKind<Fielded, Fielded>
             fields.Get(Messages));
     }
 
-    protected override IEnumerable<SkillMessage> Tell(Fielded result, EffectUse use) => [];
+    protected override IEnumerable<SkillMessage> Tell(Fielded result, FriendlyUse use, EffectOwner owner) => [];
 }
 
 /// <summary>Gives back what it is asked, and notes it.</summary>
-public sealed class FieldsHandler : IEffectHandler<Fielded, Fielded>
+public sealed class FieldsHandler : IEffectHandler<FriendlyUse, Fielded, Fielded>
 {
     public List<Fielded> Asked { get; } = [];
 
-    public Fielded Apply(Fielded effect, ICombatant target)
+    public Fielded Apply(Fielded effect, FriendlyUse use)
     {
         Asked.Add(effect);
         return effect;

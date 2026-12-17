@@ -36,8 +36,8 @@ public sealed class StatRuleTests
     private static readonly Type[] Machinery =
     [
         typeof(StatReader), typeof(Effective<>), typeof(StatModifier<>), typeof(StatInfo), typeof(ModifiableStatInfo<>),
-        typeof(IStat),
-        typeof(IModifiableStat), typeof(IAdaptedStat), typeof(IStatContributions), typeof(StatBreakdown),
+        typeof(SavingThrowInfo<>), typeof(IStat),
+        typeof(IModifiableStat), typeof(ISavingThrow), typeof(IAdaptedStat), typeof(IStatContributions), typeof(StatBreakdown),
         typeof(ModifierSource), typeof(WornItem), typeof(ActiveAffect)
     ];
 

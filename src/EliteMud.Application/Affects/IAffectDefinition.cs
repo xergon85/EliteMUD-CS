@@ -99,7 +99,7 @@ public sealed class AffectBonus
 
     private AffectBonus(StatInfo stat, Func<int?, int?> amount) => (Stat, _amount) = (stat, amount);
 
-    /// <summary>The stat it changes, as the catalog lists it.</summary>
+    /// <summary>The stat it changes.</summary>
     public StatInfo Stat { get; }
 
     /// <param name="amount">The amount at a level; with no level (null), null if it depends on one</param>

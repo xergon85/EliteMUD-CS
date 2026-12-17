@@ -31,8 +31,14 @@
       "difficulty": 0
     }
   ],
+  "effects": [
+    {
+      "kind": "damage",
+      "amount": "return random(1, 8) + random(1, 8) + random(1, 8) + 3",
+      "save": "saving_physical"
+    }
+  ],
   "mechanics": {
-    "damageFormula": "return random(1, 8) + random(1, 8) + random(1, 8) + 3",
     "note": "Burning Hands deals 3d8 + 3 fire damage, at any level"
   }
 }

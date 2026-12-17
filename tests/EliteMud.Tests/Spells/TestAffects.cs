@@ -28,8 +28,8 @@ internal static class TestAffects
     public static AffectDefinitions DefinitionsOf(IReadOnlyDictionary<int, SpellMetadata> spells)
     {
         var formulas = new FormulaEvaluator();
-        return AffectDefinitions.Of(new SpellRegistry(new SpellMetadataRegistry(spells), formulas,
-            GameEffects.Catalog(formulas, new EffectiveStats(RulesContent.Empty))));
+        return AffectDefinitions.Of(new SpellRegistry(new SpellMetadataRegistry(spells),
+            GameEffects.Catalog(formulas, new EffectiveStats(RulesContent.Empty), NoCombat.Here)));
     }
 
     /// <summary>Armor as the spell gives it.</summary>
