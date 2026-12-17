@@ -259,6 +259,9 @@ public static SpellFile ReadSpells(string contentRoot);
 - As in #184, a spell left out when read isn't bound, so its binding mistakes show once the first is fixed: bless
   misspelled and claimed twice tells the duplicate only.
 - With no spell file at all, the three spell classes still add a warning each.
+- A named pipe ending in `.json` would be read and wait for a writer, holding up startup and `--validate`
+  (second Codex review). .NET tells a pipe from a file by neither type nor attributes, so refusing it needs a native
+  `stat` per file; Git can't hold a pipe, so content from the repository has none.
 - Hidden files are read, so an editor's or a file system's hidden `.json` (macOS `._bless.json`) is an error at it.
 - The vision note's [Organizing content for builders](../vision/content-tooling-and-export.md#organizing-content-for-builders)
   still describes one file per spell as an experiment to try.
