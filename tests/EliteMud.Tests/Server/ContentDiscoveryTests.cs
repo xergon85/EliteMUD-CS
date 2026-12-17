@@ -129,6 +129,39 @@ public sealed class ContentDiscoveryTests : IDisposable
             finding.Result.Failures.Select(failure => (failure.Path, failure.Reason)));
     }
 
+    /// <summary>
+    /// An entry whose type can't be looked at (gone, or kept out, after its folder was listed) is told at its path and
+    /// isn't taken for a file to read. The look is replaced here: such a moment can't be timed.
+    /// </summary>
+    [Fact]
+    public void AFileThatCantBeLookedAt_IsTold_AndNotFound()
+    {
+        Write("rules/spells/bless.json", "{}");
+        Write("rules/spells/armor.json", "{}");
+
+        var found = ContentDiscovery.Find(_content, "rules/spells",
+            fullPath => fullPath.EndsWith("bless.json", StringComparison.Ordinal) ? "can't be looked at: gone" : null);
+
+        Assert.Equal(["rules/spells/armor.json"], found.Files.Select(file => file.Path));
+        Assert.Equal([("rules/spells/bless.json", "can't be looked at: gone")],
+            found.Failures.Select(failure => (failure.Path, failure.Reason)));
+    }
+
+    /// <summary>The real look, at a file that isn't there: it can't be looked at, with the system's reason.</summary>
+    [Fact]
+    public void TheLook_AtAFileThatIsntThere_SaysWhy()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return; // Windows looks at no file's type
+        }
+
+        Assert.Equal("can't be looked at: No such file or directory",
+            ContentDiscovery.WhyNotAFile(Path.Combine(_content, "gone.json")));
+        Write("here.json", "{}");
+        Assert.Null(ContentDiscovery.WhyNotAFile(Path.Combine(_content, "here.json")));
+    }
+
     /// <summary>Makes a named pipe at <paramref name="path"/>; false where there is no mkfifo.</summary>
     internal static bool TryMakePipe(string path)
     {

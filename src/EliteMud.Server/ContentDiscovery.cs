@@ -35,7 +35,10 @@ internal static class ContentDiscovery
     /// </summary>
     /// <param name="tree">A folder in the content folder, such as "rules/spells"</param>
     /// <exception cref="ArgumentException">If the tree isn't inside the content folder</exception>
-    public static DiscoveredFiles Find(string contentRoot, string tree)
+    public static DiscoveredFiles Find(string contentRoot, string tree) => Find(contentRoot, tree, WhyNotAFile);
+
+    /// <param name="whyNotAFile">Why an entry isn't a file to read, from its full path, or null if it is</param>
+    internal static DiscoveredFiles Find(string contentRoot, string tree, Func<string, string?> whyNotAFile)
     {
         if (Path.IsPathRooted(tree) || tree.Split('/', '\\').Contains(".."))
         {
@@ -80,9 +83,9 @@ internal static class ContentDiscovery
                 {
                     folders.Push((inside, path));
                 }
-                else if (!IsRegularFile(entry.FullName))
+                else if (whyNotAFile(entry.FullName) is { } why)
                 {
-                    failures.Add(new DiscoveryFailure(path, "isn't a regular file"));
+                    failures.Add(new DiscoveryFailure(path, why));
                 }
                 else
                 {
@@ -138,14 +141,35 @@ internal static class ContentDiscovery
     private static bool IsJson(string name) => name.EndsWith(".json", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Whether the entry is a regular file, told from its type without opening it: opening a named pipe waits for a
-    /// writer. .NET doesn't give a file's type, so this asks the runtime's own native library for lstat, whose mode it
-    /// gives in fixed values on every Unix. Windows has no such files in a folder; one that can't be looked at is
-    /// taken as a file, which its reader then can't read and tells.
+    /// Why the entry isn't a file to read, told from its type without opening it (opening a named pipe waits for a
+    /// writer), or null if it is a regular file. .NET doesn't give a file's type, so this calls lstat through the
+    /// runtime's own native library, SystemNative_LStat in libSystem.Native, which gives the mode in the same values on
+    /// every Unix (docs/architecture.md, Content folders). One whose type can't be looked at isn't taken for a file.
+    /// Should a .NET drop or rename that entry point, every file is told as one that can't be looked at, rather than
+    /// the game crashing or reading blind. Windows has no such files in a folder.
     /// </summary>
-    private static bool IsRegularFile(string fullPath) =>
-        OperatingSystem.IsWindows() || NativeFile.LStat(fullPath, out var status) != 0
-                                    || (status.Mode & NativeFile.TypeMask) == NativeFile.Regular;
+    internal static string? WhyNotAFile(string fullPath)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return null;
+        }
+
+        int result;
+        NativeFile.Status status;
+        try
+        {
+            result = NativeFile.LStat(fullPath, out status);
+        }
+        catch (Exception missing) when (missing is DllNotFoundException or EntryPointNotFoundException)
+        {
+            return $"can't be looked at: {missing.Message}";
+        }
+
+        return result != 0 ? $"can't be looked at: {Marshal.GetPInvokeErrorMessage(Marshal.GetLastPInvokeError())}"
+            : (status.Mode & NativeFile.TypeMask) == NativeFile.Regular ? null
+            : "isn't a regular file";
+    }
 
     private static class NativeFile
     {
@@ -162,7 +186,8 @@ internal static class ContentDiscovery
             [FieldOffset(4)] public int Mode;
         }
 
-        [DllImport("libSystem.Native", EntryPoint = "SystemNative_LStat", CharSet = CharSet.Ansi, BestFitMapping = false)]
+        [DllImport("libSystem.Native", EntryPoint = "SystemNative_LStat", CharSet = CharSet.Ansi, BestFitMapping = false,
+            SetLastError = true)]
         public static extern int LStat(string path, out Status status);
     }
 }
