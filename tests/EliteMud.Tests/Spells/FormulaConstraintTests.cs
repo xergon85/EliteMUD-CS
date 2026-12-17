@@ -32,7 +32,7 @@ public sealed class FormulaConstraintTests : IDisposable
 
     public FormulaConstraintTests()
     {
-        var file = BuffFixture.SpellsFile();
+        var file = SpellTree.Shipped();
         foreach (var (id, field, formula, _) in Cases)
         {
             var duration = field == "duration" ? System.Text.Json.JsonSerializer.Serialize(formula) : "6";
@@ -45,12 +45,12 @@ public sealed class FormulaConstraintTests : IDisposable
 
         _content = Path.Combine(_root, "content");
         var real = Path.Combine(RealWorld.RepositoryRoot, "content");
-        foreach (var folder in new[] { "classes", "meta", "progression", "races", "skills", "spells" })
+        foreach (var folder in new[] { "classes", "meta", "progression", "races", "skills" })
         {
             Copy(Path.Combine(real, folder), Path.Combine(_content, folder));
         }
 
-        File.WriteAllText(Path.Combine(_content, "spells", "spells.json"), file.ToJsonString());
+        file.WriteTo(_content);
         Directory.CreateSymbolicLink(Path.Combine(_root, "zones"), Path.Combine(RealWorld.RepositoryRoot, "zones"));
     }
 

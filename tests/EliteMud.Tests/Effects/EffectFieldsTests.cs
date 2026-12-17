@@ -331,8 +331,8 @@ public sealed class EffectFieldsTests : IDisposable
         var effect = Assert.Single(ContentLoader.LoadSpells(Folder(Ward))[997].Effects!);
 
         Assert.StartsWith("effects[0] has unknown kind 'test-fields'", Assert.Single(game.Bind(effect, new EffectOwner(AffectSource.Spell(new SpellId(997)), "test ward")).Problems).Message);
-        Assert.DoesNotContain("test-", File.ReadAllText(
-            Path.Combine(RealWorld.RepositoryRoot, "content", "spells", "spells.json")));
+        Assert.All(SpellTree.Shipped().Spells.Values,
+            spell => Assert.DoesNotContain("test-", spell.ToJsonString()));
     }
 
     /// <summary>The test catalog's kind is cast like any other: its one line is all the registration it needs.</summary>
@@ -596,7 +596,7 @@ public sealed class EffectFieldsTests : IDisposable
     public void TheTestKind_KeepsTheSpellsRules(string target, int effects, string why)
     {
         var file = Spell(string.Join(", ", Enumerable.Repeat(Ward, effects)));
-        file["spells"]!.AsArray().Single(spell => (int)spell!["id"]! == 997)!["targetType"] = target;
+        file.Spell(997)["targetType"] = target;
 
         var registry = Registry(file);
         Assert.Null(registry.Find("test ward"));
@@ -637,7 +637,7 @@ public sealed class EffectFieldsTests : IDisposable
             .Add(new FieldsEffect(), _handler);
 
     private SpellRegistry Registry(
-        JsonObject file, EffectCatalog? catalog = null,
+        SpellTree file, EffectCatalog? catalog = null,
         FormulaEvaluator? formulas = null)
     {
         formulas ??= new FormulaEvaluator();
@@ -648,21 +648,20 @@ public sealed class EffectFieldsTests : IDisposable
     private SpellRegistry Registry(string effect) => Registry(Spell(effect));
 
     /// <summary>Test ward with <see cref="Ward"/>, changed.</summary>
-    private static JsonObject WardWith(Action<JsonObject> change)
+    private static SpellTree WardWith(Action<JsonObject> change)
     {
         var file = Spell(Ward);
-        change(file["spells"]!.AsArray().Single(spell => (int)spell!["id"]! == 997)!["effects"]![0]!.AsObject());
+        change(file.Spell(997)["effects"]![0]!.AsObject());
         return file;
     }
 
     /// <summary>The content's spells and spell 997, test ward, an ally's spell made of these effects.</summary>
-    private static JsonObject Spell(string effects)
+    private static SpellTree Spell(string effects)
     {
-        var file = JsonNode.Parse(File.ReadAllText(
-            Path.Combine(RealWorld.RepositoryRoot, "content", "spells", "spells.json")))!.AsObject();
-        file["spells"]!.AsArray().Add(JsonNode.Parse(
-            $$"""{"id": 997, "name": "test ward", "manaCost": 5, "targetType": "SingleAlly", "effects": [{{effects}}]}"""));
-        return file;
+        var spells = SpellTree.Shipped();
+        spells.Add("test-ward.json", JsonNode.Parse(
+            $$"""{"version": 1, "id": 997, "name": "test ward", "manaCost": 5, "targetType": "SingleAlly", "effects": [{{effects}}]}""")!.AsObject());
+        return spells;
     }
 
     private string Folder(string effect) => Folder(Spell(effect));
@@ -671,18 +670,16 @@ public sealed class EffectFieldsTests : IDisposable
     private string Written(string effect)
     {
         var content = Folder(Spell("\"written\""));
-        var file = Path.Combine(content, "spells", "spells.json");
+        var file = Path.Combine(content, "rules", "spells", "test-ward.json");
         File.WriteAllText(file, File.ReadAllText(file).Replace("\"written\"", effect));
         return content;
     }
 
-    private string Folder(JsonObject file)
+    private string Folder(SpellTree spells)
     {
         var content = Directory.CreateTempSubdirectory("elitemud-effect-fields-").FullName;
         _folders.Add(content);
-        Directory.CreateDirectory(Path.Combine(content, "spells"));
-        File.WriteAllText(Path.Combine(content, "spells", "spells.json"), file.ToJsonString());
-        return content;
+        return spells.WriteTo(content);
     }
 
     /// <summary>Each field as a builder would read it: its path, purpose, whether it must be written, and its form.</summary>

@@ -15,8 +15,9 @@ The Meadow Ward test copies Bless, changes the bonus and exercises renewal, expi
 and restoration from a save before the first cast after startup.
 
 [Spell content validation](intents/26-spell-content-validation.md) makes rejected
-spells visible at startup and in `--validate`. Next, try moving the seven spells to
-[individual files](vision/content-tooling-and-export.md#organizing-content-for-builders).
+spells visible at startup and in `--validate`. [Individual spell files](intents/27-individual-spell-files.md)
+give each spell a file of its own under `content/rules/spells/`, so a builder copies or
+moves one spell without touching the others.
 The [next spell mechanic](vision/content-driven-spells.md#pick-up-here) would let
 builders copy a single-target damage spell and choose its saving throw.
 
@@ -43,6 +44,9 @@ Based on merged work through [Armor and Bless](https://github.com/xergon85/Elite
   The loader checks the fields each effect declares.
 - Give equipment a [bonus to a modifiable stat](vision/content-driven-spells.md#replacing-affectlocation).
   Developers can [add a stat](vision/content-driven-spells.md#registration-options) without assigning a legacy location code.
+- Copy a spell's file into any folder under `content/rules/spells/`, give it a fresh number and name,
+  and cast it. Moving or renaming a file keeps learned spells and active buffs; a broken file leaves
+  only that spell out, and `--validate` names the file and field.
 - Adjust Armor or Bless and have returning characters use the current
   definition for the time they had left. [Active affects](vision/content-driven-spells.md#source-and-origin)
   keep the source and origin together. Both Bless bonuses share one timer.

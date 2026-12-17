@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "id": 15,
+  "name": "cure critic",
+  "description": "Channels greater healing energy to restore critical wounds",
+  "type": "Healing",
+  "school": "Healing",
+  "minimumLevel": 8,
+  "manaCost": 25,
+  "castTimeRounds": 1,
+  "waitStateRounds": 1,
+  "targetType": "SingleAlly",
+  "minimumPosition": "Fighting",
+  "classRestrictions": [
+    {
+      "class": "cleric",
+      "minLevel": 8,
+      "maxProficiency": 95,
+      "difficulty": 8
+    },
+    {
+      "class": "druid",
+      "minLevel": 8,
+      "maxProficiency": 95,
+      "difficulty": 8
+    },
+    {
+      "class": "warrior",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    }
+  ],
+  "effects": [
+    { "kind": "heal", "amount": "return random(1, 8) + random(1, 8) + random(1, 8) + 3" }
+  ],
+  "mechanics": {
+    "note": "Cure Critic heals 3d8 + 3 HP, at any level"
+  }
+}

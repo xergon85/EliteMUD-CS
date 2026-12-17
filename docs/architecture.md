@@ -74,13 +74,14 @@ action. A caller should get the reason for refusal without repeating the rule.
 
 | Change | What the author supplies | What stays unchanged |
 | --- | --- | --- |
-| Another spell using an existing effect | A content entry with a fresh positive ID | C# spell classes, registration and casting |
+| Another spell using an existing effect | A file under `content/rules/spells/` with a fresh positive ID | C# spell classes, registration and casting |
 | Another effect kind | Its fields, typed behaviour and handler, registered together | `CastCommand`, `ISpellHandler`, `EffectSpell` and `SpellCasting` |
 | Another stat | A stat definition with its inputs and tests | The resolver, generated registration logic and legacy location codes |
 | Another rule for every attack | An `IAttackRule` and its place in the ordered list | Individual skills, spells and mob callers |
+| Another content type in its own folder | Its folder and a reader for its documents | `ContentDiscovery` and the other readers |
 
 Try the change through the same interface a real author would use. [Meadow Mend](intents/20-meadow-mend.md)
-starts with a disposable copy of the spell file. A test-only stat should work without a
+starts with a disposable copy of the spell files. A test-only stat should work without a
 legacy number. Keep those examples in tests. Introduce a new way to vary behaviour when
 you can show what varies and which callers it simplifies.
 
@@ -116,9 +117,9 @@ Continue checking other files when one cannot be parsed. Keep fatal configuratio
 checks where safe recovery has yet to be established. In particular, broken startup
 formula checks and required class, race and progression checks remain fatal.
 
-This is the target policy. The spell file follows it
-([spell content validation](intents/26-spell-content-validation.md)): its reader owns
-document shape, JSON types and unknown or repeated fields; the adapters own the old
+This is the target policy. The spell files follow it
+([spell content validation](intents/26-spell-content-validation.md)): their reader owns
+each file's version and shape, JSON types and unknown or repeated fields; the adapters own the old
 formats; an effect's declaration and binding own its fields, stats and defaults. A spell
 written in code owns what it needs of its definition: it declares its target
 (`IWrittenSpell.Target`), and the registry checks the definition against it before the
@@ -138,6 +139,16 @@ Use stable IDs for references. Moving a file between subdirectories changes no
 gameplay. Report all conflicting sources for a duplicate ID and never choose by
 file order. Read existing formats through adapters into the same validation.
 The [content schema](content-schema.md) describes the layouts supported today.
+
+Spells are the first to move ([individual spell files](intents/27-individual-spell-files.md)):
+one file per spell under `rules/spells/`. `ContentDiscovery` owns which files a content
+type's folder holds, in ordinal order of their paths, and which places it couldn't look
+into. It reads no file, follows no link and knows no content type
+(`ContentDiscoveryRuleTests`). The reader owns each document's version, shape, ID
+claims and findings. Registration, casting and saves know nothing of files. Each
+document carries an integer `version`; a reader refuses one it doesn't know instead
+of guessing from its shape. The next content type brings its folder and its reader.
+Classes and races keep their own reader until they move.
 
 ## Decide what a failed action can change
 

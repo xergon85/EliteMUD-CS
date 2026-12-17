@@ -40,7 +40,7 @@ public sealed class BuffContentTests : IDisposable
     public async Task TheRenewalTheContentNames_IsAskedOnce_AndOnlyByARecast()
     {
         var fresh = new FreshRenewal();
-        var file = BuffFixture.SpellsFile();
+        var file = SpellTree.Shipped();
         BuffFixture.CopyOfBless(file, 998, "test blessing", """
             {"kind": "apply_affect", "duration": 6, "renewal": "fresh",
              "modifiers": [{"stat": "hitroll", "modifier": 2}]}
@@ -182,7 +182,7 @@ public sealed class BuffContentTests : IDisposable
     public void ABrokenOldFormula_StopsTheServer_NamingItsField()
     {
         var file = OldFile(formulas: true);
-        BuffFixture.Spell(file, Armor)["mechanics"]!["armorClassBonusFormula"] = "return level +";
+        file.Spell(Armor)["mechanics"]!["armorClassBonusFormula"] = "return level +";
         var rules = ServerBootstrap.BuildRules(_fixture.Folder(file, skills: true));
 
         var error = Assert.Single(CheckFormulas(rules));
@@ -198,8 +198,8 @@ public sealed class BuffContentTests : IDisposable
     [Fact]
     public void ABalanceChange_ReachesTheSavesThatAreOut()
     {
-        var file = BuffFixture.SpellsFile();
-        BuffFixture.Spell(file, Armor)["effects"]![0]!["modifiers"]![0]!["modifier"] = -30;
+        var file = SpellTree.Shipped();
+        file.Spell(Armor)["effects"]![0]!["modifiers"]![0]!["modifier"] = -30;
         var game = _fixture.Game(_fixture.Spells(file));
         var character = BuffFixture.Character("""
             {"Version":2,"Affects":[{"Source":{"Kind":"spell","Id":1},"Hours":11,"Level":10,"Origin":{"Kind":"cast","Id":1}}]}
@@ -259,8 +259,8 @@ public sealed class BuffContentTests : IDisposable
         "effects[0].messages.recipient (apply_affect) is 7; it takes text")]
     public async Task ABuilderError_LeavesArmorOut_AndSaysWhereAndWhy(string effect, string why)
     {
-        var file = BuffFixture.SpellsFile();
-        BuffFixture.Spell(file, Armor)["effects"] = new JsonArray(Placeholder);
+        var file = SpellTree.Shipped();
+        file.Spell(Armor)["effects"] = new JsonArray(Placeholder);
         var game = _fixture.Game(ContentLoader.LoadSpells(RawFolder(file, effect)).ToDictionary(), admin: true);
 
         await AssertArmorIsOut(game, why);
@@ -272,8 +272,8 @@ public sealed class BuffContentTests : IDisposable
     [InlineData("armorClassBonusFormula")]
     public async Task EffectsAndAnOldFormula_LeaveArmorOut(string field)
     {
-        var file = BuffFixture.SpellsFile();
-        BuffFixture.Spell(file, Armor)["mechanics"]![field] = "return 24";
+        var file = SpellTree.Shipped();
+        file.Spell(Armor)["mechanics"]![field] = "return 24";
         var game = _fixture.Game(_fixture.Spells(file), admin: true);
 
         await AssertArmorIsOut(game,
@@ -286,8 +286,8 @@ public sealed class BuffContentTests : IDisposable
     [Fact]
     public async Task AnOldBuff_WithAHealingFormula_LeavesArmorOut()
     {
-        var file = BuffFixture.SpellsFile();
-        var armor = BuffFixture.Spell(file, Armor);
+        var file = SpellTree.Shipped();
+        var armor = file.Spell(Armor);
         armor.Remove("effects");
         armor["mechanics"] = JsonNode.Parse(
             """{"durationFormula": "return 24", "armorClassBonusFormula": "return -20", "healingFormula": "return 7"}""");
@@ -305,10 +305,10 @@ public sealed class BuffContentTests : IDisposable
     [Fact]
     public void StartupAndValidate_TellAnErrorFromABrokenFormula()
     {
-        var wrong = BuffFixture.SpellsFile();
-        BuffFixture.Spell(wrong, Armor)["effects"]![0]!["modifiers"]![0]!["stat"] = "luck";
-        var broken = BuffFixture.SpellsFile();
-        BuffFixture.Spell(broken, Armor)["effects"]![0]!["duration"] = "return level +";
+        var wrong = SpellTree.Shipped();
+        wrong.Spell(Armor)["effects"]![0]!["modifiers"]![0]!["stat"] = "luck";
+        var broken = SpellTree.Shipped();
+        broken.Spell(Armor)["effects"]![0]!["duration"] = "return level +";
 
         var left = ServerBootstrap.BuildRules(_fixture.Folder(wrong, skills: true));
         var stopped = ServerBootstrap.BuildRules(_fixture.Folder(broken, skills: true));
@@ -336,16 +336,16 @@ public sealed class BuffContentTests : IDisposable
     }
 
     /// <summary>The content's spells, with armor and bless as they were written before effects.</summary>
-    private static JsonObject OldFile(bool formulas)
+    private static SpellTree OldFile(bool formulas)
     {
-        var file = BuffFixture.SpellsFile();
+        var file = SpellTree.Shipped();
         foreach (var (id, mechanics) in new[]
                  {
                      (Armor, """{"durationFormula": "return 24", "armorClassBonusFormula": "return -20"}"""),
                      (Bless, """{"durationFormula": "return 6", "hitrollBonusFormula": "return 2", "savingMagicBonusFormula": "return 5"}""")
                  })
         {
-            var spell = BuffFixture.Spell(file, id);
+            var spell = file.Spell(id);
             spell.Remove("effects");
             spell["mechanics"] = formulas ? JsonNode.Parse(mechanics) : new JsonObject();
         }
@@ -354,10 +354,10 @@ public sealed class BuffContentTests : IDisposable
     }
 
     /// <summary>A content folder with the effect written as given, which a JSON object couldn't hold.</summary>
-    private string RawFolder(JsonObject file, string effect)
+    private string RawFolder(SpellTree spells, string effect)
     {
-        var folder = _fixture.Folder(file);
-        var path = Path.Combine(folder, "spells", "spells.json");
+        var folder = _fixture.Folder(spells);
+        var path = Path.Combine(folder, spells.FileOf(Armor));
         File.WriteAllText(path, File.ReadAllText(path).Replace($"\"{Placeholder}\"", effect));
         return folder;
     }

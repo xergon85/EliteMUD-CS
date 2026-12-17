@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "id": 5,
+  "name": "burning hands",
+  "description": "A cone of searing flames erupts from your hands",
+  "type": "Damage",
+  "school": "Evocation",
+  "minimumLevel": 5,
+  "manaCost": 12,
+  "castTimeRounds": 1,
+  "waitStateRounds": 1,
+  "targetType": "SingleEnemy",
+  "minimumPosition": "Fighting",
+  "classRestrictions": [
+    {
+      "class": "magic-user",
+      "minLevel": 5,
+      "maxProficiency": 95,
+      "difficulty": 8
+    },
+    {
+      "class": "wizard",
+      "minLevel": 5,
+      "maxProficiency": 95,
+      "difficulty": 8
+    },
+    {
+      "class": "warrior",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    }
+  ],
+  "mechanics": {
+    "damageFormula": "return random(1, 8) + random(1, 8) + random(1, 8) + 3",
+    "note": "Burning Hands deals 3d8 + 3 fire damage, at any level"
+  }
+}

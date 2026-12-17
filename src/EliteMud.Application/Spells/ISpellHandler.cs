@@ -23,7 +23,7 @@ public interface ISpellHandler
 {
     SpellId Id { get; }
 
-    /// <summary>What content/spells/spells.json says about this spell.</summary>
+    /// <summary>What the spell's file under content/rules/spells says about it.</summary>
     SpellMetadata Metadata { get; }
 
     string Name => Metadata.Name;

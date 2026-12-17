@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "id": 1,
+  "name": "armor",
+  "description": "Surrounds the target with a protective magical barrier",
+  "type": "Buff",
+  "school": "Abjuration",
+  "minimumLevel": 1,
+  "manaCost": 12,
+  "castTimeRounds": 1,
+  "waitStateRounds": 1,
+  "targetType": "SingleAlly",
+  "minimumPosition": "Standing",
+  "classRestrictions": [
+    {
+      "class": "magic-user",
+      "minLevel": 1,
+      "maxProficiency": 95,
+      "difficulty": 5
+    },
+    {
+      "class": "cleric",
+      "minLevel": 1,
+      "maxProficiency": 95,
+      "difficulty": 5
+    },
+    {
+      "class": "wizard",
+      "minLevel": 1,
+      "maxProficiency": 95,
+      "difficulty": 5
+    },
+    {
+      "class": "warrior",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    }
+  ],
+  "mechanics": {
+    "note": "Armor grants -20 AC (better armor) for 24 hours"
+  },
+  "effects": [
+    {
+      "kind": "apply_affect",
+      "duration": 24,
+      "modifiers": [{ "stat": "armor_class", "modifier": -20 }],
+      "messages": {
+        "recipient": "You feel someone protecting you.",
+        "wearOff": "You feel {less protected^little exposed^less armored}."
+      }
+    }
+  ]
+}

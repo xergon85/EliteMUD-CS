@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace EliteMud.Game;
 
 /// <summary>
-/// Metadata for a spell loaded from content/spells/spells.json
+/// Metadata for a spell loaded from its file under content/rules/spells
 /// Contains static spell properties like name, description, class restrictions, and mechanics.
 /// </summary>
 public sealed record SpellMetadata(
@@ -41,10 +41,9 @@ public sealed record SpellMetadata(
     public string WrittenAs(string field) => FieldNames.GetValueOrDefault(field, field);
 }
 
-/// <summary>Where a definition is written: its file, relative to the content folder, and its path in it.</summary>
-/// <param name="File">e.g. "spells/spells.json"</param>
-/// <param name="Path">e.g. "spells[1]"</param>
-public sealed record ContentSource(string File, string Path);
+/// <summary>Where a definition is written: its file, relative to the content folder.</summary>
+/// <param name="File">e.g. "rules/spells/bless.json"</param>
+public sealed record ContentSource(string File);
 
 /// <summary>Something wrong in what the content wrote.</summary>
 /// <param name="Path">Where, inside the definition: "effects[0].renewel", or "" for the definition itself</param>

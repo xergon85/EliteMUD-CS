@@ -6,23 +6,25 @@ using Microsoft.Extensions.Logging;
 
 namespace EliteMud.Server;
 
-/// <summary>The spells a spell file defines that can be used, every finding about it, and how many entries it left out.</summary>
+/// <summary>The spells the spell files define that can be used, every finding about them, and how many files they left out.</summary>
 internal sealed record SpellFile(
     IReadOnlyDictionary<int, SpellMetadata> Spells, IReadOnlyList<SpellFinding> Findings, int LeftOut);
 
 /// <summary>
-/// The reader of content/spells/spells.json. It checks the file's shape: the envelope and each entry on its own, each
-/// field's JSON type, and fields nothing reads or written twice, in class restrictions and mechanics too. An effect is
-/// kept as written, for its kind to bind (<see cref="SpellEffect"/>); the old ways to write a heal or a timed affect go
-/// through their adapters. An entry with an error is left out, and so is every entry whose id another entry has.
+/// The reader of content/rules/spells: one spell per file, in any folder (<see cref="ContentDiscovery"/>). It checks
+/// each file's version and shape, each field's JSON type, and fields nothing reads or written twice, in class
+/// restrictions and mechanics too. An effect is kept as written, for its kind to bind (<see cref="SpellEffect"/>); the
+/// old ways to write a heal or a timed affect go through their adapters. A file with an error is left out, and so is
+/// every file whose id another file has. The old file of every spell, spells/spells.json, is no longer read.
 /// </summary>
 internal static partial class ContentLoader
 {
-    private const string SpellsFileName = "spells/spells.json";
+    private const string SpellsTree = "rules/spells";
+    private const string OldSpellsFile = "spells/spells.json";
 
     private static readonly byte[] Utf8Bom = [0xEF, 0xBB, 0xBF];
 
-    /// <summary>The spells the file defines that can be used, each finding logged.</summary>
+    /// <summary>The spells the files define that can be used, each finding logged.</summary>
     /// <param name="log">Where the findings go (default: the server's log)</param>
     public static IReadOnlyDictionary<int, SpellMetadata> LoadSpells(string contentRoot, ILogger? log = null)
     {
@@ -34,128 +36,65 @@ internal static partial class ContentLoader
                 "{Finding}", finding.Detail);
         }
 
-        log.LogInformation("Loaded {Count} spell definitions from {Path}", file.Spells.Count, SpellsFileName);
+        log.LogInformation("Loaded {Count} spell definitions from {Path}", file.Spells.Count, SpellsTree);
         return file.Spells;
     }
 
-    /// <summary>The spell file read and checked, without logging: startup and --validate report the findings.</summary>
+    /// <summary>The spell files read and checked, without logging: startup and --validate report the findings.</summary>
     public static SpellFile ReadSpells(string contentRoot)
     {
         var findings = new List<SpellFinding>();
-        var none = new SpellFile(new Dictionary<int, SpellMetadata>(), findings, 0);
-        void FileError(string at, string message) => findings.Add(new SpellFinding(
-            ContentSeverity.Error, SpellFinding.MalformedFile, SpellsFileName, at, null, null, message));
-
-        JsonDocument document;
-        try
+        var oldFile = File.Exists(Path.Combine(contentRoot, OldSpellsFile));
+        if (oldFile)
         {
-            // The bytes, so UTF-8 that isn't valid is found rather than read as a replacement character
-            var bytes = File.ReadAllBytes(Path.Combine(contentRoot, "spells", "spells.json"));
-            document = JsonDocument.Parse(bytes.AsMemory(bytes.AsSpan().StartsWith(Utf8Bom) ? Utf8Bom.Length : 0));
-        }
-        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
-        {
-            findings.Add(new SpellFinding(ContentSeverity.Warning, SpellFinding.LeftOut, SpellsFileName, "", null, null,
-                "isn't there, so the content defines no spell"));
-            return none;
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            FileError("", $"can't be read: {error.Message}");
-            return none;
-        }
-        catch (JsonException error)
-        {
-            FileError("", $"isn't JSON at line {error.LineNumber + 1}, column {error.BytePositionInLine + 1}: " +
-                          error.Message.Split(" LineNumber:")[0]);
-            return none;
+            findings.Add(new SpellFinding(ContentSeverity.Error, SpellFinding.OldSpellFile, OldSpellsFile, "", null,
+                null, "is no longer read: each spell is a file of its own under rules/spells/ now " +
+                      "(docs/content-schema.md, Spells)"));
         }
 
-        using (document)
+        var found = ContentDiscovery.Find(contentRoot, SpellsTree);
+        findings.AddRange(found.Failures.Select(failure => new SpellFinding(
+            ContentSeverity.Error, SpellFinding.MalformedFile, failure.Path, "", null, null, failure.Reason)));
+        // The old file's error already says where the spells go
+        if (!oldFile && found.Failures.Count == 0 && found.Files.Count == 0)
         {
-            var root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object)
-            {
-                FileError("", $"is {ContentProblem.Written(root)}; it takes an object with version, description and spells");
-                return none;
-            }
-
-            var envelope = new JsonFields(root, "", "the spell file", FileError);
-            envelope.Number("version");
-            envelope.Text("description");
-            var spells = envelope.Typed("spells", JsonValueKind.Array, "a list of spells", orNull: false);
-            envelope.Unknown();
-            if (!envelope.Has("spells"))
-            {
-                FileError("", "has no spells, the list of spells");
-            }
-
-            return spells is { } entries ? ReadEntries(entries, envelope.Spelled("spells"), findings) : none;
+            findings.Add(new SpellFinding(ContentSeverity.Warning, SpellFinding.LeftOut, SpellsTree, "", null, null,
+                found.Found
+                    ? "has no spell file, so the content defines no spell"
+                    : "isn't there, so the content defines no spell"));
         }
-    }
 
-    /// <param name="listed">The list's name as written: "spells", or "Spells"</param>
-    private static SpellFile ReadEntries(JsonElement entries, string listed, List<SpellFinding> findings)
-    {
         var spells = new Dictionary<int, SpellMetadata>();
-        var claims = new List<(int Id, string At, string IdAt, string? Name, bool Kept)>();
+        var claims = new List<IdClaim>();
         var leftOut = 0;
-        foreach (var (entry, index) in entries.EnumerateArray().Select((entry, index) => (entry, index)))
+        foreach (var file in found.Files)
         {
-            var at = $"{listed}[{index}]";
-            if (entry.ValueKind != JsonValueKind.Object)
+            var (spell, claim, fileFindings) = ReadSpellFile(file);
+            findings.AddRange(fileFindings);
+            if (claim is not null)
             {
-                findings.Add(new SpellFinding(ContentSeverity.Error, SpellFinding.MalformedSpell, SpellsFileName, at,
-                    null, null, $"is {ContentProblem.Written(entry)}; it takes an object, one spell"));
+                claims.Add(claim with { Kept = spell is not null });
+            }
+
+            if (spell is null)
+            {
                 leftOut++;
                 continue;
             }
 
-            var errors = new List<(string At, string Message)>();
-            var (spell, id, name, position) =
-                ReadSpell(new JsonFields(entry, at, "a spell", (path, message) => errors.Add((path, message))));
-            SpellFinding Found(ContentSeverity severity, string category, string path, string message) =>
-                new(severity, category, SpellsFileName, path, id, name, message);
-
-            findings.AddRange(errors.Select(error =>
-                Found(ContentSeverity.Error, SpellFinding.MalformedSpell, error.At, error.Message)));
-            var kept = errors.Count == 0 && spell.Id >= 1;
-            if (ClaimedId(entry) is ({ } claimed and >= 1, var written))
-            {
-                claims.Add((claimed, at, $"{at}.{written}", name, kept));
-            }
-
-            if (!kept)
-            {
-                if (errors.Count == 0)
-                {
-                    findings.Add(Found(ContentSeverity.Warning, SpellFinding.LeftOut, $"{at}.id",
-                        $"is {spell.Id}; spells are numbered from 1. Left out."));
-                }
-
-                leftOut++;
-                continue;
-            }
-
-            if (position is not null)
-            {
-                findings.Add(Found(ContentSeverity.Warning, SpellFinding.DefaultUsed, position.Value.At,
-                    $"has no valid minimumPosition ('{position.Value.Written}'); using Standing."));
-            }
-
-            spells[spell.Id] = spell with { Source = new ContentSource(SpellsFileName, at) };
+            spells[spell.Id] = spell;
         }
 
-        // Neither file order nor entry order picks one: a reorder would change what a saved spell does
+        // Neither file order nor folders pick one: a move would change what a saved spell does
         foreach (var claimed in claims.GroupBy(claim => claim.Id).Select(claimed => claimed.ToList())
                      .Where(claimed => claimed.Count > 1))
         {
             foreach (var claim in claimed)
             {
                 var more = claimed.Count - 4;
-                var others = string.Join(", ", claimed.Where(other => other != claim).Take(3).Select(other => other.At))
+                var others = string.Join(", ", claimed.Where(other => other != claim).Take(3).Select(other => other.File))
                              + (more > 0 ? $" and {more} more" : "");
-                findings.Add(new SpellFinding(ContentSeverity.Error, SpellFinding.DuplicateId, SpellsFileName,
+                findings.Add(new SpellFinding(ContentSeverity.Error, SpellFinding.DuplicateId, claim.File,
                     claim.IdAt, claim.Id, claim.Name,
                     $"is {claim.Id}, as at {others}; no spell with this id counts until only one has it"));
             }
@@ -165,6 +104,113 @@ internal static partial class ContentLoader
         }
 
         return new SpellFile(spells, findings, leftOut);
+    }
+
+    /// <summary>
+    /// One spell file: the spell if it can be used, the id it claims if it can be read, and what was found. A file of
+    /// another version is told and read no further.
+    /// </summary>
+    private static (SpellMetadata? Spell, IdClaim? Claim, List<SpellFinding> Findings) ReadSpellFile(ContentFile file)
+    {
+        var findings = new List<SpellFinding>();
+        void FileError(string message) => findings.Add(new SpellFinding(
+            ContentSeverity.Error, SpellFinding.MalformedFile, file.Path, "", null, null, message));
+
+        JsonDocument document;
+        try
+        {
+            // The bytes, so UTF-8 that isn't valid is found rather than read as a replacement character
+            var bytes = File.ReadAllBytes(file.FullPath);
+            document = JsonDocument.Parse(bytes.AsMemory(bytes.AsSpan().StartsWith(Utf8Bom) ? Utf8Bom.Length : 0));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            FileError($"can't be read: {error.Message}");
+            return (null, null, findings);
+        }
+        catch (JsonException error)
+        {
+            FileError($"isn't JSON at line {error.LineNumber + 1}, column {error.BytePositionInLine + 1}: " +
+                      error.Message.Split(" LineNumber:")[0]);
+            return (null, null, findings);
+        }
+
+        using (document)
+        {
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                FileError($"is {ContentProblem.Written(root)}; it takes an object, one spell");
+                return (null, null, findings);
+            }
+
+            var errors = new List<(string At, string Message)>();
+            var fields = new JsonFields(root, "", "a spell", (path, message) => errors.Add((path, message)));
+            var (claimedId, idField) = ClaimedId(root);
+            SpellMetadata? spell = null;
+            int? id = claimedId;
+            string? name = null;
+            (string Written, string At)? position = null;
+            if (Version(fields))
+            {
+                (spell, id, name, position) = ReadSpell(fields);
+            }
+
+            SpellFinding Found(ContentSeverity severity, string category, string path, string message) =>
+                new(severity, category, file.Path, path, id, name, message);
+
+            findings.AddRange(errors.Select(error =>
+                Found(ContentSeverity.Error, SpellFinding.MalformedSpell, error.At, error.Message)));
+            var claim = claimedId is { } claimed and >= 1 ? new IdClaim(claimed, file.Path, idField, name) : null;
+            if (spell is null || errors.Count > 0)
+            {
+                return (null, claim, findings);
+            }
+
+            if (spell.Id < 1)
+            {
+                findings.Add(Found(ContentSeverity.Warning, SpellFinding.LeftOut, fields.At("id"),
+                    $"is {spell.Id}; spells are numbered from 1. Left out."));
+                return (null, claim, findings);
+            }
+
+            if (position is not null)
+            {
+                findings.Add(Found(ContentSeverity.Warning, SpellFinding.DefaultUsed, position.Value.At,
+                    $"has no valid minimumPosition ('{position.Value.Written}'); using Standing."));
+            }
+
+            return (spell with { Source = new ContentSource(file.Path) }, claim, findings);
+        }
+    }
+
+    /// <summary>A file's claim to an id, whether or not the file can be used.</summary>
+    /// <param name="IdAt">Its id field's name, as written</param>
+    /// <param name="Kept">Whether the spell would be used if no other file had its id</param>
+    private sealed record IdClaim(int Id, string File, string IdAt, string? Name, bool Kept = false);
+
+    /// <summary>
+    /// Whether the file says it is version 1, the version this reader reads; if not, an error at its version. Nothing
+    /// is guessed from the file's shape.
+    /// </summary>
+    private static bool Version(JsonFields spell)
+    {
+        if (!spell.Has("version"))
+        {
+            spell.Error("", "has no version; a spell file is version 1");
+            return false;
+        }
+
+        switch (spell.Value("version"))
+        {
+            case { ValueKind: JsonValueKind.Number } version when version.TryGetInt32(out var number) && number == 1:
+                return true;
+            case { } version:
+                spell.Error(spell.At("version"), $"is {ContentProblem.Written(version)}; a spell file is version 1");
+                return false;
+            default:
+                return false; // written twice, which is told
+        }
     }
 
     /// <summary>
@@ -446,7 +492,7 @@ internal static partial class ContentLoader
     /// field written twice, or of the wrong JSON type, is an error, and reads as not written; a null one reads as not
     /// written. <see cref="Unknown"/> then tells each field nothing read.
     /// </summary>
-    /// <param name="at">Where the object is, e.g. "spells[1].mechanics", or "" for the file itself</param>
+    /// <param name="at">Where the object is, e.g. "mechanics", or "" for the spell itself</param>
     /// <param name="owner">What the object is, for an unknown field: "a spell"</param>
     /// <param name="error">Where each error goes, by its path</param>
     private sealed class JsonFields(JsonElement written, string at, string owner, Action<string, string> error)
@@ -535,7 +581,8 @@ internal static partial class ContentLoader
             }
         }
 
-        private JsonElement? Value(string name)
+        /// <summary>A value, of any JSON type; null if not written, or written twice.</summary>
+        public JsonElement? Value(string name)
         {
             _read.Add(name);
             var copies = Written(name).ToList();

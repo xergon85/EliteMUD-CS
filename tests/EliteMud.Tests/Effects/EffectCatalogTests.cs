@@ -7,6 +7,7 @@ using EliteMud.Scripting;
 using EliteMud.Server;
 using EliteMud.Tests.Ai;
 using EliteMud.Tests.Server;
+using EliteMud.Tests.Spells;
 
 namespace EliteMud.Tests.Effects;
 
@@ -87,12 +88,9 @@ public sealed class EffectCatalogTests : IDisposable
     /// <summary>The content's spells and spell 998, marking, made of the effect given.</summary>
     private Dictionary<int, SpellMetadata> Spells(string effect)
     {
-        var file = JsonNode.Parse(File.ReadAllText(
-            Path.Combine(RealWorld.RepositoryRoot, "content", "spells", "spells.json")))!;
-        file["spells"]!.AsArray().Add(JsonNode.Parse(
-            $$"""{"id": 998, "name": "marking", "manaCost": 5, "targetType": "SingleAlly", "effects": [{{effect}}]}"""));
-        Directory.CreateDirectory(Path.Combine(_content, "spells"));
-        File.WriteAllText(Path.Combine(_content, "spells", "spells.json"), file.ToJsonString());
-        return ContentLoader.LoadSpells(_content).ToDictionary();
+        var spells = SpellTree.Shipped();
+        spells.Add("marking.json", JsonNode.Parse(
+            $$"""{"version": 1, "id": 998, "name": "marking", "manaCost": 5, "targetType": "SingleAlly", "effects": [{{effect}}]}""")!.AsObject());
+        return ContentLoader.LoadSpells(spells.WriteTo(_content)).ToDictionary();
     }
 }
