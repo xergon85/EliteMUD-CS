@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace EliteMud.Server;
 
 /// <summary>A file found under a content type's folder.</summary>
@@ -26,7 +28,8 @@ internal static class ContentDiscovery
 
     /// <summary>
     /// The JSON files under <paramref name="tree"/>. A link, to a folder or a file, isn't followed, so nothing outside
-    /// the tree is read and no folder is searched twice: it is told instead, as is a folder that can't be listed.
+    /// the tree is read and no folder is searched twice: it is told instead, as is a folder that can't be listed, and
+    /// a JSON name that isn't a regular file (a named pipe, a socket, a device), which reading could wait on forever.
     /// A file or folder whose name starts with a dot is skipped without a word: macOS leaves an AppleDouble file such
     /// as ._bless.json beside each file copied to another drive or unpacked, and no content file starts with a dot.
     /// </summary>
@@ -76,6 +79,10 @@ internal static class ContentDiscovery
                 else if (entry is DirectoryInfo inside)
                 {
                     folders.Push((inside, path));
+                }
+                else if (!IsRegularFile(entry.FullName))
+                {
+                    failures.Add(new DiscoveryFailure(path, "isn't a regular file"));
                 }
                 else
                 {
@@ -129,4 +136,33 @@ internal static class ContentDiscovery
     }
 
     private static bool IsJson(string name) => name.EndsWith(".json", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Whether the entry is a regular file, told from its type without opening it: opening a named pipe waits for a
+    /// writer. .NET doesn't give a file's type, so this asks the runtime's own native library for lstat, whose mode it
+    /// gives in fixed values on every Unix. Windows has no such files in a folder; one that can't be looked at is
+    /// taken as a file, which its reader then can't read and tells.
+    /// </summary>
+    private static bool IsRegularFile(string fullPath) =>
+        OperatingSystem.IsWindows() || NativeFile.LStat(fullPath, out var status) != 0
+                                    || (status.Mode & NativeFile.TypeMask) == NativeFile.Regular;
+
+    private static class NativeFile
+    {
+        public const int TypeMask = 0xF000;
+        public const int Regular = 0x8000;
+
+        /// <summary>
+        /// The start of the runtime's FileStatus: its flags, then the mode, the same since .NET Core 1; the size is
+        /// room for the rest, which isn't read.
+        /// </summary>
+        [StructLayout(LayoutKind.Explicit, Size = 512)]
+        public struct Status
+        {
+            [FieldOffset(4)] public int Mode;
+        }
+
+        [DllImport("libSystem.Native", EntryPoint = "SystemNative_LStat", CharSet = CharSet.Ansi, BestFitMapping = false)]
+        public static extern int LStat(string path, out Status status);
+    }
 }

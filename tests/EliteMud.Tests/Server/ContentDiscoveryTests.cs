@@ -1,3 +1,6 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Net.Sockets;
 using System.Text.Json;
 using EliteMud.Server;
 
@@ -99,6 +102,57 @@ public sealed class ContentDiscoveryTests : IDisposable
             ["rules/spells/binary.json", "rules/spells/broken.json", "rules/spells/locked.json"],
             found.Files.Select(file => file.Path));
         Assert.Empty(found.Failures);
+    }
+
+    /// <summary>
+    /// A named pipe and a socket named .json beside a spell: neither is a file to read (reading a pipe waits for a
+    /// writer), so each is told at its path without being opened, and the spell is found.
+    /// </summary>
+    [Fact]
+    public void WhatIsntARegularFile_IsTold_WithoutBeingOpened()
+    {
+        Write("s/bless.json", "{}");
+        if (!TryMakePipe(Path.Combine(_content, "s/pipe.json")))
+        {
+            return; // no named pipes here
+        }
+
+        using var socket = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+        socket.Bind(new UnixDomainSocketEndPoint(Path.Combine(_content, "s/so.json")));
+
+        var finding = Task.Run(() => ContentDiscovery.Find(_content, "s"));
+        Assert.True(finding.Wait(TimeSpan.FromSeconds(30)), "discovery is still waiting on the pipe");
+
+        Assert.Equal(["s/bless.json"], finding.Result.Files.Select(file => file.Path));
+        Assert.Equal(
+            [("s/pipe.json", "isn't a regular file"), ("s/so.json", "isn't a regular file")],
+            finding.Result.Failures.Select(failure => (failure.Path, failure.Reason)));
+    }
+
+    /// <summary>Makes a named pipe at <paramref name="path"/>; false where there is no mkfifo.</summary>
+    internal static bool TryMakePipe(string path)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return false;
+        }
+
+        try
+        {
+            using var mkfifo = Process.Start(new ProcessStartInfo("mkfifo") { ArgumentList = { path } })!;
+            mkfifo.WaitForExit();
+            return mkfifo.ExitCode == 0;
+        }
+        catch (Win32Exception)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Opens the pipe for writing and closes it, so whatever waits to read it ends.</summary>
+    internal static void ReleasePipe(string path)
+    {
+        using var writer = new FileStream(path, FileMode.Open, FileAccess.Write);
     }
 
     /// <summary>

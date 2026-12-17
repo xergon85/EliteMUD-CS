@@ -394,6 +394,32 @@ public sealed class SpellFileTests : IDisposable
         Assert.Equal(7, rules.SpellRegistry.GetAllSpells().Count);
     }
 
+    /// <summary>
+    /// A named pipe called pipe.json beside the spells: told as an error at it, never opened, so startup and --validate
+    /// don't wait on it, and the seven spells are read.
+    /// </summary>
+    [Fact]
+    public void ANamedPipe_IsAnError_AndDoesntHoldUpTheCheck()
+    {
+        var content = _content.Folder(SpellTree.Shipped());
+        var pipe = Path.Combine(content, "rules", "spells", "pipe.json");
+        if (!ContentDiscoveryTests.TryMakePipe(pipe))
+        {
+            return; // no named pipes here
+        }
+
+        var checking = Task.Run(() => SpellContent.Check(content, [("rules/spells/pipe.json", "isn't a regular file")]));
+        if (!checking.Wait(TimeSpan.FromSeconds(60)))
+        {
+            ContentDiscoveryTests.ReleasePipe(pipe);
+            Assert.Fail("the check is still waiting on the pipe");
+        }
+
+        var rules = checking.Result;
+        Assert.Equal(SpellFinding.MalformedFile, Assert.Single(rules.SpellFindings).Category);
+        Assert.Equal([1, 3, 5, 15, 16, 30, 32], rules.SpellRegistry.GetAllSpells().Select(spell => spell.Id.Value).Order());
+    }
+
     /// <summary>The bundle as it was before the split: the shipped spells in one file, at version 2.</summary>
     private static string OldBundle() => new JsonObject
     {
