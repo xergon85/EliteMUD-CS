@@ -133,6 +133,17 @@ public sealed class SpellValidationTests : IDisposable
             line => line.StartsWith($"Error\tBroken formula\tLua syntax error in formula {name} "));
     }
 
+    /// <summary>
+    /// The registry tells what it refuses only as findings, which startup logs once each (ReportSpells): it takes no
+    /// logger to tell them a second time.
+    /// </summary>
+    [Fact]
+    public void TheRegistry_TellsByFindingsOnly()
+    {
+        Assert.All(typeof(SpellRegistry).GetConstructors(), constructor => Assert.DoesNotContain(
+            constructor.GetParameters(), parameter => typeof(ILogger).IsAssignableFrom(parameter.ParameterType)));
+    }
+
     // ===== Scenario 2: one run, several mistakes =====
 
     /// <summary>

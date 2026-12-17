@@ -10,6 +10,7 @@ using EliteMud.Scripting;
 using EliteMud.Server;
 using EliteMud.Tests.Ai;
 using EliteMud.Tests.Server;
+using EliteMud.Tests.Spells;
 using Microsoft.Extensions.Logging.Testing;
 
 namespace EliteMud.Tests.Effects;
@@ -94,15 +95,12 @@ public sealed class EffectFieldsTests : IDisposable
         "effects[0] (heal) has amount twice")]
     public void ANameWrittenTwice_LeavesTheSpellOut(string effect, string why)
     {
-        var log = new FakeLogger<SpellRegistry>();
         var formulas = new FormulaEvaluator();
         var registry = new SpellRegistry(
-            new SpellMetadataRegistry(ContentLoader.LoadSpells(Written(effect))), formulas, Catalog(formulas), log);
+            new SpellMetadataRegistry(ContentLoader.LoadSpells(Written(effect))), formulas, Catalog(formulas));
 
         Assert.Null(registry.Find("test ward"));
-        Assert.Equal(
-            [$"Spell 997 'test ward' can't be cast: {why}. Neither cast nor setspell offers it."],
-            log.Collector.GetSnapshot().Select(record => record.Message));
+        Assert.Equal([(997, why)], registry.Refusals());
         Assert.Empty(FormulaChecker.Check(formulas, registry.GetAllSpells().OfType<IFormulaSource>()
             .SelectMany(spell => spell.FormulaSlots)));
     }
@@ -199,15 +197,12 @@ public sealed class EffectFieldsTests : IDisposable
         var left = Registry(Spell("""{"kind": "test-defaults"}"""), catalog: catalog, formulas: formulas).Find("test ward")!;
         var written = Registry(Spell("""{"kind": "test-defaults", "modifier": 3}"""), catalog: catalog, formulas: formulas)
             .Find("test ward")!;
-        var log = new FakeLogger<SpellRegistry>();
-        Registry(Spell("""{"kind": "test-defaults", "other": 1}"""), log, catalog, formulas);
+        var other = Registry(Spell("""{"kind": "test-defaults", "other": 1}"""), catalog, formulas);
 
         Assert.Equal(5, Use<Defaulted>(left).Fields.Get(steady).At(new LevelInputs(10)));
         Assert.Equal(3, Use<Defaulted>(written).Fields.Get(steady).At(new LevelInputs(10)));
-        Assert.Equal(
-            "Spell 997 'test ward' can't be cast: effects[0] (test-defaults) has 'other', which test-defaults doesn't " +
-            "take. Neither cast nor setspell offers it.",
-            Assert.Single(log.Collector.GetSnapshot(), record => record.Message.Contains("test ward")).Message);
+        Assert.Equal([(997, "effects[0] (test-defaults) has 'other', which test-defaults doesn't take")],
+            other.Refusals().Where(refusal => refusal.Id == 997));
     }
 
     /// <summary>An object takes its parts once, when it is made, so changing the array they came from changes nothing.</summary>
@@ -248,15 +243,12 @@ public sealed class EffectFieldsTests : IDisposable
     [InlineData("""{"kind": "heal", "kind": null, "amount": 7}""")]
     public void AKindWrittenTwice_LeavesTheSpellOut(string effect)
     {
-        var log = new FakeLogger<SpellRegistry>();
         var formulas = new FormulaEvaluator();
         var registry = new SpellRegistry(
-            new SpellMetadataRegistry(ContentLoader.LoadSpells(Written(effect))), formulas, Catalog(formulas), log);
+            new SpellMetadataRegistry(ContentLoader.LoadSpells(Written(effect))), formulas, Catalog(formulas));
 
         Assert.Null(registry.Find("test ward"));
-        Assert.Equal(
-            ["Spell 997 'test ward' can't be cast: effects[0] has kind twice. Neither cast nor setspell offers it."],
-            log.Collector.GetSnapshot().Select(record => record.Message));
+        Assert.Equal([(997, "effects[0] has kind twice")], registry.Refusals());
     }
 
     /// <summary>
@@ -395,14 +387,11 @@ public sealed class EffectFieldsTests : IDisposable
         "effects[0].modifiers[1].stat (test-fields) is 5; it takes the name of a stat effects can change")]
     public void AValueOfTheWrongShape_LeavesTheSpellOut_NamingItsPath(string modifiers, string why)
     {
-        var log = new FakeLogger<SpellRegistry>();
-        var registry = Registry(WardWith(effect => effect["modifiers"] = JsonNode.Parse(modifiers)), log);
+        var registry = Registry(WardWith(effect => effect["modifiers"] = JsonNode.Parse(modifiers)));
 
         Assert.Null(registry.Find("test ward"));
         Assert.NotNull(registry.Find("cure light"));
-        Assert.Equal(
-            [$"Spell 997 'test ward' can't be cast: {why}. Neither cast nor setspell offers it."],
-            log.Collector.GetSnapshot().Select(record => record.Message));
+        Assert.Equal([(997, why)], registry.Refusals());
         Assert.Empty(_handler.Asked);
     }
 
@@ -418,32 +407,30 @@ public sealed class EffectFieldsTests : IDisposable
         "effects[0].messages (test-fields) is text; it takes an object with recipient and room")]
     public void AMessageOfTheWrongShape_LeavesTheSpellOut_NamingItsPath(string messages, string why)
     {
-        var log = new FakeLogger<SpellRegistry>();
-        var registry = Registry(WardWith(effect => effect["messages"] = JsonNode.Parse(messages)), log);
+        var registry = Registry(WardWith(effect => effect["messages"] = JsonNode.Parse(messages)));
 
         Assert.Null(registry.Find("test ward"));
-        Assert.Equal(
-            [$"Spell 997 'test ward' can't be cast: {why}. Neither cast nor setspell offers it."],
-            log.Collector.GetSnapshot().Select(record => record.Message));
+        Assert.Equal([(997, why)], registry.Refusals());
     }
 
     /// <summary>Every problem of one effect is told at once, each at its path.</summary>
     [Fact]
     public void EveryProblem_IsToldAtOnce()
     {
-        var log = new FakeLogger<SpellRegistry>();
-        Registry(WardWith(effect =>
+        var registry = Registry(WardWith(effect =>
         {
             effect["duration"] = 1.5;
             effect["modifiers"]![0]!["stat"] = "hitrol";
             effect["colour"] = "blue";
-        }), log);
+        }));
 
         Assert.Equal(
-            "Spell 997 'test ward' can't be cast: effects[0] (test-fields) has 'colour', which test-fields doesn't " +
-            "take; effects[0].duration (test-fields) is 1.5, which isn't a whole number; effects[0].modifiers[0].stat " +
-            "(test-fields) is 'hitrol', which is no stat. Neither cast nor setspell offers it.",
-            Assert.Single(log.Collector.GetSnapshot()).Message);
+            [
+                (997, "effects[0] (test-fields) has 'colour', which test-fields doesn't take"),
+                (997, "effects[0].duration (test-fields) is 1.5, which isn't a whole number"),
+                (997, "effects[0].modifiers[0].stat (test-fields) is 'hitrol', which is no stat")
+            ],
+            registry.Refusals());
     }
 
     /// <summary>
@@ -476,13 +463,10 @@ public sealed class EffectFieldsTests : IDisposable
     [InlineData("to_hit", "effects[0].modifiers[0].stat (test-fields) is 'to_hit', a stat nothing can change")]
     public void AStatThatCantBeChanged_LeavesTheSpellOut_SayingWhy(string stat, string why)
     {
-        var log = new FakeLogger<SpellRegistry>();
-        var registry = Registry(WardWith(effect => effect["modifiers"]![0]!["stat"] = stat), log);
+        var registry = Registry(WardWith(effect => effect["modifiers"]![0]!["stat"] = stat));
 
         Assert.Null(registry.Find("test ward"));
-        Assert.Equal(
-            [$"Spell 997 'test ward' can't be cast: {why}. Neither cast nor setspell offers it."],
-            log.Collector.GetSnapshot().Select(record => record.Message));
+        Assert.Equal([(997, why)], registry.Refusals());
     }
 
     [Fact]
@@ -613,12 +597,10 @@ public sealed class EffectFieldsTests : IDisposable
     {
         var file = Spell(string.Join(", ", Enumerable.Repeat(Ward, effects)));
         file["spells"]!.AsArray().Single(spell => (int)spell!["id"]! == 997)!["targetType"] = target;
-        var log = new FakeLogger<SpellRegistry>();
 
-        Assert.Null(Registry(file, log).Find("test ward"));
-        Assert.Equal(
-            [$"Spell 997 'test ward' can't be cast: {why}. Neither cast nor setspell offers it."],
-            log.Collector.GetSnapshot().Select(record => record.Message));
+        var registry = Registry(file);
+        Assert.Null(registry.Find("test ward"));
+        Assert.Equal([(997, why)], registry.Refusals());
     }
 
     private Fielded Use(ISpellHandler spell, int level = 10) => Use<Fielded>(spell, level);
@@ -655,13 +637,12 @@ public sealed class EffectFieldsTests : IDisposable
             .Add(new FieldsEffect(), _handler);
 
     private SpellRegistry Registry(
-        JsonObject file, FakeLogger<SpellRegistry>? log = null, EffectCatalog? catalog = null,
+        JsonObject file, EffectCatalog? catalog = null,
         FormulaEvaluator? formulas = null)
     {
         formulas ??= new FormulaEvaluator();
         return new SpellRegistry(
-            new SpellMetadataRegistry(ContentLoader.LoadSpells(Folder(file))), formulas, catalog ?? Catalog(formulas),
-            log ?? new FakeLogger<SpellRegistry>());
+            new SpellMetadataRegistry(ContentLoader.LoadSpells(Folder(file))), formulas, catalog ?? Catalog(formulas));
     }
 
     private SpellRegistry Registry(string effect) => Registry(Spell(effect));

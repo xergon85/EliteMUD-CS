@@ -424,8 +424,7 @@ internal static class ServerBootstrap
             formulaEvaluator,
             skillRegistry,
             new SpellRegistry(
-                spellMetadataRegistry, formulaEvaluator, GameEffects.Catalog(formulaEvaluator, stats),
-                ServerLogging.Factory.CreateLogger<SpellRegistry>()),
+                spellMetadataRegistry, formulaEvaluator, GameEffects.Catalog(formulaEvaluator, stats)),
             rulesContent,
             loadErrors,
             stats,

@@ -127,7 +127,7 @@ public sealed class CastDamageTests : IDisposable
         _cast = new CommandRunner(
             new CastCommand(
                 new SpellRegistry(
-                    spellMetadata, formulas, GameEffects.Catalog(formulas, stats), NullLogger<SpellRegistry>.Instance),
+                    spellMetadata, formulas, GameEffects.Catalog(formulas, stats)),
                 new TargetFinder(_world),
                 new Attacks(AttackRules.Standard(_world)),
                 new SpellCasting(

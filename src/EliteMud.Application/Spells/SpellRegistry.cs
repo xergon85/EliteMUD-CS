@@ -3,15 +3,14 @@ using EliteMud.Application.Effects;
 using EliteMud.Application.World.Validation;
 using EliteMud.Game;
 using EliteMud.Scripting;
-using Microsoft.Extensions.Logging;
 
 namespace EliteMud.Application.Spells;
 
 /// <summary>
 /// The spells that can be cast: those written as a class, found by reflection, and those the content makes of effects
-/// (<see cref="EffectSpell"/>). A spell the content defines but that can't be cast is warned about and left out, so
-/// neither cast nor setspell offers it; characters keep knowing it. Each reason is a finding too
-/// (<see cref="Findings"/>).
+/// (<see cref="EffectSpell"/>). A spell the content defines but that can't be cast is left out, so neither cast nor
+/// setspell offers it; characters keep knowing it. Each reason is a finding (<see cref="Findings"/>), which is all it
+/// tells: startup logs them, and --validate prints them.
 ///
 /// Thread-safety: Dictionary is built once in constructor and never modified.
 /// </summary>
@@ -21,10 +20,9 @@ public sealed class SpellRegistry
     private readonly List<SpellFinding> _findings = [];
 
     public SpellRegistry(
-        SpellMetadataRegistry metadataRegistry, FormulaEvaluator formulaEvaluator, EffectCatalog effects,
-        ILogger<SpellRegistry> log)
+        SpellMetadataRegistry metadataRegistry, FormulaEvaluator formulaEvaluator, EffectCatalog effects)
     {
-        var written = DiscoverSpells(metadataRegistry, formulaEvaluator, log);
+        var written = DiscoverSpells(metadataRegistry, formulaEvaluator);
         foreach (var definition in metadataRegistry.GetAll())
         {
             IReadOnlyList<ContentProblem>? problems;
@@ -52,9 +50,6 @@ public sealed class SpellRegistry
 
             if (problems != null)
             {
-                log.LogWarning(
-                    "Spell {Id} '{Name}' can't be cast: {Why}. Neither cast nor setspell offers it.",
-                    definition.Id, definition.Name, string.Join("; ", problems.Select(problem => problem.Message)));
                 _findings.AddRange(problems.Select(problem => new SpellFinding(
                     ContentSeverity.Error, SpellFinding.CantBeCast, definition.Source?.File,
                     Join(definition.Source?.Path, problem.Path), definition.Id, definition.Name, problem.Message)));
@@ -96,11 +91,11 @@ public sealed class SpellRegistry
 
     /// <summary>
     /// Every spell written as a class in EliteMud.Application, by number. Each takes its metadata from the registry; one
-    /// the content doesn't define is left out, with a warning, before it is made.
+    /// the content doesn't define is left out, with a warning finding, before it is made.
     /// </summary>
     /// <exception cref="InvalidOperationException">If two classes are written for one number</exception>
     private Dictionary<SpellId, ISpellHandler> DiscoverSpells(
-        SpellMetadataRegistry metadataRegistry, FormulaEvaluator formulaEvaluator, ILogger log)
+        SpellMetadataRegistry metadataRegistry, FormulaEvaluator formulaEvaluator)
     {
         var spells = new Dictionary<SpellId, ISpellHandler>();
         var numbers = new Dictionary<SpellId, Type>();
@@ -122,8 +117,6 @@ public sealed class SpellRegistry
             if (!metadataRegistry.HasSpell(number))
             {
                 const string why = "is written for it in code, and the content has no definition of it to use";
-                log.LogWarning("Spell {Id}: {Class} {Why}. Neither cast nor setspell offers it.",
-                    number.Value, type.Name, why);
                 _findings.Add(new SpellFinding(
                     ContentSeverity.Warning, SpellFinding.LeftOut, null, "", number.Value, null, $"{type.Name} {why}"));
                 continue;

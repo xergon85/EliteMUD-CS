@@ -801,7 +801,7 @@ public sealed class CastCommandTests : IDisposable
         var formulas = new FormulaEvaluator();
         return new SetSpellCommandHandler(new SpellRegistry(
             new SpellMetadataRegistry(spells), formulas,
-            GameEffects.Catalog(formulas, new EffectiveStats(RulesContent.Empty)), NullLogger<SpellRegistry>.Instance));
+            GameEffects.Catalog(formulas, new EffectiveStats(RulesContent.Empty))));
     }
 
     private static void AssertPaidFor(TestConnection caster, SpellId spell)
