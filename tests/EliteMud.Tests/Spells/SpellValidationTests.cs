@@ -330,6 +330,30 @@ public sealed class SpellValidationTests : IDisposable
             lines);
     }
 
+    /// <summary>
+    /// No world, no skills/skills.json and a spell with a mistake: --validate tells all three, the skills as one error
+    /// rather than stopping at the first skill class that finds no metadata.
+    /// </summary>
+    [Fact]
+    public void NoZones_NoSkills_AndABadSpell_AreAllTold()
+    {
+        var file = BuffFixture.SpellsFile();
+        BuffFixture.Spell(file, 16)["manaCost"] = new JsonObject();
+        var content = Content(file, zones: false);
+        Directory.Delete(Path.Combine(content, "skills"));
+
+        var output = new StringWriter();
+        var errors = ServerBootstrap.ValidateContent(content, output);
+
+        var lines = output.ToString().Split(Environment.NewLine);
+        Assert.Contains(lines, line => line.StartsWith("Error\tNo world content\t"));
+        Assert.Contains(lines, line => line.StartsWith("Error\tBroken rules content\tskills/skills.json: ")
+                                       && line.Contains("skill metadata not found in registry"));
+        Assert.Contains("Error\tMalformed spell\tspells/spells.json, spells[4].manaCost (spell 16 'cure light')\t" +
+                        "is an object; it takes a whole number", lines);
+        Assert.Equal(3, errors);
+    }
+
     /// <summary>A file that isn't JSON: the file and where the parser stopped; the world is still checked.</summary>
     [Fact]
     public void AFileThatIsNotJson_IsToldWithItsLine_AndTheRestIsChecked()

@@ -127,7 +127,7 @@ internal static class ServerBootstrap
             .AddSingleton(scriptEngine)
             .AddSingleton(skillMetadataRegistry)
             .AddSingleton(spellMetadataRegistry)
-            .AddSingleton(skillRegistry)
+            .AddSingleton(skillRegistry!) // null only for --validate
             .AddSingleton(spellRegistry)
             .AddSingleton(AffectDefinitions.Of(spellRegistry))
             .AddSingleton(formulaEvaluator)
@@ -316,7 +316,9 @@ internal static class ServerBootstrap
             ? [new ContentFinding(ContentSeverity.Error, "No world content", zonesDirectory, "no grouped zone files")]
             : Validate(world, mobs, objects, zones, itemFindings, contentRoot).ToList();
 
-        var rules = BuildRules(contentRoot);
+        // Skills are checked only so far as startup does; their failing must not hide the spells' findings
+        string? skillsError = null;
+        var rules = BuildRules(contentRoot, error => skillsError = $"skills/skills.json: {error.Message}");
         findings.AddRange(rules.SpellFindings.Select(finding => finding.ToContentFinding()));
         output.WriteLine();
         foreach (var line in ContentValidationReport.Details(findings))
@@ -326,6 +328,7 @@ internal static class ServerBootstrap
 
         var rulesErrors = rules.LoadErrors
             .Concat(RulesContentLoader.CheckClassReferences(rules.Rules, rules.Skills.GetAll(), rules.Spells.GetAll()))
+            .Concat(skillsError is null ? [] : [skillsError])
             .ToList();
         foreach (var error in rulesErrors)
         {
@@ -391,7 +394,11 @@ internal static class ServerBootstrap
     /// Load the class, race and progression rules and the skill and spell metadata, and create the skills and spells,
     /// with the effects' handlers. Used by startup and by "--validate".
     /// </summary>
-    internal static LoadedRules BuildRules(string contentRoot)
+    /// <param name="skillsFailed">
+    /// For --validate: told why the skill classes couldn't be made, which then leaves <see cref="LoadedRules.SkillRegistry"/>
+    /// null so the rest is still checked. Without it, as at startup, that stops with the exception.
+    /// </param>
+    internal static LoadedRules BuildRules(string contentRoot, Action<Exception>? skillsFailed = null)
     {
         var (rulesContent, loadErrors) = RulesContentLoader.Load(contentRoot);
         var stats = new EffectiveStats(rulesContent);
@@ -399,12 +406,23 @@ internal static class ServerBootstrap
         var spellFile = ContentLoader.ReadSpells(contentRoot);
         var spellMetadataRegistry = new SpellMetadataRegistry(spellFile.Spells);
         var formulaEvaluator = new FormulaEvaluator();
+        Application.Skills.SkillRegistry? skillRegistry = null;
+        try
+        {
+            skillRegistry = new Application.Skills.SkillRegistry(skillMetadataRegistry, formulaEvaluator);
+        }
+        catch (System.Reflection.TargetInvocationException error)
+            when (skillsFailed is not null && error.InnerException is InvalidOperationException missing)
+        {
+            // A skill class, made by reflection, that finds no metadata of its own
+            skillsFailed(missing);
+        }
 
         return new LoadedRules(
             skillMetadataRegistry,
             spellMetadataRegistry,
             formulaEvaluator,
-            new Application.Skills.SkillRegistry(skillMetadataRegistry, formulaEvaluator),
+            skillRegistry,
             new SpellRegistry(
                 spellMetadataRegistry, formulaEvaluator, GameEffects.Catalog(formulaEvaluator, stats),
                 ServerLogging.Factory.CreateLogger<SpellRegistry>()),
@@ -419,7 +437,7 @@ internal static class ServerBootstrap
         SkillMetadataRegistry Skills,
         SpellMetadataRegistry Spells,
         FormulaEvaluator Formulas,
-        Application.Skills.SkillRegistry SkillRegistry,
+        Application.Skills.SkillRegistry? SkillRegistry,
         SpellRegistry SpellRegistry,
         RulesContent Rules,
         IReadOnlyList<string> LoadErrors,
@@ -438,12 +456,12 @@ internal static class ServerBootstrap
     /// </summary>
     internal static IReadOnlyList<string> CheckFormulas(
         FormulaEvaluator formulaEvaluator,
-        Application.Skills.SkillRegistry skillRegistry,
+        Application.Skills.SkillRegistry? skillRegistry,
         SpellRegistry spellRegistry,
         RulesContent rulesContent)
     {
-        var sources = skillRegistry.GetAllActiveSkills().Cast<object>()
-            .Concat(skillRegistry.GetAllPassiveSkills())
+        var sources = (skillRegistry?.GetAllActiveSkills().Cast<object>() ?? [])
+            .Concat(skillRegistry?.GetAllPassiveSkills() ?? [])
             .Concat(spellRegistry.GetAllSpells())
             .OfType<IFormulaSource>();
 
