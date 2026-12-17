@@ -34,6 +34,30 @@ public sealed class SpellFixtureTests : IDisposable
     }
 
     /// <summary>
+    /// The same with the content's folders named Spells and Rules: on a file system that doesn't tell case apart they
+    /// are spells and rules, so neither is linked, and the real files keep what they say; where case counts, they
+    /// aren't linked either.
+    /// </summary>
+    [Fact]
+    public void FoldersNamedInAnotherCase_AreNotLinkedEither()
+    {
+        var real = Path.Combine(_repository, "content");
+        var bundle = Path.Combine(Directory.CreateDirectory(Path.Combine(real, "Spells")).FullName, "spells.json");
+        File.WriteAllText(bundle, "the real bundle");
+        var armor = Path.Combine(Directory.CreateDirectory(Path.Combine(real, "Rules", "spells")).FullName, "armor.json");
+        File.WriteAllText(armor, "the real armor");
+        using var content = new SpellContent(_repository);
+        var spells = new SpellTree();
+        spells.Text("armor.json", "the test's armor");
+
+        var copy = content.Folder(spells, zones: false, bundle: "the test's bundle");
+
+        Assert.Equal("the real bundle", File.ReadAllText(bundle));
+        Assert.Equal("the real armor", File.ReadAllText(armor));
+        Assert.All(new[] { "Spells", "Rules" }, folder => Assert.Null(new DirectoryInfo(Path.Combine(copy, folder)).LinkTarget));
+    }
+
+    /// <summary>
     /// A hidden file and folder beside the spells, as macOS leaves them (._bless.json): the tests' own readers of the
     /// content skip them as the game does, so they see the seven spells.
     /// </summary>

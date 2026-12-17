@@ -22,8 +22,9 @@ internal sealed class SpellContent(string? repository = null) : IDisposable
 
     /// <summary>
     /// A copy of the content with these spell files, its other folders and the zones beside it linked to the real ones
-    /// (no zones if not), and the old file of every spell when given. Neither rules nor spells is linked, so nothing
-    /// written in the copy goes through to the real content.
+    /// (no zones if not), and the old file of every spell when given. Neither rules nor spells is linked, in any case
+    /// (Spells is spells on a file system that doesn't tell case apart), so nothing written in the copy goes through to
+    /// the real content.
     /// </summary>
     public string Folder(SpellTree? spells, bool zones = true, string? bundle = null)
     {
@@ -31,7 +32,7 @@ internal sealed class SpellContent(string? repository = null) : IDisposable
         _roots.Add(root);
         var content = Directory.CreateDirectory(Path.Combine(root, "content")).FullName;
         foreach (var folder in Directory.GetDirectories(Path.Combine(_repository, "content"))
-                     .Where(folder => Path.GetFileName(folder) is not ("rules" or "spells")))
+                     .Where(folder => !new[] { "rules", "spells" }.Contains(Path.GetFileName(folder), StringComparer.OrdinalIgnoreCase)))
         {
             Directory.CreateSymbolicLink(Path.Combine(content, Path.GetFileName(folder)), folder);
         }
