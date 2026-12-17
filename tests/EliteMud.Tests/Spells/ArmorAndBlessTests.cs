@@ -312,7 +312,7 @@ public sealed class ArmorAndBlessTests : IDisposable
         var error = Assert.Single(ServerBootstrap.CheckFormulas(rules.Formulas, rules.SkillRegistry,
             rules.SpellRegistry, RulesContentLoader.Load(Path.Combine(RealWorld.RepositoryRoot, "content")).Rules));
 
-        Assert.Contains("formula test blessing.effects[0].modifiers[0].modifier (", error);
+        Assert.Contains("formula rules/spells/test-blessing.json, effects[0].modifiers[0].modifier (spell 998 'test blessing') (", error);
         Assert.Contains("uses random, which it can't", error);
     }
 

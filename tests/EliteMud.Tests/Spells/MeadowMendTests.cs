@@ -126,7 +126,8 @@ public sealed class MeadowMendTests : IDisposable
     [Fact]
     public void AnAmountOfQuotedDigits_IsABrokenFormula()
     {
-        var content = Folder(WithMeadowMend("""{"kind": "heal", "amount": "7"}"""));
+        var spells = WithMeadowMend("""{"kind": "heal", "amount": "7"}""");
+        var content = Folder(spells);
         File.Copy(
             Path.Combine(RealWorld.RepositoryRoot, "content", "skills", "skills.json"),
             Path.Combine(Directory.CreateDirectory(Path.Combine(content, "skills")).FullName, "skills.json"));
@@ -137,7 +138,8 @@ public sealed class MeadowMendTests : IDisposable
             RulesContentLoader.Load(Path.Combine(RealWorld.RepositoryRoot, "content")).Rules);
 
         var error = Assert.Single(errors);
-        Assert.StartsWith("Lua syntax error in formula meadow mend.effects[0].amount (\"7\")", error);
+        Assert.StartsWith(
+            $"Lua syntax error in formula {spells.FileOf(999)}, effects[0].amount (spell 999 'meadow mend') (\"7\")", error);
     }
 
     /// <summary>Scenario 2: what the heal restored, not what it asked for, is in the messages.</summary>
@@ -386,7 +388,7 @@ public sealed class MeadowMendTests : IDisposable
             RulesContentLoader.Load(Path.Combine(RealWorld.RepositoryRoot, "content")).Rules);
 
         var error = Assert.Single(errors);
-        Assert.Contains($"{name}.effects[0].amount", error);
+        Assert.Contains($"{file.FileOf(id)}, effects[0].amount (spell {id} '{name}')", error);
         Assert.Contains("syntax error", error);
     }
 

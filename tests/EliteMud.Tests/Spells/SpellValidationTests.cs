@@ -133,9 +133,9 @@ public sealed class SpellValidationTests : IDisposable
     /// mechanics.durationFormula or mechanics.healingFormula.
     /// </summary>
     [Theory]
-    [InlineData(1, "durationFormula", "armor.mechanics.durationFormula")]
-    [InlineData(1, "armorClassBonusFormula", "armor.mechanics.armorClassBonusFormula")]
-    [InlineData(16, "healingFormula", "cure light.mechanics.healingFormula")]
+    [InlineData(1, "durationFormula", "rules/spells/armor.json, mechanics.durationFormula (spell 1 'armor')")]
+    [InlineData(1, "armorClassBonusFormula", "rules/spells/armor.json, mechanics.armorClassBonusFormula (spell 1 'armor')")]
+    [InlineData(16, "healingFormula", "rules/spells/cure-light.json, mechanics.healingFormula (spell 16 'cure light')")]
     public void AnOldFormula_IsToldWhereItIsWritten(int id, string field, string name)
     {
         var file = SpellTree.Shipped();

@@ -187,7 +187,7 @@ public sealed class BuffContentTests : IDisposable
 
         var error = Assert.Single(CheckFormulas(rules));
 
-        Assert.Contains("armor.mechanics.armorClassBonusFormula", error);
+        Assert.Contains($"{file.FileOf(Armor)}, mechanics.armorClassBonusFormula (spell 1 'armor')", error);
         Assert.Contains("syntax error", error);
     }
 
@@ -316,7 +316,7 @@ public sealed class BuffContentTests : IDisposable
         Assert.Null(left.SpellRegistry.Find("armor"));
         Assert.Empty(CheckFormulas(left));
         Assert.NotNull(stopped.SpellRegistry.Find("armor"));
-        Assert.Contains("armor.effects[0].duration", Assert.Single(CheckFormulas(stopped)));
+        Assert.Contains($"{broken.FileOf(Armor)}, effects[0].duration (spell 1 'armor')", Assert.Single(CheckFormulas(stopped)));
     }
 
     private async Task AssertArmorIsOut(TestGame game, string why)

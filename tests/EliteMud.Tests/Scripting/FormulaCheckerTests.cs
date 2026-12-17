@@ -104,7 +104,8 @@ public class FormulaCheckerTests
         Assert.NotEmpty(skills);
 
         var missing = new List<string>();
-        foreach (var entry in skills.Concat(spells))
+        // A spell names a formula by the field as its file writes it; a skill by the field alone
+        foreach (var (entry, mechanicsAt) in skills.Select(skill => (skill, "")).Concat(spells.Select(spell => (spell, "mechanics."))))
         {
             var name = entry.GetProperty("name").GetString();
             if (entry.TryGetProperty("effects", out var effects))
@@ -125,7 +126,7 @@ public class FormulaCheckerTests
                 .Where(field => field.Name.EndsWith("Formula", StringComparison.Ordinal)
                                 && field.Value.ValueKind == JsonValueKind.String
                                 && !field.Value.GetString()!.StartsWith("NOT_YET", StringComparison.Ordinal))
-                .Select(field => $"{name}.{field.Name}")
+                .Select(field => $"{name}.{mechanicsAt}{field.Name}")
                 .Where(slotName => !slots.Contains(slotName) && !KnownUnusedFormulas.Contains(slotName)));
         }
 

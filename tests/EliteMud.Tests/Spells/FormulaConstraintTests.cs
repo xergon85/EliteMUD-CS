@@ -111,10 +111,10 @@ public sealed class FormulaConstraintTests : IDisposable
         foreach (var (id, field, formula, refused) in Cases)
         {
             var path = field == "duration" ? "effects[0].duration" : "effects[0].modifiers[0].modifier";
-            var named = $"Formula {Name(id)}.{path} ({formula}) ";
+            var named = $"Formula rules/spells/{Name(id).Replace(' ', '-')}.json, {path} (spell {id} '{Name(id)}') ({formula}) ";
             if (refused is null)
             {
-                Assert.DoesNotContain($"{Name(id)}.", told);
+                Assert.DoesNotContain($"'{Name(id)}'", told);
             }
             else
             {

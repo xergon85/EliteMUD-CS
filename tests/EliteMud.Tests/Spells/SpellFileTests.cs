@@ -420,6 +420,40 @@ public sealed class SpellFileTests : IDisposable
         Assert.Equal([1, 3, 5, 15, 16, 30, 32], rules.SpellRegistry.GetAllSpells().Select(spell => spell.Id.Value).Order());
     }
 
+    /// <summary>
+    /// A broken formula in a spell whose file was renamed and moved, written in code (magic missile) or as an effect
+    /// (cure light): startup refuses it, and --validate tells it, at the file and the field as written, not by the
+    /// spell's name alone.
+    /// </summary>
+    [Theory]
+    [InlineData(32, "magic missile", "mechanics.damageFormula")]
+    [InlineData(16, "cure light", "effects[0].amount")]
+    public void ABrokenFormula_IsToldAtItsFileAndField(int id, string name, string field)
+    {
+        var spells = SpellTree.Shipped();
+        spells.Move(id, "wards/divine/favor.json");
+        var spell = spells.Spell(id);
+        if (field.StartsWith("mechanics", StringComparison.Ordinal))
+        {
+            spell["mechanics"]!["damageFormula"] = "return lvel";
+        }
+        else
+        {
+            spell["effects"]![0]!["amount"] = "return lvel";
+        }
+
+        var content = _content.Folder(spells);
+        var at = $"formula rules/spells/wards/divine/favor.json, {field} (spell {id} '{name}') (\"return lvel\")";
+
+        var stopped = Assert.Throws<ContentConfigurationException>(
+            () => ServerBootstrap.StopOnBrokenRules(ServerBootstrap.BuildRules(content)));
+        Assert.Contains($"\n  {at} reads unknown variable(s) 'lvel'", stopped.Message);
+        var output = new StringWriter();
+        Assert.Equal(1, ServerBootstrap.ValidateContent(content, output));
+        Assert.Contains(output.ToString().Split(Environment.NewLine),
+            line => line.StartsWith($"Error\tBroken formula\t{at} reads unknown variable(s) 'lvel'", StringComparison.Ordinal));
+    }
+
     /// <summary>The bundle as it was before the split: the shipped spells in one file, at version 2.</summary>
     private static string OldBundle() => new JsonObject
     {

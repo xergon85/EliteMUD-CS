@@ -459,12 +459,15 @@ internal static class ServerBootstrap
         SpellRegistry spellRegistry,
         RulesContent rulesContent)
     {
-        var sources = (skillRegistry?.GetAllActiveSkills().Cast<object>() ?? [])
+        var skills = (skillRegistry?.GetAllActiveSkills().Cast<object>() ?? [])
             .Concat(skillRegistry?.GetAllPassiveSkills() ?? [])
-            .Concat(spellRegistry.GetAllSpells())
             .OfType<IFormulaSource>();
+        var spells = spellRegistry.GetAllSpells().SelectMany(spell => spell is IFormulaSource source
+            ? source.FormulaSlots.Select(slot => slot with { Name = SpellFormulaAt(spell, slot.Name) })
+            : []);
 
-        var slots = sources.SelectMany(source => source.FormulaSlots)
+        var slots = skills.SelectMany(source => source.FormulaSlots)
+            .Concat(spells)
             .Concat(rulesContent.LevelUpProfiles.Values.SelectMany(LevelUpFormulaSlots))
             .Append(new FormulaSlot(
                 "progression/rules.maxGainFormula",
@@ -472,6 +475,18 @@ internal static class ServerBootstrap
                 typeof(Application.Formulas.GainCapInputs),
                 FormulaResult.Number));
         return FormulaChecker.Check(formulaEvaluator, slots);
+    }
+
+    /// <summary>
+    /// Where a spell's formula is written, told as a spell finding is: "rules/spells/wards/favor.json,
+    /// mechanics.damageFormula (spell 32 'magic missile')". A spell names its formulas "name.field", the field as
+    /// written in its file.
+    /// </summary>
+    private static string SpellFormulaAt(ISpellHandler spell, string slot)
+    {
+        var field = slot.StartsWith($"{spell.Name}.", StringComparison.Ordinal) ? slot[(spell.Name.Length + 1)..] : slot;
+        return new SpellFinding(ContentSeverity.Error, "", spell.Metadata.Source?.File, field, spell.Id.Value, spell.Name, "")
+            .Location;
     }
 
     private static IEnumerable<FormulaSlot> LevelUpFormulaSlots(LevelUpProfileDefinition profile)
