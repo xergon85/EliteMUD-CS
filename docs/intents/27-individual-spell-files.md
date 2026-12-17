@@ -69,10 +69,22 @@ and startup's summary line.
    30 and 32 bind. Keep casts, saves, class access, formulas and prefix order.
    Convert tests that open or rewrite the aggregate, including formula checks.
    Prove they still visit the shipped spells and cannot pass on an empty scan.
-   - Tests: `SpellFileTests.TheSplit_KeepsEverySpell_AsTheBundleHadIt` reads the bundle from Git
-     (`git show f497822:content/spells/spells.json`), so no copy of it ships: each of its seven entries equals its
-     file, field for field, without `version`, which is `1`; each file is named after its spell; the real content
-     reads with no finding and each spell's source is its own file. `APrefix_FindsTheLowestNumber_WhateverTheFileOrder`
+   - The comparison was run once, when the spells were split, so no copy of the bundle ships and the suite doesn't
+     need the Git history: each entry of `git show f497822:content/spells/spells.json`, parsed, equals its file
+     parsed without `version`, which is `1` (`7 of 7 bundle entries equal their files without version`):
+
+     ```sh
+     git show f497822:content/spells/spells.json | python3 -c '
+     import json, sys, glob
+     bundle = json.load(sys.stdin)["spells"]
+     files = {}
+     for path in glob.glob("content/rules/spells/**/*.json", recursive=True):
+         spell = json.load(open(path)); assert spell.pop("version") == 1; files[spell["id"]] = spell
+     assert sorted(files) == sorted(entry["id"] for entry in bundle)
+     assert all(files[entry["id"]] == entry for entry in bundle)'
+     ```
+   - Tests: `SpellFileTests.TheShippedSpells_AreOneFileEach_AtVersion1` (each file named after its spell, at version
+     1; the real content reads with no finding, the seven ids, each spell's source its own file). `APrefix_FindsTheLowestNumber_WhateverTheFileOrder`
      (cure critic moved to `z/cure-critic.json`: `cure` is still 15). `SpellValidationTests.TheContent_HasNoSpellFinding_AndEverySpellBinds`
      (no finding, the seven cast, none disabled). Every test that opened or rewrote the bundle now takes a
      `SpellTree`: the validation, buff, Meadow Mend, Meadow Ward, missing-armor, formula-constraint, effect-field,
@@ -103,7 +115,10 @@ and startup's summary line.
      permissions: `rules/spells/locked`, `can't be listed: ...`; skipped as root or on Windows),
      `ALink_IsNotFollowed_AndIsTold` (a link to the tree itself, to `world/notes` and to a JSON file outside: each
      `is a link, which isn't followed`; a link named `readme.txt` is no JSON file and isn't told),
-     `AMissingTree_IsNotFound` and `ATreeOutsideTheContent_IsRefused` (`../elsewhere`, `/etc`).
+     `AMissingTree_IsNotFound` and `ATreeOutsideTheContent_IsRefused` (`../elsewhere`, `/etc`). From the Codex review,
+     each seen failing first: `ALinkOnTheWayToTheTree_IsNotFollowed` (`rules` or `rules/spells` a link elsewhere: told
+     at the link, nothing found) and `AFolderOnTheWayThatCantBeListed_IsTold` (`rules` without permissions: `can't be
+     listed` at `rules`, rather than a tree that isn't there and a warning).
      `ContentDiscoveryRuleTests.Discovery_KnowsNoSpell_NoGame_AndNoJson` (ArchUnit: the discovery types depend on
      nothing in `System.Text.Json`, `EliteMud.Game` or `EliteMud.Application`, no type named `*Spell*` and not
      `ContentLoader`; the same rule on `ContentLoader` fails, so the rule sees dependencies) and
@@ -199,8 +214,9 @@ public static SpellFile ReadSpells(string contentRoot);
   bundle's entry with its own formatting and `"version": 1` before `id`.
 - Server, `ContentDiscovery.cs`: new. A folder is listed with hidden entries included; each entry that is a folder
   or a `.json` file (any case) is a file found, a folder to search, or, if it is a link, a failure. The tree must
-  be inside the content folder (no rooted path, no `..`). A missing tree is `Found: false`, a file in its place a
-  failure.
+  be inside the content folder (no rooted path, no `..`), and is found one part of its path at a time, so a link or a
+  folder that can't be listed on the way is a failure there; a missing tree is `Found: false` with no failure, a file
+  in its place a failure.
 - Server, `ContentLoader.Spells.cs`: `ReadSpells` reports `spells/spells.json` if it is there (`Old spell file`),
   each discovery failure (`Malformed spell file`), and no spell file as a warning unless the old file says it
   already; then reads each file: bytes, JSON, an object, then `version` (`Version`, through the same `JsonFields`, so
@@ -243,7 +259,6 @@ public static SpellFile ReadSpells(string contentRoot);
 - As in #184, a spell left out when read isn't bound, so its binding mistakes show once the first is fixed: bless
   misspelled and claimed twice tells the duplicate only.
 - With no spell file at all, the three spell classes still add a warning each.
-- `TheSplit_KeepsEverySpell_AsTheBundleHadIt` needs the Git history with `f497822`; a shallow clone fails it.
 - Hidden files are read, so an editor's or a file system's hidden `.json` (macOS `._bless.json`) is an error at it.
 - The vision note's [Organizing content for builders](../vision/content-tooling-and-export.md#organizing-content-for-builders)
   still describes one file per spell as an experiment to try.

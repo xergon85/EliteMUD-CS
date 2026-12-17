@@ -15,7 +15,7 @@ public sealed class ContentDiscoveryTests : IDisposable
 
     public void Dispose()
     {
-        if (_locked is not null)
+        if (_locked is not null && !OperatingSystem.IsWindows())
         {
             File.SetUnixFileMode(_locked, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         }
@@ -152,6 +152,58 @@ public sealed class ContentDiscoveryTests : IDisposable
                 ("rules/spells/wards/loop", "is a link, which isn't followed")
             ],
             found.Failures.Select(failure => (failure.Path, failure.Reason)));
+    }
+
+    /// <summary>
+    /// The tree itself, or a folder on the way to it, as a link to somewhere else: not followed, told at the link, and
+    /// nothing found.
+    /// </summary>
+    [Theory]
+    [InlineData("rules")]
+    [InlineData("rules/spells")]
+    public void ALinkOnTheWayToTheTree_IsNotFollowed(string linked)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return; // making links needs rights Windows doesn't give by default
+        }
+
+        Write("elsewhere/spells/bless.json", "{}");
+        if (linked != "rules")
+        {
+            Directory.CreateDirectory(Path.Combine(_content, "rules"));
+        }
+
+        Directory.CreateSymbolicLink(Path.Combine(_content, linked),
+            Path.Combine(_content, linked == "rules" ? "elsewhere" : "elsewhere/spells"));
+
+        var found = ContentDiscovery.Find(_content, "rules/spells");
+
+        Assert.Equal((false, 0), (found.Found, found.Files.Count));
+        Assert.Equal((linked, "is a link, which isn't followed"), Assert.Single(found.Failures) is var failure
+            ? (failure.Path, failure.Reason)
+            : default);
+    }
+
+    /// <summary>A folder on the way to the tree that can't be listed: told there, not taken for a tree that isn't there.</summary>
+    [Fact]
+    public void AFolderOnTheWayThatCantBeListed_IsTold()
+    {
+        if (OperatingSystem.IsWindows() || Environment.UserName == "root")
+        {
+            return; // permissions don't keep root or Windows out
+        }
+
+        Write("rules/spells/bless.json", "{}");
+        _locked = Path.Combine(_content, "rules");
+        File.SetUnixFileMode(_locked, UnixFileMode.None);
+
+        var found = ContentDiscovery.Find(_content, "rules/spells");
+
+        Assert.Equal((false, 0), (found.Found, found.Files.Count));
+        var failure = Assert.Single(found.Failures);
+        Assert.Equal("rules", failure.Path);
+        Assert.StartsWith("can't be listed: ", failure.Reason);
     }
 
     /// <summary>No folder: not found, nothing in it, and no failure; a file in its place is told.</summary>

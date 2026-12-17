@@ -37,16 +37,14 @@ internal static class ContentDiscovery
             throw new ArgumentException($"'{tree}' isn't a folder inside the content folder", nameof(tree));
         }
 
-        var top = Path.Combine(contentRoot, tree);
-        if (!Directory.Exists(top))
+        if (Top(contentRoot, tree, out var top) is { } refused)
         {
-            return new DiscoveredFiles(false, [],
-                File.Exists(top) ? [new DiscoveryFailure(tree, "is a file, not a folder")] : []);
+            return new DiscoveredFiles(false, [], refused.Reason is null ? [] : [new DiscoveryFailure(refused.Path, refused.Reason)]);
         }
 
         var files = new List<ContentFile>();
         var failures = new List<DiscoveryFailure>();
-        var folders = new Stack<(DirectoryInfo Folder, string Path)>([(new DirectoryInfo(top), tree)]);
+        var folders = new Stack<(DirectoryInfo Folder, string Path)>([(top!, tree)]);
         while (folders.TryPop(out var next))
         {
             List<FileSystemInfo> entries;
@@ -87,6 +85,45 @@ internal static class ContentDiscovery
         return new DiscoveredFiles(true,
             files.OrderBy(file => file.Path, StringComparer.Ordinal).ToList(),
             failures.OrderBy(failure => failure.Path, StringComparer.Ordinal).ToList());
+    }
+
+    /// <summary>
+    /// The tree's folder, found one part of its path at a time from the content folder, so that a link on the way, or a
+    /// folder that can't be listed, is told rather than followed or taken for one that isn't there.
+    /// </summary>
+    /// <returns>Null if found; else where and why not, with no reason if it simply isn't there</returns>
+    private static (string Path, string? Reason)? Top(string contentRoot, string tree, out DirectoryInfo? top)
+    {
+        top = new DirectoryInfo(contentRoot);
+        var path = "";
+        foreach (var part in tree.Split('/', '\\', StringSplitOptions.RemoveEmptyEntries))
+        {
+            FileSystemInfo? entry;
+            try
+            {
+                entry = top.EnumerateFileSystemInfos(part, Entries).FirstOrDefault(found => found.Name == part);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                return (path.Length == 0 ? tree : path, $"can't be listed: {error.Message}");
+            }
+
+            path = path.Length == 0 ? part : $"{path}/{part}";
+            switch (entry)
+            {
+                case null:
+                    return (path, null);
+                case { LinkTarget: not null }:
+                    return (path, "is a link, which isn't followed");
+                case DirectoryInfo folder:
+                    top = folder;
+                    break;
+                default:
+                    return (path, "is a file, not a folder");
+            }
+        }
+
+        return null;
     }
 
     private static bool IsJson(string name) => name.EndsWith(".json", StringComparison.OrdinalIgnoreCase);

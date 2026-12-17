@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.Json.Nodes;
 using EliteMud.Application.Affects;
 using EliteMud.Application.Session;
@@ -39,27 +38,20 @@ public sealed class SpellFileTests : IDisposable
     // ===== Scenario 1: seven spells survive the split =====
 
     /// <summary>
-    /// Each shipped file is the bundle's entry as it was at f497822, field for field, with "version": 1 beside its id;
-    /// its name is the spell's, and the content reads it at its own path.
+    /// The seven shipped spells, one file each, named after the spell, at version 1, read with no finding, each from
+    /// its own file. That each is the bundle's entry as it was at f497822, field for field, was checked once when they
+    /// were split (docs/intents/27-individual-spell-files.md).
     /// </summary>
     [Fact]
-    public void TheSplit_KeepsEverySpell_AsTheBundleHadIt()
+    public void TheShippedSpells_AreOneFileEach_AtVersion1()
     {
-        var bundle = JsonNode.Parse(Git("show", "f497822:content/spells/spells.json"))!["spells"]!.AsArray();
         var shipped = SpellTree.Shipped();
 
-        Assert.Equal(7, bundle.Count);
-        Assert.Equal(bundle.Count, shipped.Spells.Count);
-        foreach (var entry in bundle)
+        Assert.All(shipped.Spells, spell =>
         {
-            var id = (int)entry!["id"]!;
-            var file = shipped.Spell(id).DeepClone().AsObject();
-            Assert.Equal(1, (int)file["version"]!);
-            file.Remove("version");
-            Assert.True(JsonNode.DeepEquals(entry, file), $"spell {id} isn't the bundle's");
-            Assert.Equal($"rules/spells/{((string)entry["name"]!).Replace(' ', '-')}.json", shipped.FileOf(id));
-        }
-
+            Assert.Equal(1, (int)spell.Value["version"]!);
+            Assert.Equal($"{((string)spell.Value["name"]!).Replace(' ', '-')}.json", spell.Key);
+        });
         var read = ContentLoader.ReadSpells(Path.Combine(RealWorld.RepositoryRoot, "content"));
         Assert.Empty(read.Findings);
         Assert.Equal([1, 3, 5, 15, 16, 30, 32], read.Spells.Keys.Order());
@@ -399,15 +391,4 @@ public sealed class SpellFileTests : IDisposable
 
     private PlayerState Restore(Character character, TestGame game) => CharacterMapper.ToPlayerState(
         character, 7, _fixture.World, AffectDefinitions.Of(game.Service<SpellRegistry>()), new FakeLogger());
-
-    private static string Git(params string[] arguments)
-    {
-        var start = new ProcessStartInfo("git") { WorkingDirectory = RealWorld.RepositoryRoot, RedirectStandardOutput = true };
-        arguments.ToList().ForEach(start.ArgumentList.Add);
-        using var git = Process.Start(start)!;
-        var output = git.StandardOutput.ReadToEnd();
-        git.WaitForExit();
-        Assert.True(git.ExitCode == 0, $"git {string.Join(' ', arguments)} failed: the comparison needs the history");
-        return output;
-    }
 }
