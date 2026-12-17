@@ -53,7 +53,7 @@ public class KillExperienceIntegrationTests
 
         var experience = new ExperienceService(rules, formulas, new Random(1));
         var progression = new PlayerProgression(experience, rules, NullLogger<PlayerProgression>.Instance);
-        var combatExperience = new CombatExperience(progression, experience);
+        var combatExperience = new CombatExperience(progression, experience, NullLogger<CombatExperience>.Instance);
         var executor = new KickSkillExecutor(
             new SkillRegistry(metadata, formulas),
             new CombatDamage(

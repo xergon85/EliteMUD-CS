@@ -9,6 +9,10 @@ namespace EliteMud.Application.Progression;
 /// </summary>
 public sealed class PlayerProgression
 {
+    private static readonly AbilityScores StartAbilities = new(
+        CharacterStart.Stat, 0, CharacterStart.Stat, CharacterStart.Stat, CharacterStart.Stat, CharacterStart.Stat,
+        CharacterStart.Stat);
+
     private readonly ExperienceService _experience;
     private readonly RulesContent _rules;
     private readonly ILogger<PlayerProgression> _log;
@@ -21,18 +25,23 @@ public sealed class PlayerProgression
     }
 
     /// <summary>Add (or with a negative amount, remove) experience, levelling up when it crosses the threshold.</summary>
+    /// <exception cref="EliteMud.Scripting.FormulaEvaluationException">
+    /// If a progression formula fails; the player is then as before
+    /// </exception>
     public ProgressionResult GainExperience(PlayerState player, int amount)
     {
         var characterClass = Lookup(_rules.Classes, player.CharacterClass, "class", player);
         var gain = _experience.GainExperience(characterClass, player.Level, player.Experience, amount);
-        player.Experience = gain.Experience;
         if (!gain.LeveledUp)
         {
+            player.Experience = gain.Experience;
             return new ProgressionResult(gain.Messages, false);
         }
 
         var race = Lookup(_rules.Races, player.Race, "race", player);
-        var levelUp = AdvanceOneLevel(player, characterClass, race);
+        var levelUp = _experience.AdvanceLevel(characterClass, race, player.Level, Abilities(player));
+        player.Experience = gain.Experience;
+        AdvanceOneLevel(player, characterClass, race, levelUp);
 
         player.SaveRequested = true;
         _log.LogInformation("{Player} advanced to level {Level}", player.Name, player.Level);
@@ -45,40 +54,49 @@ public sealed class PlayerProgression
     /// character as a new level 1 (legacy do_start) and then levels up from there. XP resets to 0.
     /// Unlike do_start, skills and affects are kept: clearing them would only get in the way of testing.
     /// </summary>
+    /// <exception cref="EliteMud.Scripting.FormulaEvaluationException">
+    /// If a level-up formula fails; the player is then as before
+    /// </exception>
     public SetLevelResult SetLevel(PlayerState player, int level)
     {
         var characterClass = Lookup(_rules.Classes, player.CharacterClass, "class", player);
         var race = Lookup(_rules.Races, player.Race, "race", player);
         var from = player.Level;
         var rebuilt = level <= player.Level;
+
+        // Every level-up is worked out before anything changes, so a formula that fails changes nothing
+        var levelUps = new List<LevelUpResult>();
+        var abilities = rebuilt ? StartAbilities : Abilities(player);
+        for (var at = rebuilt ? 1 : player.Level; at < level; at++)
+        {
+            var levelUp = _experience.AdvanceLevel(characterClass, race, at, abilities);
+            levelUps.Add(levelUp);
+            abilities = levelUp.Abilities;
+        }
+
         if (rebuilt)
         {
             Restart(player);
         }
 
-        int hitPoints = 0, mana = 0, movement = 0;
-        while (player.Level < level)
+        foreach (var levelUp in levelUps)
         {
-            var levelUp = AdvanceOneLevel(player, characterClass, race);
-            hitPoints += levelUp.HitPointGain;
-            mana += levelUp.ManaGain;
-            movement += levelUp.MovementGain;
+            AdvanceOneLevel(player, characterClass, race, levelUp);
         }
 
         player.Level = (byte)level;
         player.Experience = 0;
         player.Title = ExperienceService.Title(characterClass, race, (Sex)player.Sex, player.Level);
         player.SaveRequested = true;
-        return new SetLevelResult(from, level, rebuilt, hitPoints, mana, movement);
+        return new SetLevelResult(from, level, rebuilt, levelUps.Sum(levelUp => levelUp.HitPointGain),
+            levelUps.Sum(levelUp => levelUp.ManaGain), levelUps.Sum(levelUp => levelUp.MovementGain));
     }
 
     /// <summary>Back to a new level 1 character: starting stats and points (legacy do_start).</summary>
     private static void Restart(PlayerState player)
     {
         player.Level = 1;
-        player.Strength = player.Intelligence = player.Wisdom = CharacterStart.Stat;
-        player.Dexterity = player.Constitution = player.Charisma = CharacterStart.Stat;
-        player.StrengthAdd = 0;
+        Apply(player, StartAbilities);
         // Current and maximum, as character creation sets them; the level-ups after this raise the maximums only
         player.HitPoints = player.MaxHitPoints = CharacterStart.HitPoints;
         player.Mana = player.MaxMana = CharacterStart.Mana;
@@ -103,10 +121,9 @@ public sealed class PlayerProgression
     }
 
     /// <summary>One level-up applied to the player: maximums, stats, level and title.</summary>
-    private LevelUpResult AdvanceOneLevel(PlayerState player, ClassDefinition characterClass, RaceDefinition race)
+    private static void AdvanceOneLevel(
+        PlayerState player, ClassDefinition characterClass, RaceDefinition race, LevelUpResult levelUp)
     {
-        var levelUp = _experience.AdvanceLevel(characterClass, race, player.Level, Abilities(player));
-
         // Legacy raises the maximums only; current points refill over time
         player.MaxHitPoints = (short)(player.MaxHitPoints + levelUp.HitPointGain);
         player.MaxMana = (short)(player.MaxMana + levelUp.ManaGain);
@@ -116,7 +133,6 @@ public sealed class PlayerProgression
 
         // Legacy skips this for players with NOTITLE; that flag doesn't exist yet
         player.Title = ExperienceService.Title(characterClass, race, (Sex)player.Sex, player.Level);
-        return levelUp;
     }
 
     /// <summary>XP the player needs for the next level.</summary>

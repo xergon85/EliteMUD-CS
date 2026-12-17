@@ -117,10 +117,10 @@ public sealed class CastDamageTests : IDisposable
 
         var damage = new CombatDamage(
             _calculator,
-            new CombatExperience(progression, experience),
+            new CombatExperience(progression, experience, NullLogger<CombatExperience>.Instance),
             _world,
             Array.Empty<ICombatListener>(),
-            new FleeCommand(_world, new CombatExperience(progression, experience)),
+            new FleeCommand(_world, new CombatExperience(progression, experience, NullLogger<CombatExperience>.Instance)),
             stats,
             NullLogger<IgnoreCorpse>.Instance);
 

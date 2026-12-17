@@ -20,6 +20,12 @@ namespace EliteMud.Scripting;
 /// No file, OS or code-loading functions exist, and math is read-only, so a formula can't reach outside
 /// the game or change math for other formulas. A formula evaluated with <see cref="Randomness.Forbidden"/> can't
 /// reach random or math.random by any name.
+///
+/// Limits: each evaluation runs in a coroutine that MoonSharp stops every <see cref="CheckEvery"/> instructions. There
+/// it stops for good once the formula has used <see cref="MaxSteps"/> instructions, or has calls open more than
+/// <see cref="MaxCallDepth"/> deep, long before the interpreter's own stack (131072 calls) runs out. A formula that
+/// finishes in time runs once, as it would without the limits. The limits count instructions, not time or memory:
+/// compiling the text, and what a single built-in such as math.floor does, isn't counted.
 /// </summary>
 public sealed class FormulaEvaluator
 {
@@ -35,6 +41,23 @@ public sealed class FormulaEvaluator
     private readonly Random _random;
     private readonly object _lock = new();
 
+    /// <summary>The most instructions one evaluation may run. The longest shipped formula takes 50.</summary>
+    public const int MaxSteps = 100_000;
+
+    /// <summary>How many Lua calls deep one evaluation may go, the formula itself the first. Shipped ones go 1 deep.</summary>
+    public const int MaxCallDepth = 200;
+
+    /// <summary>How many instructions run between two checks of the limits.</summary>
+    private const int CheckEvery = 100;
+
+    /// <summary>Runs each formula it is given and yields what it returns; see <see cref="Run"/>.</summary>
+    private readonly DynValue _runnerLoop;
+
+    /// <summary>A runner waiting for its next formula, or null: one whose formula failed is never used again.</summary>
+    private Coroutine? _idleRunner;
+
+    private DynValue _returned = DynValue.Void;
+
     /// <param name="random">Source for random(); pass a seeded one in tests. Defaults to Random.Shared.</param>
     public FormulaEvaluator(Random? random = null)
     {
@@ -43,6 +66,19 @@ public sealed class FormulaEvaluator
         _script = new Script(CoreModules.Math);
         _builtIns = CreateBuiltIns(Randomness.Allowed);
         _steadyBuiltIns = CreateBuiltIns(Randomness.Forbidden);
+
+        var runnerNames = new Table(_script);
+        runnerNames["yield"] = DynValue.NewCallback((_, arguments) =>
+        {
+            _returned = arguments.Count switch
+            {
+                0 => DynValue.Void,
+                1 => arguments[0],
+                _ => DynValue.NewTuple(arguments.GetArray())
+            };
+            return DynValue.NewYieldReq([]);
+        });
+        _runnerLoop = _script.LoadString("local formula = yield() while true do formula = yield(formula()) end", runnerNames);
     }
 
     /// <summary>
@@ -68,7 +104,8 @@ public sealed class FormulaEvaluator
         var number = EvaluateNumber(slot.Formula!, inputs, slot.Name, slot.Randomness);
         return slot.Whole?.Refuses(number) is { } why
             ? throw new FormulaEvaluationException(
-                $"Formula {slot.Name} ({slot.Formula}) came to {number.ToString(CultureInfo.InvariantCulture)}, {why}.")
+                $"Formula {slot.Name} ({slot.Formula}) came to {number.ToString(CultureInfo.InvariantCulture)}, {why}.",
+                FormulaFailure.WrongResult, slot.Name)
             : (int)number;
     }
 
@@ -84,7 +121,7 @@ public sealed class FormulaEvaluator
         if (result.Type != DataType.Number)
         {
             throw new FormulaEvaluationException(
-                $"{Describe(formula, name)} returned {result.Type} but expected a number.");
+                $"{Describe(formula, name)} returned {result.Type} but expected a number.", FormulaFailure.WrongResult, name);
         }
 
         return result.Number;
@@ -104,7 +141,8 @@ public sealed class FormulaEvaluator
         if (result.Type != DataType.Boolean)
         {
             throw new FormulaEvaluationException(
-                $"{Describe(formula, name)} returned {result.Type} but expected true or false.");
+                $"{Describe(formula, name)} returned {result.Type} but expected true or false.", FormulaFailure.WrongResult,
+                name);
         }
 
         return result.Boolean;
@@ -120,7 +158,7 @@ public sealed class FormulaEvaluator
     {
         if (string.IsNullOrWhiteSpace(formula))
         {
-            throw new FormulaEvaluationException("Formula cannot be null or empty");
+            throw new FormulaEvaluationException("Formula cannot be null or empty", FormulaFailure.LuaError);
         }
 
         lock (_lock)
@@ -134,7 +172,7 @@ public sealed class FormulaEvaluator
             catch (SyntaxErrorException ex)
             {
                 throw new FormulaEvaluationException(
-                    $"Invalid formula syntax: {formula}\nError: {ex.DecoratedMessage}", ex);
+                    $"Invalid formula syntax: {formula}\nError: {ex.DecoratedMessage}", FormulaFailure.LuaError, null, ex);
             }
         }
     }
@@ -150,19 +188,72 @@ public sealed class FormulaEvaluator
         {
             try
             {
-                return _script.DoString(formula, CreateEnvironment(context, randomness));
+                return Run(_script.LoadString(formula, CreateEnvironment(context, randomness)), formula, name);
             }
             catch (ScriptRuntimeException ex)
             {
                 throw new FormulaEvaluationException(
-                    $"Lua runtime error in {Describe(formula, name)}\nError: {ex.DecoratedMessage}", ex);
+                    $"Lua runtime error in {Describe(formula, name)}\nError: {ex.DecoratedMessage}", FormulaFailure.LuaError,
+                    name, ex);
             }
             catch (SyntaxErrorException ex)
             {
                 throw new FormulaEvaluationException(
-                    $"Lua syntax error in {Describe(formula, name)}\nError: {ex.DecoratedMessage}", ex);
+                    $"Lua syntax error in {Describe(formula, name)}\nError: {ex.DecoratedMessage}", FormulaFailure.LuaError,
+                    name, ex);
             }
         }
+    }
+
+    /// <summary>
+    /// Call the compiled formula in a runner, a coroutine that MoonSharp stops every <see cref="CheckEvery"/>
+    /// instructions, and check the limits each time it stops. A runner is used again only after its formula returned:
+    /// one whose formula failed, whatever the reason, is left where it stopped and never resumed.
+    /// </summary>
+    private DynValue Run(DynValue function, string formula, string? name)
+    {
+        var runner = _idleRunner ?? StartRunner();
+        _idleRunner = null;
+        var steps = 0;
+        runner.Resume(function);
+        while (runner.State == CoroutineState.ForceSuspended)
+        {
+            steps += CheckEvery;
+            // The runner's own loop is the first call on its stack
+            if (runner.GetStackTrace(0).Length - 1 > MaxCallDepth)
+            {
+                throw new FormulaEvaluationException(
+                    $"{Describe(formula, name)} went more than {MaxCallDepth} calls deep; it may call itself without end.",
+                    FormulaFailure.RecursionTooDeep, name);
+            }
+
+            if (steps >= MaxSteps)
+            {
+                throw new FormulaEvaluationException(
+                    $"{Describe(formula, name)} didn't finish within {MaxSteps} steps; it may loop without end.",
+                    FormulaFailure.BudgetExhausted, name);
+            }
+
+            runner.Resume();
+        }
+
+        _idleRunner = runner;
+        var returned = _returned;
+        _returned = DynValue.Void;
+        return returned;
+    }
+
+    /// <summary>A new runner, waiting at its first yield for a formula.</summary>
+    private Coroutine StartRunner()
+    {
+        var runner = _script.CreateCoroutine(_runnerLoop).Coroutine;
+        runner.AutoYieldCounter = CheckEvery;
+        do
+        {
+            runner.Resume();
+        } while (runner.State == CoroutineState.ForceSuspended);
+
+        return runner;
     }
 
     private Table CreateEnvironment(object context, Randomness randomness)
