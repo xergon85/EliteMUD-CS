@@ -22,8 +22,9 @@ namespace EliteMud.Scripting;
 /// reach random or math.random by any name.
 ///
 /// Limits: each evaluation runs in a coroutine that MoonSharp stops every <see cref="CheckEvery"/> instructions. There
-/// it stops for good once the formula has used <see cref="MaxSteps"/> instructions, or has calls open more than
-/// <see cref="MaxCallDepth"/> deep, long before the interpreter's own stack (131072 calls) runs out. A formula that
+/// it stops for good once the formula has used <see cref="MaxSteps"/> instructions, or is found with calls open more
+/// than <see cref="MaxCallDepth"/> deep, long before the interpreter's own stack (131072 calls) runs out. Calls that go a
+/// little deeper and come back between two checks pass. A formula that
 /// finishes in time runs once, as it would without the limits. The limits count instructions, not time or memory:
 /// compiling the text, and what a single built-in such as math.floor does, isn't counted.
 /// </summary>

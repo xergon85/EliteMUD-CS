@@ -737,7 +737,7 @@ told at its file and field, as a spell finding is: `rules/spells/magic-missile.j
 - **Sandbox:** formulas can only use their variables and the built-ins; there's no file, OS or code-loading access, and
   `math` is read-only.
 - **Limits:** every formula has the same limits, set in the game and not in content: at most 100000 steps (Lua
-  instructions) for one use, and calls at most 200 deep, the formula itself the first. The longest shipped formula
+  instructions) for one use, and calls 200 deep, the formula itself the first (see below). The longest shipped formula
   takes about 50 steps and calls nothing. One that reaches a limit is stopped there and fails, named by its slot:
   `formula kick.hitFormula ("...") didn't finish within 100000 steps; it may loop without end.` or `... went more
   than 200 calls deep; it may call itself without end.` It is never worked out again for that use, nor taken as 0,
@@ -745,8 +745,9 @@ told at its file and field, as a spell finding is: `rules/spells/magic-missile.j
   in a cast the spell does nothing but cost its wait; in any other command the player is told `Something is wrong
   with that, and it stops here.` and can go on; in a fight that swing ends, logged; in a kill's experience the killer gains
   nothing from that kill, logged; in a saved affect at login the entry is kept as it was. Steps are counted, not time or
-  memory: a formula building a long string, and the time it takes to compile the text, aren't limited. Depth is
-  checked every 100 steps, so calls can briefly go a little past 200 between two checks.
+  memory: a formula building a long string, and the time it takes to compile the text, aren't limited. The depth is
+  read every 100 steps, and a formula fails when it is found deeper than 200: calls that go a little past 200 and come
+  back between two reads pass, and none gets far past it.
 - **Checked at startup:** every name a formula reads must be one of its variables or a built-in, checked in every branch
   without running it. Then one sample run catches syntax errors and the result type of the branch it takes. Any
   problem stops the server with a message naming the formula; `--validate` reports them too. The sample run checks a

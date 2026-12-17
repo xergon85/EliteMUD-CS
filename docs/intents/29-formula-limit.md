@@ -142,9 +142,10 @@ again to check it.
 The headroom: the longest shipped formula, Magic Missile's amount, takes about 50 steps, and none calls a function of
 its own. `ShippedFormulas_FitAThousandTimesOver` runs each shipped formula a thousand times in one evaluation, within
 the limit. A loop that reaches the limit is stopped within a few milliseconds. 200 calls deep is Lua's own limit for
-C calls; MoonSharp's own stacks hold 131072 calls. Since the depth is read every 100 instructions and a call takes at
-least about 4, calls go at most about 25 past 200 before a check, never near 131072
-(`NestedCalls_FitUpToTheLimit` shows 250 stopped). Recursion stops on its depth after about 900 steps, long before the
+C calls; MoonSharp's own stacks hold 131072 calls. The depth is read every 100 instructions, and a formula fails
+when it is found deeper than 200 there. As a call takes at least about 4 instructions, calls go at most about 25 past
+200 before a read, never near 131072, and calls that go past 200 and come back between two reads pass
+(`NestedCalls_FitUpToTheLimit`: 199 deep pass, 250 deep fail). Recursion stops on its depth after about 900 steps, long before the
 budget.
 
 What the limits cover: the instructions Lua runs, in the formula and in any Lua function it calls. Not covered: the time
