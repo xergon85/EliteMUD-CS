@@ -41,10 +41,4 @@ public sealed class SpellMetadataRegistry
     /// Get count of loaded spells
     /// </summary>
     public int Count => _byId.Count;
-
-    /// <summary>Whether the content defines a spell.</summary>
-    public bool HasSpell(SpellId spell)
-    {
-        return _byId.ContainsKey(spell.Value);
-    }
 }

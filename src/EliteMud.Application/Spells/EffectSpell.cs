@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using EliteMud.Application.Affects;
 using EliteMud.Application.Effects;
 using EliteMud.Game;
 using EliteMud.Scripting;
@@ -7,8 +6,9 @@ using EliteMud.Scripting;
 namespace EliteMud.Application.Spells;
 
 /// <summary>
-/// A spell the content makes of effects, with no class of its own. For now that is one effect, written for a
-/// SingleAlly spell, or adapted by the loader from content written before effects for a Self or SingleAlly one.
+/// A spell the content makes of effects, with no class of its own. For now that is one effect, cast at the target it
+/// takes: SingleEnemy for one that needs an attack, else SingleAlly, or Self too for one the loader adapted from content
+/// written before effects.
 /// </summary>
 public sealed class EffectSpell : ISpellHandler, IFormulaSource
 {
@@ -24,9 +24,6 @@ public sealed class EffectSpell : ISpellHandler, IFormulaSource
 
     public IBoundEffect Effect { get; }
 
-    /// <summary>The affect its effect gives, bound with it, if any.</summary>
-    public IAffectDefinition? Affect => Effect.Affect;
-
     public IEnumerable<FormulaSlot> FormulaSlots => Effect.FormulaSlots;
 
     /// <summary>
@@ -40,7 +37,7 @@ public sealed class EffectSpell : ISpellHandler, IFormulaSource
         spell = null;
         if (metadata.Effects == null)
         {
-            problems = [new ContentProblem("", "it has no effects, and no spell class is written for it")];
+            problems = [new ContentProblem("", "it has no effects, so it does nothing")];
             return false;
         }
 
@@ -53,15 +50,14 @@ public sealed class EffectSpell : ISpellHandler, IFormulaSource
                 $"a spell has one effect for now, and this one has {bindings.Count}"));
         }
 
-        // Effects are used on whoever the spell helps; one adapted from older content may also be for its caster alone
-        string[] targets = metadata.Effects.All(effect => effect.Adapted)
-            ? [nameof(SpellTargetType.Self), nameof(SpellTargetType.SingleAlly)]
-            : [nameof(SpellTargetType.SingleAlly)];
-        if (!targets.Contains(metadata.TargetType, StringComparer.OrdinalIgnoreCase))
-        {
-            found.Add(new ContentProblem(metadata.WrittenAs("targetType"),
-                $"effects are for targetType {string.Join(" or ", targets)} for now, not '{metadata.TargetType}'"));
-        }
+        // What an effect is used with says whom it is for, whether or not the rest of it binds
+        found.AddRange(metadata.Effects.Zip(bindings, (effect, binding) => binding.Hostile switch
+            {
+                true => WrongEnemy(metadata, effect),
+                false => WrongAlly(metadata, effect),
+                null => null // no kind there is, which is told
+            })
+            .OfType<string>().Distinct().Select(why => new ContentProblem(metadata.WrittenAs("targetType"), why)));
 
         if (found.Count > 0)
         {
@@ -73,4 +69,24 @@ public sealed class EffectSpell : ISpellHandler, IFormulaSource
         spell = new EffectSpell(metadata, bindings[0].Effect!);
         return true;
     }
+
+    /// <summary>An effect that takes an attack is for an enemy, and the content must say so.</summary>
+    private static string? WrongEnemy(SpellMetadata metadata, SpellEffect effect) =>
+        IsFor(metadata, SpellTargetType.SingleEnemy)
+            ? null
+            : $"{metadata.TargetTypeLeftOut ?? $"is '{metadata.TargetType}'"}; {effect.Kind} is for targetType {SpellTargetType.SingleEnemy}";
+
+    /// <summary>Any other is for whoever the spell helps; one adapted from older content may also be for its caster alone.</summary>
+    private static string? WrongAlly(SpellMetadata metadata, SpellEffect effect)
+    {
+        SpellTargetType[] targets = effect.Adapted
+            ? [SpellTargetType.Self, SpellTargetType.SingleAlly]
+            : [SpellTargetType.SingleAlly];
+        return targets.Any(target => IsFor(metadata, target))
+            ? null
+            : $"effects are for targetType {string.Join(" or ", targets)} for now, not '{metadata.TargetType}'";
+    }
+
+    private static bool IsFor(SpellMetadata metadata, SpellTargetType target) =>
+        string.Equals(metadata.TargetType, target.ToString(), StringComparison.OrdinalIgnoreCase);
 }

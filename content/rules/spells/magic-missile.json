@@ -37,8 +37,14 @@
       "difficulty": 0
     }
   ],
+  "effects": [
+    {
+      "kind": "damage",
+      "amount": "return random(1, 6) + random(1, 6) + random(1, 6) + random(1, 6) + 2 * math.min(level, 15)",
+      "save": "saving_magic"
+    }
+  ],
   "mechanics": {
-    "damageFormula": "return random(1, 6) + random(1, 6) + random(1, 6) + random(1, 6) + 2 * math.min(level, 15)",
     "note": "Magic Missile deals 4d6 + 2 x level damage, with level at most 15"
   }
 }

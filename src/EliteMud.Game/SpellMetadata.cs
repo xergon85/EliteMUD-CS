@@ -91,12 +91,10 @@ public sealed record ClassSpellRestriction(
     int Difficulty);
 
 /// <summary>
-/// Spell mechanics data (formulas for damage, healing, duration, etc.)
-/// Stored as raw JSON-compatible objects for flexibility
+/// A note for builders, and the formulas of spells written before effects, which the loader makes effects of
 /// </summary>
 public sealed class SpellMechanics
 {
-    public string? DamageFormula { get; init; }
     /// <summary>How content written before effects heals: the loader makes it one heal effect with this amount.</summary>
     public string? HealingFormula { get; init; }
     public string? DurationFormula { get; init; }

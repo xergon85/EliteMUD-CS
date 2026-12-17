@@ -38,6 +38,7 @@ public sealed class BuffFailureTests : IDisposable
     [InlineData("1e12", true)]
     [InlineData("-1e12", true)]
     [InlineData("2147483648", true)]
+    [InlineData("2147483647.5", true)]
     [InlineData("1/0", false)]
     [InlineData("-1/0", true)]
     [InlineData("0/0", true)]
@@ -126,12 +127,13 @@ public sealed class BuffFailureTests : IDisposable
         var game = _fixture.Game(_fixture.Spells(Copy("return 6")));
         var hero = _fixture.Player(game, "Hero", 10, Blessing);
         var spell = game.Service<SpellRegistry>().Find("test blessing")!;
-        var prepared = spell.Effect!.Prepare(new EffectUse(spell, hero.Context.Player, hero.Context.Player, 10));
+        var prepared = Assert.IsAssignableFrom<IBoundEffect<FriendlyUse>>(spell.Effect)
+            .Prepare(new FriendlyUse(hero.Context.Player, hero.Context.Player, 10, AffectOrigin.Cast(spell.Id)));
 
         prepared.Apply();
 
         Assert.Equal("This effect was applied already; prepare it again for another use.",
-            Assert.Throws<InvalidOperationException>(() => prepared.Apply()).Message);
+            Assert.Throws<InvalidOperationException>(prepared.Apply).Message);
         Assert.Equal(6, Assert.Single(hero.Context.Player.Affects).DurationHours);
     }
 

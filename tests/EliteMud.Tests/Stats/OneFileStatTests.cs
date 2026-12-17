@@ -1,9 +1,13 @@
+using System.Text.Json;
+using EliteMud.Application.Effects;
 using EliteMud.Application.Stats;
 using EliteMud.Application.World;
 using EliteMud.Game;
+using EliteMud.Scripting;
 using EliteMud.Server;
 using EliteMud.Tests.Server;
 using EliteMud.Tests.Spells;
+
 namespace EliteMud.Tests.Stats;
 
 /// <summary>
@@ -105,6 +109,34 @@ public sealed class OneFileStatTests
         Assert.Null(EliteMud.Application.StatCatalog.Find("luck"));
         Assert.All(EliteMud.Application.StatCatalog.All,
             stat => Assert.Equal(typeof(IStat).Assembly, stat.Stat.Assembly));
+    }
+
+    /// <summary>
+    /// A saving throw in one file is listed as one, so damage can name it: the save is the stat's own, 100 for anyone
+    /// here, with no list of saves to add it to.
+    /// </summary>
+    [Fact]
+    public void ASavingThrowInOneFile_IsOneDamageCanName()
+    {
+        var build = StatCompilation.Of(("Evasion.cs", Luck.Replace("Luck", "Evasion").Replace("luck", "saving_evasion")
+            .Replace("IModifiableStat", "ISavingThrow").Replace("=> 4", "=> 100").Replace("Math.Min(value, 8)", "value")));
+        Assert.Empty(build.Errors);
+        var listed = (IReadOnlyList<StatInfo>)build.Load().GetType("Fixture.StatCatalog")!.GetProperty("All")!.GetValue(null)!;
+        var formulas = new FormulaEvaluator();
+        var effect = new SpellEffect("damage",
+            [
+                KeyValuePair.Create("amount", JsonSerializer.SerializeToElement(9)),
+                KeyValuePair.Create("save", JsonSerializer.SerializeToElement("saving_evasion"))
+            ], "effects[0]");
+        var owner = new EffectOwner(AffectSource.Spell(new SpellId(991)), "test bolt");
+        var stats = new EffectiveStats(Rules, new ScriptedDice());
+        EffectBinding Bind(IReadOnlyList<StatInfo> catalog) => new EffectCatalog(formulas, catalog)
+            .Add(new DamageEffect(), new DamageHandler(stats, NoCombat.Here)).Bind(effect, owner);
+
+        Assert.Empty(Bind([.. EliteMud.Application.StatCatalog.All, .. listed]).Problems);
+        Assert.Contains("which is no stat", Assert.Single(Bind(EliteMud.Application.StatCatalog.All).Problems).Message);
+        var player = new PlayerState(1, "Tester", 3001, level: 10, "warrior", "human", sex: 1);
+        Assert.True(stats.Saves(player, Assert.Single(listed).Save!));
     }
 
     private const string FireResistance = """

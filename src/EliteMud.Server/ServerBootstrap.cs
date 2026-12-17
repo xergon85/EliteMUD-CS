@@ -99,7 +99,9 @@ internal static class ServerBootstrap
             scripts = BuildBootstrapScriptDefinitions();
         }
 
-        var rules = BuildRules(contentRoot);
+        // The spells are checked before there is a world, and hurt someone only once there is
+        ServiceProvider? services = null;
+        var rules = BuildRules(contentRoot, combat: () => services!.GetRequiredService<CombatDamage>());
         var (skillMetadataRegistry, spellMetadataRegistry, formulaEvaluator, skillRegistry, spellRegistry,
             rulesContent, loadErrors, stats, _) = rules;
         ReportSpells(rules, Log);
@@ -114,7 +116,7 @@ internal static class ServerBootstrap
 
         var adminPolicy = AdminPolicy.Load(Path.Combine(contentRoot, "..", AdminPolicy.ConfigFileName));
 
-        var services = new ServiceCollection()
+        services = new ServiceCollection()
             // Logging: Serilog, set up in ServerLogging
             .AddSingleton(ServerLogging.Factory)
             .AddLogging()
@@ -398,7 +400,9 @@ internal static class ServerBootstrap
     /// For --validate: told why the skill classes couldn't be made, which then leaves <see cref="LoadedRules.SkillRegistry"/>
     /// null so the rest is still checked. Without it, as at startup, that stops with the exception.
     /// </param>
-    internal static LoadedRules BuildRules(string contentRoot, Action<Exception>? skillsFailed = null)
+    /// <param name="combat">Where the spells' damage is dealt; without it, as for --validate, none can be</param>
+    internal static LoadedRules BuildRules(
+        string contentRoot, Action<Exception>? skillsFailed = null, Func<CombatDamage>? combat = null)
     {
         var (rulesContent, loadErrors) = RulesContentLoader.Load(contentRoot);
         var stats = new EffectiveStats(rulesContent);
@@ -423,8 +427,8 @@ internal static class ServerBootstrap
             spellMetadataRegistry,
             formulaEvaluator,
             skillRegistry,
-            new SpellRegistry(
-                spellMetadataRegistry, formulaEvaluator, GameEffects.Catalog(formulaEvaluator, stats)),
+            new SpellRegistry(spellMetadataRegistry, GameEffects.Catalog(formulaEvaluator, stats,
+                combat ?? (() => throw new InvalidOperationException("Content that is only checked hurts nobody.")))),
             rulesContent,
             loadErrors,
             stats,
@@ -479,7 +483,7 @@ internal static class ServerBootstrap
 
     /// <summary>
     /// Where a spell's formula is written, told as a spell finding is: "rules/spells/wards/favor.json,
-    /// mechanics.damageFormula (spell 32 'magic missile')". A spell names its formulas "name.field", the field as
+    /// effects[0].amount (spell 32 'magic missile')". A spell names its formulas "name.field", the field as
     /// written in its file.
     /// </summary>
     private static string SpellFormulaAt(ISpellHandler spell, string slot)

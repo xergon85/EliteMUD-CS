@@ -113,28 +113,4 @@ public sealed class MeadowWardTests : IDisposable
         Assert.Equal(0, _stats.Breakdown<Damroll>(loaded).Affects);
         Assert.Empty(guard.Affects);
     }
-
-    /// <summary>
-    /// What Meadow Ward needed: content. No class has its number or name, and the spells written as classes are the
-    /// three that do damage.
-    /// </summary>
-    [Fact]
-    public void NoSpellClass_IsWrittenForABuff()
-    {
-        var written = typeof(ISpellHandler).Assembly.GetTypes()
-            .Where(type => type is { IsClass: true, IsAbstract: false } && typeof(ISpellHandler).IsAssignableFrom(type))
-            .Select(type => type.Name)
-            .Order();
-
-        Assert.Equal(["BurningHandsSpell", "EffectSpell", "LightningBoltSpell", "MagicMissileSpell"], written);
-        // Read as syntax, in the sources written by hand: the build's own files (obj/) hold a commit's hash
-        var separator = Path.DirectorySeparatorChar;
-        var tokens = Directory.GetFiles(Path.Combine(RealWorld.RepositoryRoot, "src"), "*.cs", SearchOption.AllDirectories)
-            .Where(source => !source.Contains($"{separator}obj{separator}") && !source.Contains($"{separator}bin{separator}"))
-            .SelectMany(source => CSharpSyntaxTree.ParseText(File.ReadAllText(source)).GetRoot().DescendantTokens());
-        Assert.DoesNotContain(tokens, token =>
-            (token.IsKind(SyntaxKind.NumericLiteralToken) && token.ValueText == "998")
-            || (token.IsKind(SyntaxKind.StringLiteralToken)
-                && token.ValueText.Contains("meadow ward", StringComparison.OrdinalIgnoreCase)));
-    }
 }

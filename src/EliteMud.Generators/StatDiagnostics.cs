@@ -43,6 +43,10 @@ internal static class StatDiagnostics
         "ESTAT009", "A stat's Resolve is generated",
         "Stat '{0}' writes Resolve, which the build generates from what the stat declares; remove it");
 
+    public static readonly DiagnosticDescriptor ReservedKey = Error(
+        "ESTAT010", "The key is a word content reads as something else",
+        "Stat '{0}' has the key '{1}', which content writes for no saving throw; give it another key");
+
     private static DiagnosticDescriptor Error(string id, string title, string message) =>
         new(id, title, message, Category, DiagnosticSeverity.Error, isEnabledByDefault: true);
 }

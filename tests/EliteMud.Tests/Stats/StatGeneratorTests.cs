@@ -1,3 +1,4 @@
+using EliteMud.Application.Effects;
 using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Server;
@@ -122,6 +123,32 @@ public sealed class StatGeneratorTests
         Assert.Equal(id, error.Id);
         Assert.Equal(message, error.GetMessage());
         AssertAt(error, "Odd.cs", line: 6);
+    }
+
+    /// <summary>
+    /// "none" is what content writes for no saving throw, so a save with that key would never be rolled: no stat can
+    /// have it. The word is the one the field reads, so the two can't drift apart.
+    /// </summary>
+    [Fact]
+    public void AStatCalledNone_FailsTheBuild_AtItsKey()
+    {
+        var error = SingleGeneratorError(
+            ("Nothing.cs", Modifiable("Nothing", SavingThrowField.NoSave, 100).Replace("IModifiableStat", "ISavingThrow")));
+
+        Assert.Equal("ESTAT010", error.Id);
+        Assert.Equal("Stat 'Nothing' has the key 'none', which content writes for no saving throw; give it another key",
+            error.GetMessage());
+        AssertAt(error, "Nothing.cs", line: 8);
+    }
+
+    /// <summary>Only the word itself: one that starts with it, or is written in another case, is a key like any other.</summary>
+    [Theory]
+    [InlineData("none_shall_pass")]
+    [InlineData("None")]
+    public void AKeyMuchLikeNone_Builds(string key)
+    {
+        Assert.Empty(StatCompilation.Of(
+            ("Nothing.cs", Modifiable("Nothing", key, 100).Replace("IModifiableStat", "ISavingThrow"))).Errors);
     }
 
     /// <summary>

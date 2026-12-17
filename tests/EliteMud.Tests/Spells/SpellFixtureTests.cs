@@ -59,7 +59,7 @@ public sealed class SpellFixtureTests : IDisposable
 
     /// <summary>
     /// A hidden file and folder beside the spells, as macOS leaves them (._bless.json): the tests' own readers of the
-    /// content skip them as the game does, so they see the seven spells.
+    /// content skip them as the game does, so they see the nine spells.
     /// </summary>
     [Fact]
     public void HiddenFilesBesideTheSpells_AreSkippedByTheTestReaders()
@@ -71,8 +71,8 @@ public sealed class SpellFixtureTests : IDisposable
         Directory.CreateDirectory(Path.Combine(spells, ".hidden"));
         File.WriteAllText(Path.Combine(spells, ".hidden", "x.json"), "not json");
 
-        Assert.Equal(7, SpellTree.Shipped(content).Spells.Count);
-        Assert.Equal([1, 3, 5, 15, 16, 30, 32],
+        Assert.Equal(9, SpellTree.Shipped(content).Spells.Count);
+        Assert.Equal([1, 3, 5, 15, 16, 30, 32, 79, 90],
             FormulaCheckerTests.ContentSpells(content).Select(spell => spell.GetProperty("id").GetInt32()).Order());
     }
 }

@@ -16,15 +16,19 @@ and restoration from a save before the first cast after startup.
 
 [Spell content validation](intents/26-spell-content-validation.md) makes rejected
 spells visible at startup and in `--validate`. [Individual spell files](intents/27-individual-spell-files.md)
-give each spell a file of its own under `content/rules/spells/`, so a builder can
-copy or move one spell independently. The [damage job](vision/content-driven-spells.md#pick-up-here)
-uses Mind Jab and Gravity Focus to test adding damage spells and choosing their
-saving throw through content. The [next proposed job](plans/spell-jobs.md) applies
-the same discovery rules to class files.
+give each spell a file of its own under `content/rules/spells/`, so a builder copies or
+moves one spell without touching the others.
+
+A builder can also write a [damage spell](intents/28-content-driven-damage.md) and choose its saving
+throw, or none. Mind Jab and Gravity Focus came back from the original game this way, with
+no code of their own. The [next spell mechanic](vision/content-driven-spells.md#pick-up-here) is open.
+
+The [next proposed class job](plans/spell-jobs.md) applies the same discovery
+rules to class files.
 
 ## Where we are
 
-Based on merged work through [individual spell files](https://github.com/xergon85/EliteMUD-CS/pull/185).
+Based on work through [damage in spell content](intents/28-content-driven-damage.md).
 
 | Area | What works | What's missing |
 | --- | --- | --- |
@@ -43,6 +47,7 @@ Based on merged work through [individual spell files](https://github.com/xergon8
 
 - Define a healing spell using [numbers or Lua formulas](vision/content-driven-spells.md#numbers-and-formulas).
   The loader checks the fields each effect declares.
+- Make a [spell that hurts one enemy](content-schema.md#spells), with its own damage formula and saving throw.
 - Give equipment a [bonus to a modifiable stat](vision/content-driven-spells.md#replacing-affectlocation).
   Developers can [add a stat](vision/content-driven-spells.md#registration-options) without assigning a legacy location code.
 - Copy a spell's file into any folder under `content/rules/spells/`, give it a fresh number and name,

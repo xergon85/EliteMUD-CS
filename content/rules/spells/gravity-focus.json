@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "id": 90,
+  "name": "gravity focus",
+  "description": "Focuses the pull of the earth on your target, crushing them",
+  "type": "Damage",
+  "school": "Psionics",
+  "minimumLevel": 85,
+  "manaCost": 200,
+  "castTimeRounds": 1,
+  "waitStateRounds": 1,
+  "targetType": "SingleEnemy",
+  "minimumPosition": "Standing",
+  "classRestrictions": [
+    {
+      "class": "magic-user",
+      "minLevel": 90,
+      "maxProficiency": 85,
+      "difficulty": 2
+    },
+    {
+      "class": "psionicist",
+      "minLevel": 85,
+      "maxProficiency": 75,
+      "difficulty": 1
+    },
+    {
+      "class": "wizard",
+      "minLevel": 85,
+      "maxProficiency": 95,
+      "difficulty": 2
+    },
+    {
+      "class": "illusionist",
+      "minLevel": 95,
+      "maxProficiency": 95,
+      "difficulty": 1
+    }
+  ],
+  "effects": [
+    {
+      "kind": "damage",
+      "amount": "return random(1, 100) + 100",
+      "save": "none"
+    }
+  ],
+  "mechanics": {
+    "note": "Gravity Focus deals 1d100 + 100 damage, which no saving throw halves; magic resistance can still stop it"
+  }
+}

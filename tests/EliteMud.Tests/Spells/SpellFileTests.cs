@@ -35,10 +35,10 @@ public sealed class SpellFileTests : IDisposable
         _content.Dispose();
     }
 
-    // ===== Scenario 1: seven spells survive the split =====
+    // ===== Scenario 1: the shipped spells survive the split =====
 
     /// <summary>
-    /// The seven shipped spells, one file each, named after the spell, at version 1, read with no finding, each from
+    /// The shipped spells, one file each, named after the spell, at version 1, read with no finding, each from
     /// its own file. That each is the bundle's entry as it was at f497822, field for field, was checked once when they
     /// were split (docs/intents/27-individual-spell-files.md).
     /// </summary>
@@ -54,7 +54,7 @@ public sealed class SpellFileTests : IDisposable
         });
         var read = ContentLoader.ReadSpells(Path.Combine(RealWorld.RepositoryRoot, "content"));
         Assert.Empty(read.Findings);
-        Assert.Equal([1, 3, 5, 15, 16, 30, 32], read.Spells.Keys.Order());
+        Assert.Equal([1, 3, 5, 15, 16, 30, 32, 79, 90], read.Spells.Keys.Order());
         Assert.All(read.Spells.Values, spell => Assert.Equal(
             new ContentSource(shipped.FileOf(spell.Id)), spell.Source));
     }
@@ -141,12 +141,12 @@ public sealed class SpellFileTests : IDisposable
         var immortal = _fixture.Player(game, "Immortal", 10);
         var friend = _fixture.Player(game, "Friend");
 
-        await game.Type(immortal, "setspell 'minor favor' 90");
+        await game.Type(immortal, "setspell 'minor favor' 100");
         await game.Type(immortal, "cast 'minor favor'");
         immortal.Context.Player.WaitState = 0;
         await game.Type(immortal, "cast 991 friend");
 
-        Assert.Equal(["You set your 'minor favor' spell to 90%.", "You feel righteous.", "You cast minor favor on Friend."],
+        Assert.Equal(["You set your 'minor favor' spell to 100%.", "You feel righteous.", "You cast minor favor on Friend."],
             immortal.Lines());
         Assert.Contains("You feel righteous.", friend.Lines());
         Assert.All(new[] { immortal, friend }, player => Assert.Equal(AffectSource.Spell(new SpellId(991)),
@@ -193,7 +193,7 @@ public sealed class SpellFileTests : IDisposable
         ]);
 
         Assert.Null(rules.Spells.Get(new SpellId(id)));
-        Assert.Equal(new[] { 1, 3, 5, 15, 16, 30, 32 }.Where(other => other != id),
+        Assert.Equal(new[] { 1, 3, 5, 15, 16, 30, 32, 79, 90 }.Where(other => other != id),
             rules.SpellRegistry.GetAllSpells().Select(spell => spell.Id.Value));
         var character = BuffFixture.Character(null);
         var learner = new PlayerState(1, "Hero", BuffFixture.Yard, 10, "cleric", "human", sex: 1);
@@ -253,8 +253,8 @@ public sealed class SpellFileTests : IDisposable
                 "effects[0] (apply_affect) has 'renewel', which apply_affect doesn't take")
         ]);
 
-        Assert.Equal([1, 5, 15, 16, 30, 32], rules.SpellRegistry.GetAllSpells().Select(spell => spell.Id.Value));
-        Assert.Equal([1, 3, 5, 15, 16, 30, 32], rules.Spells.GetAll().Select(spell => spell.Id));
+        Assert.Equal([1, 5, 15, 16, 30, 32, 79, 90], rules.SpellRegistry.GetAllSpells().Select(spell => spell.Id.Value));
+        Assert.Equal([1, 3, 5, 15, 16, 30, 32, 79, 90], rules.Spells.GetAll().Select(spell => spell.Id));
         Assert.Equal(7, rules.DisabledSpells);
         Assert.Equal(
             ("rules/spells/broken/twice.json", "manaCost", 902, "twice"),
@@ -286,9 +286,7 @@ public sealed class SpellFileTests : IDisposable
         var rules = SpellContent.Check(content, [(Bundle, Moved)]);
 
         Assert.Equal(0, rules.Spells.Count);
-        Assert.Equal(SpellFinding.OldSpellFile, rules.SpellFindings[0].Category);
-        Assert.All(rules.SpellFindings.Skip(1), finding => Assert.Equal(
-            (ContentSeverity.Warning, null), (finding.Severity, finding.File)));
+        Assert.Equal(SpellFinding.OldSpellFile, Assert.Single(rules.SpellFindings).Category);
     }
 
     /// <summary>
@@ -314,7 +312,7 @@ public sealed class SpellFileTests : IDisposable
             .. changed ? new[] { ("rules/spells/bless.json, manaCost", "is text; it takes a whole number") } : []
         ]);
 
-        Assert.Equal(changed ? [5, 15, 16, 30, 32] : [1, 3, 5, 15, 16, 30, 32],
+        Assert.Equal(changed ? [5, 15, 16, 30, 32, 79, 90] : [1, 3, 5, 15, 16, 30, 32, 79, 90],
             rules.SpellRegistry.GetAllSpells().Select(spell => spell.Id.Value));
         var game = _fixture.Game(ContentLoader.LoadSpells(content).ToDictionary());
         var hero = _fixture.Player(game, "Hero", 10, 1, 3, 16);
@@ -373,7 +371,7 @@ public sealed class SpellFileTests : IDisposable
         var rules = SpellContent.Check(content, [("rules/spells/loop", "is a link, which isn't followed")]);
 
         Assert.Equal(SpellFinding.MalformedFile, Assert.Single(rules.SpellFindings).Category);
-        Assert.Equal(7, rules.SpellRegistry.GetAllSpells().Count);
+        Assert.Equal(9, rules.SpellRegistry.GetAllSpells().Count);
     }
 
     /// <summary>
@@ -391,12 +389,12 @@ public sealed class SpellFileTests : IDisposable
 
         Assert.Empty(rules.SpellFindings);
         Assert.Equal(0, ServerBootstrap.ValidateContent(content, new StringWriter()));
-        Assert.Equal(7, rules.SpellRegistry.GetAllSpells().Count);
+        Assert.Equal(9, rules.SpellRegistry.GetAllSpells().Count);
     }
 
     /// <summary>
     /// A named pipe called pipe.json beside the spells: told as an error at it, never opened, so startup and --validate
-    /// don't wait on it, and the seven spells are read.
+    /// don't wait on it, and the shipped spells are read.
     /// </summary>
     [Fact]
     public void ANamedPipe_IsAnError_AndDoesntHoldUpTheCheck()
@@ -417,30 +415,23 @@ public sealed class SpellFileTests : IDisposable
 
         var rules = checking.Result;
         Assert.Equal(SpellFinding.MalformedFile, Assert.Single(rules.SpellFindings).Category);
-        Assert.Equal([1, 3, 5, 15, 16, 30, 32], rules.SpellRegistry.GetAllSpells().Select(spell => spell.Id.Value).Order());
+        Assert.Equal([1, 3, 5, 15, 16, 30, 32, 79, 90], rules.SpellRegistry.GetAllSpells().Select(spell => spell.Id.Value).Order());
     }
 
     /// <summary>
-    /// A broken formula in a spell whose file was renamed and moved, written in code (magic missile) or as an effect
+    /// A broken formula in a spell whose file was renamed and moved, damage (magic missile) or a heal
     /// (cure light): startup refuses it, and --validate tells it, at the file and the field as written, not by the
     /// spell's name alone.
     /// </summary>
     [Theory]
-    [InlineData(32, "magic missile", "mechanics.damageFormula")]
+    [InlineData(32, "magic missile", "effects[0].amount")]
     [InlineData(16, "cure light", "effects[0].amount")]
     public void ABrokenFormula_IsToldAtItsFileAndField(int id, string name, string field)
     {
         var spells = SpellTree.Shipped();
         spells.Move(id, "wards/divine/favor.json");
         var spell = spells.Spell(id);
-        if (field.StartsWith("mechanics", StringComparison.Ordinal))
-        {
-            spell["mechanics"]!["damageFormula"] = "return lvel";
-        }
-        else
-        {
-            spell["effects"]![0]!["amount"] = "return lvel";
-        }
+        spell["effects"]![0]!["amount"] = "return lvel";
 
         var content = _content.Folder(spells);
         var at = $"formula rules/spells/wards/divine/favor.json, {field} (spell {id} '{name}') (\"return lvel\")";

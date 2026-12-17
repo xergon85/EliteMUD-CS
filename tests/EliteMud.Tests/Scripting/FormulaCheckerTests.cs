@@ -8,6 +8,7 @@ using EliteMud.Game;
 using EliteMud.Scripting;
 using EliteMud.Server;
 using EliteMud.Tests.Server;
+using EliteMud.Tests.Spells;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace EliteMud.Tests.Scripting;
@@ -31,18 +32,18 @@ public class FormulaCheckerTests
     [InlineData("return level +", "syntax error")]                     // broken Lua
     public void Check_BrokenFormula_ReportsWhy(string formula, string expected)
     {
-        var slot = new FormulaSlot("magic missile.damageFormula", formula, typeof(LevelInputs), FormulaResult.Number);
+        var slot = new FormulaSlot("magic missile.effects[0].amount", formula, typeof(LevelInputs), FormulaResult.Number);
 
         var error = Assert.Single(FormulaChecker.Check(_evaluator, new[] { slot }));
         Assert.Contains(expected, error);
-        Assert.Contains("magic missile.damageFormula", error);
+        Assert.Contains("magic missile.effects[0].amount", error);
     }
 
     [Fact]
     public void Check_UnknownVariableInUntakenBranch_IsReported()
     {
         // With level = 1 a sample run never reads 'typo'; the static check still catches it
-        var slot = new FormulaSlot("magic missile.damageFormula", "return level == 1 and 1 or typo",
+        var slot = new FormulaSlot("magic missile.effects[0].amount", "return level == 1 and 1 or typo",
             typeof(LevelInputs), FormulaResult.Number);
 
         var error = Assert.Single(FormulaChecker.Check(_evaluator, new[] { slot }));
@@ -100,7 +101,7 @@ public class FormulaCheckerTests
         var spells = ContentSpells(contentRoot);
         var skills = JsonDocument.Parse(File.ReadAllText(Path.Combine(contentRoot, "skills", "skills.json")))
             .RootElement.GetProperty("skills").EnumerateArray().ToList();
-        Assert.Equal([1, 3, 5, 15, 16, 30, 32], spells.Select(spell => spell.GetProperty("id").GetInt32()).Order());
+        Assert.Equal([1, 3, 5, 15, 16, 30, 32, 79, 90], spells.Select(spell => spell.GetProperty("id").GetInt32()).Order());
         Assert.NotEmpty(skills);
 
         var missing = new List<string>();
@@ -148,8 +149,8 @@ public class FormulaCheckerTests
     {
         var skills = new SkillRegistry(new SkillMetadataRegistry(ContentLoader.LoadSkills(contentRoot)), _evaluator);
         var spells = new SpellRegistry(
-            new SpellMetadataRegistry(ContentLoader.LoadSpells(contentRoot)), _evaluator,
-            GameEffects.Catalog(_evaluator, new EffectiveStats(RulesContent.Empty)));
+            new SpellMetadataRegistry(ContentLoader.LoadSpells(contentRoot)),
+            GameEffects.Catalog(_evaluator, new EffectiveStats(RulesContent.Empty), NoCombat.Here));
 
         return skills.GetAllActiveSkills().Cast<object>()
             .Concat(skills.GetAllPassiveSkills())

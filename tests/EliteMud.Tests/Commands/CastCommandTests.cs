@@ -10,8 +10,10 @@ using EliteMud.Scripting;
 using EliteMud.Server;
 using EliteMud.Server.Adapters.Commands.SetSpell;
 using EliteMud.Tests.Ai;
+using EliteMud.Tests.Effects;
 using EliteMud.Tests.Server;
 using EliteMud.Tests.Spells;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -168,42 +170,57 @@ public sealed class CastCommandTests : IDisposable
     }
 
     /// <summary>
-    /// A harmful spell that only gives an affect takes an attack, and lands without a fight. No spell of the game is
-    /// one: armor, which these tests used to make harmful, is content now, and effects are for allies
-    /// (docs/intents/25-armor-and-bless.md). So curse, written here, gives armor's affect at an enemy.
+    /// A harmful spell that does no damage takes an attack, and lands without a fight. No spell of the game is one, so
+    /// the content here has a curse made of an effect only the tests have (<see cref="CurseEffect"/>).
     /// </summary>
     [Fact]
-    public void AHarmfulSpellThatOnlyGivesAnAffect_LandsWithoutAFight()
+    public async Task AHarmfulSpellThatDoesNoDamage_LandsWithoutAFight()
     {
-        var game = Game();
+        var game = Game(WithCurse(), effects: catalog => catalog.Add(new CurseEffect(), new CurseHandler()));
         var caster = Caster(game);
+        caster.Context.Player.SetSpell(new SpellId(998), 100);
+        var onlooker = Player(game, "Onlooker");
         var guard = Mob("guard");
-        var curse = new Curse(game.Service<SpellRegistry>().Find("armor")!);
-        var attack = Assert.IsType<AttackAttempt.Allowed>(
-            Attack.Start(caster.Context.Player, guard, game.Service<AttackRules>())).Attack;
 
-        var result = game.Service<SpellCasting>().Harm(curse, attack);
+        await game.Type(caster, "cast 'curse' guard");
 
-        Assert.Equal(["Actor You cast $t on $N.", "Victim You feel someone protecting you."],
-            result.Messages.Select(message => $"{message.Target} {message.Template}"));
-        Assert.Equal([("armor_class", -20)], TestAffects.Bonuses(Assert.Single(guard.Affects)));
+        Assert.Equal(new[] { "You cast curse on a guard." }, caster.Lines());
+        Assert.Equal("A guard looks cursed.", onlooker.Lines()[^1]);
+        var curse = Assert.Single(guard.Affects);
+        Assert.Equal([("hitroll", -10)], TestAffects.Bonuses(curse));
+        Assert.Equal(AffectOrigin.Cast(new SpellId(998)), curse.Origin);
         Assert.Null(caster.Context.Player.Fighting);
         Assert.Null(guard.Fighting);
         Assert.Equal(guard.MaxHitPoints, guard.HitPoints);
-        AssertPaidFor(caster, new SpellId(1));
+        AssertPaidFor(caster, new SpellId(32)); // it is a copy of magic missile
     }
 
     [Fact]
-    public void AHarmfulSpellThatOnlyGivesAnAffect_InALawfulRoom_IsRefused()
+    public async Task AHarmfulSpellThatDoesNoDamage_InALawfulRoom_IsRefused()
     {
-        var game = Game();
+        var game = Game(WithCurse(), effects: catalog => catalog.Add(new CurseEffect(), new CurseHandler()));
         var caster = Caster(game, Temple);
+        caster.Context.Player.SetSpell(new SpellId(998), 100);
         var guard = Mob("guard", Temple);
 
-        Assert.Equal(new AttackAttempt.Refused(Lawful),
-            Attack.Start(caster.Context.Player, guard, game.Service<AttackRules>()));
+        await game.Type(caster, "cast 'curse' guard");
+
+        Assert.Equal(new[] { Lawful }, caster.Lines());
         Assert.Empty(guard.Affects);
         AssertNothingSpent(caster);
+    }
+
+    /// <summary>The content's spells and 998, curse: magic missile with the tests' curse for its effect.</summary>
+    private static Dictionary<int, SpellMetadata> WithCurse()
+    {
+        var spells = Spells();
+        spells[998] = spells[32] with
+        {
+            Id = 998, Name = "curse",
+            Effects = [new SpellEffect("test-curse",
+                [KeyValuePair.Create("penalty", JsonSerializer.SerializeToElement("return level"))], "effects[0]")]
+        };
+        return spells;
     }
 
     /// <summary>Cure light heals 1d8 + 1 + level/16: 2 with these dice.</summary>
@@ -631,7 +648,7 @@ public sealed class CastCommandTests : IDisposable
     public async Task SetSpell_TakesTheSameNamesAndNumbers_AndListsWhatThereIs()
     {
         const string list = "Available spells: armor (1), bless (3), burning hands (5), cure critic (15), " +
-                            "cure light (16), lightning bolt (30), magic missile (32)";
+                            "cure light (16), lightning bolt (30), magic missile (32), mind jab (79), gravity focus (90)";
         var player = Player(Game(), "Admin");
         var setSpell = SetSpell(Spells());
 
@@ -778,19 +795,6 @@ public sealed class CastCommandTests : IDisposable
         AssertPaidFor(caster, new SpellId(16));
     }
 
-    /// <summary>Armor at an enemy: a harmful spell that only gives an affect.</summary>
-    private sealed class Curse(ISpellHandler armor) : ISpellHandler
-    {
-        public SpellId Id => armor.Id;
-
-        public SpellMetadata Metadata { get; } = armor.Metadata with
-        {
-            Name = "curse", TargetType = nameof(SpellTargetType.SingleEnemy)
-        };
-
-        public IAffectDefinition? Affect => armor.Affect;
-    }
-
     private static Dictionary<int, SpellMetadata> Spells() =>
         ContentLoader.LoadSpells(Path.Combine(RealWorld.RepositoryRoot, "content")).ToDictionary();
 
@@ -798,8 +802,8 @@ public sealed class CastCommandTests : IDisposable
     {
         var formulas = new FormulaEvaluator();
         return new SetSpellCommandHandler(new SpellRegistry(
-            new SpellMetadataRegistry(spells), formulas,
-            GameEffects.Catalog(formulas, new EffectiveStats(RulesContent.Empty))));
+            new SpellMetadataRegistry(spells),
+            GameEffects.Catalog(formulas, new EffectiveStats(RulesContent.Empty), NoCombat.Here)));
     }
 
     private static void AssertPaidFor(TestConnection caster, SpellId spell)
@@ -820,9 +824,10 @@ public sealed class CastCommandTests : IDisposable
             new SpellId(Spells().Values.Single(known => known.Name == spell).Id), (byte)proficiency);
 
     /// <param name="roll">What every roll gives, or the nearest number it can</param>
-    private TestGame Game(IReadOnlyDictionary<int, SpellMetadata>? spells = null, int roll = 1)
+    private TestGame Game(
+        IReadOnlyDictionary<int, SpellMetadata>? spells = null, int roll = 1, Action<EffectCatalog>? effects = null)
     {
-        var game = new TestGame(_world, new FixedRandom(roll), spells: spells);
+        var game = new TestGame(_world, new FixedRandom(roll), spells: spells, effects: effects);
         _disposables.Add(game);
         return game;
     }

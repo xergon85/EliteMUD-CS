@@ -13,7 +13,7 @@ public readonly record struct Mark(int Value);
 public readonly record struct Marked(int Value);
 
 /// <summary><c>test-mark</c>: its value is a formula at the level supplied.</summary>
-public sealed class MarkEffect : EffectKind<Mark, Marked>
+public sealed class MarkEffect : EffectKind<FriendlyUse, Mark, Marked>
 {
     private static readonly NumberField<LevelInputs> Value = new("value", "the number to mark with", Randomness.Allowed);
 
@@ -23,14 +23,14 @@ public sealed class MarkEffect : EffectKind<Mark, Marked>
 
     public override IReadOnlyList<EffectField> Fields => [Value];
 
-    protected override Mark Resolve(BoundFields fields, EffectUse use) =>
+    protected override Mark Resolve(BoundFields fields, FriendlyUse use) =>
         new(fields.Get(Value).At(new LevelInputs(use.Level)));
 
-    protected override IEnumerable<SkillMessage> Tell(Marked marked, EffectUse use) =>
-        [new(SkillMessageTarget.Actor, $"Your $t marks $N with {marked.Value}.", use.Target, use.Spell.Name)];
+    protected override IEnumerable<SkillMessage> Tell(Marked marked, FriendlyUse use, EffectOwner owner) =>
+        [new(SkillMessageTarget.Actor, $"Your $t marks $N with {marked.Value}.", use.Target, owner.Name)];
 }
 
-public sealed class MarkHandler : IEffectHandler<Mark, Marked>
+public sealed class MarkHandler : IEffectHandler<FriendlyUse, Mark, Marked>
 {
-    public Marked Apply(Mark mark, ICombatant target) => new(mark.Value);
+    public Marked Apply(Mark mark, FriendlyUse use) => new(mark.Value);
 }

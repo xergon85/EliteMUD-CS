@@ -31,8 +31,14 @@
       "difficulty": 0
     }
   ],
+  "effects": [
+    {
+      "kind": "damage",
+      "amount": "return (random(1, 8) + random(1, 8) + 4) * div(math.min(level, 60), 4)",
+      "save": "saving_physical"
+    }
+  ],
   "mechanics": {
-    "damageFormula": "return (random(1, 8) + random(1, 8) + 4) * div(math.min(level, 60), 4)",
     "note": "Lightning Bolt deals (2d8 + 4) x (level / 4) damage, with level at most 60; nothing below level 4"
   }
 }

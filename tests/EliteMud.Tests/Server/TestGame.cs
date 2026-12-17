@@ -37,12 +37,13 @@ internal sealed class TestGame : IDisposable
     public TestGame(
         WorldState world, Random? random = null, AttackRules? attackRules = null,
         IReadOnlyDictionary<int, SpellMetadata>? spells = null, bool admin = false,
-        Action<EffectCatalog>? effects = null, RenewalPolicies? renewals = null)
+        Action<EffectCatalog>? effects = null, RenewalPolicies? renewals = null,
+        ICombatListener? listener = null)
     {
         _world = world;
         _services = BuildServices(
             world, random ?? Random.Shared, attackRules, spells ?? ContentLoader.LoadSpells(Content), admin,
-            effects ?? (_ => { }), renewals);
+            effects ?? (_ => { }), renewals, listener);
     }
 
     /// <summary>One of the game's services, such as <see cref="SpellCasting"/>.</summary>
@@ -117,14 +118,16 @@ internal sealed class TestGame : IDisposable
     // What ServerBootstrap registers, without the database and the network
     private static ServiceProvider BuildServices(
         WorldState world, Random random, AttackRules? attackRules, IReadOnlyDictionary<int, SpellMetadata> spellsById,
-        bool admin, Action<EffectCatalog> effects, RenewalPolicies? renewals)
+        bool admin, Action<EffectCatalog> effects, RenewalPolicies? renewals, ICombatListener? listener)
     {
         var skills = new SkillMetadataRegistry(ContentLoader.LoadSkills(Content));
         var spells = new SpellMetadataRegistry(spellsById);
         var formulas = new FormulaEvaluator(random);
         var rules = RulesContentLoader.Load(Content).Rules;
         var stats = new EffectiveStats(rules, random);
-        var catalog = GameEffects.Catalog(formulas, stats, renewals);
+        ServiceProvider? provider = null;
+        var catalog = GameEffects.Catalog(
+            formulas, stats, () => provider!.GetRequiredService<CombatDamage>(), renewals);
         effects(catalog);
         var services = new ServiceCollection()
             .AddFakeLogging()
@@ -136,8 +139,7 @@ internal sealed class TestGame : IDisposable
             .AddSingleton(spells)
             .AddSingleton(formulas)
             .AddSingleton(new Application.Skills.SkillRegistry(skills, formulas))
-            .AddSingleton(provider =>
-                new SpellRegistry(spells, formulas, catalog))
+            .AddSingleton(_ => new SpellRegistry(spells, catalog))
             .AddSingleton(rules)
             .AddSingleton<ExperienceService>()
             .AddSingleton<PlayerProgression>()
@@ -155,9 +157,9 @@ internal sealed class TestGame : IDisposable
             .AddSingleton<CharacterSaveQueue>()
             .AddCommandHandlers()
             // The server's own rolls melee hits with real dice; the last registration wins
-            .AddSingleton(provider =>
+            .AddSingleton(game =>
             {
-                var registry = provider.GetRequiredService<Application.Skills.SkillRegistry>();
+                var registry = game.GetRequiredService<Application.Skills.SkillRegistry>();
                 return new CombatCalculator(
                     registry.GetPassiveSkill(SkillType.Dodge), registry.GetPassiveSkill(SkillType.Parry), random);
             });
@@ -166,6 +168,12 @@ internal sealed class TestGame : IDisposable
             services.AddSingleton(attackRules); // the last registration wins
         }
 
-        return services.BuildServiceProvider();
+        if (listener != null)
+        {
+            services.AddSingleton(listener);
+        }
+
+        provider = services.BuildServiceProvider();
+        return provider;
     }
 }

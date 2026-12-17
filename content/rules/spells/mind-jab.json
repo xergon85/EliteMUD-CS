@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "id": 79,
+  "name": "mind jab",
+  "description": "A sharp thrust of thought stabs into your target's mind",
+  "type": "Damage",
+  "school": "Psionics",
+  "minimumLevel": 1,
+  "manaCost": 6,
+  "castTimeRounds": 1,
+  "waitStateRounds": 1,
+  "targetType": "SingleEnemy",
+  "minimumPosition": "Fighting",
+  "classRestrictions": [
+    {
+      "class": "psionicist",
+      "minLevel": 1,
+      "maxProficiency": 95,
+      "difficulty": 3
+    }
+  ],
+  "effects": [
+    {
+      "kind": "damage",
+      "amount": "return random(1, 6) + random(1, 6) + random(1, 6) + math.min(level, 20)",
+      "save": "saving_mental"
+    }
+  ],
+  "mechanics": {
+    "note": "Mind Jab deals 3d6 + level damage, with level at most 20"
+  }
+}

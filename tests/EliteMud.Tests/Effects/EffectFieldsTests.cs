@@ -97,7 +97,7 @@ public sealed class EffectFieldsTests : IDisposable
     {
         var formulas = new FormulaEvaluator();
         var registry = new SpellRegistry(
-            new SpellMetadataRegistry(ContentLoader.LoadSpells(Written(effect))), formulas, Catalog(formulas));
+            new SpellMetadataRegistry(ContentLoader.LoadSpells(Written(effect))), Catalog(formulas));
 
         Assert.Null(registry.Find("test ward"));
         Assert.Equal([(997, why)], registry.Refusals());
@@ -245,7 +245,7 @@ public sealed class EffectFieldsTests : IDisposable
     {
         var formulas = new FormulaEvaluator();
         var registry = new SpellRegistry(
-            new SpellMetadataRegistry(ContentLoader.LoadSpells(Written(effect))), formulas, Catalog(formulas));
+            new SpellMetadataRegistry(ContentLoader.LoadSpells(Written(effect))), Catalog(formulas));
 
         Assert.Null(registry.Find("test ward"));
         Assert.Equal([(997, "effects[0] has kind twice")], registry.Refusals());
@@ -265,7 +265,7 @@ public sealed class EffectFieldsTests : IDisposable
             .Find("test ward")!;
 
         var error = Assert.Throws<InvalidOperationException>(
-            () => spell.Effect!.Apply(new EffectUse(spell, _target, _target, 10)));
+            () => Friendly(spell).Apply(UseOf(spell, 10)));
 
         Assert.Equal(
             "Field 'note' (what it notes) isn't one of the effect's declared fields. .Or() returns a new field: " +
@@ -327,7 +327,7 @@ public sealed class EffectFieldsTests : IDisposable
     [Fact]
     public void TheGame_HasNoTestKind()
     {
-        var game = GameEffects.Catalog(new FormulaEvaluator(), new EffectiveStats(RulesContent.Empty));
+        var game = GameEffects.Catalog(new FormulaEvaluator(), new EffectiveStats(RulesContent.Empty), NoCombat.Here);
         var effect = Assert.Single(ContentLoader.LoadSpells(Folder(Ward))[997].Effects!);
 
         Assert.StartsWith("effects[0] has unknown kind 'test-fields'", Assert.Single(game.Bind(effect, new EffectOwner(AffectSource.Spell(new SpellId(997)), "test ward")).Problems).Message);
@@ -579,7 +579,7 @@ public sealed class EffectFieldsTests : IDisposable
         var formulas = new FormulaEvaluator(new Rolls(1, 3, 6));
         var spell = Registry(
             Spell("""{"kind": "heal", "amount": "return random(1, 8)"}"""),
-            catalog: GameEffects.Catalog(formulas, new EffectiveStats(RulesContent.Empty)), formulas: formulas)
+            catalog: GameEffects.Catalog(formulas, new EffectiveStats(RulesContent.Empty), NoCombat.Here), formulas: formulas)
             .Find("test ward")!;
 
         Assert.Empty(FormulaChecker.Check(formulas, Slots(spell)));
@@ -628,12 +628,18 @@ public sealed class EffectFieldsTests : IDisposable
             new StatField("stat", "the stat it changes"), amount));
 
     private TResult Use<TResult>(ISpellHandler spell, int level = 10) =>
-        Assert.IsType<EffectOutcome<TResult>>(spell.Effect!.Apply(new EffectUse(spell, _target, _target, level))).Result;
+        Assert.IsType<EffectOutcome<TResult>>(Friendly(spell).Apply(UseOf(spell, level))).Result;
+
+    private static IBoundEffect<FriendlyUse> Friendly(ISpellHandler spell) =>
+        Assert.IsAssignableFrom<IBoundEffect<FriendlyUse>>(spell.Effect);
+
+    private FriendlyUse UseOf(ISpellHandler spell, int level) =>
+        new(_target, _target, level, AffectOrigin.Cast(spell.Id));
 
     private static IEnumerable<FormulaSlot> Slots(ISpellHandler spell) => ((IFormulaSource)spell).FormulaSlots;
 
     private EffectCatalog Catalog(FormulaEvaluator? formulas = null) =>
-        GameEffects.Catalog(formulas ?? new FormulaEvaluator(), new EffectiveStats(RulesContent.Empty))
+        GameEffects.Catalog(formulas ?? new FormulaEvaluator(), new EffectiveStats(RulesContent.Empty), NoCombat.Here)
             .Add(new FieldsEffect(), _handler);
 
     private SpellRegistry Registry(
@@ -642,7 +648,7 @@ public sealed class EffectFieldsTests : IDisposable
     {
         formulas ??= new FormulaEvaluator();
         return new SpellRegistry(
-            new SpellMetadataRegistry(ContentLoader.LoadSpells(Folder(file))), formulas, catalog ?? Catalog(formulas));
+            new SpellMetadataRegistry(ContentLoader.LoadSpells(Folder(file))), catalog ?? Catalog(formulas));
     }
 
     private SpellRegistry Registry(string effect) => Registry(Spell(effect));
@@ -716,7 +722,7 @@ public sealed class EffectFieldsTests : IDisposable
 public sealed record Noted(string Note);
 
 /// <summary><c>test-misread</c>: declares its note with a default, and reads the field it was made from.</summary>
-public sealed class MisreadEffect : EffectKind<Noted, Noted>
+public sealed class MisreadEffect : EffectKind<FriendlyUse, Noted, Noted>
 {
     private static readonly TextField Note = new("note", "what it notes");
 
@@ -726,21 +732,21 @@ public sealed class MisreadEffect : EffectKind<Noted, Noted>
 
     public override IReadOnlyList<EffectField> Fields => [Note.Or("")];
 
-    protected override Noted Resolve(BoundFields fields, EffectUse use) => new(fields.Get(Note));
+    protected override Noted Resolve(BoundFields fields, FriendlyUse use) => new(fields.Get(Note));
 
-    protected override IEnumerable<Application.Skills.SkillMessage> Tell(Noted result, EffectUse use) => [];
+    protected override IEnumerable<Application.Skills.SkillMessage> Tell(Noted result, FriendlyUse use, EffectOwner owner) => [];
 }
 
-public sealed class MisreadHandler : IEffectHandler<Noted, Noted>
+public sealed class MisreadHandler : IEffectHandler<FriendlyUse, Noted, Noted>
 {
-    public Noted Apply(Noted effect, ICombatant target) => effect;
+    public Noted Apply(Noted effect, FriendlyUse use) => effect;
 }
 
 /// <summary>What <c>test-defaults</c> read: its fields, for the test to read.</summary>
 public sealed record Defaulted(BoundFields Fields);
 
 /// <summary><c>test-defaults</c>: takes whatever fields a test declares.</summary>
-public sealed class DefaultsEffect(params EffectField[] declared) : EffectKind<Defaulted, Defaulted>
+public sealed class DefaultsEffect(params EffectField[] declared) : EffectKind<FriendlyUse, Defaulted, Defaulted>
 {
     public DefaultsEffect() : this([])
     {
@@ -752,13 +758,13 @@ public sealed class DefaultsEffect(params EffectField[] declared) : EffectKind<D
 
     public override IReadOnlyList<EffectField> Fields => declared;
 
-    protected override Defaulted Resolve(BoundFields fields, EffectUse use) => new(fields);
+    protected override Defaulted Resolve(BoundFields fields, FriendlyUse use) => new(fields);
 
-    protected override IEnumerable<Application.Skills.SkillMessage> Tell(Defaulted result, EffectUse use) => [];
+    protected override IEnumerable<Application.Skills.SkillMessage> Tell(Defaulted result, FriendlyUse use, EffectOwner owner) => [];
 }
 
 /// <summary><c>test-shifting</c>: a good field the first time its fields are read, a bad one after.</summary>
-public sealed class ShiftingEffect : EffectKind<Defaulted, Defaulted>
+public sealed class ShiftingEffect : EffectKind<FriendlyUse, Defaulted, Defaulted>
 {
     public static readonly EffectField<BoundNumber<LevelInputs>> First =
         new NumberField<LevelInputs>("modifier", "a number", Randomness.Forbidden).Or(5);
@@ -772,14 +778,14 @@ public sealed class ShiftingEffect : EffectKind<Defaulted, Defaulted>
     public override IReadOnlyList<EffectField> Fields =>
         Reads++ == 0 ? [First] : [new TextField("modifier", "text").Or(true)];
 
-    protected override Defaulted Resolve(BoundFields fields, EffectUse use) => new(fields);
+    protected override Defaulted Resolve(BoundFields fields, FriendlyUse use) => new(fields);
 
-    protected override IEnumerable<Application.Skills.SkillMessage> Tell(Defaulted result, EffectUse use) => [];
+    protected override IEnumerable<Application.Skills.SkillMessage> Tell(Defaulted result, FriendlyUse use, EffectOwner owner) => [];
 }
 
-public sealed class DefaultsHandler : IEffectHandler<Defaulted, Defaulted>
+public sealed class DefaultsHandler : IEffectHandler<FriendlyUse, Defaulted, Defaulted>
 {
-    public Defaulted Apply(Defaulted effect, ICombatant target) => effect;
+    public Defaulted Apply(Defaulted effect, FriendlyUse use) => effect;
 }
 
 /// <summary>A stat the game doesn't have, which only the catalog of one test lists.</summary>
