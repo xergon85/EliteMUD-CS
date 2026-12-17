@@ -496,8 +496,9 @@ The file is at `"version": 2`, which added `effects`.
 - `manaCost` - what a cast costs. Losing concentration costs half, rounded down.
 - `waitStateRounds` - combat rounds the caster waits, whether or not the spell works.
 - `castTimeRounds` - not used yet.
-- `targetType` - `SingleEnemy` is a harmful spell, which the attack rules must allow. `SingleAlly` is for yourself if
-  no one is named.
+- `targetType` - one of `Self`, `SingleEnemy`, `SingleAlly`, `AreaEnemy`, `AreaAlly`, `Room` (case doesn't matter;
+  a number such as `"2"` isn't one). Missing: `Self`. Anything else: an error, and the spell is left out.
+  `SingleEnemy` is a harmful spell, which the attack rules must allow. `SingleAlly` is for yourself if no one is named.
 - `minimumPosition` - the lowest position to cast it in: `Fighting` or `Standing` (so not in a fight). Missing or
   misspelled: a warning, and `Standing`. Not text: an error, and the spell is left out.
 - `effects` - what the spell does, made of effects the engine knows, so a spell needs no code of its own. For now a
@@ -555,10 +556,9 @@ The file is at `"version": 2`, which added `effects`.
   doesn't keep who cast it) and may hold a choice, `{less protected^little exposed^less armored}`, picked
   for each one who sees it, when they see it. A spell that has `effects` can be cast only if the engine
   can run all of them: an unknown `kind`, a field the kind doesn't take, a missing `amount`, a value of the wrong
-  type, more than one effect, or another `targetType` leaves it out, an error in `--validate` (see Checking the spell
-  file), with a warning in the log naming its number, name and why
-  (`Spell 999 'meadow mend' can't be cast: effects[0] has unknown kind 'sparkle' ...`). The warning gives every
-  problem of the effect, each at its path, such as `effects[0].amount (heal) is true; it takes a whole number, or a
+  type, more than one effect, or another `targetType` leaves it out, an error (see Checking the spell file) naming
+  its number, name and why (`effects[0] has unknown kind 'sparkle' ...`). It tells every problem of the effect, each
+  at its path, such as `effects[0].amount (heal) is true; it takes a whole number, or a
   formula of level`. A field that is `null` counts as not written; a field written twice in one object leaves the spell
   out (`effects[0] (heal) has amount twice`), and so does `kind` written twice (`effects[0] has kind twice`). A field
   a kind lets the content leave out takes the kind's default, which is read like a written value and checked when the
@@ -588,14 +588,16 @@ The file is at `"version": 2`, which added `effects`.
 
 **Version 1 content.** Before `effects`, a heal was `mechanics.healingFormula`. A spell written that way, without
 `effects`, is still read as one `heal` with that `amount`, for a `targetType` of `Self` or `SingleAlly`, so older
-content keeps working; its formula is checked as `<name>.healingFormula`. Another target leaves it out with a warning. A spell with both `effects` and a `healingFormula` is left out with a warning, since it says
-two things.
+content keeps working; its formula is checked as `<name>.mechanics.healingFormula`. Another target leaves it out
+with an error. A spell with both `effects` and a `healingFormula` is left out with an error, since it says two
+things, and so is a spell written in code (magic missile) with a `healingFormula`, told at
+`spells[i].mechanics.healingFormula`.
 
 Armor (1) and bless (3) were classes, with `mechanics.durationFormula` and `armorClassBonusFormula`, or
 `hitrollBonusFormula` and `savingMagicBonusFormula`. Written that way, without `effects`, either is read as the
 `apply_affect` above, its numbers the formulas where written and the class's numbers (24 and −20; 6, +2 and +5)
-where not; a formula is checked as `<name>.<field>` (`armor.armorClassBonusFormula`). Either with `effects` and one of
-those formulas is left out with a warning (`it has effects and a mechanics.durationFormula, the old way to write a
+where not; a formula is checked as `<name>.mechanics.<field>` (`armor.mechanics.armorClassBonusFormula`). Either
+with `effects` and one of those formulas is left out with an error (`it has effects and a mechanics.durationFormula, the old way to write a
 timed affect; keep one`), and so is armor or bless without `effects` but with a `healingFormula` beside one of them
 (`it has a mechanics.healingFormula and a mechanics.durationFormula, two ways to write what it does; keep one`).
 
@@ -614,9 +616,9 @@ Error	Spell can't be cast	spells/spells.json, spells[7].effects[0].renewel (spel
 | Category | Severity | What it is |
 |---|---|---|
 | `Malformed spell file` | error | The file can't be read, isn't JSON (with the parser's line and column), isn't an object, has no `spells`, `spells` isn't a list, or the envelope (`version`, `description`, `spells`) has a field of the wrong type, a field it doesn't take, or one written twice. No spell is read from a file that isn't JSON or whose `spells` isn't a list; the other content is still checked. |
-| `Malformed spell` | error | An entry that isn't an object or has no `id`, or a field of the entry, of a class restriction or of `mechanics` that is of the wrong JSON type, that it doesn't take, or that is written twice (names match without regard to case, as always, and the path names the field as written), a class restricted twice in one spell (matched as written, as classes are looked up), or text that isn't valid Unicode (`"\uD800"`). The entry is left out; the others are read. |
+| `Malformed spell` | error | An entry that isn't an object or has no `id`, a `targetType` that names no target, a class restriction whose `class` is missing, null or blank, or a field of the entry, of a class restriction or of `mechanics` that is of the wrong JSON type, that it doesn't take, or that is written twice (names match without regard to case, as always, and the path names the field as written), a class restricted twice in one spell (matched as written, as classes are looked up), or text that isn't valid Unicode (`"\uD800"`). The entry is left out; the others are read. |
 | `Duplicate spell id` | error | Two or more entries with one `id`, broken ones included: each is told, with where the others are, and none of them counts, whatever their order. |
-| `Spell can't be cast` | error | An entry that was read, but whose effects don't bind (each problem at its path, `spells[i].effects[0]...`), or that writes a heal or timed affect two ways. It is left out of play as described above. |
+| `Spell can't be cast` | error | An entry that was read, but whose effects don't bind (each problem at its path, `spells[i].effects[0]...`, or for content written before effects at the `mechanics` field it came from), or that writes a heal or timed affect two ways. It is left out of play as described above. |
 | `Spell left out` | warning | An `id` below 1, a spell written in code (burning hands, lightning bolt, magic missile) that no usable entry defines, or no spell file. |
 | `Spell default used` | warning | A missing or misspelled `minimumPosition`, read as `Standing`. |
 
@@ -626,10 +628,11 @@ known to characters who learned it: a save keeps its number, proficiency and gai
 gives them back. A spell left out when read, or for a duplicate id, isn't in `spells`; one left out when bound
 is, as before.
 
-At startup each finding is logged, then a summary: `*** Spell content: 4 error(s), 2 warning(s), 4 spell(s)
+At startup each finding is logged once, at its severity, then a summary: `*** Spell content: 4 error(s), 2 warning(s), 4 spell(s)
 disabled. The game starts with the 3 it can use. For every detail run: dotnet run --project src/EliteMud.Server --
 --validate ***`. `--validate` prints them with the world's, counts each error once in its summary and exit code,
-and passes with warnings alone. A broken formula still stops startup, and so do broken class, race and progression
+and passes with warnings alone. In `--validate`, skill classes that find no metadata (no `skills/skills.json`) are
+one `Broken rules content` error, and the rest is still checked; at startup they stop the server, as before. A broken formula still stops startup, and so do broken class, race and progression
 rules.
 
 ### Formulas

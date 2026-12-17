@@ -117,7 +117,10 @@ Error with that error count and the `--validate` command, at Warning for warning
      `Malformed spell` line), `AFileThatIsNotJson_IsToldWithItsLine_AndTheRestIsChecked` (a trailing comma: one error
      at the file, `isn't JSON at line 4, column 16: The JSON object contains a trailing comma ...`; the three spell
      classes are warnings, not exceptions; the world's findings are still printed),
-     `SpellsThatAreNotAList_AreToldAtSpells` (`spells`, `is an object; it takes a list of spells`).
+     `SpellsThatAreNotAList_AreToldAtSpells` (`spells`, `is an object; it takes a list of spells`),
+     `NoZones_NoSkills_AndABadSpell_AreAllTold` (no world, no `skills/skills.json` and cure light's `manaCost` an
+     object: `--validate` returns 3, the skills as one `Broken rules content` line instead of the first skill class's
+     exception).
 
 Every level the reader reads, through startup and `--validate`, each with exactly its one error:
 `TheFile_IsChecked` (a list for the file, no `spells`, `spells` null, `version` as text, `description` a number,
@@ -136,7 +139,20 @@ the envelope's description), `ABrokenEntry_StillClaimsItsId` (such an entry with
 `AFileThatCantBeRead_IsAnError` (a folder in the file's place; bytes that aren't UTF-8) and
 `AnUnreadableId_IsNoId_InTheFinding` (a finding never makes up an id or a name) and
 `TheReport_StaysOneLineEach_AndShort` (a tab or line break in a name is escaped in the report; a duplicate names at
-most three other places, `and 2 more`). The real
+most three other places, `and 2 more`).
+
+From the owner's review, each seen failing first:
+`ATargetTypeThatIsNone_IsAnError_AtIt` (`SingleEnmey`, `999`, `""` on magic missile, written in code, and
+`SingleEnmey`, `2` on cure light, made of effects: one error at `spells[i].targetType`, the spell out, six cast),
+`ASpellWithATargetTypeThatIsNone_CantBeCast_AndThePlayerStays` (`cast 32` and `cast 'magic missile'` give the
+unknown spell's words, the player stays, and armor still casts; before, the cast threw in `Enum.Parse` and the player
+saw nothing), `AnOldHeal_OnASpellWrittenInCode_IsToldAtTheHealingFormula` (`spells[6].mechanics.healingFormula`, not
+`spells[6].effects`, which the file doesn't have), `AnOldFormula_IsToldWhereItIsWritten` (a broken
+`mechanics.durationFormula` or `armorClassBonusFormula` on armor written the old way, and `healingFormula` on cure
+light: `--validate`'s formula line names `armor.mechanics.durationFormula`),
+`AClassRestriction_WithoutAClass_IsAnError` (missing, null, `""` or blank: one error at
+`spells[1].classRestrictions[1].class`, bless out), `TheRegistry_TellsByFindingsOnly` (the registry takes no logger)
+and `NoZones_NoSkills_AndABadSpell_AreAllTold`. The real
 server command was run once on a broken copy (see the pull request).
 
 ## Not this time
@@ -152,7 +168,7 @@ Who owns each rule:
 | Rule | Owner |
 |---|---|
 | Document shape, JSON types, unknown and repeated fields of the file, of each spell, of its class restrictions and of its mechanics | The reader, `ContentLoader.ReadSpells` (`src/EliteMud.Server/ContentLoader.Spells.cs`) |
-| Version 1 heals and buffs, and their conflicts with `effects` | The adapters, `AdaptHealingFormula` and `ContentLoader.OldBuffs.cs`, unchanged but for their problems' paths |
+| Version 1 heals and buffs, and their conflicts with `effects` | The adapters, `AdaptHealingFormula` and `ContentLoader.OldBuffs.cs`, unchanged but for where they say their parts are: the `mechanics` field each came from |
 | An effect's fields, stats and defaults, unknown and repeated fields inside an effect | The kind's declaration and `FieldReader`, through `EffectCatalog.Bind` |
 | Duplicate ids | The reader, before anything is registered |
 | Whether a read spell can be cast | `SpellRegistry`, by `EffectSpell.TryBind` or a written class |
@@ -179,11 +195,14 @@ Who owns each rule:
   error at it and the rest of the object is still checked; inside effects it is found before their kinds read them.
   An entry claims its id whatever else is wrong with it, as long as every field named id gives the same number.
   A finding names the id and name only as written: one that can't be read is left out, not made 0 or blank.
+  `targetType` must name a target (names only, as for `minimumPosition`), and a class restriction must name its class.
 - Application, `Spells/SpellFinding.cs`: a finding's severity, category, file, path, id, name and message, its
   `Location` (`spells/spells.json, spells[1].effects[0].renewel (spell 3 'bless')`) and `ToContentFinding()`, so
   `--validate` prints, sorts, summarizes and counts it with the world's findings.
-- `SpellRegistry` keeps its warning line, word for word, and adds a `SpellFinding` per problem of each spell it
-  refuses (`Findings`, `Refused`). A spell class is now an `IWrittenSpell` with a static `Number`: the registry
+- `SpellRegistry` tells a spell it refuses only as a `SpellFinding` per problem (`Findings`, `Refused`): it takes no
+  logger, so startup logs each problem once (`ReportSpells`) and every other caller, such as the tests' `TestGame`,
+  reads the findings. An adapted effect on a spell written in code is told at the field it came from
+  (`spells[6].mechanics.healingFormula`). A spell class is now an `IWrittenSpell` with a static `Number`: the registry
   reads it before making the class, and a class without a usable definition is a warning and isn't made. Two classes
   for one number still throw, before either is made, as does a spell class that isn't an `IWrittenSpell`.
 
@@ -214,6 +233,8 @@ if (!metadataRegistry.HasSpell(number))
   `*** Spell content: 4 error(s), 2 warning(s), 4 spell(s) disabled. The game starts with the 3 it can use. For
   every detail run: dotnet run --project src/EliteMud.Server -- --validate ***`. `ValidateContent` no longer stops
   when there is no grouped world: that is an error finding (`No world content`) and the rules are still checked.
+  `BuildRules` takes a `skillsFailed` handler, which only `ValidateContent` passes: a skill class that finds no
+  metadata is then one `Broken rules content` error and `LoadedRules.SkillRegistry` is null; startup still stops.
   Spell findings are printed and summarized with the world's and counted in the exit code.
 - `EffectRuleTests`: the types that must know no kind of effect now include `SpellRegistry`, `SpellFinding`,
   `ContentValidationReport`, `SpellsCommand` and `SetSpellCommandHandler`; the sources that may name no kind or field
@@ -239,7 +260,17 @@ if (!metadataRegistry.HasSpell(number))
 - A spell class whose spell isn't defined, or isn't usable, is a warning and the game starts. Before, its constructor
   threw and the server didn't start.
 - `--validate` without grouped zones reports that as an error and checks the rules too. Before, it stopped there,
-  returning 1.
+  returning 1. Without skill metadata as well, it tells that as one error and goes on.
+- A `targetType` that names no target (`SingleEnmey`, or `"999"`, which `Enum.Parse` would take) leaves the spell out
+  with an error. Before, it passed, and casting the spell threw.
+- A class restriction without a class (missing, null, empty or blank) leaves the spell out with an error. Before, it
+  was dropped without a word.
+- Content written before effects is told at its `mechanics` field: findings at `spells[6].mechanics.healingFormula`,
+  formula checks as `armor.mechanics.durationFormula`. Before, `spells[6].effects` and `armor.durationFormula`.
+  `BuffContentTests` and `MeadowMendTests` expect the new names.
+- The registry's own warning (`Spell 3 'bless' can't be cast: ...`) is gone, and so is its warning for a spell
+  written in code without a definition: each is a finding, logged once at startup with its place. The tests that
+  read those warnings read the registry's findings (`SpellRegistryFindings.Refusals`).
 - The loader's log lines name the file and path: `spells/spells.json, spells[7].id (spell 0 'nought'): is 0; spells
   are numbered from 1. Left out.` and `... spells[0].minimumPosition (spell 1 'test spell'): has no valid
   minimumPosition ('Figthing'); using Standing.` `CastCommandTests` and `SpellMetadataLoaderTests` expect the new
@@ -251,16 +282,11 @@ if (!metadataRegistry.HasSpell(number))
 
 ## Left for later
 
-- A finding inside an adapted effect is at the adapter's own name for the field, as its message always was:
-  `spells[0].durationFormula`, not `spells[0].mechanics.durationFormula`. Its kind binds it, so it is reported the
-  same way as before, prefixed with the entry.
-- The registry still logs its own warning for a spell it refuses (`Spell 3 'bless' can't be cast: ...`), as before,
-  so at startup a binding problem is told twice: that warning, and `ReportSpells`' error with the file and path.
-  Dropping the registry's line would reword the fourteen tests that read it; left for the owner.
+- Several independent mistakes in one spell can need several --validate runs, because an earlier rejection stops
+  later binding checks.
 - A misspelled `minimumPosition` value (`Figthing`) is still a warning that selects `Standing`, as before. By the
   rule that a mistake never selects a default it could be an error; that is the owner's call.
 - No `did you mean` for an unknown spell field, as item bonuses have.
 - When the spell file can't be read at all, the three spell classes each add their warning.
 - Skills, classes, races and the world are read as before; the same reader could serve them. A content folder
-  without `skills/skills.json` still makes the skill handlers throw as they are made, at startup and now in
-  `--validate` too, which before stopped at a missing world first (found by the seventh Codex review).
+  without `skills/skills.json` still stops startup at the first skill class; `--validate` tells it as one error.
