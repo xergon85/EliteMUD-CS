@@ -21,12 +21,14 @@ internal sealed record DiscoveredFiles(bool Found, IReadOnlyList<ContentFile> Fi
 /// </summary>
 internal static class ContentDiscovery
 {
-    // Hidden files and folders too: one a builder can't see in a listing is still content
+    // Every entry, so that a name starting with a dot is skipped by that rule alone, whatever its attributes say
     private static readonly EnumerationOptions Entries = new() { AttributesToSkip = 0, IgnoreInaccessible = false };
 
     /// <summary>
     /// The JSON files under <paramref name="tree"/>. A link, to a folder or a file, isn't followed, so nothing outside
     /// the tree is read and no folder is searched twice: it is told instead, as is a folder that can't be listed.
+    /// A file or folder whose name starts with a dot is skipped without a word: macOS leaves an AppleDouble file such
+    /// as ._bless.json beside each file copied to another drive or unpacked, and no content file starts with a dot.
     /// </summary>
     /// <param name="tree">A folder in the content folder, such as "rules/spells"</param>
     /// <exception cref="ArgumentException">If the tree isn't inside the content folder</exception>
@@ -62,7 +64,7 @@ internal static class ContentDiscovery
             {
                 var path = $"{next.Path}/{entry.Name}";
                 var folder = entry is DirectoryInfo;
-                if (!folder && !IsJson(entry.Name))
+                if (entry.Name.StartsWith('.') || (!folder && !IsJson(entry.Name)))
                 {
                     continue;
                 }

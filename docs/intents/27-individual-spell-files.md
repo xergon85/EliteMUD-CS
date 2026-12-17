@@ -212,8 +212,8 @@ public static SpellFile ReadSpells(string contentRoot);
 - Content: `content/spells/spells.json` is gone; `content/rules/spells/` has `armor.json`, `bless.json`,
   `burning-hands.json`, `cure-critic.json`, `cure-light.json`, `lightning-bolt.json` and `magic-missile.json`, each the
   bundle's entry with its own formatting and `"version": 1` before `id`.
-- Server, `ContentDiscovery.cs`: new. A folder is listed with hidden entries included; each entry that is a folder
-  or a `.json` file (any case) is a file found, a folder to search, or, if it is a link, a failure. The tree must
+- Server, `ContentDiscovery.cs`: new. A folder is listed entry by entry; one whose name starts with a dot is skipped
+  (the owner's decision, below), and each other entry that is a folder or a `.json` file (any case) is a file found, a folder to search, or, if it is a link, a failure. The tree must
   be inside the content folder (no rooted path, no `..`), and is found one part of its path at a time, so a link or a
   folder that can't be listed on the way is a failure there; a missing tree is `Found: false` with no failure, a file
   in its place a failure.
@@ -248,6 +248,10 @@ public static SpellFile ReadSpells(string contentRoot);
   ignored. A file without it or with another is left out without its other fields being checked.
 - A link under `rules/spells`, to a folder or a JSON file, is an error and isn't followed, so nothing outside the
   folder is read and nothing is read twice (`ALink_IsNotFollowed_AndIsTold`).
+- A file or folder under `rules/spells` whose name starts with a dot is skipped without a finding. Owner's choice,
+  on review: copying content to another drive or unpacking an archive on macOS leaves an AppleDouble file such as
+  `._bless.json` beside each file, which would otherwise be an "isn't JSON" error and fail `--validate`; no spell
+  file starts with a dot (`HiddenFilesAndFolders_AreSkipped`, `AMacOsDotUnderscoreFile_IsSkipped`).
 - With no spell file, the warning is at `rules/spells` (`isn't there` or `has no spell file`); before, at
   `spells/spells.json`. It is left out when the old file is there, whose error says where spells go.
 - The envelope's checks (`spells` missing, not a list, `description`, `spels`) are gone with the envelope:
@@ -262,7 +266,6 @@ public static SpellFile ReadSpells(string contentRoot);
 - A named pipe ending in `.json` would be read and wait for a writer, holding up startup and `--validate`
   (second Codex review). .NET tells a pipe from a file by neither type nor attributes, so refusing it needs a native
   `stat` per file; Git can't hold a pipe, so content from the repository has none.
-- Hidden files are read, so an editor's or a file system's hidden `.json` (macOS `._bless.json`) is an error at it.
 - The vision note's [Organizing content for builders](../vision/content-tooling-and-export.md#organizing-content-for-builders)
   still describes one file per spell as an experiment to try.
 - Skills, classes, races, progression and the world keep their readers; the next to move brings its folder and a

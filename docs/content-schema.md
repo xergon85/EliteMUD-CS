@@ -493,7 +493,9 @@ Each file is one spell, an object. Files can be in any folder under `rules/spell
 named as the builder likes: the game reads every `.json` file there, and neither the name nor the folder means
 anything to it. Moving or renaming a file changes nothing for players: a spell is its `id`. To make a new spell
 from an old one, copy its file anywhere under `rules/spells/` and give the copy a fresh positive `id` and its own
-`name`; nothing else needs to change. A link (to a folder or a file) isn't followed; it is an error at its path.
+`name`; nothing else needs to change. A link (to a folder or a file) isn't followed; it is an error at its path. A
+file or folder whose name starts with a dot is skipped, so the `._bless.json` files macOS leaves beside copied files
+aren't read.
 
 - `version` - `1`, the only version of a spell file, written as a number. A file without it, or with another (`"1"`,
   `2`, `99`), is an error at it, and nothing else in the file is read.

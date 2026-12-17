@@ -60,6 +60,25 @@ public sealed class ContentDiscoveryTests : IDisposable
     }
 
     /// <summary>
+    /// A name starting with a dot is skipped, file or folder, at every level and without a failure: copying content to
+    /// another drive on macOS leaves an AppleDouble file such as ._bless.json beside each file, and no spell starts
+    /// with a dot (the owner's decision).
+    /// </summary>
+    [Fact]
+    public void HiddenFilesAndFolders_AreSkipped()
+    {
+        Write("rules/spells/bless.json", "{}");
+        File.WriteAllBytes(Path.Combine(_content, "rules/spells/._bless.json"), "\u0000\u0005\u0016\u0007Mac OS X"u8.ToArray());
+        Write("rules/spells/.hidden/x.json", "{}");
+        Write("rules/spells/wards/.armor.json", "{}");
+
+        var found = ContentDiscovery.Find(_content, "rules/spells");
+
+        Assert.Equal(["rules/spells/bless.json"], found.Files.Select(file => file.Path));
+        Assert.Empty(found.Failures);
+    }
+
+    /// <summary>
     /// What a file says is its reader's: one that isn't JSON, or can't be opened at all, is found like any other, and
     /// discovery tells nothing about it.
     /// </summary>

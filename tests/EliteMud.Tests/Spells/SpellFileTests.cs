@@ -376,6 +376,24 @@ public sealed class SpellFileTests : IDisposable
         Assert.Equal(7, rules.SpellRegistry.GetAllSpells().Count);
     }
 
+    /// <summary>
+    /// The AppleDouble file macOS leaves beside a spell copied to another drive: skipped, so the game and --validate
+    /// tell nothing about it.
+    /// </summary>
+    [Fact]
+    public void AMacOsDotUnderscoreFile_IsSkipped()
+    {
+        var spells = SpellTree.Shipped();
+        var content = _content.Folder(spells);
+        File.WriteAllBytes(Path.Combine(content, "rules", "spells", "._bless.json"), "\u0000\u0005\u0016\u0007Mac OS X"u8.ToArray());
+
+        var rules = SpellContent.Check(content, []);
+
+        Assert.Empty(rules.SpellFindings);
+        Assert.Equal(0, ServerBootstrap.ValidateContent(content, new StringWriter()));
+        Assert.Equal(7, rules.SpellRegistry.GetAllSpells().Count);
+    }
+
     /// <summary>The bundle as it was before the split: the shipped spells in one file, at version 2.</summary>
     private static string OldBundle() => new JsonObject
     {
