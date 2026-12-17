@@ -23,7 +23,7 @@ public interface ISpellHandler
 {
     SpellId Id { get; }
 
-    /// <summary>What content/spells/spells.json says about this spell.</summary>
+    /// <summary>What the spell's file under content/rules/spells says about it.</summary>
     SpellMetadata Metadata { get; }
 
     string Name => Metadata.Name;
@@ -55,4 +55,19 @@ public interface ISpellHandler
 
     /// <summary>The affect it gives, if any.</summary>
     IAffectDefinition? Affect => null;
+}
+
+/// <summary>
+/// A spell written as a class for one spell number. The number is the class's own, so a class whose definition the
+/// content lacks is left out before it is made.
+/// </summary>
+public interface IWrittenSpell : ISpellHandler
+{
+    static abstract SpellId Number { get; }
+
+    /// <summary>
+    /// What it is cast at. The definition must say the same, or the registry leaves the spell out: the class is written
+    /// for that target alone.
+    /// </summary>
+    static abstract SpellTargetType Target { get; }
 }

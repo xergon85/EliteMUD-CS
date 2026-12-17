@@ -5,7 +5,7 @@ using EliteMud.Scripting;
 namespace EliteMud.Application.Effects;
 
 /// <summary>An effect from the content, bound to its handler, or every reason it can't be.</summary>
-public sealed record EffectBinding(IBoundEffect? Effect, IReadOnlyList<string> Problems);
+public sealed record EffectBinding(IBoundEffect? Effect, IReadOnlyList<ContentProblem> Problems);
 
 /// <summary>
 /// The kinds of effect the content can name, each with its handler. The kinds the game has are added in
@@ -57,8 +57,9 @@ public sealed class EffectCatalog(FormulaEvaluator formulas, IReadOnlyList<StatI
         return new EffectBinding(null,
         [
             content.Kind == null
-                ? $"{content.At} has no kind"
-                : $"{content.At} has unknown kind '{content.Kind}' (there is: {known})"
+                ? new ContentProblem(content.Locate(""), $"{content.At} has no kind")
+                : new ContentProblem(content.Locate("kind"),
+                    $"{content.At} has unknown kind '{content.Kind}' (there is: {known})")
         ]);
     }
 }

@@ -38,14 +38,14 @@ internal static partial class ContentLoader
         }
 
         var modifiers = new JsonArray();
-        var from = new Dictionary<string, string> { ["duration"] = "durationFormula" };
+        var from = new Dictionary<string, string> { ["duration"] = "mechanics.durationFormula" };
         foreach (var (bonus, index) in buff.Bonuses.Select((bonus, index) => (bonus, index)))
         {
             modifiers.Add(new JsonObject
             {
                 ["stat"] = bonus.Stat, ["modifier"] = Formula(OldFormula(mechanics, bonus.Field), bonus.Amount)
             });
-            from[$"modifiers[{index}].modifier"] = bonus.Field;
+            from[$"modifiers[{index}].modifier"] = $"mechanics.{bonus.Field}";
         }
 
         KeyValuePair<string, JsonElement> Field(string name, JsonNode value) =>
@@ -65,17 +65,21 @@ internal static partial class ContentLoader
     /// A spell whose mechanics still has what the classes read beside effects, or beside a healingFormula on armor or
     /// bless, which was a class too: neither wins.
     /// </summary>
-    private static IEnumerable<string> OldBuffConflicts(int id, JsonElement? effects, SpellMechanics? mechanics)
+    private static IEnumerable<ContentProblem> OldBuffConflicts(int id, JsonElement? effects, SpellMechanics? mechanics)
     {
         var written = OldBuffFields.Where(field => OldFormula(mechanics, field) != null).ToList();
         if (effects is { ValueKind: not JsonValueKind.Null })
         {
-            return written.Select(field =>
-                $"it has effects and a mechanics.{field}, the old way to write a timed affect; keep one");
+            return written.Select(field => new ContentProblem($"mechanics.{field}",
+                $"it has effects and a mechanics.{field}, the old way to write a timed affect; keep one"));
         }
 
         return OldBuffs.ContainsKey(id) && mechanics?.HealingFormula != null && written.Count > 0
-            ? [$"it has a mechanics.healingFormula and a mechanics.{written[0]}, two ways to write what it does; keep one"]
+            ?
+            [
+                new ContentProblem($"mechanics.{written[0]}",
+                    $"it has a mechanics.healingFormula and a mechanics.{written[0]}, two ways to write what it does; keep one")
+            ]
             : [];
     }
 

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using EliteMud.Application.Effects;
 using EliteMud.Application.Formulas;
 using EliteMud.Application.Skills;
@@ -81,6 +82,12 @@ public class FormulaCheckerTests
         "dual wield.activationFormula",
     };
 
+    /// <summary>Every spell file of the content, as the game finds them, as JSON.</summary>
+    internal static List<JsonElement> ContentSpells(string contentRoot) =>
+        ContentDiscovery.Find(contentRoot, "rules/spells").Files
+            .Select(file => JsonDocument.Parse(File.ReadAllText(file.FullPath)).RootElement)
+            .ToList();
+
     [Fact]
     public void ContentFormulaFields_AllReachTheirSlots()
     {
@@ -90,34 +97,37 @@ public class FormulaCheckerTests
             .Select(slot => slot.Name)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
+        var spells = ContentSpells(contentRoot);
+        var skills = JsonDocument.Parse(File.ReadAllText(Path.Combine(contentRoot, "skills", "skills.json")))
+            .RootElement.GetProperty("skills").EnumerateArray().ToList();
+        Assert.Equal([1, 3, 5, 15, 16, 30, 32], spells.Select(spell => spell.GetProperty("id").GetInt32()).Order());
+        Assert.NotEmpty(skills);
+
         var missing = new List<string>();
-        foreach (var (file, key) in new[] { ("skills/skills.json", "skills"), ("spells/spells.json", "spells") })
+        // A spell names a formula by the field as its file writes it; a skill by the field alone
+        foreach (var (entry, mechanicsAt) in skills.Select(skill => (skill, "")).Concat(spells.Select(spell => (spell, "mechanics."))))
         {
-            using var document = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(contentRoot, file)));
-            foreach (var entry in document.RootElement.GetProperty(key).EnumerateArray())
+            var name = entry.GetProperty("name").GetString();
+            if (entry.TryGetProperty("effects", out var effects))
             {
-                var name = entry.GetProperty("name").GetString();
-                if (entry.TryGetProperty("effects", out var effects))
-                {
-                    missing.AddRange(effects.EnumerateArray()
-                        .Select((effect, index) => (effect, index))
-                        .Where(effect => effect.effect.TryGetProperty("amount", out _))
-                        .Select(effect => $"{name}.effects[{effect.index}].amount")
-                        .Where(slotName => !slots.Contains(slotName)));
-                }
-
-                if (!entry.TryGetProperty("mechanics", out var mechanics) || mechanics.ValueKind != System.Text.Json.JsonValueKind.Object)
-                {
-                    continue;
-                }
-
-                missing.AddRange(mechanics.EnumerateObject()
-                    .Where(field => field.Name.EndsWith("Formula", StringComparison.Ordinal)
-                                    && field.Value.ValueKind == System.Text.Json.JsonValueKind.String
-                                    && !field.Value.GetString()!.StartsWith("NOT_YET", StringComparison.Ordinal))
-                    .Select(field => $"{name}.{field.Name}")
-                    .Where(slotName => !slots.Contains(slotName) && !KnownUnusedFormulas.Contains(slotName)));
+                missing.AddRange(effects.EnumerateArray()
+                    .Select((effect, index) => (effect, index))
+                    .Where(effect => effect.effect.TryGetProperty("amount", out _))
+                    .Select(effect => $"{name}.effects[{effect.index}].amount")
+                    .Where(slotName => !slots.Contains(slotName)));
             }
+
+            if (!entry.TryGetProperty("mechanics", out var mechanics) || mechanics.ValueKind != JsonValueKind.Object)
+            {
+                continue;
+            }
+
+            missing.AddRange(mechanics.EnumerateObject()
+                .Where(field => field.Name.EndsWith("Formula", StringComparison.Ordinal)
+                                && field.Value.ValueKind == JsonValueKind.String
+                                && !field.Value.GetString()!.StartsWith("NOT_YET", StringComparison.Ordinal))
+                .Select(field => $"{name}.{mechanicsAt}{field.Name}")
+                .Where(slotName => !slots.Contains(slotName) && !KnownUnusedFormulas.Contains(slotName)));
         }
 
         Assert.True(missing.Count == 0, "Content formulas that never reach a slot:\n" + string.Join("\n", missing));
@@ -139,7 +149,7 @@ public class FormulaCheckerTests
         var skills = new SkillRegistry(new SkillMetadataRegistry(ContentLoader.LoadSkills(contentRoot)), _evaluator);
         var spells = new SpellRegistry(
             new SpellMetadataRegistry(ContentLoader.LoadSpells(contentRoot)), _evaluator,
-            GameEffects.Catalog(_evaluator, new EffectiveStats(RulesContent.Empty)), NullLogger<SpellRegistry>.Instance);
+            GameEffects.Catalog(_evaluator, new EffectiveStats(RulesContent.Empty)));
 
         return skills.GetAllActiveSkills().Cast<object>()
             .Concat(skills.GetAllPassiveSkills())

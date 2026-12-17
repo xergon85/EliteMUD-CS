@@ -14,11 +14,13 @@ this with a disposable copy of the spell file.
 The Meadow Ward test copies Bless, changes the bonus and exercises renewal, expiry
 and restoration from a save before the first cast after startup.
 
-[Spell validation](https://github.com/xergon85/EliteMUD-CS/pull/184) and
-[individual spell files](https://github.com/xergon85/EliteMUD-CS/pull/185) are
-on main. The damage job uses Mind Jab and Gravity Focus to test adding spells
-through content. The [next proposed job](plans/spell-jobs.md) applies the
-same discovery rules to class files.
+[Spell content validation](intents/26-spell-content-validation.md) makes rejected
+spells visible at startup and in `--validate`. [Individual spell files](intents/27-individual-spell-files.md)
+give each spell a file of its own under `content/rules/spells/`, so a builder can
+copy or move one spell independently. The [damage job](vision/content-driven-spells.md#pick-up-here)
+uses Mind Jab and Gravity Focus to test adding damage spells and choosing their
+saving throw through content. The [next proposed job](plans/spell-jobs.md) applies
+the same discovery rules to class files.
 
 ## Where we are
 
@@ -43,6 +45,9 @@ Based on merged work through [individual spell files](https://github.com/xergon8
   The loader checks the fields each effect declares.
 - Give equipment a [bonus to a modifiable stat](vision/content-driven-spells.md#replacing-affectlocation).
   Developers can [add a stat](vision/content-driven-spells.md#registration-options) without assigning a legacy location code.
+- Copy a spell's file into any folder under `content/rules/spells/`, give it a fresh number and name,
+  and cast it. Moving or renaming a file keeps learned spells and active buffs; a broken file leaves
+  only that spell out, and `--validate` names the file and field.
 - Adjust Armor or Bless and have returning characters use the current
   definition for the time they had left. [Active affects](vision/content-driven-spells.md#source-and-origin)
   keep the source and origin together. Both Bless bonuses share one timer.

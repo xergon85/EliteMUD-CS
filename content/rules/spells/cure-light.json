@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "id": 16,
+  "name": "cure light",
+  "description": "Channels healing energy to restore minor wounds",
+  "type": "Healing",
+  "school": "Healing",
+  "minimumLevel": 1,
+  "manaCost": 8,
+  "castTimeRounds": 1,
+  "waitStateRounds": 1,
+  "targetType": "SingleAlly",
+  "minimumPosition": "Fighting",
+  "classRestrictions": [
+    {
+      "class": "cleric",
+      "minLevel": 1,
+      "maxProficiency": 95,
+      "difficulty": 5
+    },
+    {
+      "class": "druid",
+      "minLevel": 1,
+      "maxProficiency": 95,
+      "difficulty": 5
+    },
+    {
+      "class": "magic-user",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "warrior",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    }
+  ],
+  "effects": [
+    { "kind": "heal", "amount": "return random(1, 8) + 1 + div(level, 16)" }
+  ],
+  "mechanics": {
+    "note": "Cure Light heals 1d8 + 1 + level/16 HP"
+  }
+}

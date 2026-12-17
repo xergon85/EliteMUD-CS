@@ -436,145 +436,6 @@ internal static partial class ContentLoader
         return skills;
     }
 
-    /// <param name="log">Where problems with the file go (default: the server's log)</param>
-    public static IReadOnlyDictionary<int, SpellMetadata> LoadSpells(string contentRoot, ILogger? log = null)
-    {
-        log ??= Log;
-        var spellsPath = Path.Combine(contentRoot, "spells", "spells.json");
-        if (!File.Exists(spellsPath))
-        {
-            log.LogWarning("Spells file not found: {Path}", spellsPath);
-            return new Dictionary<int, SpellMetadata>();
-        }
-
-        SpellsFile? file;
-        try
-        {
-            var json = File.ReadAllText(spellsPath);
-            file = JsonSerializer.Deserialize<SpellsFile>(json, JsonOptions);
-        }
-        catch (Exception exception)
-        {
-            log.LogError(exception, "Failed to load spells: {Error}", exception.Message);
-            return new Dictionary<int, SpellMetadata>();
-        }
-
-        if (file?.Spells is null || file.Spells.Count == 0)
-        {
-            log.LogWarning("Spells file is empty or invalid");
-            return new Dictionary<int, SpellMetadata>();
-        }
-
-        var spells = new Dictionary<int, SpellMetadata>();
-        foreach (var spell in file.Spells)
-        {
-            if (spell.Id <= 0)
-            {
-                log.LogWarning("Spell '{Spell}' has id {Id}; spells are numbered from 1. Left out.", spell.Name, spell.Id);
-                continue;
-            }
-
-            var classRestrictions = new Dictionary<string, ClassSpellRestriction>();
-            if (spell.ClassRestrictions is not null)
-            {
-                foreach (var restriction in spell.ClassRestrictions)
-                {
-                    if (!string.IsNullOrWhiteSpace(restriction.Class))
-                    {
-                        classRestrictions[restriction.Class] = new ClassSpellRestriction(
-                            restriction.MinLevel,
-                            restriction.MaxProficiency,
-                            restriction.Difficulty);
-                    }
-                }
-            }
-
-            SpellMechanics? mechanics = null;
-            if (spell.Mechanics is not null)
-            {
-                mechanics = new SpellMechanics
-                {
-                    DamageFormula = spell.Mechanics.DamageFormula,
-                    HealingFormula = spell.Mechanics.HealingFormula,
-                    DurationFormula = spell.Mechanics.DurationFormula,
-                    ArmorClassBonusFormula = spell.Mechanics.ArmorClassBonusFormula,
-                    HitrollBonusFormula = spell.Mechanics.HitrollBonusFormula,
-                    DamrollBonusFormula = spell.Mechanics.DamrollBonusFormula,
-                    StrengthBonusFormula = spell.Mechanics.StrengthBonusFormula,
-                    SavingMagicBonusFormula = spell.Mechanics.SavingMagicBonusFormula,
-                    Note = spell.Mechanics.Note
-                };
-            }
-
-            // Names only: Enum.TryParse would also accept numbers ("999" = undefined)
-            var minimumPosition = new Position?[] { Position.Fighting, Position.Standing }.FirstOrDefault(
-                position => string.Equals(position.ToString(), spell.MinimumPosition, StringComparison.OrdinalIgnoreCase));
-            if (minimumPosition is null)
-            {
-                log.LogWarning(
-                    "Spell '{Spell}' has no valid minimumPosition ('{MinimumPosition}'); using Standing.",
-                    spell.Name, spell.MinimumPosition ?? string.Empty);
-            }
-
-            var metadata = new SpellMetadata(
-                spell.Id,
-                spell.Name ?? string.Empty,
-                spell.Description ?? string.Empty,
-                spell.Type ?? string.Empty,
-                spell.School ?? string.Empty,
-                spell.MinimumLevel,
-                spell.ManaCost,
-                spell.CastTimeRounds,
-                spell.WaitStateRounds,
-                spell.TargetType ?? "Self",
-                minimumPosition ?? Position.Standing,
-                classRestrictions,
-                mechanics,
-                ReadEffects(spell.Effects) ?? AdaptHealingFormula(mechanics) ?? AdaptOldBuff(spell.Id, mechanics))
-            {
-                // Both ways to write a heal or a timed affect: neither wins, and the spell can't be cast until one goes
-                ContentProblems =
-                [
-                    .. spell.Effects is { ValueKind: not JsonValueKind.Null } && mechanics?.HealingFormula != null
-                        ? ["it has effects and a mechanics.healingFormula, the old way to write a heal; keep one"]
-                        : Array.Empty<string>(),
-                    .. OldBuffConflicts(spell.Id, spell.Effects, mechanics),
-                    .. KindsWrittenTwice(spell.Effects)
-                ]
-            };
-
-            spells[spell.Id] = metadata;
-        }
-
-        log.LogInformation("Loaded {Count} spell definitions from {Path}", spells.Count, spellsPath);
-        return spells;
-    }
-
-    /// <summary>
-    /// A spell's effects with every field as written, as JSON, so that what the engine can't run is reported rather
-    /// than lost. Null if the spell has none, as content written before effects. The kind reads the fields, nulls and
-    /// names written twice included.
-    /// </summary>
-    private static IReadOnlyList<SpellEffect>? ReadEffects(JsonElement? effects) => effects switch
-    {
-        null or { ValueKind: JsonValueKind.Null } => null,
-        { ValueKind: JsonValueKind.Array } list => list.EnumerateArray().Select(ReadEffect).ToList(),
-        _ => []
-    };
-
-    /// <summary>
-    /// An effect whose kind is written twice, a null copy included: JSON readers disagree on which counts, so neither
-    /// does. Every other field written twice is its kind's to tell.
-    /// </summary>
-    private static IEnumerable<string> KindsWrittenTwice(JsonElement? effects) =>
-        effects is { ValueKind: JsonValueKind.Array } list
-            ? list.EnumerateArray()
-                .Select((effect, index) => (effect, index))
-                .Where(effect => effect.effect.ValueKind == JsonValueKind.Object
-                                 && effect.effect.EnumerateObject().Count(field => field.Name == "kind") > 1)
-                .Select(effect => $"effects[{effect.index}] has kind twice")
-            : [];
-
     /// <summary>
     /// Content written before effects (version 1) heals with mechanics.healingFormula: that is one heal effect with
     /// that amount, at any target, as the cure classes were.
@@ -585,33 +446,9 @@ internal static partial class ContentLoader
             [
                 new SpellEffect(
                     "heal", [KeyValuePair.Create("amount", JsonSerializer.SerializeToElement(formula))],
-                    "healingFormula", Adapted: true)
+                    "mechanics.healingFormula", Adapted: true)
             ]
             : null;
-
-    private static SpellEffect ReadEffect(JsonElement effect, int index)
-    {
-        string? kind = null;
-        var parameters = new List<KeyValuePair<string, JsonElement>>();
-        if (effect.ValueKind == JsonValueKind.Object)
-        {
-            foreach (var field in effect.EnumerateObject())
-            {
-                if (field.Name != "kind")
-                {
-                    parameters.Add(KeyValuePair.Create(field.Name, field.Value.Clone()));
-                }
-                else if (field.Value.ValueKind != JsonValueKind.Null)
-                {
-                    kind = field.Value.ValueKind == JsonValueKind.String
-                        ? field.Value.GetString()!
-                        : field.Value.GetRawText();
-                }
-            }
-        }
-
-        return new SpellEffect(kind, parameters, $"effects[{index}]");
-    }
 
     /// <summary>
     /// The active zone files, and content/objects/objects.json for objects no zone has. Findings are what binding the
@@ -1505,43 +1342,5 @@ internal static partial class ContentLoader
         public string? Effect { get; set; }
         public object? Value { get; set; } // Can be string or number
         public string? Description { get; set; }
-    }
-
-    private sealed class SpellsFile
-    {
-        public int Version { get; set; }
-        public string? Description { get; set; }
-        public List<SpellContent> Spells { get; set; } = new();
-    }
-
-    private sealed class SpellContent
-    {
-        public int Id { get; set; }
-        public string? Name { get; set; }
-        public string? Description { get; set; }
-        public string? Type { get; set; }
-        public string? School { get; set; }
-        public int MinimumLevel { get; set; }
-        public int ManaCost { get; set; }
-        public int CastTimeRounds { get; set; }
-        public int WaitStateRounds { get; set; }
-        public string? TargetType { get; set; }
-        public string? MinimumPosition { get; set; }
-        public List<ClassRestrictionContent>? ClassRestrictions { get; set; }
-        public SpellMechanicsContent? Mechanics { get; set; }
-        public JsonElement? Effects { get; set; }
-    }
-
-    private sealed class SpellMechanicsContent
-    {
-        public string? DamageFormula { get; set; }
-        public string? HealingFormula { get; set; }
-        public string? DurationFormula { get; set; }
-        public string? ArmorClassBonusFormula { get; set; }
-        public string? HitrollBonusFormula { get; set; }
-        public string? DamrollBonusFormula { get; set; }
-        public string? StrengthBonusFormula { get; set; }
-        public string? SavingMagicBonusFormula { get; set; }
-        public string? Note { get; set; }
     }
 }

@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace EliteMud.Game;
 
 /// <summary>
-/// Metadata for a spell loaded from content/spells/spells.json
+/// Metadata for a spell loaded from its file under content/rules/spells
 /// Contains static spell properties like name, description, class restrictions, and mechanics.
 /// </summary>
 public sealed record SpellMetadata(
@@ -23,7 +23,41 @@ public sealed record SpellMetadata(
     IReadOnlyList<SpellEffect>? Effects = null)
 {
     /// <summary>What the content says that can't be read one way only; a spell with any can't be cast.</summary>
-    public IReadOnlyList<string> ContentProblems { get; init; } = [];
+    public IReadOnlyList<ContentProblem> ContentProblems { get; init; } = [];
+
+    /// <summary>Where the content defines it, if it was read from a file.</summary>
+    public ContentSource? Source { get; init; }
+
+    /// <summary>
+    /// "is missing" or "is null" when the content wrote no target, so <see cref="TargetType"/> is Self by default, which
+    /// a spell that needs another target must not take; otherwise null.
+    /// </summary>
+    public string? TargetTypeLeftOut { get; init; }
+
+    /// <summary>Its fields' names as written, by name without regard to case, if it was read from content.</summary>
+    public IReadOnlyDictionary<string, string> FieldNames { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>A field's name as the content wrote it ("TargetType"), or as named if it didn't.</summary>
+    public string WrittenAs(string field) => FieldNames.GetValueOrDefault(field, field);
+}
+
+/// <summary>Where a definition is written: its file, relative to the content folder.</summary>
+/// <param name="File">e.g. "rules/spells/bless.json"</param>
+public sealed record ContentSource(string File);
+
+/// <summary>Something wrong in what the content wrote.</summary>
+/// <param name="Path">Where, inside the definition: "effects[0].renewel", or "" for the definition itself</param>
+/// <param name="Message">What is wrong, for builders, e.g. "effects[0] (apply_affect) has 'renewel', which ..."</param>
+public sealed record ContentProblem(string Path, string Message)
+{
+    /// <summary>What the content wrote, as a problem names it: "an object", "a list", "text", or the value itself.</summary>
+    public static string Written(JsonElement value) => value.ValueKind switch
+    {
+        JsonValueKind.Object => "an object",
+        JsonValueKind.Array => "a list",
+        JsonValueKind.String => "text",
+        _ => value.GetRawText()
+    };
 }
 
 /// <summary>

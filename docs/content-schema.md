@@ -17,6 +17,9 @@ content/
     scripts.json
   skills/
     skills.json
+  rules/
+    spells/
+      **/<name>.json   one file per spell, in any folder
   classes/
     <id>.json          one file per class
   races/
@@ -349,7 +352,7 @@ Objects of type `Portal` use their `values` as: `[0]` destination room, `[1]` fl
 ## Skills and Spells
 **File:** `content/skills/skills.json`
 
-This file defines metadata for all skills in the game (spells have their own file, see below), including mechanics, class restrictions, and formulas.
+This file defines metadata for all skills in the game (spells have a file each, see below), including mechanics, class restrictions, and formulas.
 
 ```json
 {
@@ -458,10 +461,11 @@ to identify an entry. Array order has no meaning for access.
 - Skills without implemented mechanics (e.g., Tumble) have `"NOT_YET_IMPLEMENTED"` placeholders
 
 ### Spells
-**File:** `content/spells/spells.json`
+**Files:** `content/rules/spells/`, one spell per file, such as `cure-light.json`
 
 ```json
 {
+  "version": 1,
   "id": 16,
   "name": "cure light",
   "description": "Channels healing energy to restore minor wounds",
@@ -485,21 +489,35 @@ to identify an entry. Array order has no meaning for access.
 }
 ```
 
-The file is at `"version": 2`, which added `effects`.
+Each file is one spell, an object. Files can be in any folder under `rules/spells/` (`wards/divine/favor.json`),
+named as the builder likes: the game reads every `.json` file there, and neither the name nor the folder means
+anything to it. Moving or renaming a file changes nothing for players: a spell is its `id`. To make a new spell
+from an old one, copy its file anywhere under `rules/spells/` and give the copy a fresh positive `id` and its own
+`name`; nothing else needs to change. A link (to a folder or a file) isn't followed; it is an error at its path. A
+file or folder whose name starts with a dot is skipped, so the `._bless.json` files macOS leaves beside copied files
+aren't read. A `.json` name that isn't a regular file (a named pipe, a socket, a device) isn't opened; it is an
+error at its path.
 
+- `version` - `1`, the only version of a spell file, written as a number. A file without it, or with another (`"1"`,
+  `2`, `99`), is an error at it, and nothing else in the file is read.
 - `id` - the spell's legacy number (spells.h). Players can type it (`cast 16`), scrolls,
-  wands and potions refer to it, and a character's spells are saved by it. Renaming a spell keeps its `id`, so
-  characters keep knowing it.
+  wands and potions refer to it, and a character's spells are saved by it. Renaming a spell, or moving its file,
+  keeps its `id`, so characters keep knowing it. Two files with one `id` are both left out (see Checking the spell
+  files).
 - `name` - legacy's name (`spells[]`, spellconst.c), which players type between quotes (`cast 'cure light'`). The start of
   it works too; if several spells fit, the lowest `id` wins. There are no aliases.
 - `minimumLevel` - for learning the spell. Casting it only takes knowing it.
 - `manaCost` - what a cast costs. Losing concentration costs half, rounded down.
 - `waitStateRounds` - combat rounds the caster waits, whether or not the spell works.
 - `castTimeRounds` - not used yet.
-- `targetType` - `SingleEnemy` is a harmful spell, which the attack rules must allow. `SingleAlly` is for yourself if
-  no one is named.
+- `targetType` - one of `Self`, `SingleEnemy`, `SingleAlly`, `AreaEnemy`, `AreaAlly`, `Room` (case doesn't matter;
+  a number such as `"2"` isn't one). Missing: `Self`. Anything else: an error, and the spell is left out.
+  `SingleEnemy` is a harmful spell, which the attack rules must allow. `SingleAlly` is for yourself if no one is named.
+  A spell written in code is cast at the target it was written for: burning hands, lightning bolt and magic missile
+  take `SingleEnemy` only, written out. Missing, `null` or another target is an error at `targetType`
+  (`is 'Self'; MagicMissileSpell is written for SingleEnemy`), and the spell is left out.
 - `minimumPosition` - the lowest position to cast it in: `Fighting` or `Standing` (so not in a fight). Missing or
-  misspelled: a warning, and `Standing`.
+  misspelled: a warning, and `Standing`. Not text: an error, and the spell is left out.
 - `effects` - what the spell does, made of effects the engine knows, so a spell needs no code of its own. For now a
   spell can have one effect, and only with `targetType` `SingleAlly`:
 
@@ -555,9 +573,9 @@ The file is at `"version": 2`, which added `effects`.
   doesn't keep who cast it) and may hold a choice, `{less protected^little exposed^less armored}`, picked
   for each one who sees it, when they see it. A spell that has `effects` can be cast only if the engine
   can run all of them: an unknown `kind`, a field the kind doesn't take, a missing `amount`, a value of the wrong
-  type, more than one effect, or another `targetType` leaves it out with a warning naming its number, name and why
-  (`Spell 999 'meadow mend' can't be cast: effects[0] has unknown kind 'sparkle' ...`). The warning gives every
-  problem of the effect, each at its path, such as `effects[0].amount (heal) is true; it takes a whole number, or a
+  type, more than one effect, or another `targetType` leaves it out, an error (see Checking the spell file) naming
+  its number, name and why (`effects[0] has unknown kind 'sparkle' ...`). It tells every problem of the effect, each
+  at its path, such as `effects[0].amount (heal) is true; it takes a whole number, or a
   formula of level`. A field that is `null` counts as not written; a field written twice in one object leaves the spell
   out (`effects[0] (heal) has amount twice`), and so does `kind` written twice (`effects[0] has kind twice`). A field
   a kind lets the content leave out takes the kind's default, which is read like a written value and checked when the
@@ -572,8 +590,8 @@ The file is at `"version": 2`, which added `effects`.
   | `"amount": 7` | the whole number 7 at every use. A fraction (`2.5`, `7.0`) or a number beyond what a whole number can hold (about ±2.1 billion) leaves the spell out. |
   | `"amount": "return 7 + div(level, 4)"` | a formula (see Formulas), worked out at each use with the field's inputs. |
 
-  Text is always a formula: `"amount": "7"` isn't Lua and stops the server as a broken formula, named by its path
-  (`meadow mend.effects[0].amount`). `true`, an object or a list is the wrong type. A kind says for each number
+  Text is always a formula: `"amount": "7"` isn't Lua and stops the server as a broken formula, named by its file
+  and path (`rules/spells/meadow-mend.json, effects[0].amount (spell 999 'meadow mend')`). `true`, an object or a list is the wrong type. A kind says for each number
   whether its formula may use `random`; one whose number is kept and worked out again later, such as a bonus, may
   not, and the check refuses it by any name (`random`, `math.random`, `local m = math; m.random`), saying the formula
   `uses random, which it can't`; so does `randomseed`, and `math["random"]` (text elsewhere, as in `#"random"`,
@@ -585,20 +603,90 @@ The file is at `"version": 2`, which added `effects`.
   saves held the level keeps its saved amount for a bonus whose formula reads `level`.
 - A spell with neither `effects` nor a class can't be cast, and is left out with a warning.
 
-**Version 1 content.** Before `effects`, a heal was `mechanics.healingFormula`. A spell written that way, without
+**Content written before effects.** Before `effects`, a heal was `mechanics.healingFormula`. A spell written that way, without
 `effects`, is still read as one `heal` with that `amount`, for a `targetType` of `Self` or `SingleAlly`, so older
-content keeps working; its formula is checked as `<name>.healingFormula`. Another target leaves it out with a warning. A spell with both `effects` and a `healingFormula` is left out with a warning, since it says
-two things.
+content keeps working; its formula is checked as `<name>.mechanics.healingFormula`. Another target leaves it out
+with an error. A spell with both `effects` and a `healingFormula` is left out with an error, since it says two
+things, and so is a spell written in code (magic missile) with a `healingFormula`, told at its
+`mechanics.healingFormula`.
 
 Armor (1) and bless (3) were classes, with `mechanics.durationFormula` and `armorClassBonusFormula`, or
 `hitrollBonusFormula` and `savingMagicBonusFormula`. Written that way, without `effects`, either is read as the
 `apply_affect` above, its numbers the formulas where written and the class's numbers (24 and −20; 6, +2 and +5)
-where not; a formula is checked as `<name>.<field>` (`armor.armorClassBonusFormula`). Either with `effects` and one of
-those formulas is left out with a warning (`it has effects and a mechanics.durationFormula, the old way to write a
+where not; a formula is checked as `<name>.mechanics.<field>` (`armor.mechanics.armorClassBonusFormula`). Either
+with `effects` and one of those formulas is left out with an error (`it has effects and a mechanics.durationFormula, the old way to write a
 timed affect; keep one`), and so is armor or bless without `effects` but with a `healingFormula` beside one of them
 (`it has a mechanics.healingFormula and a mechanics.durationFormula, two ways to write what it does; keep one`).
 
 Roll dice separately: 3d8 is `random(1, 8) + random(1, 8) + random(1, 8)`, not `random(3, 24)`.
+
+#### Moving from `spells/spells.json`
+
+Through [#184](https://github.com/xergon85/EliteMUD-CS/pull/184) every spell was an entry of `content/spells/spells.json`,
+`{"version": 2, "description": ..., "spells": [...]}`. That file is no longer read: if it is there, it is one error,
+`spells/spells.json: is no longer read: each spell is a file of its own under rules/spells/ now`, and none of its
+spells counts, even one that has no file of its own. To move a spell, take its entry out of the list, add
+`"version": 1` beside its `id`, and write it as a file of its own; the fields stay as they are. Bless was:
+
+```json
+{
+  "version": 2,
+  "description": "Spell metadata for EliteMUD",
+  "spells": [
+    { "id": 1, "name": "armor", ... },
+    { "id": 3, "name": "bless", "description": "Invokes divine favor to enhance combat prowess", ... }
+  ]
+}
+```
+
+and is `content/rules/spells/bless.json`:
+
+```json
+{
+  "version": 1,
+  "id": 3,
+  "name": "bless",
+  "description": "Invokes divine favor to enhance combat prowess",
+  ...
+}
+```
+
+When every spell has its file, delete `spells/spells.json`. Saves need nothing: they keep each spell's `id`.
+
+#### Checking the spell files
+
+Startup and `--validate` read the files the same way and tell the same findings. Each names the file, from the
+content folder, the path in it, and the spell's id and name when they can be read, then what is wrong:
+
+```
+Error	Malformed spell	rules/spells/cure-light.json, manaCost (spell 16 'cure light')	is an object; it takes a whole number
+Error	Spell can't be cast	rules/spells/wards/divine/bless.json, effects[0].renewel (spell 3 'bless')	effects[0] (apply_affect) has 'renewel', which apply_affect doesn't take
+```
+
+| Category | Severity | What it is |
+|---|---|---|
+| `Old spell file` | error | `spells/spells.json` is there. It isn't read; see Moving from `spells/spells.json`. |
+| `Malformed spell file` | error | A file that can't be read, isn't JSON (with the parser's line and column) or isn't an object, or a folder under `rules/spells/` that can't be listed, a link there, or a `.json` name there that isn't a regular file. The file is left out; the other files are read. |
+| `Malformed spell` | error | A file without `version` or of another version, without `id`, with a `targetType` that names no target, a class restriction whose `class` is missing, null or blank, or a field of the spell, of a class restriction or of `mechanics` that is of the wrong JSON type, that it doesn't take, or that is written twice (names match without regard to case, as always, and the path names the field as written), a class restricted twice in one spell (matched as written, as classes are looked up), or text that isn't valid Unicode (`"\uD800"`). The file is left out; the others are read. |
+| `Duplicate spell id` | error | Two or more files with one `id`, broken ones included: each is told, with where the others are, and none of them counts, whatever their names or folders. |
+| `Spell can't be cast` | error | A spell written in code whose `targetType` isn't the one it is written for, or a spell that was read, but whose effects don't bind (each problem at its path, `effects[0]...`, or for content written before effects at the `mechanics` field it came from), or that writes a heal or timed affect two ways. It is left out of play as described above. |
+| `Spell left out` | warning | An `id` below 1, a spell written in code (burning hands, lightning bolt, magic missile) that no usable file defines, or no spell file at all (`rules/spells` missing or empty, and no `spells/spells.json`). |
+| `Spell default used` | warning | A missing or misspelled `minimumPosition`, read as `Standing`. |
+
+An effect's fields are its kind's: the reader keeps them as written and the kind's declaration binds them, so a
+misspelled optional field (`renewel`) is an error, never its default. A spell left out by any error is still
+known to characters who learned it: a save keeps its number, proficiency and gain time, and a repaired file
+gives them back. A spell left out when read, or for a duplicate id, isn't in `spells`; one left out when bound
+is, as before. Each file left out, or refused when bound, is one disabled spell in the summary below.
+
+At startup each finding is logged once, at its severity, then a summary: `*** Spell content: 4 error(s), 2 warning(s), 4 spell(s)
+disabled. The game starts with the 3 it can use. For every detail run: dotnet run --project src/EliteMud.Server --
+--validate ***`. `--validate` prints them with the world's, counts each error once in its summary and exit code,
+and passes with warnings alone. In `--validate`, skill classes that find no metadata (no `skills/skills.json`) are
+one `Broken rules content` error, and the rest is still checked; at startup they stop the server, as before. A
+broken formula still stops startup, and so do broken class, race and progression rules. A spell's broken formula is
+told at its file and field, as a spell finding is: `rules/spells/magic-missile.json, mechanics.damageFormula (spell 32
+'magic missile')`.
 
 ### Formulas
 - Formulas are Lua and must `return` a value: a number, or true/false for checks (e.g. `hitFormula`).

@@ -35,15 +35,17 @@ public sealed class SpellMetadataLoaderTests : IDisposable
         var (spell, output) = Load(written == null ? "null" : $"\"{written}\"");
 
         Assert.Equal(Position.Standing, spell.MinimumPosition);
-        Assert.Contains($"Spell 'test spell' has no valid minimumPosition ('{written}'); using Standing.", output);
+        Assert.Contains(
+            $"rules/spells/test-spell.json, minimumPosition (spell 1 'test spell'): has no valid minimumPosition " +
+            $"('{written}'); using Standing.", output);
     }
 
     private (SpellMetadata Spell, string Output) Load(string minimumPosition)
     {
-        Directory.CreateDirectory(Path.Combine(_contentRoot, "spells"));
+        Directory.CreateDirectory(Path.Combine(_contentRoot, "rules", "spells"));
         File.WriteAllText(
-            Path.Combine(_contentRoot, "spells", "spells.json"),
-            $$"""{"version": 1, "spells": [{"id": 1, "name": "test spell", "minimumPosition": {{minimumPosition}}}]}""");
+            Path.Combine(_contentRoot, "rules", "spells", "test-spell.json"),
+            $$"""{"version": 1, "id": 1, "name": "test spell", "minimumPosition": {{minimumPosition}}}""");
 
         var log = new FakeLogger();
         var spell = Assert.Single(ContentLoader.LoadSpells(_contentRoot, log)).Value;

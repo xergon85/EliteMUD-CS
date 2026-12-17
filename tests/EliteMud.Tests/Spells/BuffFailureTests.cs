@@ -95,7 +95,7 @@ public sealed class BuffFailureTests : IDisposable
     [InlineData("return -3.7", -3)]
     public async Task AModifierThatIsNoWholeNumber_ChangesNothing(string modifier, int? given)
     {
-        var file = BuffFixture.SpellsFile();
+        var file = SpellTree.Shipped();
         BuffFixture.CopyOfBless(file, Blessing, "test blessing", $$"""
             {"kind": "apply_affect", "duration": 6,
              "modifiers": [{"stat": "hitroll", "modifier": {{System.Text.Json.JsonSerializer.Serialize(modifier)}}}]}
@@ -170,7 +170,7 @@ public sealed class BuffFailureTests : IDisposable
     [InlineData("""[{"stat": "hitroll", "modifier": 1}, {"stat": "damroll", "modifier": 1}, {"stat": "hitroll", "modifier": 2}]""", 2)]
     public async Task AStatWrittenTwice_LeavesTheSpellOut(string modifiers, int second)
     {
-        var file = BuffFixture.SpellsFile();
+        var file = SpellTree.Shipped();
         BuffFixture.CopyOfBless(file, Blessing, "test blessing",
             $$"""{"kind": "apply_affect", "duration": 6, "modifiers": {{modifiers}}}""");
         var game = _fixture.Game(_fixture.Spells(file), admin: true);
@@ -181,17 +181,18 @@ public sealed class BuffFailureTests : IDisposable
         Assert.Equal(["Sim Sala Bim Bam Bom???"], hero.Lines());
         Assert.Empty(hero.Context.Player.Affects);
         Assert.Equal(
-            $"Spell 998 'test blessing' can't be cast: effects[0].modifiers[{second}].stat (apply_affect) is " +
-            $"'{(second == 1 ? "armor_class" : "hitroll")}' a second time; an effect changes each stat once. " +
-            "Neither cast nor setspell offers it.",
-            Assert.Single(game.Log.GetSnapshot(), record => record.Level == LogLevel.Warning).Message);
+            [
+                (998, $"effects[0].modifiers[{second}].stat (apply_affect) is " +
+                      $"'{(second == 1 ? "armor_class" : "hitroll")}' a second time; an effect changes each stat once")
+            ],
+            game.Service<SpellRegistry>().Refusals());
     }
 
     /// <summary>Two spells that change the same stat both count: armor's −20 and a copy's −10 make −30.</summary>
     [Fact]
     public async Task TheSameStat_FromTwoSpells_Stacks()
     {
-        var file = BuffFixture.SpellsFile();
+        var file = SpellTree.Shipped();
         BuffFixture.CopyOfBless(file, Blessing, "test blessing",
             """{"kind": "apply_affect", "duration": 6, "modifiers": [{"stat": "armor_class", "modifier": -10}]}""");
         var game = _fixture.Game(_fixture.Spells(file));
@@ -208,9 +209,9 @@ public sealed class BuffFailureTests : IDisposable
     private TestGame Game(string duration) => _fixture.Game(_fixture.Spells(Copy(duration)));
 
     /// <summary>A copy of bless whose duration is this formula, giving +2 hitroll.</summary>
-    private static System.Text.Json.Nodes.JsonObject Copy(string duration)
+    private static SpellTree Copy(string duration)
     {
-        var file = BuffFixture.SpellsFile();
+        var file = SpellTree.Shipped();
         BuffFixture.CopyOfBless(file, Blessing, "test blessing", $$"""
             {"kind": "apply_affect", "duration": {{System.Text.Json.JsonSerializer.Serialize(duration)}},
              "modifiers": [{"stat": "hitroll", "modifier": 2}]}

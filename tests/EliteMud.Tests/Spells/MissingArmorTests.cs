@@ -27,8 +27,8 @@ public sealed class MissingArmorTests : IDisposable
     [Fact]
     public void WithoutArmor_TheGameStarts_AndASavedArmorWaits_UntilItIsBack()
     {
-        var file = BuffFixture.SpellsFile();
-        file["spells"]!.AsArray().Remove(BuffFixture.Spell(file, 1));
+        var file = SpellTree.Shipped();
+        file.Remove(1);
         var content = _fixture.Folder(file, skills: true);
 
         var rules = ServerBootstrap.BuildRules(content);

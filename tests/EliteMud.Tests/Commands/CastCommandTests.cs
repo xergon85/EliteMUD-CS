@@ -657,13 +657,11 @@ public sealed class CastCommandTests : IDisposable
         var content = Directory.CreateTempSubdirectory("elitemud-spells-").FullName;
         try
         {
-            Directory.CreateDirectory(Path.Combine(content, "spells"));
             // The content's spells, and two numbered below 1
-            var file = JsonNode.Parse(File.ReadAllText(
-                Path.Combine(RealWorld.RepositoryRoot, "content", "spells", "spells.json")))!;
-            file["spells"]!.AsArray().Add(JsonNode.Parse("""{"id": 0, "name": "nought", "targetType": "Self"}"""));
-            file["spells"]!.AsArray().Add(JsonNode.Parse("""{"id": -3, "name": "negative", "targetType": "Self"}"""));
-            File.WriteAllText(Path.Combine(content, "spells", "spells.json"), file.ToJsonString());
+            var tree = SpellTree.Shipped();
+            tree.Add("nought.json", JsonNode.Parse("""{"version": 1, "id": 0, "name": "nought", "targetType": "Self"}""")!.AsObject());
+            tree.Add("negative.json", JsonNode.Parse("""{"version": 1, "id": -3, "name": "negative", "targetType": "Self"}""")!.AsObject());
+            tree.WriteTo(content);
             var log = new FakeLogger();
 
             var spells = ContentLoader.LoadSpells(content, log);
@@ -671,8 +669,8 @@ public sealed class CastCommandTests : IDisposable
             Assert.Equal(Spells().Keys.Order(), spells.Keys.Order());
             Assert.Equal(
                 [
-                    "Spell 'nought' has id 0; spells are numbered from 1. Left out.",
-                    "Spell 'negative' has id -3; spells are numbered from 1. Left out."
+                    "rules/spells/negative.json, id (spell -3 'negative'): is -3; spells are numbered from 1. Left out.",
+                    "rules/spells/nought.json, id (spell 0 'nought'): is 0; spells are numbered from 1. Left out."
                 ],
                 log.Collector.GetSnapshot()
                     .Where(record => record.Level == LogLevel.Warning)
@@ -801,7 +799,7 @@ public sealed class CastCommandTests : IDisposable
         var formulas = new FormulaEvaluator();
         return new SetSpellCommandHandler(new SpellRegistry(
             new SpellMetadataRegistry(spells), formulas,
-            GameEffects.Catalog(formulas, new EffectiveStats(RulesContent.Empty)), NullLogger<SpellRegistry>.Instance));
+            GameEffects.Catalog(formulas, new EffectiveStats(RulesContent.Empty))));
     }
 
     private static void AssertPaidFor(TestConnection caster, SpellId spell)

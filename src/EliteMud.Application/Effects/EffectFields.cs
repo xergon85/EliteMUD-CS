@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using EliteMud.Application.Formulas;
 using EliteMud.Application.Stats;
+using EliteMud.Game;
 using EliteMud.Scripting;
 using MoonSharp.Interpreter;
 
@@ -345,7 +346,7 @@ public sealed class BoundFields
 internal sealed class FieldReader(
     string kind, string owner, Func<string, string> locate, FormulaEvaluator formulas, IReadOnlyList<StatInfo> stats)
 {
-    public List<string> Problems { get; } = [];
+    public List<ContentProblem> Problems { get; } = [];
 
     public List<FormulaSlot> Slots { get; } = [];
 
@@ -356,19 +357,16 @@ internal sealed class FieldReader(
     /// <summary>What error messages call a field, e.g. "meadow mend.effects[0].amount"</summary>
     public string Name(string at) => $"{owner}.{locate(at)}";
 
-    public void Problem(string at, string problem) => Problems.Add($"{locate(at)} ({kind}) {problem}");
+    /// <param name="field">The field of the object at <paramref name="at"/> the problem is with, if it is one</param>
+    public void Problem(string at, string problem, string? field = null) => Problems.Add(new ContentProblem(
+        locate(field is null ? at : Join(at, field)), $"{locate(at)} ({kind}) {problem}"));
+
+    private static string Join(string at, string field) => at.Length == 0 ? field : $"{at}.{field}";
 
     /// <summary>A value of the wrong JSON type: told, and none.</summary>
     public T Malformed<T>(string at, JsonElement value, string takes)
     {
-        var written = value.ValueKind switch
-        {
-            JsonValueKind.Object => "an object",
-            JsonValueKind.Array => "a list",
-            JsonValueKind.String => "text",
-            _ => value.GetRawText()
-        };
-        Problem(at, $"is {written}; it takes {takes}");
+        Problem(at, $"is {ContentProblem.Written(value)}; it takes {takes}");
         return default!;
     }
 
@@ -381,7 +379,7 @@ internal sealed class FieldReader(
     {
         var reader = new FieldReader(kind, $"{kind} default", path => path, formulas, stats);
         reader.ReadDefaults(fields.Select(field => (field, field.Name)));
-        return [.. reader.Problems, .. FormulaChecker.Check(formulas, reader.Slots)];
+        return [.. reader.Problems.Select(problem => problem.Message), .. FormulaChecker.Check(formulas, reader.Slots)];
     }
 
     private void ReadDefaults(IEnumerable<(EffectField Field, string Path)> fields)
@@ -418,13 +416,13 @@ internal sealed class FieldReader(
                      .Select(name => name.Key)
                      .Where(name => fields.All(field => field.Name != name)))
         {
-            Problem(at, $"has '{name}', which {kind} doesn't take");
+            Problem(at, $"has '{name}', which {kind} doesn't take", name);
         }
 
         // Readers disagree on which copy counts, so neither does
         foreach (var name in names.Where(name => name.Count() > 1).Select(name => name.Key))
         {
-            Problem(at, $"has {name} twice");
+            Problem(at, $"has {name} twice", name);
         }
 
         var values = names.Where(name => name.Count() == 1 && name.Single().Value.ValueKind != JsonValueKind.Null)
@@ -440,7 +438,7 @@ internal sealed class FieldReader(
             var value = values.TryGetValue(field.Name, out var given) && !field.Blank(given) ? given : field.Default;
             if (value is { } read)
             {
-                bound[field] = field.ReadValue(read, at.Length == 0 ? field.Name : $"{at}.{field.Name}", this);
+                bound[field] = field.ReadValue(read, Join(at, field.Name), this);
             }
             else
             {
