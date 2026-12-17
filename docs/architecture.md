@@ -143,8 +143,9 @@ The [content schema](content-schema.md) describes the layouts supported today.
 Spells are the first to move ([individual spell files](intents/27-individual-spell-files.md)):
 one file per spell under `rules/spells/`. `ContentDiscovery` owns which files a content
 type's folder holds, in ordinal order of their paths, and which places it couldn't look
-into. It reads no file, follows no link and knows no content type
-(`ContentDiscoveryRuleTests`). The reader owns each document's version, shape, ID
+into. It reads no file, follows no link, skips names starting with a dot, tells a `.json`
+name that isn't a regular file without opening it, and knows no content type
+(`ContentDiscoveryRuleTests`, `ContentDiscoveryTests`). The reader owns each document's version, shape, ID
 claims and findings. Registration, casting and saves know nothing of files. Each
 document carries an integer `version`; a reader refuses one it doesn't know instead
 of guessing from its shape. The next content type brings its folder and its reader.

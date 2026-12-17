@@ -495,7 +495,8 @@ anything to it. Moving or renaming a file changes nothing for players: a spell i
 from an old one, copy its file anywhere under `rules/spells/` and give the copy a fresh positive `id` and its own
 `name`; nothing else needs to change. A link (to a folder or a file) isn't followed; it is an error at its path. A
 file or folder whose name starts with a dot is skipped, so the `._bless.json` files macOS leaves beside copied files
-aren't read.
+aren't read. A `.json` name that isn't a regular file (a named pipe, a socket, a device) isn't opened; it is an
+error at its path.
 
 - `version` - `1`, the only version of a spell file, written as a number. A file without it, or with another (`"1"`,
   `2`, `99`), is an error at it, and nothing else in the file is read.
@@ -589,8 +590,8 @@ aren't read.
   | `"amount": 7` | the whole number 7 at every use. A fraction (`2.5`, `7.0`) or a number beyond what a whole number can hold (about ±2.1 billion) leaves the spell out. |
   | `"amount": "return 7 + div(level, 4)"` | a formula (see Formulas), worked out at each use with the field's inputs. |
 
-  Text is always a formula: `"amount": "7"` isn't Lua and stops the server as a broken formula, named by its path
-  (`meadow mend.effects[0].amount`). `true`, an object or a list is the wrong type. A kind says for each number
+  Text is always a formula: `"amount": "7"` isn't Lua and stops the server as a broken formula, named by its file
+  and path (`rules/spells/meadow-mend.json, effects[0].amount (spell 999 'meadow mend')`). `true`, an object or a list is the wrong type. A kind says for each number
   whether its formula may use `random`; one whose number is kept and worked out again later, such as a bonus, may
   not, and the check refuses it by any name (`random`, `math.random`, `local m = math; m.random`), saying the formula
   `uses random, which it can't`; so does `randomseed`, and `math["random"]` (text elsewhere, as in `#"random"`,
@@ -665,7 +666,7 @@ Error	Spell can't be cast	rules/spells/wards/divine/bless.json, effects[0].renew
 | Category | Severity | What it is |
 |---|---|---|
 | `Old spell file` | error | `spells/spells.json` is there. It isn't read; see Moving from `spells/spells.json`. |
-| `Malformed spell file` | error | A file that can't be read, isn't JSON (with the parser's line and column) or isn't an object, or a folder under `rules/spells/` that can't be listed, or a link there. The file is left out; the other files are read. |
+| `Malformed spell file` | error | A file that can't be read, isn't JSON (with the parser's line and column) or isn't an object, or a folder under `rules/spells/` that can't be listed, a link there, or a `.json` name there that isn't a regular file. The file is left out; the other files are read. |
 | `Malformed spell` | error | A file without `version` or of another version, without `id`, with a `targetType` that names no target, a class restriction whose `class` is missing, null or blank, or a field of the spell, of a class restriction or of `mechanics` that is of the wrong JSON type, that it doesn't take, or that is written twice (names match without regard to case, as always, and the path names the field as written), a class restricted twice in one spell (matched as written, as classes are looked up), or text that isn't valid Unicode (`"\uD800"`). The file is left out; the others are read. |
 | `Duplicate spell id` | error | Two or more files with one `id`, broken ones included: each is told, with where the others are, and none of them counts, whatever their names or folders. |
 | `Spell can't be cast` | error | A spell written in code whose `targetType` isn't the one it is written for, or a spell that was read, but whose effects don't bind (each problem at its path, `effects[0]...`, or for content written before effects at the `mechanics` field it came from), or that writes a heal or timed affect two ways. It is left out of play as described above. |
@@ -682,8 +683,10 @@ At startup each finding is logged once, at its severity, then a summary: `*** Sp
 disabled. The game starts with the 3 it can use. For every detail run: dotnet run --project src/EliteMud.Server --
 --validate ***`. `--validate` prints them with the world's, counts each error once in its summary and exit code,
 and passes with warnings alone. In `--validate`, skill classes that find no metadata (no `skills/skills.json`) are
-one `Broken rules content` error, and the rest is still checked; at startup they stop the server, as before. A broken formula still stops startup, and so do broken class, race and progression
-rules.
+one `Broken rules content` error, and the rest is still checked; at startup they stop the server, as before. A
+broken formula still stops startup, and so do broken class, race and progression rules. A spell's broken formula is
+told at its file and field, as a spell finding is: `rules/spells/magic-missile.json, mechanics.damageFormula (spell 32
+'magic missile')`.
 
 ### Formulas
 - Formulas are Lua and must `return` a value: a number, or true/false for checks (e.g. `hitFormula`).

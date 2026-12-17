@@ -213,8 +213,9 @@ public static SpellFile ReadSpells(string contentRoot);
   `burning-hands.json`, `cure-critic.json`, `cure-light.json`, `lightning-bolt.json` and `magic-missile.json`, each the
   bundle's entry with its own formatting and `"version": 1` before `id`.
 - Server, `ContentDiscovery.cs`: new. A folder is listed entry by entry; one whose name starts with a dot is skipped
-  (the owner's decision, below), and each other entry that is a folder or a `.json` file (any case) is a file found, a folder to search, or, if it is a link, a failure. The tree must
-  be inside the content folder (no rooted path, no `..`), and is found one part of its path at a time, so a link or a
+  (the owner's decision, below), and each other entry that is a folder or a `.json` file (any case) is a file found,
+  a folder to search, or a failure: a link, or a `.json` name that isn't a regular file (told by `lstat`, without
+  opening it). The tree must be inside the content folder (no rooted path, no `..`), and is found one part of its path at a time, so a link or a
   folder that can't be listed on the way is a failure there; a missing tree is `Found: false` with no failure, a file
   in its place a failure.
 - Server, `ContentLoader.Spells.cs`: `ReadSpells` reports `spells/spells.json` if it is there (`Old spell file`),
@@ -252,20 +253,52 @@ public static SpellFile ReadSpells(string contentRoot);
   on review: copying content to another drive or unpacking an archive on macOS leaves an AppleDouble file such as
   `._bless.json` beside each file, which would otherwise be an "isn't JSON" error and fail `--validate`; no spell
   file starts with a dot (`HiddenFilesAndFolders_AreSkipped`, `AMacOsDotUnderscoreFile_IsSkipped`).
+- A broken spell formula is named at its file and field, `rules/spells/magic-missile.json, mechanics.damageFormula
+  (spell 32 'magic missile')`; before, `magic missile.damageFormula` (owner's review, finding 3,
+  `ABrokenFormula_IsToldAtItsFileAndField`).
+- A `.json` name under `rules/spells` that isn't a regular file is an error at its path and is never opened
+  (owner's review, finding 2, `ANamedPipe_IsAnError_AndDoesntHoldUpTheCheck`).
 - With no spell file, the warning is at `rules/spells` (`isn't there` or `has no spell file`); before, at
   `spells/spells.json`. It is left out when the old file is there, whose error says where spells go.
 - The envelope's checks (`spells` missing, not a list, `description`, `spels`) are gone with the envelope:
   `SpellsThatAreNotAList_AreToldAtSpells` is removed, and `TheFile_IsChecked`, `EachEntry_IsChecked` and the
   envelope half of `TextThatIsNotUnicode_IsAnError_AtIt` became the per-file checks above.
 
+## Owner's review
+
+Four findings on the pull request, each with its regression test written first and seen failing:
+
+1. **Test copies could write into the real content.** `SpellContent.Folder` linked every content folder but `rules`,
+   then wrote the old bundle to `spells/spells.json` in the copy, which went through a linked `spells` folder into the
+   real file. It links neither `rules` nor `spells` now, and takes the repository to copy from, so the test runs on a
+   throwaway one (`SpellFixtureTests.AnOldFileInTheCopy_LeavesTheRealOneAlone`; it failed with the real file
+   overwritten).
+2. **A named pipe held up startup and `--validate`.** The second Codex review had left it for later; the owner asked
+   for regular files only. `ContentDiscovery` now looks at the type of each `.json` entry with `lstat`, which doesn't
+   open it, and tells one that isn't a regular file (pipe, socket, device) as a failure at its path, `isn't a regular
+   file`, which the spell reader reports as `Malformed spell file`. A failure rather than a silent skip: unlike a
+   macOS `._` file, a pipe named `.json` is no accident of copying, so a builder should hear of it, and telling it
+   needs no read. .NET gives no file type, so the check calls `SystemNative_LStat` in the runtime's own native
+   library, whose mode is the same on every Unix; on Windows every entry is a regular file. A file that becomes a
+   pipe between discovery and reading isn't guarded against. Tests: `ContentDiscoveryTests.WhatIsntARegularFile_IsTold_WithoutBeingOpened`
+   (a pipe and a socket; both were found as files) and `SpellFileTests.ANamedPipe_IsAnError_AndDoesntHoldUpTheCheck`
+   (beside the shipped spells, with a 60-second limit; it hit the limit), skipped where there is no `mkfifo`.
+3. **A broken formula didn't say which file.** Startup and `--validate` named it `magic missile.damageFormula`. The
+   formula check (`ServerBootstrap.CheckFormulas`) now names a spell's formula as a spell finding is located:
+   `rules/spells/wards/divine/favor.json, mechanics.damageFormula (spell 32 'magic missile')`, or
+   `..., effects[0].amount (spell 16 'cure light')`. The spells written in code (magic missile, burning hands,
+   lightning bolt) name their formula `mechanics.damageFormula`, where it is written, not `damageFormula`; a skill's
+   names are unchanged. Test: `SpellFileTests.ABrokenFormula_IsToldAtItsFileAndField`, both kinds, startup and
+   `--validate`; eight older tests now expect the file too.
+4. **Test readers found files their own way.** `SpellTree.Shipped` and `FormulaCheckerTests` listed every `.json`
+   below `rules/spells`, hidden files and linked folders included. Both choose files with `ContentDiscovery.Find` now
+   (`SpellFixtureTests.HiddenFilesBesideTheSpells_AreSkippedByTheTestReaders`; it failed on the `._bless.json`).
+
 ## Left for later
 
 - As in #184, a spell left out when read isn't bound, so its binding mistakes show once the first is fixed: bless
   misspelled and claimed twice tells the duplicate only.
 - With no spell file at all, the three spell classes still add a warning each.
-- A named pipe ending in `.json` would be read and wait for a writer, holding up startup and `--validate`
-  (second Codex review). .NET tells a pipe from a file by neither type nor attributes, so refusing it needs a native
-  `stat` per file; Git can't hold a pipe, so content from the repository has none.
 - The vision note's [Organizing content for builders](../vision/content-tooling-and-export.md#organizing-content-for-builders)
   still describes one file per spell as an experiment to try.
 - Skills, classes, races, progression and the world keep their readers; the next to move brings its folder and a
