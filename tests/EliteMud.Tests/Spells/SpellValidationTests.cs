@@ -438,6 +438,50 @@ public sealed class SpellValidationTests : IDisposable
         Assert.Null(rules.SpellRegistry.Find("burning hands"));
     }
 
+    /// <summary>
+    /// A targetType that names no target, written in code (magic missile) or made of effects (cure light), is an error
+    /// at it, and the spell is out. Names only: "999" would parse as an enum value that isn't one.
+    /// </summary>
+    [Theory]
+    [InlineData(32, "spells[6].targetType", "SingleEnmey")]
+    [InlineData(32, "spells[6].targetType", "999")]
+    [InlineData(32, "spells[6].targetType", "")]
+    [InlineData(16, "spells[4].targetType", "SingleEnmey")]
+    [InlineData(16, "spells[4].targetType", "2")]
+    public void ATargetTypeThatIsNone_IsAnError_AtIt(int id, string path, string target)
+    {
+        var file = BuffFixture.SpellsFile();
+        BuffFixture.Spell(file, id)["targetType"] = target;
+
+        var rules = Check(Content(file),
+            [(path, $"is '{target}'; it takes one of Self, SingleEnemy, SingleAlly, AreaEnemy, AreaAlly, Room")]);
+
+        Assert.Null(rules.SpellRegistry.Find(id.ToString()));
+        Assert.Equal(6, rules.SpellRegistry.GetAllSpells().Count);
+    }
+
+    /// <summary>Magic missile with a misspelled targetType, cast by number and by name: unknown, and the player stays.</summary>
+    [Fact]
+    public async Task ASpellWithATargetTypeThatIsNone_CantBeCast_AndThePlayerStays()
+    {
+        var file = BuffFixture.SpellsFile();
+        BuffFixture.Spell(file, 32)["targetType"] = "SingleEnmey";
+        var game = _fixture.Game(ContentLoader.LoadSpells(Content(file)).ToDictionary());
+        var hero = _fixture.Player(game, "Hero", 10, 32, 1);
+
+        var outcomes = new List<object>
+        {
+            await game.Type(hero, "cast 32"),
+            await game.Type(hero, "cast 'magic missile'")
+        };
+        hero.Context.Player.WaitState = 0;
+        outcomes.Add(await game.Type(hero, "cast 'armor'"));
+
+        Assert.All(outcomes, outcome => Assert.Equal("Continue", outcome.ToString()));
+        Assert.Equal([Unknown, Unknown], hero.Lines().Take(2));
+        Assert.Equal([TestAffects.ArmorSource], hero.Context.Player.Affects.Select(affect => affect.Source));
+    }
+
     /// <summary>An entry that isn't an object, or has no id: told at the entry.</summary>
     [Theory]
     [InlineData("5", "is 5; it takes an object, one spell")]

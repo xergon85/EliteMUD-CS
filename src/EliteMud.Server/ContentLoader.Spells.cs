@@ -251,6 +251,14 @@ internal static partial class ContentLoader
         var castTimeRounds = spell.Number("castTimeRounds") ?? 0;
         var waitStateRounds = spell.Number("waitStateRounds") ?? 0;
         var targetType = spell.Text("targetType");
+        // Names only, as for minimumPosition: Enum.TryParse would take "999" too, and casting parses it
+        if (targetType is not null && !Enum.GetNames<SpellTargetType>()
+                .Contains(targetType, StringComparer.OrdinalIgnoreCase))
+        {
+            spell.Error(spell.At("targetType"),
+                $"is '{targetType}'; it takes one of {string.Join(", ", Enum.GetNames<SpellTargetType>())}");
+        }
+
         var position = spell.Text("minimumPosition");
         var restrictions = ReadRestrictions(spell);
         var mechanics = ReadMechanics(spell);

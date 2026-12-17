@@ -446,12 +446,15 @@ public sealed class MeadowMendTests : IDisposable
             both.ContentProblems);
     }
 
-    /// <summary>An effect is used on whoever the spell helps: not on an enemy, nor a target nobody can read.</summary>
+    /// <summary>
+    /// An effect is used on whoever the spell helps: not on an enemy, nor the room. (A target that is none, such as
+    /// SingelAlly, the reader refuses first: SpellValidationTests.ATargetTypeThatIsNone_IsAnError_AtIt.)
+    /// </summary>
     [Theory]
     [InlineData(false, "SingleEnemy", "effects are for targetType SingleAlly for now, not 'SingleEnemy'")]
     [InlineData(false, "Self", "effects are for targetType SingleAlly for now, not 'Self'")]
     [InlineData(true, "SingleEnemy", "effects are for targetType Self or SingleAlly for now, not 'SingleEnemy'")]
-    [InlineData(true, "SingelAlly", "effects are for targetType Self or SingleAlly for now, not 'SingelAlly'")]
+    [InlineData(true, "Room", "effects are for targetType Self or SingleAlly for now, not 'Room'")]
     public void AnEffect_ForATargetItCantBeUsedOn_LeavesTheSpellOut(bool oldWay, string target, string why)
     {
         var file = SpellsFile(Heal("return 7"));
