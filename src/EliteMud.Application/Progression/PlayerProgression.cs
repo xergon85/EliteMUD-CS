@@ -79,17 +79,20 @@ public sealed class PlayerProgression
             Restart(player);
         }
 
+        int hitPoints = 0, mana = 0, movement = 0;
         foreach (var levelUp in levelUps)
         {
             AdvanceOneLevel(player, characterClass, race, levelUp);
+            hitPoints += levelUp.HitPointGain;
+            mana += levelUp.ManaGain;
+            movement += levelUp.MovementGain;
         }
 
         player.Level = (byte)level;
         player.Experience = 0;
         player.Title = ExperienceService.Title(characterClass, race, (Sex)player.Sex, player.Level);
         player.SaveRequested = true;
-        return new SetLevelResult(from, level, rebuilt, levelUps.Sum(levelUp => levelUp.HitPointGain),
-            levelUps.Sum(levelUp => levelUp.ManaGain), levelUps.Sum(levelUp => levelUp.MovementGain));
+        return new SetLevelResult(from, level, rebuilt, hitPoints, mana, movement);
     }
 
     /// <summary>Back to a new level 1 character: starting stats and points (legacy do_start).</summary>
