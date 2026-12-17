@@ -89,6 +89,50 @@ public sealed class SpellValidationTests : IDisposable
         ]);
     }
 
+    /// <summary>
+    /// Magic missile, written in code, with a mechanics.healingFormula and no effects: told at the healingFormula, which
+    /// is in the file, not at effects, which isn't.
+    /// </summary>
+    [Fact]
+    public void AnOldHeal_OnASpellWrittenInCode_IsToldAtTheHealingFormula()
+    {
+        var file = BuffFixture.SpellsFile();
+        var missile = BuffFixture.Spell(file, 32);
+        missile.Remove("effects");
+        missile["mechanics"]!["healingFormula"] = "return 7";
+
+        var rules = Check(Content(file),
+            [("spells[6].mechanics.healingFormula", "it has a mechanics.healingFormula, and MagicMissileSpell is written for it in code")]);
+
+        Assert.Null(rules.SpellRegistry.Find("magic missile"));
+    }
+
+    /// <summary>
+    /// A formula of armor or cure light written the old way, broken: --validate names it where it is written,
+    /// mechanics.durationFormula or mechanics.healingFormula.
+    /// </summary>
+    [Theory]
+    [InlineData(1, "durationFormula", "armor.mechanics.durationFormula")]
+    [InlineData(1, "armorClassBonusFormula", "armor.mechanics.armorClassBonusFormula")]
+    [InlineData(16, "healingFormula", "cure light.mechanics.healingFormula")]
+    public void AnOldFormula_IsToldWhereItIsWritten(int id, string field, string name)
+    {
+        var file = BuffFixture.SpellsFile();
+        var spell = BuffFixture.Spell(file, id);
+        spell.Remove("effects");
+        spell["mechanics"] = id == 1
+            ? JsonNode.Parse("""{"durationFormula": "return 24", "armorClassBonusFormula": "return -20"}""")
+            : new JsonObject();
+        spell["mechanics"]![field] = "return level +";
+        var content = Content(file);
+
+        var output = new StringWriter();
+        Assert.Equal(1, ServerBootstrap.ValidateContent(content, output));
+
+        Assert.Contains(output.ToString().Split(Environment.NewLine),
+            line => line.StartsWith($"Error\tBroken formula\tLua syntax error in formula {name} "));
+    }
+
     // ===== Scenario 2: one run, several mistakes =====
 
     /// <summary>

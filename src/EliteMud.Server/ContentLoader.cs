@@ -446,7 +446,7 @@ internal static partial class ContentLoader
             [
                 new SpellEffect(
                     "heal", [KeyValuePair.Create("amount", JsonSerializer.SerializeToElement(formula))],
-                    "healingFormula", Adapted: true)
+                    "mechanics.healingFormula", Adapted: true)
             ]
             : null;
 

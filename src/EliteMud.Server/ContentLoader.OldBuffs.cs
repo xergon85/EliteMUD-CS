@@ -38,14 +38,14 @@ internal static partial class ContentLoader
         }
 
         var modifiers = new JsonArray();
-        var from = new Dictionary<string, string> { ["duration"] = "durationFormula" };
+        var from = new Dictionary<string, string> { ["duration"] = "mechanics.durationFormula" };
         foreach (var (bonus, index) in buff.Bonuses.Select((bonus, index) => (bonus, index)))
         {
             modifiers.Add(new JsonObject
             {
                 ["stat"] = bonus.Stat, ["modifier"] = Formula(OldFormula(mechanics, bonus.Field), bonus.Amount)
             });
-            from[$"modifiers[{index}].modifier"] = bonus.Field;
+            from[$"modifiers[{index}].modifier"] = $"mechanics.{bonus.Field}";
         }
 
         KeyValuePair<string, JsonElement> Field(string name, JsonNode value) =>

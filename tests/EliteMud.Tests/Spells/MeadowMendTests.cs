@@ -410,7 +410,7 @@ public sealed class MeadowMendTests : IDisposable
         await game.Type(caster, "cast 'meadow mend'");
 
         Assert.Equal(["You cast meadow mend and heal yourself for 7 hit points."], caster.Lines());
-        Assert.Equal("meadow mend.healingFormula", Assert.Single(((IFormulaSource)Registry(
+        Assert.Equal("meadow mend.mechanics.healingFormula", Assert.Single(((IFormulaSource)Registry(
             ContentLoader.LoadSpells(Folder(file)).ToDictionary()).Find("999")!).FormulaSlots).Name);
     }
 
@@ -432,7 +432,7 @@ public sealed class MeadowMendTests : IDisposable
         var loaded = ContentLoader.LoadSpells(Folder(file));
 
         var adapted = Assert.Single(loaded[999].Effects!);
-        Assert.Equal(("heal", "healingFormula", true, "return 7"),
+        Assert.Equal(("heal", "mechanics.healingFormula", true, "return 7"),
             (adapted.Kind, adapted.At, adapted.Adapted, Assert.Single(adapted.Fields, field => field.Key == "amount").Value.GetString()));
         Assert.Empty(loaded[999].ContentProblems);
         var both = loaded[15];

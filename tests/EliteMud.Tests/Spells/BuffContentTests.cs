@@ -162,8 +162,8 @@ public sealed class BuffContentTests : IDisposable
         Assert.Equal([("armor_class", -20)], TestAffects.Bonuses(player.Affects[0]));
         Assert.Equal([("hitroll", 2), ("saving_magic", 5)], TestAffects.Bonuses(player.Affects[1]));
         Assert.Equal(formulas
-                ? ["armor.durationFormula", "armor.armorClassBonusFormula", "bless.durationFormula",
-                    "bless.hitrollBonusFormula", "bless.savingMagicBonusFormula"]
+                ? ["armor.mechanics.durationFormula", "armor.mechanics.armorClassBonusFormula", "bless.mechanics.durationFormula",
+                    "bless.mechanics.hitrollBonusFormula", "bless.mechanics.savingMagicBonusFormula"]
                 : [],
             new[] { Armor, Bless }.SelectMany(id =>
                 ((IFormulaSource)game.Service<SpellRegistry>().Find(id.ToString())!).FormulaSlots
@@ -187,7 +187,7 @@ public sealed class BuffContentTests : IDisposable
 
         var error = Assert.Single(CheckFormulas(rules));
 
-        Assert.Contains("armor.armorClassBonusFormula", error);
+        Assert.Contains("armor.mechanics.armorClassBonusFormula", error);
         Assert.Contains("syntax error", error);
     }
 
