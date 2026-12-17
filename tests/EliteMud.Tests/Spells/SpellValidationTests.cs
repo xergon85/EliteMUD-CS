@@ -38,14 +38,14 @@ public sealed class SpellValidationTests : IDisposable
 
     // ===== Scenario 1: baseline =====
 
-    /// <summary>The content as it is: all seven spells bind, nothing is found, and verification passes.</summary>
+    /// <summary>The content as it is: all nine spells bind, nothing is found, and verification passes.</summary>
     [Fact]
     public void TheContent_HasNoSpellFinding_AndEverySpellBinds()
     {
         var rules = Check(Content(SpellTree.Shipped()), []);
 
         Assert.Empty(rules.SpellFindings);
-        Assert.Equal([1, 3, 5, 15, 16, 30, 32], rules.SpellRegistry.GetAllSpells().Select(spell => spell.Id.Value));
+        Assert.Equal([1, 3, 5, 15, 16, 30, 32, 79, 90], rules.SpellRegistry.GetAllSpells().Select(spell => spell.Id.Value));
         Assert.Equal(0, rules.DisabledSpells);
     }
 
@@ -84,7 +84,7 @@ public sealed class SpellValidationTests : IDisposable
 
         var rules = Check(Content(file), []);
 
-        Assert.Equal(7, rules.SpellRegistry.GetAllSpells().Count);
+        Assert.Equal(9, rules.SpellRegistry.GetAllSpells().Count);
 
         armor["mechanics"]!["healingFormula"] = "return 7";
         Check(Content(file),
@@ -95,37 +95,40 @@ public sealed class SpellValidationTests : IDisposable
     }
 
     /// <summary>
-    /// Magic missile, written in code, with a mechanics.healingFormula and no effects: told at the healingFormula, which
-    /// is in the file, not at effects, which isn't.
+    /// Magic missile with a mechanics.healingFormula and no effects is a heal written the old way, which isn't for an
+    /// enemy: told at its target. Beside its effect, it is two ways to write what it does.
     /// </summary>
-    [Fact]
-    public void AnOldHeal_OnASpellWrittenInCode_IsToldAtTheHealingFormula()
+    [Theory]
+    [InlineData(false, "targetType", "effects are for targetType Self or SingleAlly for now, not 'SingleEnemy'")]
+    [InlineData(true, "mechanics.healingFormula",
+        "it has effects and a mechanics.healingFormula, the old way to write a heal; keep one")]
+    public void AnOldHeal_OnADamageSpell_IsAnError(bool effects, string path, string why)
     {
         var file = SpellTree.Shipped();
         var missile = file.Spell(32);
-        missile.Remove("effects");
         missile["mechanics"]!["healingFormula"] = "return 7";
+        if (!effects)
+        {
+            missile.Remove("effects");
+        }
 
-        var rules = Check(Content(file),
-        [
-            ("rules/spells/magic-missile.json, mechanics.healingFormula",
-                "it has a mechanics.healingFormula, and MagicMissileSpell is written for it in code")
-        ]);
+        var rules = Check(Content(file), [($"rules/spells/magic-missile.json, {path}", why)]);
 
         Assert.Null(rules.SpellRegistry.Find("magic missile"));
     }
 
-    /// <summary>Magic missile, written in code, with an empty list of effects: still two ways to cast it, an error.</summary>
-    [Fact]
-    public void EmptyEffects_OnASpellWrittenInCode_IsAnError()
+    /// <summary>A spell with no effects does nothing, so it is out, whatever its target.</summary>
+    [Theory]
+    [InlineData(32)]
+    [InlineData(16)]
+    public void ASpellWithoutEffects_IsAnError(int id)
     {
         var file = SpellTree.Shipped();
-        file.Spell(32)["effects"] = new JsonArray();
+        file.Spell(id).Remove("effects");
 
-        var rules = Check(Content(file),
-            [("rules/spells/magic-missile.json, effects", "it has effects, and MagicMissileSpell is written for it in code")]);
+        var rules = Check(Content(file), [(file.FileOf(id), "it has no effects, so it does nothing")]);
 
-        Assert.Null(rules.SpellRegistry.Find("magic missile"));
+        Assert.Null(rules.SpellRegistry.Find(id.ToString()));
     }
 
     /// <summary>
@@ -196,7 +199,7 @@ public sealed class SpellValidationTests : IDisposable
                 "effects[0].modifiers[1].stat (apply_affect) is 'saving_magci', which is no stat")
         ]);
 
-        Assert.Equal([1, 15, 32], rules.SpellRegistry.GetAllSpells().Select(spell => spell.Id.Value));
+        Assert.Equal([1, 15, 32, 79, 90], rules.SpellRegistry.GetAllSpells().Select(spell => spell.Id.Value));
         Assert.Equal(4, rules.DisabledSpells);
         var game = _fixture.Game(ContentLoader.LoadSpells(content).ToDictionary());
         var hero = _fixture.Player(game, "Hero", 10, 1, 3);
@@ -293,14 +296,14 @@ public sealed class SpellValidationTests : IDisposable
 
         Assert.Null(rules.SpellRegistry.Find("3"));
         Assert.Null(rules.Spells.Get(new SpellId(3)));
-        Assert.Equal([1, 5, 15, 16, 30, 32], rules.SpellRegistry.GetAllSpells().Select(spell => spell.Id.Value));
+        Assert.Equal([1, 5, 15, 16, 30, 32, 79, 90], rules.SpellRegistry.GetAllSpells().Select(spell => spell.Id.Value));
     }
 
-    /// <summary>Two magic missiles, or none: the game starts without it, the class unmade, and the rest cast.</summary>
+    /// <summary>Two magic missiles, or none: the game starts without it, and the rest cast.</summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task MagicMissile_TwiceOrMissing_StaysOut_WithoutAConstructorException(bool twice)
+    public async Task MagicMissile_TwiceOrMissing_StaysOut(bool twice)
     {
         var file = SpellTree.Shipped();
         if (twice)
@@ -323,9 +326,7 @@ public sealed class SpellValidationTests : IDisposable
             ]
             : []);
 
-        var leftOut = Assert.Single(rules.SpellFindings, finding => finding.Severity == ContentSeverity.Warning);
-        Assert.Equal((SpellFinding.LeftOut, 32, "MagicMissileSpell is written for it in code, and the content has no definition of it to use"),
-            (leftOut.Category, leftOut.Id, leftOut.Message));
+        Assert.DoesNotContain(rules.SpellFindings, finding => finding.Severity == ContentSeverity.Warning);
         Assert.Null(rules.SpellRegistry.Find("32"));
         var game = _fixture.Game(ContentLoader.LoadSpells(content).ToDictionary());
         var hero = _fixture.Player(game, "Hero", 10, 1);
@@ -445,7 +446,7 @@ public sealed class SpellValidationTests : IDisposable
         ]);
 
         Assert.Equal(SpellFinding.MalformedFile, Assert.Single(rules.SpellFindings).Category);
-        Assert.Equal(7, rules.SpellRegistry.GetAllSpells().Count);
+        Assert.Equal(9, rules.SpellRegistry.GetAllSpells().Count);
         Assert.Equal(1, rules.DisabledSpells);
         var output = new StringWriter();
         ServerBootstrap.ValidateContent(content, output);
@@ -456,7 +457,7 @@ public sealed class SpellValidationTests : IDisposable
 
     /// <summary>
     /// A spell file as a whole: something other than an object, without its version or of another, an object without
-    /// an id, or with a field written twice. Each mistake told once, at its place; the seven spells beside it cast.
+    /// an id, or with a field written twice. Each mistake told once, at its place; the nine spells beside it cast.
     /// </summary>
     [Theory]
     [InlineData("""5""", "", "is 5; it takes an object, one spell")]
@@ -477,7 +478,7 @@ public sealed class SpellValidationTests : IDisposable
         var rules = Check(Content(file, zones: false),
             [(path.Length == 0 ? "rules/spells/x.json" : $"rules/spells/x.json, {path}", why)], world: 1);
 
-        Assert.Equal(7, rules.SpellRegistry.GetAllSpells().Count);
+        Assert.Equal(9, rules.SpellRegistry.GetAllSpells().Count);
         Assert.Equal(1, rules.DisabledSpells);
     }
 
@@ -507,7 +508,7 @@ public sealed class SpellValidationTests : IDisposable
     [InlineData("classRestrictions[0].level", "3", "classRestrictions[0].level", "isn't a field of a class restriction")]
     [InlineData("mechanics", "[]", "mechanics", "is a list; it takes an object")]
     [InlineData("mechanics", """{"note": 1}""", "mechanics.note", "is 1; it takes text")]
-    [InlineData("mechanics", """{"damageFormula": 2}""", "mechanics.damageFormula", "is 2; it takes text")]
+    [InlineData("mechanics", """{"damageFormula": 2}""", "mechanics.damageFormula", "isn't a field of mechanics")]
     [InlineData("effects", "{}", "effects", "is an object; it takes a list of effects")]
     [InlineData("effects", "\"heal\"", "effects", "is text; it takes a list of effects")]
     public void EachValue_IsChecked(string field, string value, string path, string why)
@@ -519,7 +520,7 @@ public sealed class SpellValidationTests : IDisposable
         var rules = Check(Content(file, zones: false), [($"{Copy}, {path}", why)], world: 1);
 
         Assert.Null(rules.SpellRegistry.Find("990"));
-        Assert.Equal(7, rules.SpellRegistry.GetAllSpells().Count);
+        Assert.Equal(9, rules.SpellRegistry.GetAllSpells().Count);
     }
 
     /// <summary>
@@ -528,7 +529,7 @@ public sealed class SpellValidationTests : IDisposable
     /// </summary>
     [Theory]
     [InlineData("", "manaCost", "\"ManaCost\": {}", "ManaCost", "is an object; it takes a whole number")]
-    [InlineData("mechanics", "damageFormula", "\"DamageFormula\": 5", "mechanics.DamageFormula", "is 5; it takes text")]
+    [InlineData("mechanics", "note", "\"Note\": 5", "mechanics.Note", "is 5; it takes text")]
     [InlineData("classRestrictions[0]", "maxProficiency", "\"MaxProficiency\": \"x\"",
         "classRestrictions[0].MaxProficiency", "is text; it takes a whole number")]
     [InlineData("", "manaCost", "\"ManaCost\": 5, \"manaCost\": 5", "ManaCost", Twice)]
@@ -549,7 +550,7 @@ public sealed class SpellValidationTests : IDisposable
     }
 
     /// <summary>
-    /// A targetType that names no target, written in code (magic missile) or made of effects (cure light), is an error
+    /// A targetType that names no target, of damage (magic missile) or a heal (cure light), is an error
     /// at it, and the spell is out. Names only: "999" would parse as an enum value that isn't one.
     /// </summary>
     [Theory]
@@ -570,18 +571,18 @@ public sealed class SpellValidationTests : IDisposable
         ]);
 
         Assert.Null(rules.SpellRegistry.Find(id.ToString()));
-        Assert.Equal(6, rules.SpellRegistry.GetAllSpells().Count);
+        Assert.Equal(8, rules.SpellRegistry.GetAllSpells().Count);
     }
 
-    /// <summary>Every target a damage spell written in code can't take, missing and null included, on each of them.</summary>
-    public static TheoryData<int, string, string?> WrongTargets()
+    /// <summary>Every target a damage spell can't take, missing and null included, on each of them.</summary>
+    public static TheoryData<int, string?> WrongTargets()
     {
-        var data = new TheoryData<int, string, string?>();
-        foreach (var (id, spell) in new[] { (5, "BurningHandsSpell"), (30, "LightningBoltSpell"), (32, "MagicMissileSpell") })
+        var data = new TheoryData<int, string?>();
+        foreach (var id in new[] { 5, 30, 32, 79, 90 })
         {
             foreach (var written in new[] { null, "null", "Self", "SingleAlly", "AreaEnemy", "AreaAlly", "Room" })
             {
-                data.Add(id, spell, written);
+                data.Add(id, written);
             }
         }
 
@@ -589,12 +590,12 @@ public sealed class SpellValidationTests : IDisposable
     }
 
     /// <summary>
-    /// A damage spell written in code is cast at an enemy: a targetType missing, null or another one leaves it out, an
-    /// error at its targetType saying what it is and what the spell takes; the other six cast.
+    /// A damage spell is cast at an enemy: a targetType missing, null or another one leaves it out, an
+    /// error at its targetType saying what it is and what the spell takes; the other eight cast.
     /// </summary>
     [Theory]
     [MemberData(nameof(WrongTargets))]
-    public void ASpellWrittenInCode_TakesOnlyItsTarget(int id, string spell, string? written)
+    public void ADamageSpell_TakesOnlyItsTarget(int id, string? written)
     {
         var file = SpellTree.Shipped();
         var entry = file.Spell(id);
@@ -606,10 +607,10 @@ public sealed class SpellValidationTests : IDisposable
 
         var given = written switch { null => "is missing", "null" => "is null", _ => $"is '{written}'" };
         var rules = Check(Content(file),
-            [($"{file.FileOf(id)}, targetType", $"{given}; {spell} is written for SingleEnemy")]);
+            [($"{file.FileOf(id)}, targetType", $"{given}; damage is for targetType SingleEnemy")]);
 
         Assert.Null(rules.SpellRegistry.Find(id.ToString()));
-        Assert.Equal(6, rules.SpellRegistry.GetAllSpells().Count);
+        Assert.Equal(8, rules.SpellRegistry.GetAllSpells().Count);
         Assert.Equal(1, rules.DisabledSpells);
     }
 
@@ -624,7 +625,7 @@ public sealed class SpellValidationTests : IDisposable
         file.Spell(30)["targetType"] = "singleenemy";
 
         var rules = Check(Content(file),
-            [("rules/spells/magic-missile.json, TargetType", "is 'Self'; MagicMissileSpell is written for SingleEnemy")]);
+            [("rules/spells/magic-missile.json, TargetType", "is 'Self'; damage is for targetType SingleEnemy")]);
 
         Assert.NotNull(rules.SpellRegistry.Find("lightning bolt"));
     }
@@ -763,7 +764,7 @@ public sealed class SpellValidationTests : IDisposable
                 : "is text that isn't valid Unicode, such as a lone \\uD800")
         ], world: 1);
 
-        Assert.Equal(7, rules.SpellRegistry.GetAllSpells().Count);
+        Assert.Equal(9, rules.SpellRegistry.GetAllSpells().Count);
         Assert.Equal(990, Assert.Single(rules.SpellFindings, finding => At(finding) == at).Id);
     }
 
@@ -801,7 +802,7 @@ public sealed class SpellValidationTests : IDisposable
             (locked ? SpellFinding.MalformedFile : SpellFinding.MalformedSpell, "rules/spells/x.json", locked ? "" : "description"),
             (finding.Category, finding.File, finding.Path));
         Assert.StartsWith(locked ? "can't be read: " : "is text that isn't valid Unicode", finding.Message);
-        Assert.Equal(7, read.Spells.Count);
+        Assert.Equal(9, read.Spells.Count);
         Assert.Equal(2, ServerBootstrap.ValidateContent(content, new StringWriter()));
     }
 
@@ -820,7 +821,7 @@ public sealed class SpellValidationTests : IDisposable
             [($"{Bless}, classRestrictions[3].class", "is 'cleric', already restricted at classRestrictions[0]")]);
 
         Assert.Null(rules.SpellRegistry.Find("bless"));
-        Assert.Equal(6, rules.SpellRegistry.GetAllSpells().Count);
+        Assert.Equal(8, rules.SpellRegistry.GetAllSpells().Count);
         Assert.Equal(1, rules.DisabledSpells);
     }
 
@@ -843,7 +844,7 @@ public sealed class SpellValidationTests : IDisposable
         var rules = Check(Content(file), [($"{Bless}, classRestrictions[1].class", why)]);
 
         Assert.Null(rules.SpellRegistry.Find("bless"));
-        Assert.Equal(6, rules.SpellRegistry.GetAllSpells().Count);
+        Assert.Equal(8, rules.SpellRegistry.GetAllSpells().Count);
     }
 
     /// <summary>

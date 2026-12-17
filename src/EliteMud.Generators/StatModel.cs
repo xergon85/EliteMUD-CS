@@ -18,6 +18,7 @@ internal sealed record StatModel(
     string? Key,
     Place Place,
     bool Modifiable,
+    bool SavingThrow,
     bool Adapted,
     bool Calculated,
     bool CalculateValid,

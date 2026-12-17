@@ -5,7 +5,9 @@ using EliteMud.Scripting;
 namespace EliteMud.Application.Effects;
 
 /// <summary>An effect from the content, bound to its handler, or every reason it can't be.</summary>
-public sealed record EffectBinding(IBoundEffect? Effect, IReadOnlyList<ContentProblem> Problems);
+/// <param name="Hostile">Whether its kind takes an attack, bound or not; null for a kind there isn't</param>
+public sealed record EffectBinding(
+    IBoundEffect? Effect, IReadOnlyList<ContentProblem> Problems, bool? Hostile = null);
 
 /// <summary>
 /// The kinds of effect the content can name, each with its handler. The kinds the game has are added in
@@ -20,12 +22,13 @@ public sealed class EffectCatalog(FormulaEvaluator formulas, IReadOnlyList<StatI
         new();
 
     /// <summary>
-    /// A kind and its handler: they must agree on the concrete effect and the result. Its name, purpose and fields are
+    /// A kind and its handler: they must agree on the use, the concrete effect and the result. Its name, purpose and fields are
     /// read once, here, and what is checked here is what binds the content.
     /// </summary>
     /// <exception cref="InvalidOperationException">If the kind is added twice, or has a default content couldn't have</exception>
-    public EffectCatalog Add<TEffect, TResult>(
-        EffectKind<TEffect, TResult> kind, IEffectHandler<TEffect, TResult> handler)
+    public EffectCatalog Add<TUse, TEffect, TResult>(
+        EffectKind<TUse, TEffect, TResult> kind, IEffectHandler<TUse, TEffect, TResult> handler)
+        where TUse : IEffectUse
     {
         var declared = new EffectDeclaration(kind.Kind, kind.Purpose, [.. kind.Fields]);
         var defaults = FieldReader.Defaults(declared.Kind, declared.Fields, formulas, _stats);

@@ -68,7 +68,7 @@ public sealed class EffectCatalogTests : IDisposable
     [Fact]
     public void AnUnknownKind_IsToldEveryKindThereIs()
     {
-        var catalog = GameEffects.Catalog(new FormulaEvaluator(), new EffectiveStats(RulesContent.Empty))
+        var catalog = GameEffects.Catalog(new FormulaEvaluator(), new EffectiveStats(RulesContent.Empty), NoCombat.Here)
             .Add(new MarkEffect(), new MarkHandler());
 
         var binding = catalog.Bind(
@@ -79,7 +79,7 @@ public sealed class EffectCatalogTests : IDisposable
             [
                 new ContentProblem("effects[0].kind",
                     "effects[0] has unknown kind 'sparkle' (there is: heal, restores hit points, up to the target's " +
-                    "maximum; apply_affect, gives the target bonuses to stats for a time, renewed by a recast; " +
+                    "maximum; damage, takes hit points away from an enemy who doesn't resist it; apply_affect, gives the target bonuses to stats for a time, renewed by a recast; " +
                     "test-mark, marks the target with a number)")
             ],
             binding.Problems);

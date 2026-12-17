@@ -513,18 +513,41 @@ error at its path.
 - `targetType` - one of `Self`, `SingleEnemy`, `SingleAlly`, `AreaEnemy`, `AreaAlly`, `Room` (case doesn't matter;
   a number such as `"2"` isn't one). Missing: `Self`. Anything else: an error, and the spell is left out.
   `SingleEnemy` is a harmful spell, which the attack rules must allow. `SingleAlly` is for yourself if no one is named.
-  A spell written in code is cast at the target it was written for: burning hands, lightning bolt and magic missile
-  take `SingleEnemy` only, written out. Missing, `null` or another target is an error at `targetType`
-  (`is 'Self'; MagicMissileSpell is written for SingleEnemy`), and the spell is left out.
+  What its effect does decides which it can be. `damage` takes `SingleEnemy` only, written out: missing, `null` or
+  another target is an error at `targetType` (`is 'Self'; damage is for targetType SingleEnemy`), and the spell is
+  left out. The other effects take `SingleAlly`.
 - `minimumPosition` - the lowest position to cast it in: `Fighting` or `Standing` (so not in a fight). Missing or
   misspelled: a warning, and `Standing`. Not text: an error, and the spell is left out.
 - `effects` - what the spell does, made of effects the engine knows, so a spell needs no code of its own. For now a
-  spell can have one effect, and only with `targetType` `SingleAlly`:
+  spell has one effect:
 
   | Kind | What it does | Fields |
   |---|---|---|
   | `heal` | restores hit points, up to the target's maximum (legacy `mag_points`, magic.c:415); an amount below 0 restores nothing, and a target above their maximum keeps what they have | `amount`: a number of `LevelInputs`, the hit points to restore. Casting supplies the caster's level, and a formula may use `random`: each cast rolls afresh. |
+  | `damage` | takes hit points away from an enemy who doesn't resist it (legacy `mag_damage`, magic.c:125) | `amount`: a number of `LevelInputs`, at least 0, the damage before the save; a formula may use `random`. `save`: the key of the saving throw that halves it, or `"none"`. Both are required. |
   | `apply_affect` | gives the target bonuses to stats for a time, as one affect of the spell with one timer (legacy `mag_affects`, magic.c:526); a recast while it is on renews its time | `duration`: a number of `LevelInputs`, at least 0, the game hours it lasts; it may use `random`, rolled once per cast. `modifiers`: a list of one or more `{ "stat", "modifier" }`, each a stat effects can change, by its key (as an item's bonuses), and a number of `LevelInputs` without `random`; each stat once per effect. `renewal` (optional, `"average"`): how a recast renews the time left. `messages` (optional): `recipient`, `room` and `wearOff` text. |
+
+  **Damage.** Burning hands (5), lightning bolt (30), magic missile (32), mind jab (79) and gravity focus (90) are
+  `damage`:
+
+  ```json
+  {
+    "kind": "damage",
+    "amount": "return random(1, 6) + random(1, 6) + random(1, 6) + math.min(level, 20)",
+    "save": "saving_mental"
+  }
+  ```
+
+  `save` is `saving_physical`, `saving_mental`, `saving_magic`, `saving_poison` or `none`: any stat the game lists as a
+  saving throw. Missing, misspelled, or a stat that isn't a saving throw (`hitroll`, `magic_resistance`) is an error
+  at the field and leaves the spell out; nothing is read as `none` but `none`.
+
+  The content chooses how much and which save; the game decides what they do. The attack rules must allow the target
+  before anything is spent. Once the spell is paid for, the target's magic resistance comes first, whatever the
+  `save`: a spell it stops does no damage and starts no fight. Then the save, if one is named, is rolled once and
+  halves the damage, rounded down. A hit for 0 still starts the fight. An `amount` that comes to no number, below 0
+  or beyond a whole number as it is cast is handled as a duration is, below: nothing is spent but the wait, and
+  nothing is rolled against the target.
 
   Cure light (16) and cure critic (15) are heals; armor (1) and bless (3) are `apply_affect`:
 
@@ -597,18 +620,18 @@ error at its path.
   `uses random, which it can't`; so does `randomseed`, and `math["random"]` (text elsewhere, as in `#"random"`,
   doesn't count); a name built or kept in a variable while it runs
   (`math["ran" .. "dom"]`) fails when it runs.
-- `mechanics` - the formulas of the spells written as a class in code (burning hands, lightning bolt, magic
-  missile): `damageFormula`. A spell with a class of its own can't have `effects`; it is left out with a warning.
+- `mechanics` - a `note` for builders, and the fields of content written before effects, below. A damage spell's
+  `damageFormula` was one and is no longer read: it is an unknown field, which leaves the spell out. Write a `damage`
+  effect with that `amount`, and the `save` the spell's class used to choose.
   Whether a cast fails is no formula: it is the same roll for every spell (`SpellCasting`). An affect saved before
   saves held the level keeps its saved amount for a bonus whose formula reads `level`.
-- A spell with neither `effects` nor a class can't be cast, and is left out with a warning.
+- A spell without `effects` can't be cast, and is left out with an error.
 
 **Content written before effects.** Before `effects`, a heal was `mechanics.healingFormula`. A spell written that way, without
 `effects`, is still read as one `heal` with that `amount`, for a `targetType` of `Self` or `SingleAlly`, so older
 content keeps working; its formula is checked as `<name>.mechanics.healingFormula`. Another target leaves it out
 with an error. A spell with both `effects` and a `healingFormula` is left out with an error, since it says two
-things, and so is a spell written in code (magic missile) with a `healingFormula`, told at its
-`mechanics.healingFormula`.
+things.
 
 Armor (1) and bless (3) were classes, with `mechanics.durationFormula` and `armorClassBonusFormula`, or
 `hitrollBonusFormula` and `savingMagicBonusFormula`. Written that way, without `effects`, either is read as the
@@ -669,8 +692,8 @@ Error	Spell can't be cast	rules/spells/wards/divine/bless.json, effects[0].renew
 | `Malformed spell file` | error | A file that can't be read, isn't JSON (with the parser's line and column) or isn't an object, or a folder under `rules/spells/` that can't be listed, a link there, or a `.json` name there that isn't a regular file. The file is left out; the other files are read. |
 | `Malformed spell` | error | A file without `version` or of another version, without `id`, with a `targetType` that names no target, a class restriction whose `class` is missing, null or blank, or a field of the spell, of a class restriction or of `mechanics` that is of the wrong JSON type, that it doesn't take, or that is written twice (names match without regard to case, as always, and the path names the field as written), a class restricted twice in one spell (matched as written, as classes are looked up), or text that isn't valid Unicode (`"\uD800"`). The file is left out; the others are read. |
 | `Duplicate spell id` | error | Two or more files with one `id`, broken ones included: each is told, with where the others are, and none of them counts, whatever their names or folders. |
-| `Spell can't be cast` | error | A spell written in code whose `targetType` isn't the one it is written for, or a spell that was read, but whose effects don't bind (each problem at its path, `effects[0]...`, or for content written before effects at the `mechanics` field it came from), or that writes a heal or timed affect two ways. It is left out of play as described above. |
-| `Spell left out` | warning | An `id` below 1, a spell written in code (burning hands, lightning bolt, magic missile) that no usable file defines, or no spell file at all (`rules/spells` missing or empty, and no `spells/spells.json`). |
+| `Spell can't be cast` | error | A spell that was read, but that has no effects, or whose effects don't bind or aren't for its `targetType` (each problem at its path, `effects[0]...`, or for content written before effects at the `mechanics` field it came from), or that writes a heal or timed affect two ways. It is left out of play as described above. |
+| `Spell left out` | warning | An `id` below 1, or no spell file at all (`rules/spells` missing or empty, and no `spells/spells.json`). |
 | `Spell default used` | warning | A missing or misspelled `minimumPosition`, read as `Standing`. |
 
 An effect's fields are its kind's: the reader keeps them as written and the kind's declaration binds them, so a
@@ -685,7 +708,7 @@ disabled. The game starts with the 3 it can use. For every detail run: dotnet ru
 and passes with warnings alone. In `--validate`, skill classes that find no metadata (no `skills/skills.json`) are
 one `Broken rules content` error, and the rest is still checked; at startup they stop the server, as before. A
 broken formula still stops startup, and so do broken class, race and progression rules. A spell's broken formula is
-told at its file and field, as a spell finding is: `rules/spells/magic-missile.json, mechanics.damageFormula (spell 32
+told at its file and field, as a spell finding is: `rules/spells/magic-missile.json, effects[0].amount (spell 32
 'magic missile')`.
 
 ### Formulas
@@ -695,7 +718,7 @@ told at its file and field, as a spell finding is: `rules/spells/magic-missile.j
 
   | Inputs | Variables | Used by |
   |---|---|---|
-  | `LevelInputs` | `level` | damage formulas, a heal's `amount`, and an `apply_affect`'s `duration` and `modifier` |
+  | `LevelInputs` | `level` | skill damage formulas, the `amount` of a heal and of damage, and an `apply_affect`'s `duration` and `modifier` |
   | `SkillCheckInputs` | `skillPercent` | skill hit checks |
   | `DefenseCheckInputs` | `damage`, `skillPercent` | dodge/parry activation |
   | `DefenseEffectInputs` | `damage`, `level` | dodge/parry effect |

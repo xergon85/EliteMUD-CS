@@ -21,11 +21,13 @@ public sealed class StatGenerator : IIncrementalGenerator
     private const string Contracts = "EliteMud.Application.Stats";
     private const string StatContract = Contracts + ".IStat";
     private const string ModifiableContract = Contracts + ".IModifiableStat";
+    private const string SavingThrowContract = Contracts + ".ISavingThrow";
     private const string AdaptedContract = Contracts + ".IAdaptedStat";
     private const string EffectiveType = Contracts + ".Effective<T>";
     private const string Reader = "global::" + Contracts + ".StatReader";
     private const string Info = "global::" + Contracts + ".StatInfo";
     private const string ModifiableInfo = "global::" + Contracts + ".ModifiableStatInfo";
+    private const string SavingThrowInfo = "global::" + Contracts + ".SavingThrowInfo";
     private const string Combatant = "global::EliteMud.Game.ICombatant";
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -75,6 +77,7 @@ public sealed class StatGenerator : IIncrementalGenerator
             ReadKey(type, syntax.SemanticModel, cancellation),
             Place.From(declaration.Identifier.GetLocation()),
             type.AllInterfaces.Any(contract => Is(contract, ModifiableContract)),
+            type.AllInterfaces.Any(contract => Is(contract, SavingThrowContract)),
             type.AllInterfaces.Any(contract => Is(contract, AdaptedContract)),
             calculates.Count > 0,
             calculateValid,
@@ -270,7 +273,7 @@ public sealed class StatGenerator : IIncrementalGenerator
         {
             var key = SymbolDisplay.FormatLiteral(stat.Key!, quote: true);
             source.Append(stat.Modifiable
-                ? $"        new {ModifiableInfo}<{stat.FullName}>({key}),\n"
+                ? $"        new {(stat.SavingThrow ? SavingThrowInfo : ModifiableInfo)}<{stat.FullName}>({key}),\n"
                 : $"        new {Info}({key}, typeof({stat.FullName})),\n");
         }
 

@@ -215,6 +215,53 @@ public sealed class StatField(string name, string purpose) : EffectField<StatInf
     }
 }
 
+/// <summary>
+/// A saving throw by its stat's key, which the stat catalog must list as one, or "none" for no save. The content says
+/// which: nothing else, a mistake least of all, is read as none.
+/// </summary>
+public sealed class SavingThrowField(string name, string purpose) : EffectField<SaveChoice>(name, purpose)
+{
+    private const string NoSave = "none";
+
+    public override string Takes => $"the name of a saving throw, or {NoSave}";
+
+    internal override SaveChoice Read(JsonElement value, string at, FieldReader reader)
+    {
+        if (value.ValueKind != JsonValueKind.String)
+        {
+            return reader.Malformed<SaveChoice>(at, value, Takes);
+        }
+
+        var key = value.GetString()!;
+        if (key == NoSave)
+        {
+            return new SaveChoice.None();
+        }
+
+        var stat = reader.Stats.FirstOrDefault(stat => stat.Key == key);
+        if (stat?.Save is { } save)
+        {
+            return new SaveChoice.Against(save);
+        }
+
+        reader.Problem(at,
+            $"is '{key}', {(stat is null ? "which is no stat" : "a stat that is no saving throw")}; it takes {Takes}");
+        return null!;
+    }
+}
+
+/// <summary>The save an effect names, or that it names none. These are all the cases there are.</summary>
+public abstract record SaveChoice
+{
+    private SaveChoice()
+    {
+    }
+
+    public sealed record None : SaveChoice;
+
+    public sealed record Against(SavingThrow Save) : SaveChoice;
+}
+
 /// <summary>An object of these fields, which <paramref name="make"/> turns into one value.</summary>
 /// <remarks>Its parts are copied when it is made, so the array they came from can't change it later.</remarks>
 public sealed class ObjectField<T>(string name, string purpose, Func<BoundFields, T> make, params EffectField[] parts)

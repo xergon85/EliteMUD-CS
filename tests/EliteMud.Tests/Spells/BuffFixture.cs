@@ -106,12 +106,13 @@ internal sealed class BuffFixture : IDisposable
         return connection;
     }
 
-    public MobInstance Guard()
+    /// <param name="saves">Its own saves and magic resistance, or the game's default for its level</param>
+    public MobInstance Guard(byte level = 1, MobSaves? saves = null)
     {
         var guard = new MobInstance(++_ids, new MobDefinition(
-            100, "guard", "a guard", "Someone is here.", "Desc", 1, "Human", "None",
+            100, "guard", "a guard", "Someone is here.", "Desc", level, "Human", "None",
             new List<string>(), new StatBlock(10, 10, 10, 10, 10, 10),
-            new List<string>(), 10, 1000, 0, new List<MobAttack>(), null));
+            new List<string>(), 10, 1000, 0, new List<MobAttack>(), null, Saves: saves));
         World.Population.Enter(guard, Yard);
         return guard;
     }

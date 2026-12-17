@@ -38,10 +38,13 @@ public record StatInfo(string Key, Type Stat)
     /// stat can.
     /// </summary>
     internal virtual AffectBonus? Bonus(Func<int?, int?> amount) => null;
+
+    /// <summary>The save against this stat; null when it is no saving throw.</summary>
+    public virtual SavingThrow? Save => null;
 }
 
 /// <summary>A modifiable stat as the catalog lists it, which makes its modifiers.</summary>
-public sealed record ModifiableStatInfo<T>(string Key) : StatInfo(Key, typeof(T)) where T : IModifiableStat
+public record ModifiableStatInfo<T>(string Key) : StatInfo(Key, typeof(T)) where T : IModifiableStat
 {
     public override bool Modifiable => true;
 
@@ -50,6 +53,12 @@ public sealed record ModifiableStatInfo<T>(string Key) : StatInfo(Key, typeof(T)
     public override bool Makes(IStatModifier modifier) => modifier is StatModifier<T>;
 
     internal override AffectBonus Bonus(Func<int?, int?> amount) => AffectBonus.Of<T>(amount);
+}
+
+/// <summary>A saving throw as the catalog lists it: a modifiable stat that can be saved with.</summary>
+public sealed record SavingThrowInfo<T>(string Key) : ModifiableStatInfo<T>(Key) where T : ISavingThrow
+{
+    public override SavingThrow Save => new SavingThrow<T>();
 }
 
 /// <summary>A save a character may make, such as against a spell's damage: only a saving throw can be one.</summary>

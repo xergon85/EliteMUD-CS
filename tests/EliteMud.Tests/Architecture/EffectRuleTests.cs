@@ -34,8 +34,8 @@ public sealed class EffectRuleTests
     /// <summary>What reads an effect from the content and binds its fields, whatever its kind.</summary>
     private static readonly Type[] Fields =
     [
-        typeof(SpellEffect), typeof(ContentLoader), typeof(EffectCatalog), typeof(EffectKind<,>), typeof(EffectField),
-        typeof(EffectField<>), typeof(NumberField<>), typeof(BoundNumber<>), typeof(TextField), typeof(StatField),
+        typeof(SpellEffect), typeof(ContentLoader), typeof(EffectCatalog), typeof(EffectKind<,,>), typeof(EffectField),
+        typeof(EffectField<>), typeof(NumberField<>), typeof(BoundNumber<>), typeof(TextField), typeof(StatField), typeof(SavingThrowField),
         typeof(ObjectField<>), typeof(ListField<>), typeof(BoundFields), typeof(SpellRegistry), typeof(SpellFinding),
         typeof(ContentValidationReport), typeof(SpellsCommand), typeof(SetSpellCommandHandler)
     ];
@@ -57,7 +57,7 @@ public sealed class EffectRuleTests
             .ToArray();
 
     private static readonly System.Reflection.Assembly[] Assemblies =
-        [typeof(EffectKind<,>).Assembly, typeof(MarkEffect).Assembly];
+        [typeof(EffectKind<,,>).Assembly, typeof(MarkEffect).Assembly];
 
     /// <summary>
     /// Every kind of effect and handler, and the concrete effects and results they close over, wherever they are.
@@ -74,6 +74,8 @@ public sealed class EffectRuleTests
     {
         Assert.Contains(typeof(Healed), ConcreteEffects);
         Assert.Contains(typeof(MarkHandler), ConcreteEffects);
+        Assert.Contains(typeof(DamageHandler), ConcreteEffects);
+        Assert.Contains(typeof(CurseHandler), ConcreteEffects);
 
         IArchRule rule = Types().That().Are(Machinery)
             .Should().NotDependOnAny(ConcreteEffects)
@@ -107,7 +109,7 @@ public sealed class EffectRuleTests
     {
         var kinds = Assemblies.SelectMany(assembly => assembly.GetTypes())
             .Where(type => !type.IsAbstract && Closings(type).Any() && !type.GetInterfaces().Any(contract =>
-                contract.IsGenericType && contract.GetGenericTypeDefinition() == typeof(IEffectHandler<,>)))
+                contract.IsGenericType && contract.GetGenericTypeDefinition() == typeof(IEffectHandler<,,>)))
             .Select(type => (Type: type, Kind: type == typeof(ApplyAffectEffect)
                 ? new ApplyAffectEffect(GameEffects.Renewals())
                 : Activator.CreateInstance(type)))
@@ -121,6 +123,8 @@ public sealed class EffectRuleTests
         Assert.Contains("recipient", names);
         Assert.Contains("wearOff", names);
         Assert.Contains("average", names);
+        Assert.Contains("damage", names);
+        Assert.Contains("test-curse", names);
 
         var reader = CSharpSyntaxTree.ParseText(File.ReadAllText(
                 Path.Combine(RealWorld.RepositoryRoot, "src", "EliteMud.Server", "ContentLoader.Spells.cs")))
@@ -147,22 +151,22 @@ public sealed class EffectRuleTests
     private static IEnumerable<string> FieldNames(IEnumerable<EffectField> fields) =>
         fields.SelectMany(field => FieldNames(field.Parts).Prepend(field.Name));
 
-    /// <summary>The type arguments of each EffectKind&lt;,&gt; the type derives from or IEffectHandler&lt;,&gt; it has.</summary>
+    /// <summary>The concrete effect and result of each EffectKind&lt;,,&gt; the type derives from or IEffectHandler&lt;,,&gt; it has.</summary>
     private static IEnumerable<Type[]> Closings(Type type)
     {
         for (var parent = type.BaseType; parent != null; parent = parent.BaseType)
         {
-            if (parent.IsGenericType && parent.GetGenericTypeDefinition() == typeof(EffectKind<,>))
+            if (parent.IsGenericType && parent.GetGenericTypeDefinition() == typeof(EffectKind<,,>))
             {
-                yield return parent.GetGenericArguments();
+                yield return parent.GetGenericArguments()[1..];
             }
         }
 
         foreach (var contract in type.GetInterfaces()
                      .Where(contract => contract.IsGenericType
-                                        && contract.GetGenericTypeDefinition() == typeof(IEffectHandler<,>)))
+                                        && contract.GetGenericTypeDefinition() == typeof(IEffectHandler<,,>)))
         {
-            yield return contract.GetGenericArguments();
+            yield return contract.GetGenericArguments()[1..];
         }
     }
 }

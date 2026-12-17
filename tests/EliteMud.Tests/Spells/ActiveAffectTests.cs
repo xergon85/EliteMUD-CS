@@ -1,9 +1,12 @@
 using EliteMud.Application.Affects;
 using EliteMud.Application.Commands;
+using EliteMud.Application.Effects;
+using EliteMud.Application.Skills;
 using EliteMud.Application.Spells;
 using EliteMud.Application.Stats;
 using EliteMud.Application.World;
 using EliteMud.Game;
+using EliteMud.Scripting;
 using EliteMud.Tests.Ai;
 using EliteMud.Tests.Commands;
 using EliteMud.Tests.Server;
@@ -310,6 +313,20 @@ public sealed class ActiveAffectTests : IDisposable
     {
         public SpellId Id => like.Id;
         public SpellMetadata Metadata => like.Metadata;
+        public IBoundEffect Effect { get; } = new Gives(affect);
+    }
+
+    /// <summary>An effect that gives the affect of a test, and nothing else.</summary>
+    private sealed class Gives(IAffectDefinition affect) : IBoundEffect<FriendlyUse>
+    {
         public IAffectDefinition Affect => affect;
+        public IEnumerable<FormulaSlot> FormulaSlots => [];
+
+        public PreparedEffect Prepare(FriendlyUse use) => new(() =>
+        {
+            use.Target.AddAffect(affect.Give(use.Level, use.Origin));
+            return new EffectOutcome<IAffectDefinition>(
+                affect, [new SkillMessage(SkillMessageTarget.Actor, affect.ToCharMessage!, use.Target, affect.Name.ToLowerInvariant())]);
+        });
     }
 }

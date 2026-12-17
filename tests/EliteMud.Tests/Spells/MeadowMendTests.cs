@@ -1,3 +1,4 @@
+using EliteMud.Application.Affects;
 using System.Text.Json.Nodes;
 using EliteMud.Application.Effects;
 using EliteMud.Application.Session;
@@ -25,7 +26,7 @@ public sealed class MeadowMendTests : IDisposable
     private const string Unknown = "Sim Sala Bim Bam Bom???";
 
     private const string TheSeven = "Available spells: armor (1), bless (3), burning hands (5), cure critic (15), " +
-                                    "cure light (16), lightning bolt (30), magic missile (32)";
+                                    "cure light (16), lightning bolt (30), magic missile (32), mind jab (79), gravity focus (90)";
 
     private static readonly SpellId MeadowMend = new(999);
     private static readonly DateTime Time = new(2026, 1, 23, 12, 34, 56, DateTimeKind.Utc);
@@ -203,7 +204,7 @@ public sealed class MeadowMendTests : IDisposable
         };
 
         Assert.Equal(
-            new Healed(restored), new HealHandler(new EffectiveStats(RulesContent.Empty)).Apply(new Heal(7), target));
+            new Healed(restored), new HealHandler(new EffectiveStats(RulesContent.Empty)).Apply(new Heal(7), On(target)));
         Assert.Equal(after, target.HitPoints);
     }
 
@@ -218,7 +219,7 @@ public sealed class MeadowMendTests : IDisposable
             MaxHitPoints = 100, HitPoints = 50
         };
 
-        new HealHandler(new EffectiveStats(RulesContent.Empty)).Apply(new Heal(amount), target);
+        new HealHandler(new EffectiveStats(RulesContent.Empty)).Apply(new Heal(amount), On(target));
 
         Assert.Equal(after, target.HitPoints);
     }
@@ -233,18 +234,19 @@ public sealed class MeadowMendTests : IDisposable
         var formulas = new FormulaEvaluator();
         var catalog = new EffectCatalog(formulas).Add(new HealEffect(), new HealsNobody(asked));
         var spell = new SpellRegistry(
-            new SpellMetadataRegistry(Spells(Heal("return level"))), formulas, catalog).Find("meadow mend")!;
+            new SpellMetadataRegistry(Spells(Heal("return level"))), catalog).Find("meadow mend")!;
         var ally = new PlayerState(1, "Ally", Yard, level: 50, "cleric", "human", sex: 1);
 
-        spell.Effect!.Apply(new EffectUse(spell, ally, ally, level));
+        Assert.IsAssignableFrom<IBoundEffect<FriendlyUse>>(spell.Effect)
+            .Apply(new FriendlyUse(ally, ally, level, AffectOrigin.Cast(spell.Id)));
 
         Assert.Equal([new Heal(level)], asked);
     }
 
     /// <summary>Notes each heal it is asked for, and heals nobody.</summary>
-    private sealed class HealsNobody(List<Heal> asked) : IEffectHandler<Heal, Healed>
+    private sealed class HealsNobody(List<Heal> asked) : IEffectHandler<FriendlyUse, Heal, Healed>
     {
-        public Healed Apply(Heal heal, ICombatant target)
+        public Healed Apply(Heal heal, FriendlyUse use)
         {
             asked.Add(heal);
             return new Healed(0);
@@ -255,10 +257,10 @@ public sealed class MeadowMendTests : IDisposable
     [Theory]
     [InlineData("""{"kind": "sparkle"}""",
         "effects[0] has unknown kind 'sparkle' (there is: heal, restores hit points, up to the target's maximum; " +
-        "apply_affect, gives the target bonuses to stats for a time, renewed by a recast)")]
+        "damage, takes hit points away from an enemy who doesn't resist it; apply_affect, gives the target bonuses to stats for a time, renewed by a recast)")]
     [InlineData("""{"kind": "heal", "amount": "return 7"}, {"kind": "sparkle"}""",
         "effects[1] has unknown kind 'sparkle' (there is: heal, restores hit points, up to the target's maximum; " +
-        "apply_affect, gives the target bonuses to stats for a time, renewed by a recast); " +
+        "damage, takes hit points away from an enemy who doesn't resist it; apply_affect, gives the target bonuses to stats for a time, renewed by a recast); " +
         "a spell has one effect for now, and this one has 2")]
     [InlineData("""{"kind": "heal", "amount": "return 7"}, {"kind": "heal", "amount": "return 7"}""",
         "a spell has one effect for now, and this one has 2")]
@@ -469,18 +471,17 @@ public sealed class MeadowMendTests : IDisposable
 
         var formulas = new FormulaEvaluator();
         var registry = new SpellRegistry(
-            new SpellMetadataRegistry(ContentLoader.LoadSpells(Folder(file))), formulas,
-            GameEffects.Catalog(formulas, new EffectiveStats(RulesContent.Empty)));
+            new SpellMetadataRegistry(ContentLoader.LoadSpells(Folder(file))),
+            GameEffects.Catalog(formulas, new EffectiveStats(RulesContent.Empty), NoCombat.Here));
 
         Assert.Null(registry.Find("999"));
         Assert.Equal([(999, why)], registry.Refusals());
     }
 
-    /// <summary>Two ways to write what a spell does, or effects for a spell that has a class: nothing is guessed.</summary>
+    /// <summary>Two ways to write what a spell does, nothing is guessed.</summary>
     [Theory]
     [InlineData(999, """{"healingFormula": "return 9"}""",
         "it has effects and a mechanics.healingFormula, the old way to write a heal; keep one")]
-    [InlineData(32, null, "it has effects, and MagicMissileSpell is written for it in code")]
     public void EffectsAndAnotherWayToCast_LeaveTheSpellOut(int id, string? mechanics, string why)
     {
         var file = WithMeadowMend(Heal("return 7"));
@@ -493,12 +494,15 @@ public sealed class MeadowMendTests : IDisposable
 
         var formulas = new FormulaEvaluator();
         var registry = new SpellRegistry(
-            new SpellMetadataRegistry(ContentLoader.LoadSpells(Folder(file))), formulas,
-            GameEffects.Catalog(formulas, new EffectiveStats(RulesContent.Empty)));
+            new SpellMetadataRegistry(ContentLoader.LoadSpells(Folder(file))),
+            GameEffects.Catalog(formulas, new EffectiveStats(RulesContent.Empty), NoCombat.Here));
 
         Assert.Null(registry.Find(id.ToString()));
         Assert.Equal([(id, why)], registry.Refusals());
     }
+
+    private static FriendlyUse On(ICombatant target) =>
+        new(target, target, 10, AffectOrigin.Cast(new SpellId(999)));
 
     private static string Heal(string amount) => $$"""{"kind": "heal", "amount": "{{amount}}"}""";
 
@@ -532,8 +536,8 @@ public sealed class MeadowMendTests : IDisposable
     {
         var formulas = new FormulaEvaluator();
         return new SpellRegistry(
-            new SpellMetadataRegistry(spells), formulas,
-            GameEffects.Catalog(formulas, new EffectiveStats(RulesContent.Empty)));
+            new SpellMetadataRegistry(spells),
+            GameEffects.Catalog(formulas, new EffectiveStats(RulesContent.Empty), NoCombat.Here));
     }
 
     private TestGame Game(Dictionary<int, SpellMetadata> spells, bool admin = false)

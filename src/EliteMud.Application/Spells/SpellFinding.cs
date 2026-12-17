@@ -28,7 +28,7 @@ public sealed record SpellFinding(
     /// <summary>A spell that was read but can't be cast, such as one whose effect doesn't bind.</summary>
     public const string CantBeCast = "Spell can't be cast";
 
-    /// <summary>Something left out that may be meant: no spell file, a spell numbered below 1, or one written in code with no definition.</summary>
+    /// <summary>Something left out that may be meant: no spell file, or a spell numbered below 1.</summary>
     public const string LeftOut = "Spell left out";
 
     /// <summary>A field the game reads its own way, as it always has, such as a missing minimumPosition.</summary>

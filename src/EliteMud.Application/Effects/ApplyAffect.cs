@@ -27,7 +27,7 @@ public sealed record AffectTexts(string? Recipient, string? Room, string? WearOf
 /// <c>apply_affect</c> in the content (legacy mag_affects, magic.c:526): bonuses to stats for a time, as one affect of
 /// its spell on the target, with one timer. A recast while it is on renews the time by the effect's renewal policy.
 /// </summary>
-public sealed class ApplyAffectEffect : EffectKind<ApplyAffect, AffectGiven>
+public sealed class ApplyAffectEffect : EffectKind<FriendlyUse, ApplyAffect, AffectGiven>
 {
     /// <summary>Game hours, at the level whoever gives it supplies; it may roll, once each time it is given.</summary>
     private static readonly NumberField<LevelInputs> Duration =
@@ -79,14 +79,14 @@ public sealed class ApplyAffectEffect : EffectKind<ApplyAffect, AffectGiven>
     protected override IAffectDefinition Affect(BoundFields fields, EffectOwner owner) => new ContentAffect(
         owner, fields.Get(Duration), fields.Get(_renewal), fields.Get(Modifiers), fields.Get(Messages));
 
-    protected override ApplyAffect Resolve(BoundFields fields, EffectUse use) =>
+    protected override ApplyAffect Resolve(BoundFields fields, FriendlyUse use) =>
         throw new UnreachableException("apply_affect is always bound with its affect");
 
-    protected override ApplyAffect Resolve(BoundFields fields, EffectUse use, IAffectDefinition affect) =>
-        new((ContentAffect)affect, affect.Give(use.Level, AffectOrigin.Cast(use.Spell.Id)));
+    protected override ApplyAffect Resolve(BoundFields fields, FriendlyUse use, IAffectDefinition affect) =>
+        new((ContentAffect)affect, affect.Give(use.Level, use.Origin));
 
-    protected override IEnumerable<SkillMessage> Tell(AffectGiven given, EffectUse use) =>
-        AffectMessages.Cast(given.Affect, use.Spell.Name, use.Actor, use.Target);
+    protected override IEnumerable<SkillMessage> Tell(AffectGiven given, FriendlyUse use, EffectOwner owner) =>
+        AffectMessages.Cast(given.Affect, owner.Name, use.Actor, use.Target);
 
     /// <summary>A bonus to the stat the content names: the catalog's stat makes it, by the level given or none.</summary>
     private static AffectBonus Bonus(StatInfo stat, BoundNumber<LevelInputs> amount) =>
@@ -143,10 +143,11 @@ public sealed class ContentAffect : IAffectDefinition
 /// Gives an affect, worked out whole already, to anyone, players and mobs alike: renewing the time left of one of its
 /// source that is on, then on the target in one step.
 /// </summary>
-public sealed class ApplyAffectHandler : IEffectHandler<ApplyAffect, AffectGiven>
+public sealed class ApplyAffectHandler : IEffectHandler<FriendlyUse, ApplyAffect, AffectGiven>
 {
-    public AffectGiven Apply(ApplyAffect apply, ICombatant target)
+    public AffectGiven Apply(ApplyAffect apply, FriendlyUse use)
     {
+        var target = use.Target;
         var affect = apply.Fresh;
         int? left = target.Affects.FirstOrDefault(on => on.Source == affect.Source)?.DurationHours;
         if (left is { } hours)
