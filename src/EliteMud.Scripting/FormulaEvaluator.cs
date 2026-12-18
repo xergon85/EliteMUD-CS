@@ -90,25 +90,29 @@ public sealed class FormulaEvaluator
     /// <param name="name">Name used in error messages, e.g. "kick.damageFormula"</param>
     /// <param name="randomness">Whether the formula may use random</param>
     /// <returns>Integer result (truncated toward zero)</returns>
-    /// <exception cref="FormulaEvaluationException">If the formula fails, reads an unknown variable or returns the wrong type</exception>
+    /// <exception cref="FormulaEvaluationException">
+    /// If the formula fails, reads an unknown variable, returns the wrong type or comes to no <see cref="WholeNumber"/>
+    /// </exception>
     public int EvaluateInt(
         string formula, object context, string? name = null, Randomness randomness = Randomness.Allowed) =>
-        (int)EvaluateNumber(formula, context, name, randomness);
+        Whole(EvaluateNumber(formula, context, name, randomness), new WholeNumber(), formula, name);
 
     /// <summary>
     /// Evaluate a slot's number formula with its inputs, as the formula check and every use do: once, so one that
-    /// rolls rolls once, and checked against the slot's <see cref="FormulaSlot.Whole"/> before it is made whole.
+    /// rolls rolls once, and checked against <see cref="WholeNumber"/> with the slot's least value before it is made whole.
     /// </summary>
     /// <exception cref="FormulaEvaluationException">If the formula fails, or comes to a number its slot refuses</exception>
-    public int EvaluateInt(FormulaSlot slot, object inputs)
-    {
-        var number = EvaluateNumber(slot.Formula!, inputs, slot.Name, slot.Randomness);
-        return slot.Whole?.Refuses(number) is { } why
+    public int EvaluateInt(FormulaSlot slot, object inputs) =>
+        Whole(EvaluateNumber(slot.Formula!, inputs, slot.Name, slot.Randomness), new WholeNumber(slot.AtLeast),
+            slot.Formula!, slot.Name);
+
+    /// <summary>The number made whole, toward 0, once it is checked: never clamped, wrapped or worked out again.</summary>
+    private static int Whole(double number, WholeNumber whole, string formula, string? name) =>
+        whole.Refuses(number) is { } why
             ? throw new FormulaEvaluationException(
-                $"Formula {slot.Name} ({slot.Formula}) came to {number.ToString(CultureInfo.InvariantCulture)}, {why}.",
-                FormulaFailure.WrongResult, slot.Name)
+                $"Formula {(name is null ? "" : name + " ")}({formula}) came to "
+                + $"{number.ToString(CultureInfo.InvariantCulture)}, {why}.", FormulaFailure.WrongResult, name)
             : (int)number;
-    }
 
     /// <summary>
     /// Evaluate a formula that returns a number, as Lua has it: a fraction, a number beyond an int's or not a number

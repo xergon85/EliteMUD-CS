@@ -325,7 +325,7 @@ public sealed class FormulaLimitInGameTests : IDisposable
             player.Intelligence);
 
     /// <summary>A copy of magic missile, whose one effect is this damage or heal; for a heal, at an ally.</summary>
-    private static void Bolt(SpellTree spells, int id, string name, string amount, string kind = "damage",
+    internal static void Bolt(SpellTree spells, int id, string name, string amount, string kind = "damage",
         string save = "none")
     {
         var spell = spells.Copy(MagicMissile, $"{name.Replace(' ', '-')}.json", id, name);
@@ -361,7 +361,7 @@ public sealed class FormulaLimitInGameTests : IDisposable
     /// <summary>
     /// The copy's file changed, text for text; the folder it is in is copied first if it was linked to the real one.
     /// </summary>
-    private static void Change(string content, string file, string from, string to)
+    internal static void Change(string content, string file, string from, string to)
     {
         var top = Path.Combine(content, file.Split('/')[0]);
         if (new DirectoryInfo(top).LinkTarget is { } linked)

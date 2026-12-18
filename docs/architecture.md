@@ -222,6 +222,16 @@ it was, a kill gives no experience, a fight's swing ends, and any other command 
 player and goes on (`InputPulse`). A new formula slot needs none of this written again
 ([formula limit](intents/29-formula-limit.md)).
 
+**A formula's number is a whole number or a failure.** `FormulaEvaluator` also owns whether a
+number a formula comes to can become the int the game uses: both `EvaluateInt` calls check it
+(`WholeNumber`) before they make it whole toward 0, so a skill, an effect, a level gain or the
+check at startup writes no range code of its own, and none takes the raw number from
+`EvaluateNumber` to make whole itself (`FormulaNumberRuleTests`). No number (0/0, 1/0) or one
+even a fraction beyond an int fails as a `FormulaEvaluationException`, through the same callers
+as a formula that never ends; it is never clamped, wrapped or worked out again. A field adds only
+its own least value, such as 0 for damage and a duration; gameplay limits, such as a heal below
+0 restoring nothing, stay with the game ([numeric range validation](intents/30-numeric-range-validation.md)).
+
 Resolve values that can fail before committing the changes that depend on them. Roll
 once and use the result. A second evaluation can turn a checked roll into a different
 one. Keep the decision about costs in casting and the meaning of duration in the effect.

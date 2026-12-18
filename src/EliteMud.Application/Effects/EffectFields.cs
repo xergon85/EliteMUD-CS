@@ -84,17 +84,11 @@ public sealed class NumberField<TInputs>(string name, string purpose, Randomness
 
     /// <summary>
     /// The least it may be, if any: a number written below it is a problem in the content, and a formula that comes
-    /// below it fails when it is worked out, before anything is done with it. So does a formula of such a field that
-    /// comes to no number (0/0, 1/0) or to more than a whole number can hold: it is checked before it is made whole,
-    /// so -0.5 fails rather than being 0, while 3.7 is 3.
+    /// below it fails when it is worked out, before anything is done with it. It is checked before the number is made
+    /// whole, so -0.5 fails rather than being 0, while 3.7 is 3. Whatever the field, a formula that comes to no number
+    /// (0/0, 1/0) or beyond a whole number fails too (<see cref="WholeNumber"/>).
     /// </summary>
     public int? AtLeast { get; init; }
-
-    /// <summary>
-    /// Whether a formula's number is checked before it is made whole, as one with <see cref="AtLeast"/> always is: one
-    /// that comes to no number or beyond a whole number fails when it is worked out, rather than being made one.
-    /// </summary>
-    public bool Whole { get; init; }
 
     /// <summary>The formula's inputs: their properties are its variables.</summary>
     public Type Inputs => typeof(TInputs);
@@ -124,8 +118,7 @@ public sealed class NumberField<TInputs>(string name, string purpose, Randomness
             case JsonValueKind.String:
                 // The field's limits go with its formula, so the check and every use refuse the same numbers
                 var formula = new FormulaSlot(
-                    reader.Name(at), value.GetString(), typeof(TInputs), FormulaResult.Number, randomness,
-                    Whole || AtLeast != null ? new WholeNumber(AtLeast) : null);
+                    reader.Name(at), value.GetString(), typeof(TInputs), FormulaResult.Number, randomness, AtLeast);
                 reader.Slots.Add(formula);
                 return new BoundNumber<TInputs>(0, formula, reader.Formulas);
             default:
@@ -146,7 +139,7 @@ public sealed class BoundNumber<TInputs> where TInputs : notnull
 
     /// <summary>The number for these inputs; a formula that may roll rolls afresh at each call.</summary>
     /// <exception cref="FormulaEvaluationException">
-    /// If the formula fails, or, for a field with a least value, comes below it, to no number or beyond a whole number
+    /// If the formula fails, comes to no number or beyond a whole number, or comes below its field's least value
     /// </exception>
     public int At(TInputs inputs) => _formula is { } slot ? Evaluate(slot, inputs) : _written;
 

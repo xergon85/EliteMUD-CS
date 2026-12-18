@@ -25,7 +25,7 @@ public enum FormulaFailure
     /// <summary>Lua refused it: a syntax error, an unknown name, arithmetic on nothing, dice it can't roll.</summary>
     LuaError,
 
-    /// <summary>It came to the wrong kind of value, or to a number its slot refuses.</summary>
+    /// <summary>It came to the wrong kind of value, or to a number that is no <see cref="WholeNumber"/> where one is needed.</summary>
     WrongResult,
 
     /// <summary>It ran out of its steps (<see cref="FormulaEvaluator.MaxSteps"/>) before it finished.</summary>

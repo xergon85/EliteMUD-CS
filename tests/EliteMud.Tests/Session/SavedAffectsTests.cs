@@ -690,24 +690,38 @@ public sealed class SavedAffectsTests : IDisposable
     public Task ABonusThatLoopsAtItsSavedLevel_IsKept_AndComesBackWhenMended() =>
         Isolated.Run<SavedAffectsTests>(nameof(BonusThatLoops));
 
-    internal void BonusThatLoops()
+    internal void BonusThatLoops() =>
+        ABrokenBonusAtItsSavedLevel_IsKept_AndComesBackWhenMended(
+            "if level < 15 then return -20 end while true do end", "didn't finish within 100000 steps");
+
+    /// <summary>
+    /// docs/intents/30-numeric-range-validation.md, scenario 6: the same for a bonus that comes to no whole number only
+    /// at the level it was saved at.
+    /// </summary>
+    [Theory]
+    [InlineData("if level < 15 then return -20 end return 1/0", "came to Infinity, which is no number")]
+    [InlineData("if level < 15 then return -20 end return -2147483648.5",
+        "came to -2147483648.5, beyond the whole numbers the game can count")]
+    public void ABonusThatIsNoWholeNumberAtItsSavedLevel_IsKept_AndComesBackWhenMended(string formula, string why) =>
+        ABrokenBonusAtItsSavedLevel_IsKept_AndComesBackWhenMended(formula, why);
+
+    private void ABrokenBonusAtItsSavedLevel_IsKept_AndComesBackWhenMended(string formula, string why)
     {
-        var looping = TestAffects.DefinitionsOf(
-            Spells(armor: ("if level < 15 then return -20 end while true do end", "return 24")));
+        var broken = TestAffects.DefinitionsOf(Spells(armor: (formula, "return 24")));
         const string armor = """{"Source":{"Kind":"spell","Id":1},"Hours":5,"Level":20}""";
         var character = Character($$"""{"Version":2,"Affects":[{{armor}},{"Source":{"Kind":"spell","Id":3},"Hours":5}]}""");
 
         foreach (var login in new[] { 1, 2 })
         {
             _log = new FakeLogger();
-            var player = Load(character, looping);
+            var player = Load(character, broken);
 
             Assert.Equal(TestAffects.BlessSource, Assert.Single(player.Affects).Source);
             Assert.Equal((2, 5, 0), (_stats.Read<Hitroll>(player).Value, _stats.Read<SavingMagic>(player).Value,
                 _stats.Breakdown<ArmorClass>(player).Affects));
             var warning = Assert.Single(Warnings());
             Assert.Matches(@"^Affects\[\d\] \(spell 1\) can't be worked out now \(", warning); // after a save, it is second
-            Assert.Contains("didn't finish within 100000 steps", warning);
+            Assert.Contains(why, warning);
             Save(character, player);
             Assert.Equal(1, Occurrences(character.Affects!, armor));
         }

@@ -41,7 +41,7 @@ public sealed class FormulaLimitTests
         var dice = new CountingDice();
         var evaluator = new FormulaEvaluator(dice);
         var slot = new FormulaSlot("test.slot", formula, typeof(LevelInputs), FormulaResult.Number, Randomness.Forbidden,
-            new WholeNumber(0));
+            AtLeast: 0);
         for (var round = 0; round < 3; round++)
         {
             AssertStops(reason, "test.direct", () => evaluator.EvaluateInt(formula, Level20, "test.direct"));
