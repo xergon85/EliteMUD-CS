@@ -72,7 +72,9 @@ Preserve unrelated unknown keys.
    on an old SQLite database, checks what survived, grants Parry and starts again.
    `FreshDatabase_AppliesTheResetMigration` checks a new database through the same path.
 7. `Upgrade_RefusesUnsafeData_AndPreservesBothRowsAndHistory` checks every newly recognized
-   number, malformed data, diagnostics and rollback through startup.
+   number, malformed data including raw NUL, diagnostics and retry through startup.
+   The other migration tests cover escaped-NUL keys, whitespace-only fields and
+   EF's refusal to downgrade without the backup.
 
 ## What changed
 
@@ -85,7 +87,9 @@ Preserve unrelated unknown keys.
 - The existing startup call to EF applies `ResetLegacySkillIds` before login. The migration
   validates both JSON fields across all characters, removes the selected keys and records
   completion in the same transaction. A refused migration names the character row and
-  field. The next startup skips the reset once it has been recorded.
+  field. Whitespace-only fields use the same definition of empty as the save
+  reader. The reset protects escaped NUL in unrelated JSON keys from SQLite's
+  path matcher. The next startup skips the reset once it has been recorded.
 - The [database migration guide](../database-migrations.md#back-up-before-the-legacy-skill-id-reset)
   documents backup and restore before switching server versions.
 

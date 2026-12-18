@@ -123,7 +123,7 @@ public class CharacterMapperPersistenceTests : IDisposable
         var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, NullLogger.Instance);
         Assert.Equal(61, player.GetSkill(SkillType.SecondAttack));
         Assert.Equal(Time, player.GetAllSkillgainTimes()[SkillType.SecondAttack]);
-        foreach (var (skill, id) in expected)
+        foreach (var (skill, id) in expected.Where(entry => entry.Skill != SkillType.SecondAttack))
         {
             player.SetSkill(skill, (byte)(id - 250));
             player.SetSkillgainTime(skill, Time.AddSeconds(id));
@@ -148,10 +148,12 @@ public class CharacterMapperPersistenceTests : IDisposable
         foreach (var (skill, id) in expected)
         {
             var key = id.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            Assert.Equal(id - 250, skills.RootElement.GetProperty(key).GetInt32());
-            Assert.Equal(Time.AddSeconds(id), times.RootElement.GetProperty(key).GetDateTime());
-            Assert.Equal(id - 250, player.GetSkill(skill));
-            Assert.Equal(Time.AddSeconds(id), player.GetAllSkillgainTimes()[skill]);
+            var proficiency = skill == SkillType.SecondAttack ? 61 : id - 250;
+            var gainTime = skill == SkillType.SecondAttack ? Time : Time.AddSeconds(id);
+            Assert.Equal(proficiency, skills.RootElement.GetProperty(key).GetInt32());
+            Assert.Equal(gainTime, times.RootElement.GetProperty(key).GetDateTime());
+            Assert.Equal(proficiency, player.GetSkill(skill));
+            Assert.Equal(gainTime, player.GetAllSkillgainTimes()[skill]);
         }
 
         CharacterMapper.UpdateCharacterFromPlayerState(character, player);

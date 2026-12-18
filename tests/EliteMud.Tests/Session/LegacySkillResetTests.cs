@@ -101,12 +101,61 @@ public sealed class LegacySkillResetTests : IDisposable
     }
 
     [Theory]
+    [InlineData("328", true)]
+    [InlineData("328", false)]
+    [InlineData("FourthAttack", true)]
+    [InlineData("FourthAttack", false)]
+    public void Upgrade_PreservesKeysThatOnlyShareAnOldKeyPrefix(string key, bool unknownFirst)
+    {
+        using var db = Open();
+        db.Database.Migrate(Previous);
+
+        var unknownSkill = $"\"{key}\\u0000more\":77";
+        var oldSkill = $"\"{key}\":1";
+        const string otherSkills = "\"323\":88,\"304\\u0000more\":91";
+        var unknownTime = $"\"{key}\\u0000more\":\"{GainTime}\"";
+        var oldTime = $"\"{key}\":\"{GainTime}\"";
+        const string otherTime = "\"unknown\":\"\\u0001A\\u0000\\\\u0000\"";
+        var skills = unknownFirst ? new[] { unknownSkill, oldSkill, otherSkills } : [oldSkill, unknownSkill, otherSkills];
+        var times = unknownFirst ? new[] { unknownTime, oldTime, otherTime } : [oldTime, unknownTime, otherTime];
+        Row(db, "Prefixes", $"{{{string.Join(",", skills)}}}", $"{{{string.Join(",", times)}}}");
+        db.SaveChanges();
+        db.ChangeTracker.Clear();
+
+        Start();
+
+        var row = db.Characters.Single();
+        Assert.Equal($"{{{unknownSkill},{otherSkills}}}", row.Skills);
+        Assert.Equal($"{{{unknownTime},{otherTime}}}", row.LastSkillgainTimes);
+    }
+
+    [Theory]
+    [InlineData("\u00a0", "\f")]
+    [InlineData("\v\u0085\u1680\u2000\u200a", "\u2028\u2029\u202f\u205f\u3000")]
+    public void Upgrade_LeavesWhitespaceOnlyFieldsExactlyAsSaved(string skills, string times)
+    {
+        using var db = Open();
+        db.Database.Migrate(Previous);
+        Row(db, "Whitespace", skills, times);
+        db.SaveChanges();
+        db.ChangeTracker.Clear();
+
+        Start();
+
+        var row = db.Characters.Single();
+        Assert.Equal(skills, row.Skills);
+        Assert.Equal(times, row.LastSkillgainTimes);
+    }
+
+    [Theory]
     [InlineData("Skills", """{"304":75}""", "304")]
     [InlineData("Skills", """{"\u0033\u0031\u0037":75}""", "317")]
     [InlineData("Skills", """{"318":75}""", "318")]
     [InlineData("Skills", """{"333":75}""", "333")]
     [InlineData("LastSkillgainTimes", """{"338":"2026-01-23T12:34:56Z"}""", "338")]
     [InlineData("Skills", """{"328":""", "malformed")]
+    [InlineData("Skills", "{\"328\":1}\0garbage", "malformed")]
+    [InlineData("LastSkillgainTimes", "{}\0garbage", "malformed")]
     [InlineData("LastSkillgainTimes", "[]", "object")]
     public void Upgrade_RefusesUnsafeData_AndPreservesBothRowsAndHistory(string field, string input, string reason)
     {
@@ -155,6 +204,27 @@ public sealed class LegacySkillResetTests : IDisposable
         Start();
         Assert.Contains(db.Database.GetAppliedMigrations(), id => id.EndsWith("_ResetLegacySkillIds", StringComparison.Ordinal));
         Assert.Empty(db.Characters);
+    }
+
+    [Fact]
+    public void Downgrade_ToAddAliases_RequiresBackupAndLeavesDataAndHistoryIntact()
+    {
+        using var db = Open();
+        Start();
+        var learned = Row(db, "Learned", """{"328":82}""", Fields(["328"], GainTime));
+        db.SaveChanges();
+        db.ChangeTracker.Clear();
+        var history = db.Database.GetAppliedMigrations().ToArray();
+
+        var error = Assert.Throws<NotSupportedException>(() => db.Database.Migrate(Previous));
+
+        Assert.Contains("Restore the database backup", error.Message);
+        Assert.Equal(history, db.Database.GetAppliedMigrations());
+        var row = db.Characters.Single();
+        Assert.Equal(learned.Skills, row.Skills);
+        Assert.Equal(learned.LastSkillgainTimes, row.LastSkillgainTimes);
+        Assert.Equal(learned.Spells, row.Spells);
+        Assert.Equal(learned.Gold, row.Gold);
     }
 
     private void Start() => ServerBootstrap.CreateServer(0, _contentRoot);
