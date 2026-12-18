@@ -71,7 +71,7 @@ public sealed class PlayerProgression
         {
             var levelUp = _experience.AdvanceLevel(characterClass, race, at, abilities);
             levelUps.Add(levelUp);
-            abilities = AsStored(levelUp.Abilities);
+            abilities = AsStored(levelUp.Abilities).ToScores();
         }
 
         if (rebuilt)
@@ -158,7 +158,15 @@ public sealed class PlayerProgression
         player.Charisma);
 
     /// <summary>The scores as a player holds them, each in a signed byte, as the next level-up reads them.</summary>
-    private static AbilityScores AsStored(AbilityScores abilities) => new(
+    private readonly record struct StoredAbilities(
+        sbyte Strength, sbyte StrengthAdd, sbyte Intelligence, sbyte Wisdom,
+        sbyte Dexterity, sbyte Constitution, sbyte Charisma)
+    {
+        public AbilityScores ToScores() =>
+            new(Strength, StrengthAdd, Intelligence, Wisdom, Dexterity, Constitution, Charisma);
+    }
+
+    private static StoredAbilities AsStored(AbilityScores abilities) => new(
         (sbyte)abilities.Strength,
         (sbyte)abilities.StrengthAdd,
         (sbyte)abilities.Intelligence,
@@ -169,12 +177,7 @@ public sealed class PlayerProgression
 
     private static void Apply(PlayerState player, AbilityScores abilities)
     {
-        player.Strength = (sbyte)abilities.Strength;
-        player.StrengthAdd = (sbyte)abilities.StrengthAdd;
-        player.Intelligence = (sbyte)abilities.Intelligence;
-        player.Wisdom = (sbyte)abilities.Wisdom;
-        player.Dexterity = (sbyte)abilities.Dexterity;
-        player.Constitution = (sbyte)abilities.Constitution;
-        player.Charisma = (sbyte)abilities.Charisma;
+        (player.Strength, player.StrengthAdd, player.Intelligence, player.Wisdom,
+            player.Dexterity, player.Constitution, player.Charisma) = AsStored(abilities);
     }
 }

@@ -106,7 +106,9 @@ players meet) unless another class is named.
    Verify no partial gain is persisted and the next action works.
    - Tests: `SavedAffectsTests.ABonusThatLoopsAtItsSavedLevel_IsKept_AndComesBackWhenMended` (two logins, then the
      formula mended) and `ALevelUpThatLoops_GivesNothing` (the gain cap, hit points and mana work out, the movement
-     loops; also `setlevel 5`, which rebuilds from level 1).
+     loops; also `setlevel 5`, which rebuilds from level 1). `SetLevel_WhenTheSecondGainLoops_PreservesTheSavedCharacter`
+     rebuilds a level 10 character, reaches level 2 in staging, then fails on the next gain and checks the original
+     character both in memory and after saving and loading.
 6. **Normal work still fits.** Check a finite loop and nested calls under
    the chosen limit and work just beyond it. Verify the budget resets for
    each formula, including a long series of valid evaluations. Keep known

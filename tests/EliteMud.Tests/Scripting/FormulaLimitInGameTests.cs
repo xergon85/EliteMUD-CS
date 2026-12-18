@@ -280,6 +280,44 @@ public sealed class FormulaLimitInGameTests : IDisposable
         Assert.False(hero.Context.Ended.IsCancellationRequested);
     }
 
+    [Fact]
+    public Task SetLevel_WhenTheSecondGainLoops_PreservesTheSavedCharacter() =>
+        Isolated.Run<FormulaLimitInGameTests>(nameof(RebuildFailsOnSecondGain));
+
+    internal async Task RebuildFailsOnSecondGain()
+    {
+        var game = Game(Content("progression/level-up/priest.json", "\"moveGain\": \"return 3\"",
+            "\"moveGain\": \"if level == 2 then while true do end end return 3\""), new ScriptedDice());
+        var hero = _fixture.Player(game, "Hero", 10);
+        var player = hero.Context.Player;
+        player.Experience = 1234;
+        player.Title = "the veteran";
+        player.Strength = 17;
+        player.HitPoints = 73;
+        var before = Snapshot(player);
+        game.Log.Clear();
+
+        await game.Type(hero, "setlevel 5");
+
+        Assert.Equal([InputPulse.BrokenFormula], hero.Lines());
+        var error = Assert.Single(game.Log.GetSnapshot(), record => record.Level == LogLevel.Error);
+        var failure = Assert.IsType<FormulaEvaluationException>(error.Exception);
+        Assert.Equal(("level-up/priest.moveGain", FormulaFailure.BudgetExhausted), (failure.FormulaName, failure.Reason));
+        Assert.Equal(before, Snapshot(player));
+        var saved = BuffFixture.Character(null);
+        CharacterMapper.UpdateCharacterFromPlayerState(saved, player);
+        var restored = CharacterMapper.ToPlayerState(saved, 2, _fixture.World, TestAffects.Definitions,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
+        Assert.Equal(before, Snapshot(restored));
+
+        static object Snapshot(PlayerState state) => new
+        {
+            Progression = Progress(state),
+            state.Title, state.HitPoints, state.Mana, state.Movement,
+            state.Strength, state.StrengthAdd, state.Dexterity, state.Constitution, state.Charisma
+        };
+    }
+
     // ===== Helpers =====
 
     private static (int, int, int, int, int, int, int) Progress(PlayerState player) =>
