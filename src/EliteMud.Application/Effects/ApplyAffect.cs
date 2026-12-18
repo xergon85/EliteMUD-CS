@@ -37,7 +37,7 @@ public sealed class ApplyAffectEffect : EffectKind<FriendlyUse, ApplyAffect, Aff
 
     /// <summary>Worked out again when a saved affect is restored, so it may not roll.</summary>
     private static readonly NumberField<LevelInputs> Amount =
-        new("modifier", "amount it changes the stat by, at the level it is given at", Randomness.Forbidden) { Whole = true };
+        new("modifier", "amount it changes the stat by, at the level it is given at", Randomness.Forbidden);
 
     private static readonly ListField<AffectBonus> Modifiers = new("modifiers", "stats it changes",
         new ObjectField<AffectBonus>("bonus", "stat and the amount it changes",

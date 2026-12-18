@@ -523,7 +523,7 @@ error at its path.
 
   | Kind | What it does | Fields |
   |---|---|---|
-  | `heal` | restores hit points, up to the target's maximum (legacy `mag_points`, magic.c:415); an amount below 0 restores nothing, and a target above their maximum keeps what they have | `amount`: a number of `LevelInputs`, the hit points to restore. Casting supplies the caster's level, and a formula may use `random`: each cast rolls afresh. |
+  | `heal` | restores hit points, up to the target's maximum (legacy `mag_points`, magic.c:415); an amount below 0 restores nothing, and a target above their maximum keeps what they have; one that comes to no whole number fails as a duration does, below | `amount`: a number of `LevelInputs`, the hit points to restore. Casting supplies the caster's level, and a formula may use `random`: each cast rolls afresh. |
   | `damage` | takes hit points away from an enemy who doesn't resist it (legacy `mag_damage`, magic.c:125) | `amount`: a number of `LevelInputs`, at least 0, the damage before the save; a formula may use `random`. `save`: the key of the saving throw that halves it, or `"none"`. Both are required. |
   | `apply_affect` | gives the target bonuses to stats for a time, as one affect of the spell with one timer (legacy `mag_affects`, magic.c:526); a recast while it is on renews its time | `duration`: a number of `LevelInputs`, at least 0, the game hours it lasts; it may use `random`, rolled once per cast. `modifiers`: a list of one or more `{ "stat", "modifier" }`, each a stat effects can change, by its key (as an item's bonuses), and a number of `LevelInputs` without `random`; each stat once per effect. `renewal` (optional, `"average"`): how a recast renews the time left. `messages` (optional): `recipient`, `room` and `wearOff` text. |
 
@@ -586,8 +586,9 @@ error at its path.
   caster is told `Something is wrong with that
   spell, and nothing happens.`, pays no mana, learns nothing, and keeps the wait of a cast; the target keeps what
   they had; the error is logged with the formula's name (`<spell>.effects[0].duration`). A positive fraction is its
-  whole hours (`3.7` is 3). A `modifier` is checked the same way, but for the least: one that comes to no number or
-  beyond a whole number fails, and a negative one is a bonus below 0 (`-3.7` is −3). Any formula of a spell that gives
+  whole hours (`3.7` is 3). A `modifier`, and a heal's `amount`, are checked the same way, but for the least: one
+  that comes to no number or beyond a whole number fails, and a negative one is a bonus below 0 (`-3.7` is −3), or a
+  heal that restores nothing. Any formula of a spell that gives
   an error as it is cast is handled so, before anything is spent. That includes one that loops or calls itself
   without end at the level it is cast at, which its limits stop (see Formulas); the check at startup works out one
   sample, so it needn't meet that branch.
@@ -748,11 +749,19 @@ told at its file and field, as a spell finding is: `rules/spells/magic-missile.j
   memory: a formula building a long string, and the time it takes to compile the text, aren't limited. The depth is
   read every 100 steps, and a formula fails when it is found deeper than 200: calls that go a little past 200 and come
   back between two reads pass, and none gets far past it.
+- **Whole numbers:** a number formula's result is made whole, toward 0 (`3.7` is 3, `-3.7` is −3), but first it must
+  be a number (not `0/0` or `1/0`) between −2147483648 and 2147483647, the fraction included: `2147483647.5` and
+  `-2147483648.5` are beyond them. This holds for every number formula, a spell's, a skill's and a level gain alike;
+  a field may ask for a least value on top (0 for damage and a duration), and no other. One that comes to another
+  number fails, named by its slot, with the number and why: `Formula kick.damageFormula (return 1e12) came to
+  1000000000000, beyond the whole numbers the game can count.` or `... came to NaN, which is no number.` It is
+  never clamped or worked out again, and where it fails is as for a formula that doesn't finish, above. What Lua
+  works out on the way, `level / 2` included, may be any number; only what the formula returns is checked.
 - **Checked at startup:** every name a formula reads must be one of its variables or a built-in, checked in every branch
   without running it. Then one sample run catches syntax errors and the result type of the branch it takes. Any
   problem stops the server with a message naming the formula; `--validate` reports them too. The sample run checks a
-  number against its field's limits as a cast does: an `apply_affect`'s `"duration": "return -1"` or `"modifier":
-  "return 1e12"` stops the server (`Formula bless.effects[0].duration (return -1) came to -1, below the least it
+  number as every use does (see Whole numbers): an `apply_affect`'s `"duration": "return -1"`, a `"modifier":
+  "return 1e12"` or a level-up's `"manaGain": "return 1/0"` stops the server (`Formula bless.effects[0].duration (return -1) came to -1, below the least it
   takes, 0.`). A branch the sample doesn't take is still checked when it is cast. The result type of
   branches the sample doesn't take isn't guaranteed; the content editor's live preview covers that.
 

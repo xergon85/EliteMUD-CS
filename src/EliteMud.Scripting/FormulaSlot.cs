@@ -9,17 +9,19 @@ namespace EliteMud.Scripting;
 /// <param name="InputsType">The input record; its properties become camelCase variables.</param>
 /// <param name="Result">Whether the formula returns a number or true/false.</param>
 /// <param name="Randomness">Whether the formula may use random, at the check and at every use.</param>
-/// <param name="Whole">
-/// For a number, the limits it is checked against before it is made whole, at the check and at every use
-/// (<see cref="FormulaEvaluator.EvaluateInt(FormulaSlot, object)"/>); null for none, the number made whole as it comes.
+/// <param name="AtLeast">
+/// For a number, the least it may be, if its field has one: checked with the rest of <see cref="WholeNumber"/> before
+/// it is made whole, at the check and at every use (<see cref="FormulaEvaluator.EvaluateInt(FormulaSlot, object)"/>).
 /// </param>
 public sealed record FormulaSlot(
     string Name, string? Formula, Type InputsType, FormulaResult Result, Randomness Randomness = Randomness.Allowed,
-    WholeNumber? Whole = null);
+    int? AtLeast = null);
 
 /// <summary>
-/// A number that must come to a whole number the game can count: not 0/0 or 1/0, within an int, and at least
-/// <paramref name="AtLeast"/> if given, all checked before it is made whole, so -0.5 is below 0 and 2147483647.5 beyond an int, while 3.7 is 3.
+/// What every number a formula comes to must be before the game makes it whole: a number (not 0/0 or 1/0), within an
+/// int, and at least <paramref name="AtLeast"/> if given, all checked before it is made whole, so -0.5 is below 0 and
+/// 2147483647.5 beyond an int, while 3.7 is 3. <see cref="FormulaEvaluator.EvaluateInt(string, object, string?, Randomness)"/>
+/// and <see cref="FormulaEvaluator.EvaluateInt(FormulaSlot, object)"/> check it.
 /// </summary>
 public sealed record WholeNumber(int? AtLeast = null)
 {
