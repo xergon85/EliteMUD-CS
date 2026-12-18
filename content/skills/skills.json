@@ -562,7 +562,7 @@
       }
     },
     {
-      "id": 330,
+      "id": 333,
       "name": "track",
       "aliases": [],
       "description": "Find the path to a target creature or player",
@@ -687,7 +687,7 @@
       }
     },
     {
-      "id": 360,
+      "id": 318,
       "name": "dodge",
       "aliases": [],
       "description": "Passively avoid incoming attacks, reducing damage taken",
@@ -808,7 +808,7 @@
       }
     },
     {
-      "id": 361,
+      "id": 328,
       "name": "parry",
       "aliases": [],
       "description": "Passively block incoming attacks with your shield, reducing damage taken",
@@ -936,7 +936,7 @@
       }
     },
     {
-      "id": 362,
+      "id": 338,
       "name": "tumble",
       "aliases": [],
       "description": "Passively tumble away from attacks, reducing damage taken",
@@ -1058,7 +1058,7 @@
       }
     },
     {
-      "id": 326,
+      "id": 304,
       "name": "second attack",
       "aliases": [],
       "description": "Passively attack twice per round during combat",
@@ -1177,7 +1177,7 @@
       }
     },
     {
-      "id": 327,
+      "id": 326,
       "name": "third attack",
       "aliases": [],
       "description": "Passively attack three times per round during combat",
@@ -1296,7 +1296,7 @@
       }
     },
     {
-      "id": 328,
+      "id": 327,
       "name": "fourth attack",
       "aliases": [],
       "description": "Passively attack four times per round during combat",
@@ -1415,7 +1415,7 @@
       }
     },
     {
-      "id": 329,
+      "id": 317,
       "name": "dual wield",
       "aliases": [],
       "description": "Passively attack with your offhand weapon during combat",

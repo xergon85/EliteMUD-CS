@@ -220,10 +220,10 @@ Keep class data repair separate from deciding how existing characters learn.
 
 ## Skills
 
-The C# IDs come from the [shipped definitions](../../content/skills/skills.json).
-Match legacy entries by name and behavior before comparing IDs. For example, legacy ID 328
-means Parry, while C# ID 328 means Fourth Attack. The C# column records current IDs used in
-saved proficiency data. See [numeric persistence](../intents/11-skills-saved-by-number.md).
+The [shipped definitions](../../content/skills/skills.json) and character saves
+use the legacy skill IDs. The skill rows reflect the
+[legacy ID correction](../intents/31-legacy-skill-ids.md). The spell rows retain
+the earlier snapshot.
 
 | Legacy ID | Skill | C# ID | Status | Gameplay path or gap |
 | ---: | --- | ---: | --- | --- |
@@ -231,7 +231,7 @@ saved proficiency data. See [numeric persistence](../intents/11-skills-saved-by-
 | 301 | Bludgeon | — | Unported | — |
 | 302 | Slash | — | Unported | — |
 | 303 | Chop | — | Unported | — |
-| 304 | Second Attack | 326 | Playable | Second swing on the player’s combat turn. |
+| 304 | Second Attack | 304 | Playable | Second swing on the player’s combat turn. |
 | 305 | Cook | — | Unported | — |
 | 306 | Spellcraft | — | Unported | — |
 | 307 | Flay | — | Unported | — |
@@ -244,8 +244,8 @@ saved proficiency data. See [numeric persistence](../intents/11-skills-saved-by-
 | 314 | Steal | — | Unported | — |
 | 315 | Backstab | 315 | Playable | `backstab` command. |
 | 316 | Pick Lock | — | Unported | — |
-| 317 | Dual Wield | 329 | Playable | Off-hand swing on the player’s combat turn. Requires a held item. |
-| 318 | Dodge | 360 | Playable | Automatic melee defense. |
+| 317 | Dual Wield | 317 | Playable | Off-hand swing on the player’s combat turn. Requires a held item. |
+| 318 | Dodge | 318 | Playable | Automatic melee defense. |
 | 319 | Throw | — | Unported | — |
 | 320 | Disarm Traps | — | Unported | — |
 | 321 | Martial Arts | — | Unported | — |
@@ -253,19 +253,19 @@ saved proficiency data. See [numeric persistence](../intents/11-skills-saved-by-
 | 323 | Kick | 323 | Playable | `kick` command. |
 | 324 | Bash | 324 | Playable | `bash` command. |
 | 325 | Rescue | 325 | Playable | `rescue` command. |
-| 326 | Third Attack | 327 | Playable | Third swing on the player’s combat turn. |
-| 327 | Fourth Attack | 328 | Playable | Fourth swing on the player’s combat turn. |
-| 328 | Parry | 361 | Playable | Automatic melee defense. |
+| 326 | Third Attack | 326 | Playable | Third swing on the player’s combat turn. |
+| 327 | Fourth Attack | 327 | Playable | Fourth swing on the player’s combat turn. |
+| 328 | Parry | 328 | Playable | Automatic melee defense. |
 | 329 | Berzerk | — | Unported | — |
 | 330 | Two-Handed Weapon | — | Unported | — |
 | 331 | Poison Blade | — | Unported | — |
 | 332 | Battle Tactics | — | Unported | — |
-| 333 | Track | 330 | Playable | `track` command finds the next direction toward a named target. Current `setskill` name lookup omits Track. |
+| 333 | Track | 333 | Playable | `track` command finds the next direction toward a named target. Current `setskill` name lookup omits Track. |
 | 334 | Hunt | — | Unported | — |
 | 335 | Archery | — | Unported | — |
 | 336 | Sail | — | Unported | — |
 | 337 | Appraise | — | Unported | — |
-| 338 | Tumble | 362 | Metadata only | `setskill` can grant it. Combat has no Tumble handler. |
+| 338 | Tumble | 338 | Metadata only | `setskill` can grant it. Combat has no Tumble handler. |
 | 339 | Blindfight | — | Unported | — |
 | 340 | Disbelieve Illusion | — | Unported | — |
 | 341 | Joust | — | Unported | — |

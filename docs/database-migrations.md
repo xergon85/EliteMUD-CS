@@ -46,3 +46,29 @@ protected override void Up(MigrationBuilder migrationBuilder)
 - Always preserve existing data through migration scripts
 - Test migration on copy of production database first
 - Keep backup before applying destructive migrations
+
+
+## Back up before the legacy skill ID reset
+
+Stop the old server. The server stores `elitemud.db` beside its `content/` folder.
+From that directory, use SQLite to back up the database to a separate path. Run the integrity check against the backup and expect `ok`.
+
+```sh
+sqlite3 elitemud.db '.backup /path/to/backup/elitemud-before-skill-ids.db'
+sqlite3 /path/to/backup/elitemud-before-skill-ids.db 'PRAGMA quick_check'
+```
+
+Start the upgraded server. The first startup applies the
+[legacy skill ID reset](intents/31-legacy-skill-ids.md) before accepting logins.
+If it reports malformed JSON or a key that has acquired a skill meaning, inspect
+the row and field it names before retrying. The failed reset leaves the character
+fields and migration history intact.
+
+To return to the old numbering, stop the upgraded server. Keep a separate backup
+of the upgraded database if it has new progress. Restore the pre-upgrade backup
+while the server is stopped, then start the old server version. The restore takes
+character progress back to the time of the backup.
+
+```sh
+sqlite3 elitemud.db '.restore /path/to/backup/elitemud-before-skill-ids.db'
+```

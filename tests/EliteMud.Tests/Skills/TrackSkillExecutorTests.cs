@@ -91,7 +91,7 @@ public class TrackSkillExecutorTests
     {
         // Arrange
         var (executor, worldState, tracker) = CreateTestEnvironment();
-        tracker.SetSkill(SkillType.Track, 100);
+        tracker.SetSkill((SkillType)333, 100);
         
         // Add goblin in room 101 (north of tracker in room 100)
         var goblin = CreateMob(1, "goblin warrior");

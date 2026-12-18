@@ -4,8 +4,8 @@ _18 December 2026 · [Spell work, #31](https://github.com/xergon85/EliteMUD-CS/i
 
 **Resume with `formula-limit`.** A runaway formula can freeze the game for
 everyone. Once that fix merges, pick up `numeric-range-validation` so invalid
-numbers use the same recovery paths. Next, [restore legacy skill IDs](#ability-identities-and-files)
-and build the ability catalog before sending `class-file-migration`.
+numbers use the same recovery paths. With [legacy skill IDs restored](../intents/31-legacy-skill-ids.md),
+move to individual skill files and the ability catalog before sending `class-file-migration`.
 
 **Independent spell work.** Reproduce the [cure recovery issue](../reference/spell-and-skill-status.md#healing-and-recovery)
 before adding more heals. Blindness remains the next proposed new spell
@@ -74,25 +74,7 @@ These are proposed jobs in dependency order. A Ranger starts with Hunt at
 handler. The skill file itself supplies that identity. There is no second
 list of abilities for builders to synchronize.
 
-### 1. Restore legacy skill IDs (`legacy-skill-ids`)
-
-Compare the [skill table](../reference/spell-and-skill-status.md#skills)
-with `spells.h` by name and behavior. Restore original numbers everywhere
-they are used, including handlers, combat, commands, mob data, fixtures and
-persistence. Verify all 12 current entries, including Tumble. Parry moves
-from 361 to 328, Fourth Attack from 328 to 327, Third Attack from 327 to 326
-and Second Attack from 326 to 304. Treat this as one change so overlapping
-numbers cannot redirect an ability. Verify spell IDs stay unchanged.
-
-Only test characters exist. A clean break with the old skill numbers is
-acceptable. Avoid a permanent translation table. Before switching, choose
-and document a one-time reset of affected test proficiencies or a remap from
-an untouched snapshot. Never silently reinterpret Fourth Attack as Parry.
-Prove new grants, use, save and reload agree on each ID. Preserve unrelated
-character data. Reserve legacy IDs for their original meanings. Choose
-non-conflicting ranges for original abilities before assigning any.
-
-### 2. Individual skill files (`individual-skill-files`)
+### 1. Individual skill files (`individual-skill-files`)
 
 After the ID correction, move the skill bundle to one versioned document per
 skill under `content/rules/skills/`. Follow [#185](../intents/27-individual-spell-files.md)
@@ -101,7 +83,7 @@ loaded definitions and gameplay with the corrected bundle. Move a file,
 reload a saved character and exercise active and passive skills. Keep
 learning requirements where they are until the class data jobs.
 
-### 3. Complete the ability catalog (`ability-catalog`)
+### 2. Complete the ability catalog (`ability-catalog`)
 
 After individual skill files, make the spell and skill files the catalog.
 Start from [the status snapshot](../reference/spell-and-skill-status.md).

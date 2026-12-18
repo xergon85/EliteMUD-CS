@@ -150,12 +150,12 @@ public sealed class SpellsAndSkillsCommandTests : IDisposable
         Assert.Equal(
             [
                 "These are the skills you know:",
-                "backstab                   (Superb) 100% | kick                    (excellent)  90%",
-                "bash                      (average)  50% | rescue                      (awful)   5%",
-                "second attack           (very good)  83% | third attack                 (fair)  70%",
-                "fourth attack                 (bad)  40% | dual wield                 (Superb)  96%",
-                "track                        (poor)  15% | dodge                         (bad)  30%",
-                "parry                        (fair)  60% | tumble                       (good)  75%"
+                "second attack           (very good)  83% | backstab                   (Superb) 100%",
+                "dual wield                 (Superb)  96% | dodge                         (bad)  30%",
+                "kick                    (excellent)  90% | bash                      (average)  50%",
+                "rescue                      (awful)   5% | third attack                 (fair)  70%",
+                "fourth attack                 (bad)  40% | parry                        (fair)  60%",
+                "track                        (poor)  15% | tumble                       (good)  75%"
             ],
             await Type("skills"));
     }
