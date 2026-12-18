@@ -17,6 +17,7 @@ public sealed class CombatRound(
     AttackRules rules,
     MeleeHit meleeHit,
     CombatCalculator combatCalculator,
+    SkillRegistry skills,
     ILogger<CombatRound> log)
 {
     private const int MaxAttacks = 5;
@@ -186,6 +187,11 @@ public sealed class CombatRound(
             5 => (SkillType.DualWield, 160),
             _ => throw new ArgumentOutOfRangeException(nameof(attackNumber))
         };
+        if (!skills.IsAvailable(skill))
+        {
+            return false;
+        }
+
         if (skill == SkillType.DualWield && !player.Equipment.ContainsKey(EquipmentSlot.Hold))
         {
             return false;

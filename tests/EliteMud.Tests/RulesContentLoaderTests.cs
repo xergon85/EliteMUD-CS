@@ -152,7 +152,8 @@ public sealed class RulesContentLoaderTests : IDisposable
 
         var errors = RulesContentLoader.CheckClassReferences(rules, new[] { typo }, Array.Empty<SpellMetadata>());
 
-        Assert.StartsWith("skill 'kick': class 'MagicUser' doesn't exist", Assert.Single(errors));
+        Assert.StartsWith("rules/skills/kick.json (skill 323 'kick'): class 'MagicUser' doesn't exist",
+            Assert.Single(errors));
     }
 
     [Fact]

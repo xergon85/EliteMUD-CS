@@ -9,14 +9,16 @@ namespace EliteMud.Application.Skills;
 /// </summary>
 public sealed class KickSkillExecutor
 {
-    private readonly KickSkill _kickSkill;
+    private readonly KickSkill? _kickSkill;
     private readonly CombatDamage _combatDamage;
 
     public KickSkillExecutor(SkillRegistry skillRegistry, CombatDamage combatDamage)
     {
-        _kickSkill = (KickSkill)skillRegistry.GetActiveSkill(SkillType.Kick);
+        _kickSkill = skillRegistry.TryGetActiveSkill(SkillType.Kick, out var skill) ? (KickSkill)skill! : null;
         _combatDamage = combatDamage;
     }
+
+    public bool IsAvailable => _kickSkill is not null;
 
     /// <summary>
     /// Rolls hit and damage; the shared damage path handles combat, death and experience.
@@ -25,13 +27,18 @@ public sealed class KickSkillExecutor
     {
         var attacker = attack.Attacker;
 
-        if (!_kickSkill.CanUse(attacker))
+        if (_kickSkill is not { } kickSkill)
+        {
+            return SkillResult.Failed("The kick skill isn't available right now.");
+        }
+
+        if (!kickSkill.CanUse(attacker))
         {
             return SkillResult.Failed(_kickSkill.GetCannotUseMessage(attacker));
         }
 
         // Roll hit/miss
-        var hit = _kickSkill.RollHit(attacker, attack.Victim);
+        var hit = kickSkill.RollHit(attacker, attack.Victim);
         if (!hit)
         {
             // Legacy: damage(ch, victim, 0, SKILL_KICK) - a miss still starts the fight
@@ -46,7 +53,7 @@ public sealed class KickSkillExecutor
                 toOthers: "$n tries to kick $N, but misses!").Concat(miss.Messages).ToArray());
         }
 
-        var outcome = _combatDamage.Apply(attack, _kickSkill.CalculateDamage(attacker));
+        var outcome = _combatDamage.Apply(attack, kickSkill.CalculateDamage(attacker));
 
         var messages = attack.Messages(
             toAttacker: $"your kick hits $N [{outcome.Damage}]",

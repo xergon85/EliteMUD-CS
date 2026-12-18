@@ -54,7 +54,7 @@ public sealed class FormulaLimitInGameTests : IDisposable
         Bolt(spells, TestBolt, "test bolt", "while true do end");
         Bolt(spells, 993, "test dud", "return 5", save: "hitroll");
         var content = _content.Folder(spells);
-        Change(content, "skills/skills.json", "return ((10 - div(victimAC, 10)) * 2) + random(1,101) <= skillPercent",
+        Change(content, "rules/skills/kick.json", "return ((10 - div(victimAC, 10)) * 2) + random(1,101) <= skillPercent",
             "local function f() return f() end return f()");
 
         var stopped = Assert.Throws<ContentConfigurationException>(
@@ -64,13 +64,16 @@ public sealed class FormulaLimitInGameTests : IDisposable
 
         const string Bolted = "rules/spells/test-bolt.json, effects[0].amount (spell 991 'test bolt')";
         Assert.StartsWith("2 content formula(s) are broken:", stopped.Message);
-        Assert.Contains($"formula kick.hitFormula (\"local function f() return f() end return f()\") went more than 200 calls deep",
+        Assert.Contains("rules/skills/kick.json, mechanics.hitFormula (skill 323 'kick')", stopped.Message);
+        Assert.Contains("formula rules/skills/kick.json, mechanics.hitFormula (skill 323 'kick') " +
+                        "(\"local function f() return f() end return f()\") went more than 200 calls deep",
             stopped.Message);
         Assert.Contains($"formula {Bolted} (\"while true do end\") didn't finish within 100000 steps", stopped.Message);
         Assert.Equal(3, errors);
         var lines = output.ToString().Split(Environment.NewLine);
         Assert.Equal(2, lines.Count(line => line.StartsWith("Error\tBroken formula\t")));
-        Assert.Contains(lines, line => line.StartsWith("Error\tBroken formula\t") && line.Contains("kick.hitFormula"));
+        Assert.Contains(lines, line => line.StartsWith("Error\tBroken formula\t") &&
+                                       line.Contains("rules/skills/kick.json, mechanics.hitFormula"));
         Assert.Contains(lines, line => line.StartsWith("Error\tBroken formula\t") && line.Contains(Bolted));
         Assert.Contains(lines, line => line.StartsWith("Error\t") && line.Contains("rules/spells/test-dud.json")
                                        && line.Contains("effects[0].save"));
@@ -162,7 +165,8 @@ public sealed class FormulaLimitInGameTests : IDisposable
 
     internal async Task SkillChangesNothing(string skill, string formula, string broken, string name)
     {
-        var game = Game(Content("skills/skills.json", formula, broken), new ScriptedDice());
+        var skillFile = skill == "bash" ? "rules/skills/bash.json" : "rules/skills/kick.json";
+        var game = Game(Content(skillFile, formula, broken), new ScriptedDice());
         var hero = _fixture.Player(game, "Hero", 20);
         var player = hero.Context.Player;
         var type = Enum.Parse<SkillType>(skill, ignoreCase: true);
@@ -200,7 +204,7 @@ public sealed class FormulaLimitInGameTests : IDisposable
     internal async Task DodgeEndsThatSwing()
     {
         var dice = new ScriptedDice();
-        var game = Game(Content("skills/skills.json", "return math.max(0, damage - (level * 2))",
+        var game = Game(Content("rules/skills/dodge.json", "return math.max(0, damage - (level * 2))",
             "if level < 15 then return math.max(0, damage - (level * 2)) end while true do end"), dice);
         var hero = _fixture.Player(game, "Hero", 20);
         var player = hero.Context.Player;
@@ -372,6 +376,39 @@ public sealed class FormulaLimitInGameTests : IDisposable
 
         var path = Path.Combine(content, file);
         var text = File.ReadAllText(path);
+        if (file.StartsWith("rules/skills/", StringComparison.Ordinal))
+        {
+            var skill = JsonNode.Parse(text)!.AsObject();
+            var matches = new List<(JsonObject Owner, string Field)>();
+            FindStrings(skill);
+            var (owner, field) = Assert.Single(matches);
+            owner[field] = to;
+            File.WriteAllText(path, skill.ToJsonString());
+            return;
+
+            void FindStrings(JsonObject owner)
+            {
+                foreach (var (key, node) in owner.ToList())
+                {
+                    if (node is JsonValue value && value.TryGetValue<string>(out var formula) && formula == from)
+                    {
+                        matches.Add((owner, key));
+                    }
+                    else if (node is JsonObject nested)
+                    {
+                        FindStrings(nested);
+                    }
+                    else if (node is JsonArray array)
+                    {
+                        foreach (var item in array.OfType<JsonObject>())
+                        {
+                            FindStrings(item);
+                        }
+                    }
+                }
+            }
+        }
+
         Assert.Contains(from, text);
         File.WriteAllText(path, text.Replace(from, to));
     }

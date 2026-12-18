@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "id": 328,
+  "name": "parry",
+  "aliases": [],
+  "description": "Passively block incoming attacks with your shield, reducing damage taken",
+  "type": "Passive",
+  "category": "Defensive",
+  "minimumLevel": 1,
+  "waitStateRounds": 0,
+  "skillgainCooldown": 60,
+  "classRestrictions": [
+    {
+      "class": "magic-user",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "cleric",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "thief",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "warrior",
+      "minLevel": 15,
+      "maxProficiency": 95,
+      "difficulty": 10
+    },
+    {
+      "class": "psionicist",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "monk",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "bard",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "knight",
+      "minLevel": 15,
+      "maxProficiency": 95,
+      "difficulty": 10
+    },
+    {
+      "class": "wizard",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "druid",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "assassin",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "ranger",
+      "minLevel": 30,
+      "maxProficiency": 95,
+      "difficulty": 10
+    },
+    {
+      "class": "illusionist",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "paladin",
+      "minLevel": 18,
+      "maxProficiency": 95,
+      "difficulty": 10
+    },
+    {
+      "class": "mariner",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "cavalier",
+      "minLevel": 18,
+      "maxProficiency": 95,
+      "difficulty": 10
+    },
+    {
+      "class": "ninja",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    }
+  ],
+  "mechanics": {
+    "activationFormula": "return (random(1,300) + damage) < skillPercent",
+    "effectFormula": "return math.max(0, damage - level)",
+    "requirements": [
+      {
+        "type": "equipment",
+        "value": "Shield",
+        "message": "You need a shield to parry!",
+        "implemented": false
+      }
+    ],
+    "effects": []
+  }
+}

@@ -126,9 +126,10 @@ public sealed class EffectRuleTests
         Assert.Contains("damage", names);
         Assert.Contains("test-curse", names);
 
-        var reader = CSharpSyntaxTree.ParseText(File.ReadAllText(
-                Path.Combine(RealWorld.RepositoryRoot, "src", "EliteMud.Server", "ContentLoader.Spells.cs")))
-            .GetRoot().DescendantNodes()
+        var readerFiles = new[] { "ContentLoader.Spells.cs", "ContentLoader.JsonFields.cs" };
+        var reader = readerFiles.SelectMany(file => CSharpSyntaxTree.ParseText(File.ReadAllText(
+                Path.Combine(RealWorld.RepositoryRoot, "src", "EliteMud.Server", file)))
+            .GetRoot().DescendantNodes())
             .Where(node => node is MethodDeclarationSyntax method
                            && method.Identifier.ValueText is "ReadEffects" or "ReadEffect" or "KindsWrittenTwice"
                            || node is ClassDeclarationSyntax { Identifier.ValueText: "JsonFields" })

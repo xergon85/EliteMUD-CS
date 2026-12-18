@@ -23,7 +23,7 @@ namespace EliteMud.Application.Skills;
 [Command("track", Aliases = new[] { "tr" })]
 public sealed class TrackSkillExecutor : ISkillExecutor
 {
-    private readonly TrackSkill _trackSkill;
+    private readonly TrackSkill? _trackSkill;
     private readonly PathfindingService _pathfindingService;
     private readonly IWorldState _worldState;
 
@@ -35,7 +35,7 @@ public sealed class TrackSkillExecutor : ISkillExecutor
         PathfindingService pathfindingService,
         IWorldState worldState)
     {
-        _trackSkill = (TrackSkill)skillRegistry.GetActiveSkill(SkillType.Track);
+        _trackSkill = skillRegistry.TryGetActiveSkill(SkillType.Track, out var skill) ? (TrackSkill)skill! : null;
         _pathfindingService = pathfindingService;
         _worldState = worldState;
     }
@@ -49,6 +49,11 @@ public sealed class TrackSkillExecutor : ISkillExecutor
         var tracker = context.Actor;
         var targetName = context.Argument?.Trim();
 
+        if (_trackSkill is not { } trackSkill)
+        {
+            return SkillResult.Failed("The track skill isn't available right now.");
+        }
+
         // Target name is required
         if (string.IsNullOrWhiteSpace(targetName))
         {
@@ -56,9 +61,9 @@ public sealed class TrackSkillExecutor : ISkillExecutor
         }
 
         // Check if player can use track
-        if (!_trackSkill.CanUse(tracker))
+        if (!trackSkill.CanUse(tracker))
         {
-            return SkillResult.Failed(_trackSkill.GetCannotUseMessage(tracker));
+            return SkillResult.Failed(trackSkill.GetCannotUseMessage(tracker));
         }
 
         // Find all potential targets in the world (players and mobs)
@@ -77,7 +82,7 @@ public sealed class TrackSkillExecutor : ISkillExecutor
         }
 
         // Roll skill check
-        bool success = _trackSkill.RollSuccess(tracker);
+        bool success = trackSkill.RollSuccess(tracker);
 
         if (!success)
         {

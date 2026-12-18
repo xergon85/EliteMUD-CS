@@ -7,6 +7,7 @@ using EliteMud.Application.Effects;
 using EliteMud.Application.Progression;
 using EliteMud.Application.Session;
 using EliteMud.Application.Session.Authentication;
+using EliteMud.Application.Skills;
 using EliteMud.Application.Spells;
 using EliteMud.Application.World;
 using EliteMud.Application.World.Validation;
@@ -105,8 +106,9 @@ internal static class ServerBootstrap
         ServiceProvider? services = null;
         var rules = BuildRules(contentRoot, combat: () => services!.GetRequiredService<CombatDamage>());
         var (skillMetadataRegistry, spellMetadataRegistry, formulaEvaluator, skillRegistry, spellRegistry,
-            rulesContent, loadErrors, stats, _) = rules;
+            rulesContent, loadErrors, stats, _, _) = rules;
         ReportSpells(rules, Log);
+        ReportSkills(rules, Log);
         StopOnBrokenRules(rules);
 
         var worldState = BuildWorldState(world, mobs, objects, zones);
@@ -131,7 +133,7 @@ internal static class ServerBootstrap
             .AddSingleton(scriptEngine)
             .AddSingleton(skillMetadataRegistry)
             .AddSingleton(spellMetadataRegistry)
-            .AddSingleton(skillRegistry!) // null only for --validate
+            .AddSingleton(skillRegistry)
             .AddSingleton(spellRegistry)
             .AddSingleton(AffectDefinitions.Of(spellRegistry))
             .AddSingleton(formulaEvaluator)
@@ -320,10 +322,10 @@ internal static class ServerBootstrap
             ? [new ContentFinding(ContentSeverity.Error, "No world content", zonesDirectory, "no grouped zone files")]
             : Validate(world, mobs, objects, zones, itemFindings, contentRoot).ToList();
 
-        // Skills are checked only so far as startup does; their failing must not hide the spells' findings
-        string? skillsError = null;
-        var rules = BuildRules(contentRoot, error => skillsError = $"skills/skills.json: {error.Message}");
+        // A bad skill document doesn't hide other skill or spell findings.
+        var rules = BuildRules(contentRoot);
         findings.AddRange(rules.SpellFindings.Select(finding => finding.ToContentFinding()));
+        findings.AddRange(rules.SkillFindings.Select(finding => finding.ToContentFinding()));
         output.WriteLine();
         foreach (var line in ContentValidationReport.Details(findings))
         {
@@ -332,7 +334,6 @@ internal static class ServerBootstrap
 
         var rulesErrors = rules.LoadErrors
             .Concat(RulesContentLoader.CheckClassReferences(rules.Rules, rules.Skills.GetAll(), rules.Spells.GetAll()))
-            .Concat(skillsError is null ? [] : [skillsError])
             .ToList();
         foreach (var error in rulesErrors)
         {
@@ -392,37 +393,47 @@ internal static class ServerBootstrap
             errors, warnings, rules.DisabledSpells, rules.SpellRegistry.GetAllSpells().Count, ValidateCommand);
     }
 
+    /// <summary>Report skill-file findings once and summarize which definitions loaded.</summary>
+    internal static void ReportSkills(LoadedRules rules, ILogger log)
+    {
+        foreach (var finding in rules.SkillFindings)
+        {
+            log.Log(finding.Severity == ContentSeverity.Error ? LogLevel.Error : LogLevel.Warning,
+                "Skill content: {Finding}", finding.Detail);
+        }
+
+        var errors = rules.SkillFindings.Count(finding => finding.Severity == ContentSeverity.Error);
+        var warnings = rules.SkillFindings.Count(finding => finding.Severity == ContentSeverity.Warning);
+        if (errors + warnings == 0)
+        {
+            log.LogInformation("Skill content: {Count} skills, no problems found.", rules.Skills.Count);
+            return;
+        }
+
+        log.Log(errors > 0 ? LogLevel.Error : LogLevel.Warning,
+            "*** Skill content: {Errors} error(s), {Warnings} warning(s), {Disabled} skill(s) disabled. The game " +
+            "starts with the {Playable} it can use. For every detail run: {Command} ***",
+            errors, warnings, rules.DisabledSkills, rules.Skills.Count, ValidateCommand);
+    }
+
     private const string ValidateCommand = "dotnet run --project src/EliteMud.Server -- --validate";
 
     /// <summary>
     /// Load the class, race and progression rules and the skill and spell metadata, and create the skills and spells,
     /// with the effects' handlers. Used by startup and by "--validate".
     /// </summary>
-    /// <param name="skillsFailed">
-    /// For --validate: told why the skill classes couldn't be made, which then leaves <see cref="LoadedRules.SkillRegistry"/>
-    /// null so the rest is still checked. Without it, as at startup, that stops with the exception.
-    /// </param>
     /// <param name="combat">Where the spells' damage is dealt; without it, as for --validate, none can be</param>
     internal static LoadedRules BuildRules(
-        string contentRoot, Action<Exception>? skillsFailed = null, Func<CombatDamage>? combat = null)
+        string contentRoot, Func<CombatDamage>? combat = null)
     {
         var (rulesContent, loadErrors) = RulesContentLoader.Load(contentRoot);
         var stats = new EffectiveStats(rulesContent);
-        var skillMetadataRegistry = new SkillMetadataRegistry(ContentLoader.LoadSkills(contentRoot));
+        var skillFile = ContentLoader.ReadSkills(contentRoot);
+        var skillMetadataRegistry = new SkillMetadataRegistry(skillFile.Skills);
         var spellFile = ContentLoader.ReadSpells(contentRoot);
         var spellMetadataRegistry = new SpellMetadataRegistry(spellFile.Spells);
         var formulaEvaluator = new FormulaEvaluator();
-        Application.Skills.SkillRegistry? skillRegistry = null;
-        try
-        {
-            skillRegistry = new Application.Skills.SkillRegistry(skillMetadataRegistry, formulaEvaluator);
-        }
-        catch (System.Reflection.TargetInvocationException error)
-            when (skillsFailed is not null && error.InnerException is InvalidOperationException missing)
-        {
-            // A skill class, made by reflection, that finds no metadata of its own
-            skillsFailed(missing);
-        }
+        var skillRegistry = new Application.Skills.SkillRegistry(skillMetadataRegistry, formulaEvaluator);
 
         return new LoadedRules(
             skillMetadataRegistry,
@@ -434,6 +445,7 @@ internal static class ServerBootstrap
             rulesContent,
             loadErrors,
             stats,
+            skillFile,
             spellFile);
     }
 
@@ -442,13 +454,19 @@ internal static class ServerBootstrap
         SkillMetadataRegistry Skills,
         SpellMetadataRegistry Spells,
         FormulaEvaluator Formulas,
-        Application.Skills.SkillRegistry? SkillRegistry,
+        Application.Skills.SkillRegistry SkillRegistry,
         SpellRegistry SpellRegistry,
         RulesContent Rules,
         IReadOnlyList<string> LoadErrors,
         EffectiveStats Stats,
+        SkillFile SkillFile,
         SpellFile SpellFile)
     {
+        /// <summary>Every skill finding, from file discovery and reading.</summary>
+        public IReadOnlyList<SkillFinding> SkillFindings { get; } = SkillFile.Findings;
+
+        public int DisabledSkills => SkillFile.LeftOut;
+
         /// <summary>Every spell finding, the file's and the registry's, once each: what startup and --validate tell.</summary>
         public IReadOnlyList<SpellFinding> SpellFindings { get; } = [.. SpellFile.Findings, .. SpellRegistry.Findings];
 
@@ -461,23 +479,36 @@ internal static class ServerBootstrap
     /// </summary>
     internal static IReadOnlyList<string> CheckFormulas(
         FormulaEvaluator formulaEvaluator,
-        Application.Skills.SkillRegistry? skillRegistry,
+        Application.Skills.SkillRegistry skillRegistry,
         SpellRegistry spellRegistry,
         RulesContent rulesContent) =>
         FormulaChecker.Check(formulaEvaluator, FormulaSlots(skillRegistry, spellRegistry, rulesContent));
 
     /// <summary>Every skill, spell and progression formula of the content, by where it is written.</summary>
     internal static IEnumerable<FormulaSlot> FormulaSlots(
-        Application.Skills.SkillRegistry? skillRegistry, SpellRegistry spellRegistry, RulesContent rulesContent)
+        Application.Skills.SkillRegistry skillRegistry, SpellRegistry spellRegistry, RulesContent rulesContent)
     {
-        var skills = (skillRegistry?.GetAllActiveSkills().Cast<object>() ?? [])
-            .Concat(skillRegistry?.GetAllPassiveSkills() ?? [])
+        var skills = skillRegistry.GetAllActiveSkills().Cast<object>()
+            .Concat(skillRegistry.GetAllPassiveSkills())
             .OfType<IFormulaSource>();
         var spells = spellRegistry.GetAllSpells().SelectMany(spell => spell is IFormulaSource source
             ? source.FormulaSlots.Select(slot => slot with { Name = SpellFormulaAt(spell, slot.Name) })
             : []);
 
-        return skills.SelectMany(source => source.FormulaSlots)
+        var skillSlots = skills.SelectMany(source =>
+        {
+            var skillType = source switch
+            {
+                ISkillHandler active => active.SkillType,
+                IPassiveSkillHandler passive => passive.SkillType,
+                _ => throw new InvalidOperationException($"Formula source {source.GetType().Name} isn't a skill")
+            };
+            var metadata = skillRegistry.Metadata(skillType)
+                           ?? throw new InvalidOperationException($"No metadata for loaded handler {skillType}");
+            return source.FormulaSlots.Select(slot => slot with { Name = SkillFormulaAt(metadata, slot.Name) });
+        });
+
+        return skillSlots
             .Concat(spells)
             .Concat(rulesContent.LevelUpProfiles.Values.SelectMany(LevelUpFormulaSlots))
             .Append(new FormulaSlot(
@@ -497,6 +528,18 @@ internal static class ServerBootstrap
         var field = slot.StartsWith($"{spell.Name}.", StringComparison.Ordinal) ? slot[(spell.Name.Length + 1)..] : slot;
         return new SpellFinding(ContentSeverity.Error, "", spell.Metadata.Source?.File, field, spell.Id.Value, spell.Name, "")
             .Location;
+    }
+
+    /// <summary>A skill formula's location in its file, e.g. rules/skills/kick.json, mechanics.damageFormula.</summary>
+    private static string SkillFormulaAt(SkillMetadata skill, string slot)
+    {
+        var field = slot.StartsWith($"{skill.Name}.", StringComparison.Ordinal)
+            ? slot[(skill.Name.Length + 1)..]
+            : slot;
+        var mechanics = skill.FieldNames.GetValueOrDefault("mechanics", "mechanics");
+        var written = skill.Mechanics?.WrittenAs(field) ?? field;
+        return new SkillFinding(ContentSeverity.Error, "", skill.Source?.File, $"{mechanics}.{written}", skill.Id,
+            skill.Name, "").Location;
     }
 
     private static IEnumerable<FormulaSlot> LevelUpFormulaSlots(LevelUpProfileDefinition profile)

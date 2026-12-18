@@ -10,14 +10,16 @@ namespace EliteMud.Application.Skills;
 /// </summary>
 public sealed class BashSkillExecutor
 {
-    private readonly BashSkill _bashSkill;
+    private readonly BashSkill? _bashSkill;
     private readonly CombatDamage _combatDamage;
 
     public BashSkillExecutor(SkillRegistry skillRegistry, CombatDamage combatDamage)
     {
-        _bashSkill = (BashSkill)skillRegistry.GetActiveSkill(SkillType.Bash);
+        _bashSkill = skillRegistry.TryGetActiveSkill(SkillType.Bash, out var skill) ? (BashSkill)skill! : null;
         _combatDamage = combatDamage;
     }
+
+    public bool IsAvailable => _bashSkill is not null;
 
     /// <summary>
     /// Why this character can't bash at all right now, or null if they can. Lacking the skill is no reason: legacy
@@ -25,6 +27,11 @@ public sealed class BashSkillExecutor
     /// </summary>
     public string? WhyNot(ICombatant attacker)
     {
+        if (_bashSkill is not { } bashSkill)
+        {
+            return "The bash skill isn't available right now.";
+        }
+
         // Legacy checks the position before any command
         if (PositionCheck.WhyNot(attacker, Position.Fighting) is { } offTheirFeet)
         {
@@ -36,7 +43,7 @@ public sealed class BashSkillExecutor
             return "You need to have a shield, to bash something.";
         }
 
-        return _bashSkill.CanUse(attacker) ? null : _bashSkill.GetCannotUseMessage(attacker);
+        return bashSkill.CanUse(attacker) ? null : bashSkill.GetCannotUseMessage(attacker);
     }
 
     /// <summary>
@@ -47,13 +54,18 @@ public sealed class BashSkillExecutor
         var attacker = attack.Attacker;
         var victim = attack.Victim;
 
+        if (_bashSkill is not { } bashSkill)
+        {
+            return SkillResult.Failed("The bash skill isn't available right now.");
+        }
+
         if (WhyNot(attacker) is { } reason)
         {
             return SkillResult.Failed(reason);
         }
 
         // Roll hit/miss
-        var hit = _bashSkill.RollHit(attacker);
+        var hit = bashSkill.RollHit(attacker);
         if (!hit)
         {
             // Legacy: damage(ch, victim, 0, SKILL_BASH), then the attacker falls down
@@ -71,7 +83,7 @@ public sealed class BashSkillExecutor
 
         // Success: victim falls down (and loses a round) before the damage, as legacy; the damage is worked out first,
         // so a formula that fails knocks nobody down
-        var damage = _bashSkill.CalculateDamage();
+        var damage = bashSkill.CalculateDamage();
         victim.Position = Position.Sitting;
         victim.Wait(CombatConstants.PULSE_VIOLENCE);
 

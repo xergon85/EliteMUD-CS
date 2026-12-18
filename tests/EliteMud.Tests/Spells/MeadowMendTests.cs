@@ -10,6 +10,7 @@ using EliteMud.Scripting;
 using EliteMud.Server;
 using EliteMud.Tests.Ai;
 using EliteMud.Tests.Server;
+using EliteMud.Tests.Skills;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Testing;
@@ -129,9 +130,6 @@ public sealed class MeadowMendTests : IDisposable
     {
         var spells = WithMeadowMend("""{"kind": "heal", "amount": "7"}""");
         var content = Folder(spells);
-        File.Copy(
-            Path.Combine(RealWorld.RepositoryRoot, "content", "skills", "skills.json"),
-            Path.Combine(Directory.CreateDirectory(Path.Combine(content, "skills")).FullName, "skills.json"));
 
         var rules = ServerBootstrap.BuildRules(content);
         var errors = ServerBootstrap.CheckFormulas(
@@ -380,9 +378,6 @@ public sealed class MeadowMendTests : IDisposable
         var spell = file.Spell(id);
         spell["effects"]![0]!["amount"] = "return level +";
         var content = Folder(file);
-        File.Copy(
-            Path.Combine(RealWorld.RepositoryRoot, "content", "skills", "skills.json"),
-            Path.Combine(Directory.CreateDirectory(Path.Combine(content, "skills")).FullName, "skills.json"));
 
         var rules = ServerBootstrap.BuildRules(content);
         var errors = ServerBootstrap.CheckFormulas(
@@ -526,7 +521,9 @@ public sealed class MeadowMendTests : IDisposable
     {
         var content = Directory.CreateTempSubdirectory("elitemud-meadow-mend-").FullName;
         _folders.Add(content);
-        return spells.WriteTo(content);
+        spells.WriteTo(content);
+        SkillTree.Shipped().WriteTo(content);
+        return content;
     }
 
     private static Dictionary<int, SpellMetadata> RealSpells() =>

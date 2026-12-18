@@ -162,8 +162,10 @@ internal sealed class TestGame : IDisposable
             .AddSingleton(game =>
             {
                 var registry = game.GetRequiredService<Application.Skills.SkillRegistry>();
+                registry.TryGetPassiveSkill(SkillType.Dodge, out var dodge);
+                registry.TryGetPassiveSkill(SkillType.Parry, out var parry);
                 return new CombatCalculator(
-                    registry.GetPassiveSkill(SkillType.Dodge), registry.GetPassiveSkill(SkillType.Parry), random);
+                    dodge, parry, random);
             });
         if (attackRules != null)
         {

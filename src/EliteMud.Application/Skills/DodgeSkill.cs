@@ -12,7 +12,7 @@ namespace EliteMud.Application.Skills;
 /// - Effect: Reduce damage by (level * 2)
 /// - Improves on successful dodge
 /// 
-/// Metadata loaded from content/skills/skills.json
+/// Metadata loaded from the skill's content file
 /// </summary>
 public sealed class DodgeSkill : IPassiveSkillHandler, IFormulaSource
 {
@@ -22,7 +22,7 @@ public sealed class DodgeSkill : IPassiveSkillHandler, IFormulaSource
     public DodgeSkill(SkillMetadataRegistry registry, FormulaEvaluator formulaEvaluator)
     {
         _metadata = registry.GetBySkillType(SkillType.Dodge)
-            ?? throw new InvalidOperationException("Dodge skill metadata not found in registry");
+            ?? throw new SkillMetadataUnavailableException(SkillType.Dodge);
         _formulaEvaluator = formulaEvaluator;
     }
 
@@ -52,7 +52,7 @@ public sealed class DodgeSkill : IPassiveSkillHandler, IFormulaSource
     }
 
     /// <summary>
-    /// Attempt to dodge incoming damage using Lua formulas from skills.json.
+    /// Attempt to dodge incoming damage using its Lua formulas.
     /// Activation formula: "return (random(1,250) + damage) < skillPercent"
     /// Effect formula: "return math.max(0, damage - (level * 2))"
     /// Legacy formula: (random(1, 250) + damage) &lt; GET_SKILL(victim, SKILL_DODGE)

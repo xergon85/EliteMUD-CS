@@ -15,9 +15,9 @@ content/
     zones.json
   scripts/
     scripts.json
-  skills/
-    skills.json
   rules/
+    skills/
+      **/<name>.json   one file per skill, in any folder
     spells/
       **/<name>.json   one file per spell, in any folder
   classes/
@@ -349,118 +349,95 @@ Objects of type `Portal` use their `values` as: `[0]` destination room, `[1]` fl
 }
 ```
 
-## Skills and Spells
-**File:** `content/skills/skills.json`
+## Skills
+**Files:** `content/rules/skills/`, one skill per JSON file, such as `kick.json`.
 
-This file defines metadata for all skills in the game (spells have a file each, see below), including mechanics, class restrictions, and formulas.
+Each file has `version: 1` and one skill definition. The file name and its folder are for builders; the existing
+integer `id` is the identity used by handlers, class restrictions and character saves. Move or rename a file without
+changing that ID or the definition's meaning.
 
 ```json
 {
   "version": 1,
-  "description": "Skill and spell metadata for EliteMUD",
-  "skills": [
-    {
-      "id": 323,
-      "name": "kick",
-      "aliases": [],
-      "description": "A powerful kick attack that can start or continue combat",
-      "type": "Active",
-      "category": "Combat",
-      "minimumLevel": 1,
-      "waitStateRounds": 3,
-      "skillgainCooldown": 60,
-      "classRestrictions": [
-        {
-          "class": "warrior",
-          "minLevel": 1,
-          "maxProficiency": 95,
-          "difficulty": 10
-        },
-        {
-          "class": "thief",
-          "minLevel": 18,
-          "maxProficiency": 95,
-          "difficulty": 10
-        }
-      ],
-      "mechanics": {
-        "damageFormula": "level / 2",
-        "hitFormula": "return ((10 - div(victimAC, 10)) * 2) + random(1,101) <= skillPercent",
-        "requirements": [
-          {
-            "type": "position",
-            "value": "Fighting",
-            "message": "You can't kick while sitting down!"
-          }
-        ],
-        "effects": []
-      }
-    }
-  ]
+  "id": 323,
+  "name": "kick",
+  "aliases": [],
+  "description": "A powerful kick attack that can start or continue combat",
+  "type": "Active",
+  "category": "Combat",
+  "minimumLevel": 1,
+  "waitStateRounds": 3,
+  "skillgainCooldown": 60,
+  "classRestrictions": [
+    { "class": "warrior", "minLevel": 1, "maxProficiency": 95, "difficulty": 10 },
+    { "class": "thief", "minLevel": 18, "maxProficiency": 95, "difficulty": 10 }
+  ],
+  "mechanics": {
+    "damageFormula": "return math.max(1, level / 2)",
+    "hitFormula": "return ((10 - div(victimAC, 10)) * 2) + random(1,101) <= skillPercent",
+    "requirements": [
+      { "type": "position", "value": "Fighting", "message": "You can't kick while sitting down!" }
+    ],
+    "effects": []
+  }
 }
 ```
 
-### Field Descriptions
+### Fields
 
-#### Root Level
-- `version` - Schema version (integer)
-- `description` - Human-readable description
-- `skills` - Array of skill/spell definitions
+- `version` - Required integer `1`.
+- `id` - Required integer skill ID. IDs below 1 are warned and left out. A handler uses its existing `SkillType` ID;
+  a content file cannot add a new C# skill implementation.
+- `name` - Required nonblank canonical name. `aliases` is an optional list of alternate names. Names and aliases are
+  looked up without regard to case; names take precedence over aliases, and collisions resolve by the lowest ID within
+  each index.
+- `description`, `type`, `category`, `minimumLevel`, `waitStateRounds` and `skillgainCooldown` - The existing optional
+  display and gameplay metadata. Missing optional fields retain their current defaults.
+- `classRestrictions` - Optional list of class access entries. `class` is a stable class ID; `minLevel` may be `null`
+  for a class that cannot learn the skill; `maxProficiency` and `difficulty` control the current training checks.
+  Every named class must exist. A class may appear only once per skill.
+- `mechanics` - Optional object with the existing formulas, requirements, effects and note. Active skills can use
+  `damageFormula`, `damageMultiplierFormula` and `hitFormula`; passive skills can use `activationFormula` and
+  `effectFormula`. Formula inputs and rules are below under [Formulas](#formulas).
+- A requirement has `type`, `value` and `message`, and may have `implemented`. An effect has `type`, `target`,
+  `effect`, `value` and `description`; current handlers own how those fields behave.
 
-#### Skill Definition
-- `id` - Numeric skill ID (matches `SkillType` enum value, e.g., 323 for Kick)
-- `name` - Canonical skill name (lowercase, e.g., "kick", "backstab")
-- `aliases` - Alternative command names (e.g., `["bs"]` for backstab)
-- `description` - Human-readable description shown to players
-- `type` - Skill type: `"Active"` or `"Passive"`
-- `category` - Skill category: `"Combat"`, `"Stealth"`, `"Defensive"`, `"Support"`, etc.
-- `minimumLevel` - Base minimum level to learn (before class modifiers)
-- `waitStateRounds` - Rounds of WAIT_STATE applied after use (0 for passive skills)
-- `skillgainCooldown` - Seconds between skill improvements (typically 60)
+### Moving from `skills/skills.json`
 
-#### Class Restrictions
-Each skill or spell carries its own `classRestrictions` array. Use the class ID
-to identify an entry. Array order has no meaning for access.
+Move each existing entry to its own file under `content/rules/skills/`. Add integer `"version": 1` to each entry;
+remove the old bundle's envelope and its description. Keep the entry's ID, names, aliases, mechanics, class
+restrictions, formulas and values. The retired `content/skills/skills.json` is reported once as an error and is never
+read, even when it is alongside the new files. It cannot supply or restore a missing or invalid skill.
 
-- `class` - Stable class ID (e.g., `"warrior"`, `"thief"`, `"magic-user"`)
-- `minLevel` - Minimum level to learn this skill (`null` if class cannot learn)
-- `maxProficiency` - Maximum skill percentage (0-100, typically 95)
-- `difficulty` - Practice improvement rate (typically 10)
+A missing or empty `rules/skills/` tree warns that there are no skill definitions; warnings alone pass `--validate`.
+Each missing or invalid definition is unavailable. Character saves keep their proficiency and gain time by ID, so
+restoring a file or moving it back makes the saved skill usable again without retraining. Tumble remains metadata-only;
+the four unused extra-attack activation formulas remain out of execution.
 
-#### Mechanics (Active Skills)
-- `damageFormula` - Damage calculation (e.g., `"level / 2"`, `"10"`)
-- `damageMultiplierFormula` - Damage multiplier (e.g., `"MIN(level / 10 + 1, 5)"` for backstab)
-- `hitFormula` - Hit chance calculation (e.g., `"random(1,101)"`)
-- `requirements` - Array of requirement objects (position, equipment, victim state)
-- `effects` - Array of effect objects (position changes, combat redirection, etc.)
+### Checking the skill files
 
-#### Mechanics (Passive Skills)
-- `activationFormula` - When skill activates (e.g., `"(random(1,250) + damage) < skillPercent"`)
-- `effectFormula` - Effect calculation (e.g., `"damage - (level * 2)"`)
-- `requirements` - Array of requirement objects
-- `effects` - Array of effect objects
+Startup and `--validate` use the same reader and report a finding once, with the content-relative file, the field as
+written and the skill ID and name when they can be read:
 
-#### Requirement Object
-- `type` - Requirement type: `"position"`, `"equipment"`, `"victimState"`
-- `value` - Required value (e.g., `"Fighting"`, `"Shield"`, `"notFighting"`)
-- `message` - Error message if requirement not met
-- `implemented` - Boolean flag (false if requirement check not yet coded)
+```
+Error  Malformed skill      rules/skills/defences/roll.json, mechanics.activatonFormula (skill 318 'dodge')  isn't a field of skill mechanics
+Error  Duplicate skill id   rules/skills/kick-copy.json, id (skill 323 'copy')                 is 323, as at rules/skills/kick.json; no skill with this id counts until only one has it
+```
 
-#### Effect Object
-- `type` - Effect trigger: `"onHit"`, `"onMiss"`, `"onSuccess"`, `"victimAsleep"`
-- `target` - Effect target: `"self"`, `"victim"`, `"ally"`
-- `effect` - Effect name: `"setPosition"`, `"waitState"`, `"redirectCombat"`, `"autoHit"`
-- `value` - Effect value (position name, rounds, boolean)
-- `description` - Human-readable effect description
+| Finding | Severity | What it means |
+|---|---|---|
+| `Old skill file` | error | `skills/skills.json` exists. It is not read; move each entry under `rules/skills/`. |
+| `Malformed skill file` | error | The file can't be read, isn't JSON, isn't an object, or discovery found a link or inaccessible entry. That file is left out. |
+| `Malformed skill` | error | Missing or unsupported version, missing/invalid ID or name, unknown or repeated fields, wrong JSON types, repeated class restrictions, null collection items, or invalid text. The file is left out. |
+| `Duplicate skill id` | error | Every file that claims the same readable positive ID is told; none of those definitions counts, including a copy with another bad field. |
+| `Skill left out` | warning | The ID is below 1, or the tree is missing or empty. |
 
-### Notes
-- Formulas use string expressions for flexibility (can be parsed/evaluated at runtime)
-- All 20 class entries are stored even if `minLevel` is `null` (for easy lookup)
-- Equipment requirements (shield, weapon type) are defined but may not be enforced until equipment system is complete
-- Legacy skill IDs from EliteMUD constants.c are preserved (Spells: 0-299, Skills: 300-399)
-- Skills without implemented mechanics (e.g., Tumble) have `"NOT_YET_IMPLEMENTED"` placeholders
+Other readable files are still checked and loaded when one skill file is bad. A missing skill does not stop startup,
+disable unrelated actions, or erase saved practice. Commands for unavailable skills are refused before costs, waits or
+combat; a missing defence or extra swing is skipped. Broken formulas on loaded skills and references to unknown
+classes in loaded definitions remain fatal startup rules and are also reported by `--validate` at the file and field.
 
-### Spells
+## Spells
 **Files:** `content/rules/spells/`, one spell per file, such as `cure-light.json`
 
 ```json
@@ -710,9 +687,9 @@ is, as before. Each file left out, or refused when bound, is one disabled spell 
 At startup each finding is logged once, at its severity, then a summary: `*** Spell content: 4 error(s), 2 warning(s), 4 spell(s)
 disabled. The game starts with the 3 it can use. For every detail run: dotnet run --project src/EliteMud.Server --
 --validate ***`. `--validate` prints them with the world's, counts each error once in its summary and exit code,
-and passes with warnings alone. In `--validate`, skill classes that find no metadata (no `skills/skills.json`) are
-one `Broken rules content` error, and the rest is still checked; at startup they stop the server, as before. A
-broken formula still stops startup, and so do broken class, race and progression rules. A spell's broken formula is
+and passes with warnings alone. With no skill definitions, handlers that need metadata are unavailable,
+unrelated commands, combat and spells remain usable, and `--validate` has one `Skill left out` warning. A
+broken formula on a loaded skill still stops startup, as do broken class, race and progression rules. A spell's broken formula is
 told at its file and field, as a spell finding is: `rules/spells/magic-missile.json, effects[0].amount (spell 32
 'magic missile')`.
 

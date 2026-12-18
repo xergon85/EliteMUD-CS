@@ -63,6 +63,7 @@ public sealed class CombatTickTests : IDisposable
         var rules = RulesContentLoader.Load(Content).Rules;
         var formulas = new FormulaEvaluator(new Random(1));
         var skills = new SkillMetadataRegistry(ContentLoader.LoadSkills(Content));
+        var skillRegistry = new SkillRegistry(skills, formulas);
         var calculator = new CombatCalculator(
             new DodgeSkill(skills, formulas), new ParrySkill(skills, formulas), _dice);
         var experienceService = new ExperienceService(rules, formulas, new Random(1));
@@ -146,6 +147,7 @@ public sealed class CombatTickTests : IDisposable
             attackRules,
             new MeleeHit(new MeleeRoll(calculator, stats), calculator, damage, stats),
             calculator,
+            skillRegistry,
             _combatLog);
         _tick = new GameTickService(
             connections,

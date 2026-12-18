@@ -8,7 +8,7 @@ namespace EliteMud.Application.Skills;
 /// Backstab skill - high damage attack that can only be used on unsuspecting victims.
 /// Legacy reference: act.offensive.c:203-256 (do_backstab)
 /// 
-/// Metadata loaded from content/skills/skills.json
+/// Metadata loaded from the skill's content file
 /// </summary>
 public sealed class BackstabSkill : ISkillHandler, IFormulaSource
 {
@@ -18,7 +18,7 @@ public sealed class BackstabSkill : ISkillHandler, IFormulaSource
     public BackstabSkill(SkillMetadataRegistry registry, FormulaEvaluator formulaEvaluator)
     {
         _metadata = registry.GetBySkillType(SkillType.Backstab)
-            ?? throw new InvalidOperationException("Backstab skill metadata not found in registry");
+            ?? throw new SkillMetadataUnavailableException(SkillType.Backstab);
         _formulaEvaluator = formulaEvaluator;
     }
 
@@ -57,7 +57,7 @@ public sealed class BackstabSkill : ISkillHandler, IFormulaSource
     }
 
     /// <summary>
-    /// Calculate backstab damage multiplier using Lua formula from skills.json.
+    /// Calculate backstab damage multiplier using its Lua formula.
     /// Formula: "return math.min(math.floor(level / 10) + 1, 5)"
     /// Legacy formula: MIN(level / 10 + 1, 5)
     /// Reference: fight.c:1520-1521
@@ -77,7 +77,7 @@ public sealed class BackstabSkill : ISkillHandler, IFormulaSource
     }
 
     /// <summary>
-    /// Roll to see if backstab hits using Lua formula from skills.json.
+    /// Roll to see if backstab hits using its Lua formula.
     /// Formula: "return random(1,101) <= skillPercent"
     /// Legacy formula: random(1, 101) vs skill_percent
     /// 101 is automatic failure.

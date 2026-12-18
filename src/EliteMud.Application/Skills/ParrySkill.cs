@@ -14,7 +14,7 @@ namespace EliteMud.Application.Skills;
 /// - Improves on successful parry
 /// - TODO: Shield/weapon durability damage (not yet implemented)
 /// 
-/// Metadata loaded from content/skills/skills.json
+/// Metadata loaded from the skill's content file
 /// </summary>
 public sealed class ParrySkill : IPassiveSkillHandler, IFormulaSource
 {
@@ -24,7 +24,7 @@ public sealed class ParrySkill : IPassiveSkillHandler, IFormulaSource
     public ParrySkill(SkillMetadataRegistry registry, FormulaEvaluator formulaEvaluator)
     {
         _metadata = registry.GetBySkillType(SkillType.Parry)
-            ?? throw new InvalidOperationException("Parry skill metadata not found in registry");
+            ?? throw new SkillMetadataUnavailableException(SkillType.Parry);
         _formulaEvaluator = formulaEvaluator;
     }
 
@@ -58,7 +58,7 @@ public sealed class ParrySkill : IPassiveSkillHandler, IFormulaSource
     }
     
     /// <summary>
-    /// Attempt to parry incoming damage using Lua formulas from skills.json.
+    /// Attempt to parry incoming damage using its Lua formulas.
     /// Activation formula: "return (random(1,300) + damage) < skillPercent"
     /// Effect formula: "return math.max(0, damage - level)"
     /// Legacy formula: (random(1, 300) + damage) < GET_SKILL(victim, SKILL_PARRY)

@@ -24,7 +24,7 @@ public sealed class LegacySkillResetTests : IDisposable
     {
         _contentRoot = Directory.CreateDirectory(Path.Combine(_folder.FullName, "content")).FullName;
         var shippedContent = Path.Combine(RealWorld.RepositoryRoot, "content");
-        foreach (var folder in new[] { "skills", "rules", "classes", "races", "progression" })
+        foreach (var folder in new[] { "rules", "classes", "races", "progression" })
         {
             Directory.CreateSymbolicLink(Path.Combine(_contentRoot, folder), Path.Combine(shippedContent, folder));
         }

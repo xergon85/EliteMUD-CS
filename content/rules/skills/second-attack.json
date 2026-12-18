@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "id": 304,
+  "name": "second attack",
+  "aliases": [],
+  "description": "Passively attack twice per round during combat",
+  "type": "Passive",
+  "category": "Multi-Attack",
+  "minimumLevel": 1,
+  "waitStateRounds": 0,
+  "skillgainCooldown": 0,
+  "classRestrictions": [
+    {
+      "class": "magic-user",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "cleric",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "thief",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "warrior",
+      "minLevel": 6,
+      "maxProficiency": 95,
+      "difficulty": 10
+    },
+    {
+      "class": "psionicist",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "monk",
+      "minLevel": 6,
+      "maxProficiency": 95,
+      "difficulty": 10
+    },
+    {
+      "class": "bard",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "knight",
+      "minLevel": 6,
+      "maxProficiency": 95,
+      "difficulty": 10
+    },
+    {
+      "class": "wizard",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "druid",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "assassin",
+      "minLevel": 6,
+      "maxProficiency": 95,
+      "difficulty": 10
+    },
+    {
+      "class": "ranger",
+      "minLevel": 6,
+      "maxProficiency": 95,
+      "difficulty": 10
+    },
+    {
+      "class": "illusionist",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "paladin",
+      "minLevel": 6,
+      "maxProficiency": 95,
+      "difficulty": 10
+    },
+    {
+      "class": "mariner",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "cavalier",
+      "minLevel": 6,
+      "maxProficiency": 95,
+      "difficulty": 10
+    },
+    {
+      "class": "ninja",
+      "minLevel": 6,
+      "maxProficiency": 95,
+      "difficulty": 10
+    }
+  ],
+  "mechanics": {
+    "activationFormula": "return random(1,120) < skillPercent",
+    "note": "Legacy fight.c:1784-1786 - 2nd attack requires skill > random(1,120)"
+  }
+}

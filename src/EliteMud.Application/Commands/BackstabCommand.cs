@@ -16,6 +16,12 @@ public sealed class BackstabCommand(TargetFinder targets, Attacks attacks, Backs
     {
         var actor = context.Actor;
 
+        if (!backstab.IsAvailable)
+        {
+            context.Reply("The backstab skill isn't available right now.");
+            return;
+        }
+
         // Legacy checks the position before it looks for anyone, and the weapon after
         if (PositionCheck.WhyNot(actor, Position.Standing) is { } notStanding)
         {

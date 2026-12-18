@@ -11,6 +11,7 @@ using EliteMud.Server;
 using EliteMud.Tests.Ai;
 using EliteMud.Tests.Server;
 using EliteMud.Tests.Spells;
+using EliteMud.Tests.Skills;
 using Microsoft.Extensions.Logging.Testing;
 
 namespace EliteMud.Tests.Effects;
@@ -278,9 +279,6 @@ public sealed class EffectFieldsTests : IDisposable
     public void AHealWithItsAmountTwice_IsLeftOut_AtStartupAndValidation()
     {
         var content = Written("""{"kind": "heal", "amount": "return random(", "amount": 7}""");
-        File.Copy(
-            Path.Combine(RealWorld.RepositoryRoot, "content", "skills", "skills.json"),
-            Path.Combine(Directory.CreateDirectory(Path.Combine(content, "skills")).FullName, "skills.json"));
 
         var rules = ServerBootstrap.BuildRules(content);
 
@@ -444,9 +442,6 @@ public sealed class EffectFieldsTests : IDisposable
     public void AHealOfTheWrongShape_IsLeftOut_AtStartupAndValidation(string amount)
     {
         var content = Folder(Spell($$"""{"kind": "heal", "amount": {{amount}}}"""));
-        File.Copy(
-            Path.Combine(RealWorld.RepositoryRoot, "content", "skills", "skills.json"),
-            Path.Combine(Directory.CreateDirectory(Path.Combine(content, "skills")).FullName, "skills.json"));
 
         var rules = ServerBootstrap.BuildRules(content);
 
@@ -685,7 +680,9 @@ public sealed class EffectFieldsTests : IDisposable
     {
         var content = Directory.CreateTempSubdirectory("elitemud-effect-fields-").FullName;
         _folders.Add(content);
-        return spells.WriteTo(content);
+        spells.WriteTo(content);
+        SkillTree.Shipped().WriteTo(content);
+        return content;
     }
 
     /// <summary>Each field as a builder would read it: its path, purpose, whether it must be written, and its form.</summary>

@@ -1,5 +1,6 @@
 using EliteMud.Application.World;
 using EliteMud.Server;
+using EliteMud.Tests.Skills;
 using EliteMud.Tests.Server;
 
 namespace EliteMud.Tests.Spells;
@@ -45,11 +46,12 @@ public sealed class FormulaConstraintTests : IDisposable
 
         _content = Path.Combine(_root, "content");
         var real = Path.Combine(RealWorld.RepositoryRoot, "content");
-        foreach (var folder in new[] { "classes", "meta", "progression", "races", "skills" })
+        foreach (var folder in new[] { "classes", "meta", "progression", "races" })
         {
             Copy(Path.Combine(real, folder), Path.Combine(_content, folder));
         }
 
+        SkillTree.Shipped().WriteTo(_content);
         file.WriteTo(_content);
         Directory.CreateSymbolicLink(Path.Combine(_root, "zones"), Path.Combine(RealWorld.RepositoryRoot, "zones"));
     }
