@@ -1,6 +1,7 @@
 using EliteMud.Application.Skills;
 using EliteMud.Game;
 using EliteMud.Scripting;
+using EliteMud.Tests.Ai;
 
 namespace EliteMud.Tests.Skills;
 
@@ -24,6 +25,35 @@ public class DodgeSkillTests
         var dodgeSkill = new DodgeSkill(registry, formulaEvaluator);
         var parrySkill = new ParrySkill(registry, formulaEvaluator);
         _combatCalculator = new CombatCalculator(dodgeSkill, parrySkill);
+    }
+
+    [Theory]
+    [InlineData(318, 0, "dodge")]
+    [InlineData(327, 15, null)]
+    [InlineData(328, 5, "parry")]
+    [InlineData(338, 15, null)]
+    public void Defense_UsesDodgeAndParryAtTheirLegacyNumbers(int id, int expectedDamage, string? action)
+    {
+        var registry = CreateSkillRegistry();
+        var formulas = new FormulaEvaluator(new FixedRandom(1));
+        var calculator = new CombatCalculator(new DodgeSkill(registry, formulas), new ParrySkill(registry, formulas));
+        var player = CreatePlayer(level: 10);
+        player.SetSkill((SkillType)id, 100);
+
+        var defense = calculator.DefendAgainstMelee(player, 15);
+
+        Assert.Equal(expectedDamage, defense.Damage);
+        Assert.Equal(action == "dodge", defense.Dodged);
+        if (action is null)
+        {
+            Assert.Null(defense.Message);
+        }
+        else
+        {
+            Assert.Contains(action, defense.Message);
+        }
+        Assert.Equal(id == 327 ? 100 : 0, player.GetSkill((SkillType)327));
+        Assert.Empty(player.GetAllSkillgainTimes());
     }
 
     [Fact]

@@ -165,9 +165,18 @@ public class LegacyImporterTests
             Assert.True(attacks[1].TryGetProperty("Chance", out var attackChance2) && attackChance2.GetInt32() == 75);
             Assert.True(attacks[1].TryGetProperty("DamageDice", out var attackDice2) && attackDice2.GetString() == "1d2+0");
 
-            Assert.True(simpleMob.TryGetProperty("Skills", out var skills) && skills.GetArrayLength() == 2);
+            Assert.True(simpleMob.TryGetProperty("Skills", out var skills) && skills.GetArrayLength() == 5);
             Assert.True(skills[0].GetString() == "Skill_304:60");
             Assert.True(skills[1].GetString() == "Skill_305:40");
+            Assert.Equal("Skill_326:61", skills[2].GetString());
+            Assert.Equal("Skill_327:72", skills[3].GetString());
+            Assert.Equal("Skill_328:83", skills[4].GetString());
+
+            var definition = Assert.Single(EliteMud.Server.ContentLoader.LoadMobs(outputRoot), mob => mob.Id == 1);
+            var instance = new EliteMud.Application.World.MobInstance(1, definition);
+            Assert.Equal(0, instance.GetSkill(EliteMud.Game.SkillType.ThirdAttack));
+            Assert.Equal(0, instance.GetSkill(EliteMud.Game.SkillType.FourthAttack));
+            Assert.Equal(0, instance.GetSkill(EliteMud.Game.SkillType.Parry));
 
             Assert.False(simpleMob.TryGetProperty("Saves", out _));
             Assert.True(simpleMob.TryGetProperty("Resists", out var resists) && resists.GetArrayLength() == 2);

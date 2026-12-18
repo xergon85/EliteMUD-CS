@@ -5,23 +5,28 @@ namespace EliteMud.Tests.Skills;
 
 public sealed class SkillMetadataLoaderTests
 {
-    [Fact]
-    public void LoadSkills_ShouldLoadAllDefinedSkills()
+    [Theory]
+    [InlineData(304, "second attack", SkillType.SecondAttack)]
+    [InlineData(315, "backstab", SkillType.Backstab)]
+    [InlineData(317, "dual wield", SkillType.DualWield)]
+    [InlineData(318, "dodge", SkillType.Dodge)]
+    [InlineData(323, "kick", SkillType.Kick)]
+    [InlineData(324, "bash", SkillType.Bash)]
+    [InlineData(325, "rescue", SkillType.Rescue)]
+    [InlineData(326, "third attack", SkillType.ThirdAttack)]
+    [InlineData(327, "fourth attack", SkillType.FourthAttack)]
+    [InlineData(328, "parry", SkillType.Parry)]
+    [InlineData(333, "track", SkillType.Track)]
+    [InlineData(338, "tumble", SkillType.Tumble)]
+    public void ShippedContentAndEnum_MatchLegacyIndependently(int id, string name, SkillType skill)
     {
-        // Arrange
-        var contentRoot = FindContentRoot();
-        
-        // Act
-        var skills = ContentLoader.LoadSkills(contentRoot);
-        
-        // Assert
-        Assert.NotNull(skills);
-        Assert.NotEmpty(skills);
-        // kick, bash, backstab, rescue, track, dodge, parry, tumble,
-        // second attack, third attack, fourth attack, dual wield
+        var skills = ContentLoader.LoadSkills(FindContentRoot());
         Assert.Equal(12, skills.Count);
+        Assert.Equal(name, skills[id].Name);
+        Assert.Equal(id, skills[id].Id);
+        Assert.Equal(id, (int)skill);
     }
-    
+
     [Fact]
     public void LoadSkills_ShouldLoadKickMetadata()
     {
@@ -111,8 +116,8 @@ public sealed class SkillMetadataLoaderTests
         var skills = ContentLoader.LoadSkills(contentRoot);
         
         // Assert
-        Assert.True(skills.ContainsKey(360)); // Dodge ID
-        var dodge = skills[360];
+        Assert.True(skills.ContainsKey(318)); // Dodge ID
+        var dodge = skills[318];
         
         Assert.Equal("Passive", dodge.Type);
         Assert.Equal("Defensive", dodge.Category);

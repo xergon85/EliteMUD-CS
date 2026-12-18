@@ -43,18 +43,18 @@ public enum SkillType
     
     // === MULTI-ATTACK SKILLS ===
     // Legacy: Used in perform_violence() loop for extra attacks per round
-    SecondAttack = 326,   // Legacy: SKILL_2ATTACK = 326, difficulty 120
-    ThirdAttack = 327,    // Legacy: SKILL_3ATTACK = 327, difficulty 140
-    FourthAttack = 328,   // Legacy: SKILL_4ATTACK = 328, difficulty 160
-    DualWield = 329,      // Legacy: SKILL_DUAL = 329, difficulty 160 (requires offhand weapon)
+    SecondAttack = 304,   // Legacy: SKILL_2ATTACK = 304, difficulty 120
+    ThirdAttack = 326,    // Legacy: SKILL_3ATTACK = 326, difficulty 140
+    FourthAttack = 327,   // Legacy: SKILL_4ATTACK = 327, difficulty 160
+    DualWield = 317,      // Legacy: SKILL_DUAL = 317, difficulty 160 (requires offhand weapon)
     
     // === PASSIVE DEFENSIVE SKILLS ===
-    Dodge = 360,
-    Parry = 361,
-    Tumble = 362,
+    Dodge = 318,
+    Parry = 328,
+    Tumble = 338,
     
     // === UTILITY SKILLS ===
-    Track = 330,      // Pathfinding skill - shows direction to target
+    Track = 333,      // Pathfinding skill - shows direction to target
     
     // TODO: Add remaining skills as needed (300-399 range)
 }

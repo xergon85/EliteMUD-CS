@@ -32,10 +32,12 @@ internal static class ServerBootstrap
     /// <summary>The log folder, next to the database.</summary>
     public static string LogFolder => Path.GetFullPath(Path.Combine(ResolveContentRoot(), "..", "log"));
 
-    public static (TelnetServer Server, GameTickService TickService, InputPulse InputPulse) CreateServer(int port)
-    {
-        var contentRoot = ResolveContentRoot();
+    public static (TelnetServer Server, GameTickService TickService, InputPulse InputPulse) CreateServer(int port) =>
+        CreateServer(port, ResolveContentRoot());
 
+    internal static (TelnetServer Server, GameTickService TickService, InputPulse InputPulse) CreateServer(
+        int port, string contentRoot)
+    {
         WorldDefinition? world;
         IReadOnlyList<MobDefinition> mobs;
         IReadOnlyList<ObjectDefinition> objects;

@@ -12,6 +12,7 @@ namespace EliteMud.Tests.Session;
 /// </summary>
 public sealed class StoreClassAndRaceAsContentIdsTests : IDisposable
 {
+    private const string TargetMigration = "20261011173132_StoreClassAndRaceAsContentIds";
     private const string PreviousMigration = "20260125120339_AddEquipmentItemData";
 
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
@@ -42,7 +43,7 @@ public sealed class StoreClassAndRaceAsContentIdsTests : IDisposable
     [Fact]
     public void Up_RenamesEnumNamesToContentIds()
     {
-        Migrator.Migrate();
+        Migrator.Migrate(TargetMigration);
 
         Assert.Equal(("half-elf", "magic-user"), Stored("Mage"));
         Assert.Equal(("lizard", "ninja"), Stored("Ninja"));
@@ -52,7 +53,7 @@ public sealed class StoreClassAndRaceAsContentIdsTests : IDisposable
     [Fact]
     public void Down_RestoresEnumNames()
     {
-        Migrator.Migrate();
+        Migrator.Migrate(TargetMigration);
         Migrator.Migrate(PreviousMigration);
 
         Assert.Equal(("HalfElf", "MagicUser"), Stored("Mage"));

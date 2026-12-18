@@ -284,6 +284,32 @@ public sealed class CombatTickTests : IDisposable
         Assert.Equal(new[] { "Fighter pants for breath." }, _observer.Lines());
     }
 
+    [Theory]
+    [InlineData(304, 2)]
+    [InlineData(326, 3)]
+    [InlineData(327, 4)]
+    [InlineData(328, 3)]
+    public async Task ExtraAttacks_UseOnlyTheirLegacySkills(int granted, int swings)
+    {
+        Fight(Fighter, _mob);
+        // Give the earlier attack skills for the third and fourth swing.
+        if (granted != 304)
+        {
+            Fighter.SetSkill((SkillType)304, 100);
+        }
+        if (granted >= 327)
+        {
+            Fighter.SetSkill((SkillType)326, 100);
+        }
+        Fighter.SetSkill((SkillType)granted, 100);
+
+        await Round();
+
+        Assert.Equal(swings, _fighter.Lines().Count);
+        Assert.Empty(Fighter.GetAllSkillgainTimes());
+        Assert.Equal(granted == 328 ? 100 : 0, Fighter.GetSkill((SkillType)328));
+    }
+
     /// <summary>
     /// The dual-wield attack (the fifth) swings the held weapon: a round with the main hand and the off hand costs
     /// each weapon's weight / 8 (legacy hit(), fight.c:1244).
@@ -292,9 +318,9 @@ public sealed class CombatTickTests : IDisposable
     public async Task TheDualAttack_SwingsTheHeldWeapon()
     {
         Fight(Fighter, _mob);
-        Fighter.SetSkill(SkillType.DualWield, 100); // the dice of 20 are under 100: the dual attack happens
-        Fighter.Equip(_world.CreateObjectInstance(Sword), EquipmentSlot.Wield);
-        Fighter.Equip(_world.CreateObjectInstance(Dagger), EquipmentSlot.Hold);
+        Fighter.SetSkill((SkillType)317, 100); // the dice of 20 are under 100: the dual attack happens
+        Fighter.Equip(_world.CreateObjectInstance(Sword)!, EquipmentSlot.Wield);
+        Fighter.Equip(_world.CreateObjectInstance(Dagger)!, EquipmentSlot.Hold);
 
         await Round();
 

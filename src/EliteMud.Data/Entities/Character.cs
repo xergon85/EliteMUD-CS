@@ -40,7 +40,7 @@ public class Character
     public string Position { get; set; } = "Standing";  // Position enum as string for DB
     public int GainCount { get; set; } = 0;  // Accumulator for position-based regen
 
-    // Skills - stored as JSON string by skill number: {"323":75,"360":90} (older saves by name: {"Kick":75})
+    // Skills - stored as JSON string by skill number: {"323":75,"318":90} (older saves by name: {"Kick":75})
     public string? Skills { get; set; }
     
     // Skillgain cooldown - stored as JSON string by skill number: {"323":"2026-01-23T12:34:56Z"}

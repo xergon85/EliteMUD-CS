@@ -98,10 +98,70 @@ public class CharacterMapperPersistenceTests : IDisposable
 
         CharacterMapper.UpdateCharacterFromPlayerState(character, player);
 
-        Assert.Equal("""{"323":40,"326":85}""", character.Skills);
+        Assert.Equal("""{"323":40,"304":85}""", character.Skills);
         Assert.Equal("""{"32":70}""", character.Spells);
         Assert.Equal("""{"323":"2026-01-23T12:34:56Z"}""", character.LastSkillgainTimes);
         Assert.Equal("""{"32":"2026-01-23T12:34:56Z"}""", character.LastSpellgainTimes);
+    }
+
+    [Fact]
+    public void EverySkill_KeepsItsLegacyNumberAndGainTime_AcrossSqliteSaves()
+    {
+        var expected = new (SkillType Skill, int Id)[]
+        {
+            (SkillType.SecondAttack, 304), (SkillType.Backstab, 315), (SkillType.DualWield, 317),
+            (SkillType.Dodge, 318), (SkillType.Kick, 323), (SkillType.Bash, 324),
+            (SkillType.Rescue, 325), (SkillType.ThirdAttack, 326), (SkillType.FourthAttack, 327),
+            (SkillType.Parry, 328), (SkillType.Track, 333), (SkillType.Tumble, 338)
+        };
+        var account = CreateAccount("testuser");
+        _dbContext.Accounts.Add(account);
+        _dbContext.SaveChanges();
+        var character = CreateCharacter("TestPlayer", account.AccountId);
+        character.Skills = """{"SecondAttack":61,"999":42}""";
+        character.LastSkillgainTimes = """{"SecondAttack":"2026-01-23T12:34:56Z","999":"2026-01-23T12:34:56Z"}""";
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, NullLogger.Instance);
+        Assert.Equal(61, player.GetSkill(SkillType.SecondAttack));
+        Assert.Equal(Time, player.GetAllSkillgainTimes()[SkillType.SecondAttack]);
+        foreach (var (skill, id) in expected.Where(entry => entry.Skill != SkillType.SecondAttack))
+        {
+            player.SetSkill(skill, (byte)(id - 250));
+            player.SetSkillgainTime(skill, Time.AddSeconds(id));
+        }
+
+        CharacterMapper.UpdateCharacterFromPlayerState(character, player);
+        _dbContext.Characters.Add(character);
+        _dbContext.SaveChanges();
+        _dbContext.ChangeTracker.Clear();
+
+        character = _dbContext.Characters.Single();
+        var firstSkills = character.Skills;
+        var firstTimes = character.LastSkillgainTimes;
+        using var skills = JsonDocument.Parse(firstSkills!);
+        using var times = JsonDocument.Parse(firstTimes!);
+        Assert.Equal(13, skills.RootElement.EnumerateObject().Count());
+        Assert.Equal(13, times.RootElement.EnumerateObject().Count());
+        Assert.Equal(42, skills.RootElement.GetProperty("999").GetInt32());
+        Assert.Equal(Time, times.RootElement.GetProperty("999").GetDateTime());
+
+        player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, NullLogger.Instance);
+        foreach (var (skill, id) in expected)
+        {
+            var key = id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var proficiency = skill == SkillType.SecondAttack ? 61 : id - 250;
+            var gainTime = skill == SkillType.SecondAttack ? Time : Time.AddSeconds(id);
+            Assert.Equal(proficiency, skills.RootElement.GetProperty(key).GetInt32());
+            Assert.Equal(gainTime, times.RootElement.GetProperty(key).GetDateTime());
+            Assert.Equal(proficiency, player.GetSkill(skill));
+            Assert.Equal(gainTime, player.GetAllSkillgainTimes()[skill]);
+        }
+
+        CharacterMapper.UpdateCharacterFromPlayerState(character, player);
+        _dbContext.SaveChanges();
+        _dbContext.ChangeTracker.Clear();
+        var savedAgain = _dbContext.Characters.Single();
+        Assert.Equal(firstSkills, savedAgain.Skills);
+        Assert.Equal(firstTimes, savedAgain.LastSkillgainTimes);
     }
 
     /// <summary>Cure critic used to be called cure serious wounds.</summary>
