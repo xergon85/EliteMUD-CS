@@ -588,10 +588,9 @@ error at its path.
   they had; the error is logged with the formula's name (`<spell>.effects[0].duration`). A positive fraction is its
   whole hours (`3.7` is 3). A `modifier` is checked the same way, but for the least: one that comes to no number or
   beyond a whole number fails, and a negative one is a bonus below 0 (`-3.7` is −3). Any formula of a spell that gives
-  an error as it is cast is handled so, before anything is spent. Two mistakes aren't caught yet, in any formula, a
-  skill's included: a function that calls itself without end, which in a spell disconnects the caster with no mana
-  spent, and a loop without end (`while true do end`), which stops the game for everyone. The check at startup works
-  out one sample, so it needn't meet either.
+  an error as it is cast is handled so, before anything is spent. That includes one that loops or calls itself
+  without end at the level it is cast at, which its limits stop (see Formulas); the check at startup works out one
+  sample, so it needn't meet that branch.
 
   **Messages.** All three are optional; one left out, or `""`, is the game's own line. `recipient` is what the
   target is told instead of `You cast <spell> on <target>.`/nothing (the caster is still told that they cast it on
@@ -737,6 +736,18 @@ told at its file and field, as a spell finding is: `rules/spells/magic-missile.j
   (e.g. kick: `div(victimAC, 10)`; -55 / 10 is -5 in C, -5.5 with `/`).
 - **Sandbox:** formulas can only use their variables and the built-ins; there's no file, OS or code-loading access, and
   `math` is read-only.
+- **Limits:** every formula has the same limits, set in the game and not in content: at most 100000 steps (Lua
+  instructions) for one use, and calls 200 deep, the formula itself the first (see below). The longest shipped formula
+  takes about 50 steps and calls nothing. One that reaches a limit is stopped there and fails, named by its slot:
+  `formula kick.hitFormula ("...") didn't finish within 100000 steps; it may loop without end.` or `... went more
+  than 200 calls deep; it may call itself without end.` It is never worked out again for that use, nor taken as 0,
+  false or a success. Where it fails is as for any formula error: at startup and in `--validate` it is a broken formula;
+  in a cast the spell does nothing but cost its wait; in any other command the player is told `Something is wrong
+  with that, and it stops here.` and can go on; in a fight that swing ends, logged; in a kill's experience the killer gains
+  nothing from that kill, logged; in a saved affect at login the entry is kept as it was. Steps are counted, not time or
+  memory: a formula building a long string, and the time it takes to compile the text, aren't limited. The depth is
+  read every 100 steps, and a formula fails when it is found deeper than 200: calls that go a little past 200 and come
+  back between two reads pass, and none gets far past it.
 - **Checked at startup:** every name a formula reads must be one of its variables or a built-in, checked in every branch
   without running it. Then one sample run catches syntax errors and the result type of the branch it takes. Any
   problem stops the server with a message naming the formula; `--validate` reports them too. The sample run checks a

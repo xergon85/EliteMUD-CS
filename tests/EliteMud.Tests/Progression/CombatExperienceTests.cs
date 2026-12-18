@@ -23,7 +23,7 @@ public class CombatExperienceTests
     {
         var random = new Random(1);
         _experience = new ExperienceService(Rules, new FormulaEvaluator(random), random);
-        _combat = new CombatExperience(new PlayerProgression(_experience, Rules, NullLogger<PlayerProgression>.Instance), _experience);
+        _combat = new CombatExperience(new PlayerProgression(_experience, Rules, NullLogger<PlayerProgression>.Instance), _experience, NullLogger<CombatExperience>.Instance);
     }
 
     [Fact]

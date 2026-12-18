@@ -8,6 +8,7 @@ using EliteMud.Data.Entities;
 using EliteMud.Game;
 using EliteMud.Server;
 using EliteMud.Tests.Ai;
+using EliteMud.Tests.Isolation;
 using EliteMud.Tests.Server;
 using EliteMud.Tests.Spells;
 using Microsoft.Extensions.Logging.Testing;
@@ -678,6 +679,45 @@ public sealed class SavedAffectsTests : IDisposable
         Assert.EndsWith("; kept as it was, granting nothing", warning);
         Save(character, player);
         Assert.Equal(1, Occurrences(character.Affects!, armor));
+    }
+
+    /// <summary>
+    /// docs/intents/29-formula-limit.md, scenario 5: a bonus whose formula loops only at the level it was saved at is
+    /// kept as it was, through a save and the next login; the character logs in with the others, which work. Once the
+    /// formula is mended, it comes back.
+    /// </summary>
+    [Fact]
+    public Task ABonusThatLoopsAtItsSavedLevel_IsKept_AndComesBackWhenMended() =>
+        Isolated.Run<SavedAffectsTests>(nameof(BonusThatLoops));
+
+    internal void BonusThatLoops()
+    {
+        var looping = TestAffects.DefinitionsOf(
+            Spells(armor: ("if level < 15 then return -20 end while true do end", "return 24")));
+        const string armor = """{"Source":{"Kind":"spell","Id":1},"Hours":5,"Level":20}""";
+        var character = Character($$"""{"Version":2,"Affects":[{{armor}},{"Source":{"Kind":"spell","Id":3},"Hours":5}]}""");
+
+        foreach (var login in new[] { 1, 2 })
+        {
+            _log = new FakeLogger();
+            var player = Load(character, looping);
+
+            Assert.Equal(TestAffects.BlessSource, Assert.Single(player.Affects).Source);
+            Assert.Equal((2, 5, 0), (_stats.Read<Hitroll>(player).Value, _stats.Read<SavingMagic>(player).Value,
+                _stats.Breakdown<ArmorClass>(player).Affects));
+            var warning = Assert.Single(Warnings());
+            Assert.Matches(@"^Affects\[\d\] \(spell 1\) can't be worked out now \(", warning); // after a save, it is second
+            Assert.Contains("didn't finish within 100000 steps", warning);
+            Save(character, player);
+            Assert.Equal(1, Occurrences(character.Affects!, armor));
+        }
+
+        _log = new FakeLogger();
+        var mended = Load(character, TestAffects.DefinitionsOf(Spells(armor: ("return -20", "return 24"))));
+
+        Assert.Equal(-20, _stats.Breakdown<ArmorClass>(mended).Affects);
+        Assert.Equal(2, mended.Affects.Count);
+        Assert.Empty(Warnings());
     }
 
     /// <summary>

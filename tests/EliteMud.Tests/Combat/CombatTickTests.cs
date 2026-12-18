@@ -135,10 +135,10 @@ public sealed class CombatTickTests : IDisposable
         var look = new LookCommandHandler(_world, new MockScriptEngine(), RulesContent.Empty);
         var damage = new CombatDamage(
             calculator,
-            new CombatExperience(progression, experienceService),
+            new CombatExperience(progression, experienceService, NullLogger<CombatExperience>.Instance),
             _world,
             new ICombatListener[] { new MobMemory() },
-            new FleeCommand(_world, new CombatExperience(progression, experienceService)),
+            new FleeCommand(_world, new CombatExperience(progression, experienceService, NullLogger<CombatExperience>.Instance)),
             stats,
             NullLogger<IgnoreCorpse>.Instance);
         _round = new CombatRound(

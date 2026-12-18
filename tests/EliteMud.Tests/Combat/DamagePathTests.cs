@@ -468,7 +468,7 @@ public class DamagePathTests
                 new DodgeSkill(metadata, formulas), new ParrySkill(metadata, formulas), combatRandom);
             var experienceService = new ExperienceService(rules, formulas, new Random(1));
             _progression = new PlayerProgression(experienceService, rules, NullLogger<PlayerProgression>.Instance);
-            _experience = new CombatExperience(_progression, experienceService);
+            _experience = new CombatExperience(_progression, experienceService, NullLogger<CombatExperience>.Instance);
 
             // Alignment -1000 moves a neutral killer 62 towards good; 400 XP gives a 100 kill share
             var mobDefinition = new MobDefinition(

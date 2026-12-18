@@ -461,7 +461,12 @@ internal static class ServerBootstrap
         FormulaEvaluator formulaEvaluator,
         Application.Skills.SkillRegistry? skillRegistry,
         SpellRegistry spellRegistry,
-        RulesContent rulesContent)
+        RulesContent rulesContent) =>
+        FormulaChecker.Check(formulaEvaluator, FormulaSlots(skillRegistry, spellRegistry, rulesContent));
+
+    /// <summary>Every skill, spell and progression formula of the content, by where it is written.</summary>
+    internal static IEnumerable<FormulaSlot> FormulaSlots(
+        Application.Skills.SkillRegistry? skillRegistry, SpellRegistry spellRegistry, RulesContent rulesContent)
     {
         var skills = (skillRegistry?.GetAllActiveSkills().Cast<object>() ?? [])
             .Concat(skillRegistry?.GetAllPassiveSkills() ?? [])
@@ -470,7 +475,7 @@ internal static class ServerBootstrap
             ? source.FormulaSlots.Select(slot => slot with { Name = SpellFormulaAt(spell, slot.Name) })
             : []);
 
-        var slots = skills.SelectMany(source => source.FormulaSlots)
+        return skills.SelectMany(source => source.FormulaSlots)
             .Concat(spells)
             .Concat(rulesContent.LevelUpProfiles.Values.SelectMany(LevelUpFormulaSlots))
             .Append(new FormulaSlot(
@@ -478,7 +483,6 @@ internal static class ServerBootstrap
                 rulesContent.Progression.MaxGainFormula,
                 typeof(Application.Formulas.GainCapInputs),
                 FormulaResult.Number));
-        return FormulaChecker.Check(formulaEvaluator, slots);
     }
 
     /// <summary>

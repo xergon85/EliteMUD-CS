@@ -1,4 +1,5 @@
 using EliteMud.Application.Commands.Shared;
+using EliteMud.Scripting;
 using EliteMud.Server.Adapters.Commands.Shared;
 using Microsoft.Extensions.Logging;
 
@@ -17,6 +18,9 @@ internal sealed class InputPulse(
     ILogger<InputPulse> log)
 {
     private static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(100);
+
+    /// <summary>What a player is told when what they typed stopped at a content formula that failed.</summary>
+    public const string BrokenFormula = "Something is wrong with that, and it stops here.";
 
     public async Task RunAsync(CancellationToken stoppingToken)
     {
@@ -65,6 +69,15 @@ internal sealed class InputPulse(
             try
             {
                 outcome = await router.HandleLineAsync(line, connection, cancellationToken);
+            }
+            catch (FormulaEvaluationException ex)
+            {
+                // A content formula failed: the builder's to fix, so the player goes on (docs/intents/29-formula-limit.md)
+                log.LogError(ex, "[Session {ConnectionId}] {Player} typed '{Line}', which stopped at a broken formula",
+                    connection.Id, connection.Player.Name, line);
+                await connection.Session.SendLineAsync(BrokenFormula, cancellationToken);
+                outcome = CommandOutcome.Continue;
+                continue;
             }
             catch (Exception ex)
             {
