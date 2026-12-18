@@ -34,16 +34,18 @@ internal sealed class TestGame : IDisposable
     /// <param name="admin">Whether players may use admin commands such as setspell</param>
     /// <param name="effects">Kinds of effect to add to the game's own, for the test</param>
     /// <param name="renewals">The renewal policies content can name (default: the game's own)</param>
+    /// <param name="content">The content folder skills, rules and spells come from (default: the repository's)</param>
     public TestGame(
         WorldState world, Random? random = null, AttackRules? attackRules = null,
         IReadOnlyDictionary<int, SpellMetadata>? spells = null, bool admin = false,
         Action<EffectCatalog>? effects = null, RenewalPolicies? renewals = null,
-        ICombatListener? listener = null)
+        ICombatListener? listener = null, string? content = null)
     {
         _world = world;
+        content ??= Content;
         _services = BuildServices(
-            world, random ?? Random.Shared, attackRules, spells ?? ContentLoader.LoadSpells(Content), admin,
-            effects ?? (_ => { }), renewals, listener);
+            world, random ?? Random.Shared, attackRules, spells ?? ContentLoader.LoadSpells(content), admin,
+            effects ?? (_ => { }), renewals, listener, content);
     }
 
     /// <summary>One of the game's services, such as <see cref="SpellCasting"/>.</summary>
@@ -118,12 +120,12 @@ internal sealed class TestGame : IDisposable
     // What ServerBootstrap registers, without the database and the network
     private static ServiceProvider BuildServices(
         WorldState world, Random random, AttackRules? attackRules, IReadOnlyDictionary<int, SpellMetadata> spellsById,
-        bool admin, Action<EffectCatalog> effects, RenewalPolicies? renewals, ICombatListener? listener)
+        bool admin, Action<EffectCatalog> effects, RenewalPolicies? renewals, ICombatListener? listener, string content)
     {
-        var skills = new SkillMetadataRegistry(ContentLoader.LoadSkills(Content));
+        var skills = new SkillMetadataRegistry(ContentLoader.LoadSkills(content));
         var spells = new SpellMetadataRegistry(spellsById);
         var formulas = new FormulaEvaluator(random);
-        var rules = RulesContentLoader.Load(Content).Rules;
+        var rules = RulesContentLoader.Load(content).Rules;
         var stats = new EffectiveStats(rules, random);
         ServiceProvider? provider = null;
         var catalog = GameEffects.Catalog(

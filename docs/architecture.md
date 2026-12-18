@@ -193,9 +193,16 @@ mana by design. A builder's formula failing after concentration succeeds is a di
 case. Decide which costs, waits, messages and state changes belong to each outcome.
 For a bad duration, a useful test starts with a working buff already on the caster.
 The existing buff, mana and proficiency should stay intact. The caster should hear
-that the cast failed and be able to issue the next command. A formula that recurses or loops
-without end doesn't meet this yet: nothing limits how long one runs
-([damage in content](intents/28-content-driven-damage.md)).
+that the cast failed and be able to issue the next command.
+
+**A formula always ends.** `FormulaEvaluator` owns one limit for every formula: a count of
+interpreter instructions and a depth of calls, checked inside the interpreter, so the work
+itself stops and the next evaluation starts clean. A failed formula is a `FormulaEvaluationException`
+with its name and reason; a fault of the game's own while one runs stays what it was. Each
+caller decides what a failure leaves: casting keeps only the wait, a saved affect is kept as
+it was, a kill gives no experience, a fight's swing ends, and any other command tells the
+player and goes on (`InputPulse`). A new formula slot needs none of this written again
+([formula limit](intents/29-formula-limit.md)).
 
 Resolve values that can fail before committing the changes that depend on them. Roll
 once and use the result. A second evaluation can turn a checked roll into a different

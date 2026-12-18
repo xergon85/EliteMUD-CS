@@ -41,7 +41,7 @@ public class DamageStepTests
         _calculator = new CombatCalculator(new DodgeSkill(skills, formulas), new ParrySkill(skills, formulas));
         var experienceService = new ExperienceService(rules, formulas, new Random(1));
         _progression = new PlayerProgression(experienceService, rules, NullLogger<PlayerProgression>.Instance);
-        _experience = new CombatExperience(_progression, experienceService);
+        _experience = new CombatExperience(_progression, experienceService, NullLogger<CombatExperience>.Instance);
 
         // Level 5, alignment -1000, 400 XP: a neutral killer moves 62 towards good and takes 100
         var mobDefinition = new MobDefinition(

@@ -1,4 +1,6 @@
 using EliteMud.Game;
+using EliteMud.Scripting;
+using Microsoft.Extensions.Logging;
 
 namespace EliteMud.Application.Progression;
 
@@ -14,11 +16,13 @@ public sealed class CombatExperience
 
     private readonly PlayerProgression _progression;
     private readonly ExperienceService _experience;
+    private readonly ILogger<CombatExperience> _log;
 
-    public CombatExperience(PlayerProgression progression, ExperienceService experience)
+    public CombatExperience(PlayerProgression progression, ExperienceService experience, ILogger<CombatExperience> log)
     {
         _progression = progression;
         _experience = experience;
+        _log = log;
     }
 
     /// <summary>
@@ -43,16 +47,26 @@ public sealed class CombatExperience
     /// Experience for a kill: a quarter of the victim's experience, at least 1. Players gain through the normal
     /// rules (cap, messages, level-up); mobs gain capped on the content's mob XP curve, silently.
     /// Call before <see cref="Died"/>, so the killer's share comes from the victim's experience before the penalty.
+    /// A progression formula that fails gives the killer nothing for this kill, and the kill goes on.
     /// </summary>
     public ProgressionResult Killed(ICombatant killer, ICombatant victim)
     {
         var amount = Math.Max(1, victim.Experience / 4);
-        if (killer is PlayerState player)
+        try
         {
-            return _progression.GainExperience(player, amount);
+            if (killer is PlayerState player)
+            {
+                return _progression.GainExperience(player, amount);
+            }
+
+            killer.Experience += _experience.MobGain(killer.Level, amount);
+        }
+        catch (FormulaEvaluationException error)
+        {
+            _log.LogError(error, "[Progression] {Killer} killed {Victim} and gains nothing: a progression formula failed",
+                killer.Name, victim.Name);
         }
 
-        killer.Experience += _experience.MobGain(killer.Level, amount);
         return Nothing;
     }
 

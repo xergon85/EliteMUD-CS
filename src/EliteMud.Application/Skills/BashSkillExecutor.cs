@@ -69,11 +69,13 @@ public sealed class BashSkillExecutor
                 toOthers: "$n tries to bash $N but ends up eating dirt.").Concat(miss.Messages).ToArray());
         }
 
-        // Success: victim falls down (and loses a round) before the damage, as legacy
+        // Success: victim falls down (and loses a round) before the damage, as legacy; the damage is worked out first,
+        // so a formula that fails knocks nobody down
+        var damage = _bashSkill.CalculateDamage();
         victim.Position = Position.Sitting;
         victim.Wait(CombatConstants.PULSE_VIOLENCE);
 
-        var outcome = _combatDamage.Apply(attack, _bashSkill.CalculateDamage());
+        var outcome = _combatDamage.Apply(attack, damage);
 
         var messages = attack.Messages(
             toAttacker: $"You easily bash $N. [{outcome.Damage}]",
