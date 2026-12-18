@@ -15,7 +15,7 @@ namespace EliteMud.Application.Skills;
 /// - On failure: shows "You lose the trail"
 /// - Max search distance scales with skill proficiency and player level
 /// 
-/// Metadata loaded from content/skills/skills.json
+/// Metadata loaded from the skill's content file
 /// </summary>
 public sealed class TrackSkill : ISkillHandler, IFormulaSource
 {
@@ -25,7 +25,7 @@ public sealed class TrackSkill : ISkillHandler, IFormulaSource
     public TrackSkill(SkillMetadataRegistry registry, FormulaEvaluator formulaEvaluator)
     {
         _metadata = registry.GetBySkillType(SkillType.Track)
-            ?? throw new InvalidOperationException("Track skill metadata not found in registry");
+            ?? throw new SkillMetadataUnavailableException(SkillType.Track);
         _formulaEvaluator = formulaEvaluator;
     }
 
@@ -64,7 +64,7 @@ public sealed class TrackSkill : ISkillHandler, IFormulaSource
     }
 
     /// <summary>
-    /// Roll to see if tracking attempt succeeds using Lua formula from skills.json.
+    /// Roll to see if tracking attempt succeeds using its Lua formula.
     /// Formula: "return random(1,101) <= skillPercent"
     /// Legacy: random(1, 101) vs skill_percent
     /// </summary>

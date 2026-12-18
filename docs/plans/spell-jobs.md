@@ -2,12 +2,12 @@
 
 _18 December 2026 · [Spell work, #31](https://github.com/xergon85/EliteMUD-CS/issues/31)_
 
-**Next, move to [individual skill files](#1-individual-skill-files-individual-skill-files).**
+**Next, complete the [ability catalog](#2-complete-the-ability-catalog-ability-catalog).**
 [Formula limits](../intents/29-formula-limit.md) and
 [numeric range validation](../intents/30-numeric-range-validation.md) have shipped.
-Once the [legacy skill ID correction](../intents/31-legacy-skill-ids.md) merges,
-move skills into individual files, then build the ability catalog before
-sending `class-file-migration`.
+The [legacy skill ID correction](../intents/31-legacy-skill-ids.md) and
+[individual skill files](../intents/32-individual-skill-files.md) have shipped.
+Complete the catalog before sending `class-file-migration`.
 
 **Independent spell work.** Reproduce the [cure recovery issue](../reference/spell-and-skill-status.md#healing-and-recovery)
 before adding more heals. Blindness remains the next proposed new spell
@@ -76,14 +76,13 @@ These are proposed jobs in dependency order. A Ranger starts with Hunt at
 handler. The skill file itself supplies that identity. There is no second
 list of abilities for builders to synchronize.
 
-### 1. Individual skill files (`individual-skill-files`)
+### 1. Individual skill files (`individual-skill-files`) — complete
 
-After the ID correction, move the skill bundle to one versioned document per
+After the ID correction, the skill bundle moved to one versioned document per
 skill under `content/rules/skills/`. Follow [#185](../intents/27-individual-spell-files.md)
-for recursive discovery, paths, duplicate claims and validation. Compare
-loaded definitions and gameplay with the corrected bundle. Move a file,
-reload a saved character and exercise active and passive skills. Keep
-learning requirements where they are until the class data jobs.
+for recursive discovery, paths, duplicate claims and validation. [Intent 32](../intents/32-individual-skill-files.md)
+records the split and comparisons. A file move preserves saved practice, and active and passive skills use the loaded
+definitions. Learning requirements remain where they are until the class data jobs.
 
 ### 2. Complete the ability catalog (`ability-catalog`)
 

@@ -19,12 +19,19 @@ public sealed class SkillRegistry
 {
     private readonly Dictionary<SkillType, ISkillHandler> _activeSkills;
     private readonly Dictionary<SkillType, IPassiveSkillHandler> _passiveSkills;
+    private readonly SkillMetadataRegistry _metadata;
 
     public SkillRegistry(SkillMetadataRegistry metadataRegistry, FormulaEvaluator formulaEvaluator)
     {
+        _metadata = metadataRegistry;
         _activeSkills = DiscoverActiveSkills(metadataRegistry, formulaEvaluator);
         _passiveSkills = DiscoverPassiveSkills(metadataRegistry, formulaEvaluator);
     }
+
+    /// <summary>A skill is available when its definition loaded, regardless of whether it has a handler.</summary>
+    public bool IsAvailable(SkillType skillType) => _metadata.HasSkill(skillType);
+
+    public SkillMetadata? Metadata(SkillType skillType) => _metadata.GetBySkillType(skillType);
 
     /// <summary>
     /// Get an active skill handler by type.
@@ -102,8 +109,17 @@ public sealed class SkillRegistry
 
         foreach (var type in skillTypes)
         {
-            // Instantiate the skill with SkillMetadataRegistry and FormulaEvaluator parameters
-            if (Activator.CreateInstance(type, metadataRegistry, formulaEvaluator) is ISkillHandler skill)
+            ISkillHandler? skill;
+            try
+            {
+                skill = Activator.CreateInstance(type, metadataRegistry, formulaEvaluator) as ISkillHandler;
+            }
+            catch (TargetInvocationException error) when (error.InnerException is SkillMetadataUnavailableException)
+            {
+                continue;
+            }
+
+            if (skill is not null)
             {
                 if (skills.TryGetValue(skill.SkillType, out var skill1))
                 {
@@ -135,8 +151,17 @@ public sealed class SkillRegistry
 
         foreach (var type in skillTypes)
         {
-            // Instantiate the skill with SkillMetadataRegistry and FormulaEvaluator parameters
-            if (Activator.CreateInstance(type, metadataRegistry, formulaEvaluator) is IPassiveSkillHandler skill)
+            IPassiveSkillHandler? skill;
+            try
+            {
+                skill = Activator.CreateInstance(type, metadataRegistry, formulaEvaluator) as IPassiveSkillHandler;
+            }
+            catch (TargetInvocationException error) when (error.InnerException is SkillMetadataUnavailableException)
+            {
+                continue;
+            }
+
+            if (skill is not null)
             {
                 if (skills.TryGetValue(skill.SkillType, out var skill1))
                 {
@@ -151,4 +176,5 @@ public sealed class SkillRegistry
 
         return skills;
     }
+
 }

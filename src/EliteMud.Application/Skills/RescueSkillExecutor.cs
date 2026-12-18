@@ -21,7 +21,7 @@ namespace EliteMud.Application.Skills;
 [Command("rescue")]
 public sealed class RescueSkillExecutor : ISkillExecutor
 {
-    private readonly RescueSkill _rescueSkill;
+    private readonly RescueSkill? _rescueSkill;
     private readonly CombatCalculator _combatCalculator;
     private readonly IWorldState _worldState;
 
@@ -33,7 +33,7 @@ public sealed class RescueSkillExecutor : ISkillExecutor
         CombatCalculator combatCalculator,
         IWorldState worldState)
     {
-        _rescueSkill = (RescueSkill)skillRegistry.GetActiveSkill(SkillType.Rescue);
+        _rescueSkill = skillRegistry.TryGetActiveSkill(SkillType.Rescue, out var skill) ? (RescueSkill)skill! : null;
         _combatCalculator = combatCalculator;
         _worldState = worldState;
     }
@@ -45,6 +45,11 @@ public sealed class RescueSkillExecutor : ISkillExecutor
     {
         var rescuer = context.Actor;
         var ally = context.Victim; // The person we're trying to rescue
+
+        if (_rescueSkill is not { } rescueSkill)
+        {
+            return SkillResult.Failed("The rescue skill isn't available right now.");
+        }
 
         // Ally is required
         if (ally == null)
@@ -59,9 +64,9 @@ public sealed class RescueSkillExecutor : ISkillExecutor
         }
 
         // Check if rescuer can use rescue
-        if (!_rescueSkill.CanUse(rescuer))
+        if (!rescueSkill.CanUse(rescuer))
         {
-            return SkillResult.Failed(_rescueSkill.GetCannotUseMessage(rescuer));
+            return SkillResult.Failed(rescueSkill.GetCannotUseMessage(rescuer));
         }
 
         // Can't rescue someone you're fighting
@@ -97,7 +102,7 @@ public sealed class RescueSkillExecutor : ISkillExecutor
         }
 
         // Roll for success
-        if (!_rescueSkill.RollSuccess(rescuer))
+        if (!rescueSkill.RollSuccess(rescuer))
         {
             // Apply wait state even on failure
             rescuer.WaitState = CombatConstants.WaitStates.Rescue;

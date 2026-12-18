@@ -17,12 +17,11 @@ internal static class CommandServiceCollectionExtensions
     {
         return services
             // Skills infrastructure
-            .AddSingleton<SkillRegistry>()
             .AddSingleton<CombatCalculator>(provider =>
             {
                 var skillRegistry = provider.GetRequiredService<SkillRegistry>();
-                var dodgeSkill = skillRegistry.GetPassiveSkill(SkillType.Dodge);
-                var parrySkill = skillRegistry.GetPassiveSkill(SkillType.Parry);
+                skillRegistry.TryGetPassiveSkill(SkillType.Dodge, out var dodgeSkill);
+                skillRegistry.TryGetPassiveSkill(SkillType.Parry, out var parrySkill);
                 return new CombatCalculator(dodgeSkill, parrySkill);
             })
             .AddSkillExecutors()
@@ -81,8 +80,9 @@ internal static class CommandServiceCollectionExtensions
                 var executor = (ISkillExecutor)provider.GetRequiredService(type);
                 var worldState = provider.GetRequiredService<IWorldState>();
                 var messageSender = provider.GetRequiredService<SkillMessageSender>();
+                var skills = provider.GetRequiredService<SkillRegistry>();
 
-                return new SkillCommandHandler(executor, worldState, messageSender);
+                return new SkillCommandHandler(executor, worldState, messageSender, skills);
             });
         }
 

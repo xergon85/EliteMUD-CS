@@ -51,8 +51,8 @@ public static class CombatConstants
 /// </summary>
 public class CombatCalculator
 {
-    private readonly IPassiveSkillHandler _dodgeSkill;
-    private readonly IPassiveSkillHandler _parrySkill;
+    private readonly IPassiveSkillHandler? _dodgeSkill;
+    private readonly IPassiveSkillHandler? _parrySkill;
     private readonly Random _random;
 
     /// <summary>
@@ -61,7 +61,7 @@ public class CombatCalculator
     /// <param name="dodgeSkill">Dodge skill handler (injected from SkillRegistry)</param>
     /// <param name="parrySkill">Parry skill handler (injected from SkillRegistry)</param>
     /// <param name="random">Dice for hit and damage rolls; tests pass fixed ones (default: shared)</param>
-    public CombatCalculator(IPassiveSkillHandler dodgeSkill, IPassiveSkillHandler parrySkill, Random? random = null)
+    public CombatCalculator(IPassiveSkillHandler? dodgeSkill, IPassiveSkillHandler? parrySkill, Random? random = null)
     {
         _dodgeSkill = dodgeSkill;
         _parrySkill = parrySkill;
@@ -223,7 +223,7 @@ public class CombatCalculator
     {
         // Check for passive defensive skills (dodge, then parry)
         // Legacy: fight.c:1543-1551 (dodge), fight.c:1523-1535 (parry)
-        var dodgeResult = _dodgeSkill.TryActivate(victim, damage);
+        var dodgeResult = _dodgeSkill?.TryActivate(victim, damage) ?? new PassiveSkillResult(false, damage, null);
         bool dodged = dodgeResult.Activated;
         string? defenseMessage = dodgeResult.Message;
         
@@ -237,7 +237,7 @@ public class CombatCalculator
         else
         {
             // Try parry if dodge failed
-            var parryResult = _parrySkill.TryActivate(victim, damage);
+            var parryResult = _parrySkill?.TryActivate(victim, damage) ?? new PassiveSkillResult(false, damage, null);
             bool parried = parryResult.Activated;
             
             if (parried)

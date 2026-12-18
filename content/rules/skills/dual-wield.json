@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "id": 317,
+  "name": "dual wield",
+  "aliases": [],
+  "description": "Passively attack with your offhand weapon during combat",
+  "type": "Passive",
+  "category": "Multi-Attack",
+  "minimumLevel": 1,
+  "waitStateRounds": 0,
+  "skillgainCooldown": 0,
+  "classRestrictions": [
+    {
+      "class": "magic-user",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "cleric",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "thief",
+      "minLevel": 15,
+      "maxProficiency": 95,
+      "difficulty": 10
+    },
+    {
+      "class": "warrior",
+      "minLevel": 15,
+      "maxProficiency": 95,
+      "difficulty": 10
+    },
+    {
+      "class": "psionicist",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "monk",
+      "minLevel": 15,
+      "maxProficiency": 95,
+      "difficulty": 10
+    },
+    {
+      "class": "bard",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "knight",
+      "minLevel": 15,
+      "maxProficiency": 95,
+      "difficulty": 10
+    },
+    {
+      "class": "wizard",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "druid",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "assassin",
+      "minLevel": 15,
+      "maxProficiency": 95,
+      "difficulty": 10
+    },
+    {
+      "class": "ranger",
+      "minLevel": 15,
+      "maxProficiency": 95,
+      "difficulty": 10
+    },
+    {
+      "class": "illusionist",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "paladin",
+      "minLevel": 15,
+      "maxProficiency": 95,
+      "difficulty": 10
+    },
+    {
+      "class": "mariner",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "cavalier",
+      "minLevel": 15,
+      "maxProficiency": 95,
+      "difficulty": 10
+    },
+    {
+      "class": "ninja",
+      "minLevel": 15,
+      "maxProficiency": 95,
+      "difficulty": 10
+    }
+  ],
+  "mechanics": {
+    "activationFormula": "return random(1,160) < skillPercent",
+    "note": "Legacy fight.c:1796-1800 - Dual wield requires skill > random(1,160) AND weapon in HOLD slot"
+  }
+}

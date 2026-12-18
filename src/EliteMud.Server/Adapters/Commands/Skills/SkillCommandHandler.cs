@@ -31,15 +31,18 @@ internal sealed class SkillCommandHandler : ICommandHandler
     private readonly ISkillExecutor _executor;
     private readonly IWorldState _worldState;
     private readonly SkillMessageSender _messageSender;
+    private readonly SkillRegistry _skills;
 
     public SkillCommandHandler(
         ISkillExecutor executor,
         IWorldState worldState,
-        SkillMessageSender messageSender)
+        SkillMessageSender messageSender,
+        SkillRegistry skills)
     {
         _executor = executor;
         _worldState = worldState;
         _messageSender = messageSender;
+        _skills = skills;
     }
 
     public CommandAttribute? Definition => _executor.GetType().GetCustomAttribute<CommandAttribute>();
@@ -49,6 +52,13 @@ internal sealed class SkillCommandHandler : ICommandHandler
         ConnectionContext context,
         CancellationToken cancellationToken)
     {
+        if (!_skills.IsAvailable(_executor.SkillType))
+        {
+            var name = Definition?.Name ?? _executor.SkillType.ToString().ToLowerInvariant();
+            await context.Session.SendLineAsync($"The {name} skill isn't available right now.", cancellationToken);
+            return CommandOutcome.Continue;
+        }
+
         // 1. Resolve target based on executor's TargetingMode
         var skillContext = await ResolveTargetAsync(
             _executor.Targeting,

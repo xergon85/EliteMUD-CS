@@ -13,6 +13,12 @@ public sealed class KickCommand(TargetFinder targets, Attacks attacks, KickSkill
     public void Run(CommandContext context)
     {
         var actor = context.Actor;
+        if (!kick.IsAvailable)
+        {
+            context.Reply("The kick skill isn't available right now.");
+            return;
+        }
+
         var victim = targets.Find(actor, context.Argument, Scope.Characters) is Target.Character(var named)
             ? named
             : actor.Fighting;

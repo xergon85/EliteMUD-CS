@@ -4,6 +4,7 @@ using ArchUnitNET.xUnit;
 using EliteMud.Application.Spells;
 using EliteMud.Game;
 using EliteMud.Server;
+using EliteMud.Tests.Skills;
 using EliteMud.Tests.Server;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -14,9 +15,8 @@ using Type = System.Type;
 namespace EliteMud.Tests.Architecture;
 
 /// <summary>
-/// Discovery finds a content type's files and nothing more (docs/intents/27-individual-spell-files.md): it knows no
-/// spell, no game or application type, and no JSON, so the next content type brings its folder and its reader and
-/// discovery stays as it is.
+/// Discovery finds a content type's files and nothing more: it knows no game or application type and no JSON, so a
+/// content type brings its folder and reader without adding policy to discovery.
 /// </summary>
 public sealed class ContentDiscoveryRuleTests
 {
@@ -28,11 +28,12 @@ public sealed class ContentDiscoveryRuleTests
         typeof(System.Text.Json.JsonDocument).Assembly).Build();
 
     [Fact]
-    public void Discovery_KnowsNoSpell_NoGame_AndNoJson()
+    public void Discovery_KnowsNoContentType_NoGame_AndNoJson()
     {
         var parsingOrGame = Types().That()
             .ResideInNamespaceMatching(@"^(System\.Text\.Json|EliteMud\.Game|EliteMud\.Application)(\.|$)")
             .Or().HaveNameContaining("Spell")
+            .Or().HaveNameContaining("Skill")
             .Or().Are(typeof(ContentLoader));
 
         IArchRule rule = Types().That().Are(Discovery).Should().NotDependOnAny(parsingOrGame)
@@ -43,17 +44,30 @@ public sealed class ContentDiscoveryRuleTests
         rule.Check(Loaded);
     }
 
-    /// <summary>Nor does it name one: no text in it says spell, as a folder, a field or a message.</summary>
+    /// <summary>Nor does it name one: no text in it says spell or skill, as a folder, field or message.</summary>
     [Fact]
-    public void Discovery_NamesNoSpell()
+    public void Discovery_NamesNoContentType()
     {
         var root = CSharpSyntaxTree.ParseText(File.ReadAllText(
             Path.Combine(RealWorld.RepositoryRoot, "src", "EliteMud.Server", "ContentDiscovery.cs"))).GetRoot();
 
-        Assert.DoesNotContain(root.DescendantNodes().OfType<LiteralExpressionSyntax>(), literal =>
+        var strings = root.DescendantNodes().OfType<LiteralExpressionSyntax>().Where(literal =>
             literal.IsKind(SyntaxKind.StringLiteralExpression)
-            && literal.Token.ValueText.Contains("spell", StringComparison.OrdinalIgnoreCase));
-        Assert.DoesNotContain(root.DescendantNodes().OfType<InterpolatedStringTextSyntax>(), text =>
-            text.TextToken.ValueText.Contains("spell", StringComparison.OrdinalIgnoreCase));
+            ).Select(literal => literal.Token.ValueText)
+            .Concat(root.DescendantNodes().OfType<InterpolatedStringTextSyntax>().Select(text => text.TextToken.ValueText));
+        Assert.DoesNotContain(strings, value => value.Contains("spell", StringComparison.OrdinalIgnoreCase)
+                                                || value.Contains("skill", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void TheRealSkillTree_IsTheSecondReaderOfContentDiscovery()
+    {
+        var root = Path.Combine(RealWorld.RepositoryRoot, "content");
+        var skills = SkillTree.Shipped(root);
+        var found = ContentDiscovery.Find(root, SkillTree.Root);
+
+        Assert.Equal(12, skills.Skills.Count);
+        Assert.Equal(skills.Skills.Keys.Select(path => $"rules/skills/{path}"), found.Files.Select(file => file.Path));
+        Assert.Empty(found.Failures);
     }
 }

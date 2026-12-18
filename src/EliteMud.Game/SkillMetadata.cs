@@ -1,7 +1,7 @@
 namespace EliteMud.Game;
 
 /// <summary>
-/// Metadata for a skill loaded from content/skills/skills.json
+/// Metadata for a skill loaded from an individual file under content/rules/skills/.
 /// Contains static skill properties like name, description, class restrictions, and mechanics.
 /// </summary>
 public sealed record SkillMetadata(
@@ -15,7 +15,14 @@ public sealed record SkillMetadata(
     int WaitStateRounds,
     int SkillgainCooldown,
     IReadOnlyDictionary<string, ClassSkillRestriction> ClassRestrictions,
-    SkillMechanics? Mechanics);
+    SkillMechanics? Mechanics)
+{
+    /// <summary>Where this definition came from, if read from a content file.</summary>
+    public ContentSource? Source { get; init; }
+
+    /// <summary>Field spellings as written in the root document.</summary>
+    public IReadOnlyDictionary<string, string> FieldNames { get; init; } = new Dictionary<string, string>();
+}
 
 /// <summary>
 /// Class-specific restrictions for learning and using a skill
@@ -23,7 +30,8 @@ public sealed record SkillMetadata(
 public sealed record ClassSkillRestriction(
     int? MinLevel,
     int MaxProficiency,
-    int Difficulty);
+    int Difficulty,
+    string? SourcePath = null);
 
 /// <summary>
 /// Skill mechanics data (formulas, requirements, effects)
@@ -39,6 +47,11 @@ public sealed class SkillMechanics
     public IReadOnlyList<SkillRequirement>? Requirements { get; init; }
     public IReadOnlyList<SkillEffect>? Effects { get; init; }
     public string? Note { get; init; }
+
+    /// <summary>Mechanics field spellings as written, for content diagnostics.</summary>
+    public IReadOnlyDictionary<string, string> FieldNames { get; init; } = new Dictionary<string, string>();
+
+    public string WrittenAs(string field) => FieldNames.GetValueOrDefault(field, field);
 }
 
 /// <summary>

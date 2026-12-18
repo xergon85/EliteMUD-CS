@@ -89,6 +89,12 @@ public class FormulaCheckerTests
             .Select(file => JsonDocument.Parse(File.ReadAllText(file.FullPath)).RootElement)
             .ToList();
 
+    /// <summary>Every skill file of the content, as the game finds them, as JSON.</summary>
+    internal static List<JsonElement> ContentSkills(string contentRoot) =>
+        ContentDiscovery.Find(contentRoot, "rules/skills").Files
+            .Select(file => JsonDocument.Parse(File.ReadAllText(file.FullPath)).RootElement)
+            .ToList();
+
     [Fact]
     public void ContentFormulaFields_AllReachTheirSlots()
     {
@@ -99,10 +105,10 @@ public class FormulaCheckerTests
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var spells = ContentSpells(contentRoot);
-        var skills = JsonDocument.Parse(File.ReadAllText(Path.Combine(contentRoot, "skills", "skills.json")))
-            .RootElement.GetProperty("skills").EnumerateArray().ToList();
+        var skills = ContentSkills(contentRoot);
         Assert.Equal([1, 3, 5, 15, 16, 30, 32, 79, 90], spells.Select(spell => spell.GetProperty("id").GetInt32()).Order());
-        Assert.NotEmpty(skills);
+        Assert.Equal([304, 315, 317, 318, 323, 324, 325, 326, 327, 328, 333, 338],
+            skills.Select(skill => skill.GetProperty("id").GetInt32()).Order());
 
         var missing = new List<string>();
         // A spell names a formula by the field as its file writes it; a skill by the field alone

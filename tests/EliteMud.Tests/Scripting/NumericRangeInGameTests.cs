@@ -58,7 +58,7 @@ public sealed class NumericRangeInGameTests : IDisposable
         old.Remove("effects");
         old["mechanics"] = new JsonObject { ["healingFormula"] = "return 2147483647.5" };
         var content = _content.Folder(spells);
-        FormulaLimitInGameTests.Change(content, "skills/skills.json", KickDamage, "return 1e12");
+        FormulaLimitInGameTests.Change(content, "rules/skills/kick.json", KickDamage, "return 1e12");
         FormulaLimitInGameTests.Change(content, "progression/level-up/mage.json",
             "\"manaGain\": \"if level == 1 then return 0 end return 10\"", "\"manaGain\": \"return -1/0\"");
 
@@ -73,7 +73,8 @@ public sealed class NumericRangeInGameTests : IDisposable
             + "which is no number.",
             "Formula rules/spells/old-cure.json, mechanics.healingFormula (spell 994 'old cure') (return 2147483647.5) "
             + "came to 2147483647.5, beyond the whole numbers the game can count.",
-            "Formula kick.damageFormula (return 1e12) came to 1000000000000, beyond the whole numbers the game can count.",
+            "Formula rules/skills/kick.json, mechanics.damageFormula (skill 323 'kick') (return 1e12) came to " +
+            "1000000000000, beyond the whole numbers the game can count.",
             "Formula level-up/mage.manaGain (return -1/0) came to -Infinity, which is no number."
         ];
         Assert.StartsWith("4 content formula(s) are broken:", stopped.Message);
@@ -167,7 +168,7 @@ public sealed class NumericRangeInGameTests : IDisposable
     [Fact]
     public async Task AKickWhoseDamageIsNoWholeNumber_ChangesNothing()
     {
-        var game = Game(Content("skills/skills.json", KickDamage,
+        var game = Game(Content("rules/skills/kick.json", KickDamage,
             "if level == 20 then return 2147483647.5 end return math.max(1, level / 2)"), new ScriptedDice());
         var hero = _fixture.Player(game, "Hero", 20);
         var player = hero.Context.Player;
@@ -201,7 +202,7 @@ public sealed class NumericRangeInGameTests : IDisposable
     public async Task ADodgeWhoseEffectIsNoNumber_EndsThatSwing()
     {
         var dice = new ScriptedDice();
-        var game = Game(Content("skills/skills.json", "return math.max(0, damage - (level * 2))",
+        var game = Game(Content("rules/skills/dodge.json", "return math.max(0, damage - (level * 2))",
             "if level == 20 then return 0/0 end return math.max(0, damage - (level * 2))"), dice);
         var hero = _fixture.Player(game, "Hero", 20);
         var player = hero.Context.Player;
@@ -356,7 +357,7 @@ public sealed class NumericRangeInGameTests : IDisposable
         spells.Spell(CureLight)["effects"]![0]!["amount"] = "return random(1, 8) + 1 + div(level, 16)";
         spells.Spell(994)["mechanics"]!["healingFormula"] = "return 7";
         spells.WriteTo(content);
-        FormulaLimitInGameTests.Change(content, "skills/skills.json", "return 1e12", KickDamage);
+        FormulaLimitInGameTests.Change(content, "rules/skills/kick.json", "return 1e12", KickDamage);
         FormulaLimitInGameTests.Change(content, "progression/level-up/mage.json", "\"manaGain\": \"return -1/0\"",
             "\"manaGain\": \"return 10\"");
     }

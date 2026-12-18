@@ -1,11 +1,11 @@
 namespace EliteMud.Game;
 
 /// <summary>
-/// Registry for skill metadata loaded from content/skills/skills.json
+/// Registry for skill metadata loaded from content/rules/skills/.
 /// Provides fast lookups by skill ID, name, or alias.
 /// 
 /// NOTE: Skill metadata is loaded once at server startup. To reload skill formulas
-/// after editing skills.json, restart the server with: dotnet run --project src/EliteMud.Server
+/// after editing a skill file, restart the server with: dotnet run --project src/EliteMud.Server
 /// 
 /// Hot reload (without restart) would require:
 /// - Making this registry mutable with ReaderWriterLockSlim for thread safety
@@ -26,19 +26,19 @@ public sealed class SkillMetadataRegistry
 
         // Build name index (lowercase for case-insensitive lookup)
         var byName = new Dictionary<string, SkillMetadata>(StringComparer.OrdinalIgnoreCase);
-        foreach (var skill in skillsById.Values)
+        foreach (var skill in skillsById.Values.OrderBy(skill => skill.Id))
         {
-            byName[skill.Name] = skill;
+            byName.TryAdd(skill.Name, skill);
         }
         _byName = byName;
 
         // Build alias index (lowercase for case-insensitive lookup)
         var byAlias = new Dictionary<string, SkillMetadata>(StringComparer.OrdinalIgnoreCase);
-        foreach (var skill in skillsById.Values)
+        foreach (var skill in skillsById.Values.OrderBy(skill => skill.Id))
         {
             foreach (var alias in skill.Aliases)
             {
-                byAlias[alias] = skill;
+                byAlias.TryAdd(alias, skill);
             }
         }
         _byAlias = byAlias;

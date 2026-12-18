@@ -8,12 +8,12 @@ namespace EliteMud.Application.Skills;
 /// Kick skill - unarmed attack that can initiate or continue combat.
 /// 
 /// Legacy: skill_kick() in fight.c
-/// - Damage: evaluated from Lua formula in skills.json
-/// - Hit chance: evaluated from Lua formula in skills.json
+/// - Damage: evaluated from the skill's Lua formula
+/// - Hit chance: evaluated from the skill's Lua formula
 /// - Can initiate combat or attack current fighting target
 /// - Improves on successful hit
 /// 
-/// Metadata and formulas loaded from content/skills/skills.json
+/// Metadata and formulas loaded from the skill's content file
 /// </summary>
 public sealed class KickSkill : ISkillHandler, IFormulaSource
 {
@@ -23,7 +23,7 @@ public sealed class KickSkill : ISkillHandler, IFormulaSource
     public KickSkill(SkillMetadataRegistry registry, FormulaEvaluator formulaEvaluator)
     {
         _metadata = registry.GetBySkillType(SkillType.Kick)
-            ?? throw new InvalidOperationException("Kick skill metadata not found in registry");
+            ?? throw new SkillMetadataUnavailableException(SkillType.Kick);
         _formulaEvaluator = formulaEvaluator;
     }
 
@@ -81,7 +81,7 @@ public sealed class KickSkill : ISkillHandler, IFormulaSource
     }
 
     /// <summary>
-    /// Calculate kick damage for a combatant using Lua formula from skills.json.
+    /// Calculate kick damage for a combatant using its Lua formula.
     /// Formula: "return math.max(1, level / 2)"
     /// </summary>
     public int CalculateDamage(ICombatant user)
@@ -99,7 +99,7 @@ public sealed class KickSkill : ISkillHandler, IFormulaSource
     }
 
     /// <summary>
-    /// Determine if a kick attack hits the target using Lua formula from skills.json.
+    /// Determine if a kick attack hits the target using its Lua formula.
     /// Formula: "return ((10 - div(victimAC, 10)) * 2) + random(1,101) <= skillPercent"
     /// Legacy: act.offensive.c:672, percent = ((10 - (GET_AC(victim) / 10)) << 1) + number(1, 101)
     /// Works for any combatant (player, mob, etc.) attacking any target.

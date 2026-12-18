@@ -13,20 +13,27 @@ public sealed class BackstabSkillExecutor
     /// <summary>Legacy value[3] of a weapon that can be used for it. Type 12 pierces too, but is no good for this.</summary>
     private const int Piercing = 11;
 
-    private readonly BackstabSkill _backstabSkill;
+    private readonly BackstabSkill? _backstabSkill;
     private readonly MeleeRoll _meleeRoll;
     private readonly CombatDamage _combatDamage;
 
     public BackstabSkillExecutor(SkillRegistry skillRegistry, MeleeRoll meleeRoll, CombatDamage combatDamage)
     {
         _combatDamage = combatDamage;
-        _backstabSkill = (BackstabSkill)skillRegistry.GetActiveSkill(SkillType.Backstab);
+        _backstabSkill = skillRegistry.TryGetActiveSkill(SkillType.Backstab, out var skill) ? (BackstabSkill)skill! : null;
         _meleeRoll = meleeRoll;
     }
+
+    public bool IsAvailable => _backstabSkill is not null;
 
     /// <summary>Why this character can't backstab anyone right now, or null if they can.</summary>
     public string? WhyNot(ICombatant attacker)
     {
+        if (_backstabSkill is not { } backstab)
+        {
+            return "The backstab skill isn't available right now.";
+        }
+
         if (PositionCheck.WhyNot(attacker, Position.Standing) is { } notStanding)
         {
             return notStanding;
@@ -42,7 +49,7 @@ public sealed class BackstabSkillExecutor
             return "Only piercing weapons can be used for backstabbing.";
         }
 
-        return _backstabSkill.CanUse(attacker) ? null : _backstabSkill.GetCannotUseMessage(attacker);
+        return backstab.CanUse(attacker) ? null : backstab.GetCannotUseMessage(attacker);
     }
 
     /// <summary>
@@ -52,6 +59,11 @@ public sealed class BackstabSkillExecutor
     {
         var attacker = attack.Attacker;
         var victim = attack.Victim;
+
+        if (_backstabSkill is not { } backstabSkill)
+        {
+            return SkillResult.Failed("The backstab skill isn't available right now.");
+        }
 
         if (WhyNot(attacker) is { } reason)
         {
@@ -67,7 +79,7 @@ public sealed class BackstabSkillExecutor
         attacker.Wait(CombatConstants.WaitStates.Backstab);
 
         // Someone asleep is always hit
-        var hit = victim.Position < Position.Resting || _backstabSkill.RollHit(attacker);
+        var hit = victim.Position < Position.Resting || backstabSkill.RollHit(attacker);
         if (!hit)
         {
             // Legacy: damage(ch, victim, 0, SKILL_BACKSTAB) - a miss still starts the fight
@@ -80,7 +92,7 @@ public sealed class BackstabSkillExecutor
         }
 
         // Legacy: the melee damage roll (strength, damroll, weapon dice and effects), times the backstab multiplier
-        var damage = _meleeRoll.Damage(attacker, victim) * _backstabSkill.CalculateDamageMultiplier(attacker);
+        var damage = _meleeRoll.Damage(attacker, victim) * backstabSkill.CalculateDamageMultiplier(attacker);
         var outcome = _combatDamage.Apply(attack, damage);
 
         var messages = attack.Messages(

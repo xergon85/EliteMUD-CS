@@ -8,6 +8,7 @@ using EliteMud.Server.Adapters.Commands.Shared;
 using EliteMud.Server.Adapters.Commands.Skills;
 using EliteMud.Tests.Ai;
 using EliteMud.Tests.Server;
+using EliteMud.Scripting;
 
 namespace EliteMud.Tests.Commands;
 
@@ -77,7 +78,8 @@ public sealed class SkillTargetingTests : IDisposable
             TestActMessenger.For(_world, _connections),
             _connections,
             new LookCommandHandler(_world, new MockScriptEngine(), RulesContent.Empty));
-        var handler = new SkillCommandHandler(executor, _world, sender);
+        var metadata = new SkillMetadataRegistry(ContentLoader.LoadSkills(Path.Combine(RealWorld.RepositoryRoot, "content")));
+        var handler = new SkillCommandHandler(executor, _world, sender, new SkillRegistry(metadata, new FormulaEvaluator()));
         return handler.HandleAsync(new CommandRequest("skill", argument, null), _actor.Context, CancellationToken.None)
             .AsTask();
     }

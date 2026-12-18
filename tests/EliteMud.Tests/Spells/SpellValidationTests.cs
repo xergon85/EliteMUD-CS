@@ -405,8 +405,8 @@ public sealed class SpellValidationTests : IDisposable
     }
 
     /// <summary>
-    /// No world, no skills/skills.json and a spell with a mistake: --validate tells all three, the skills as one error
-    /// rather than stopping at the first skill class that finds no metadata.
+    /// No world, no skill files and a spell with a mistake: --validate reports the missing tree as a warning without
+    /// stopping startup or hiding the spell error.
     /// </summary>
     [Fact]
     public void NoZones_NoSkills_AndABadSpell_AreAllTold()
@@ -414,18 +414,18 @@ public sealed class SpellValidationTests : IDisposable
         var file = SpellTree.Shipped();
         file.Spell(16)["manaCost"] = new JsonObject();
         var content = Content(file, zones: false);
-        Directory.Delete(Path.Combine(content, "skills"));
+        Directory.Delete(Path.Combine(content, "rules", "skills"), recursive: true);
 
         var output = new StringWriter();
         var errors = ServerBootstrap.ValidateContent(content, output);
 
         var lines = output.ToString().Split(Environment.NewLine);
         Assert.Contains(lines, line => line.StartsWith("Error\tNo world content\t"));
-        Assert.Contains(lines, line => line.StartsWith("Error\tBroken rules content\tskills/skills.json: ")
-                                       && line.Contains("skill metadata not found in registry"));
+        Assert.Contains(lines, line => line.StartsWith("Warning\tSkill left out\trules/skills\t")
+                                       && line.Contains("isn't there, so the content defines no skill"));
         Assert.Contains("Error\tMalformed spell\trules/spells/cure-light.json, manaCost (spell 16 'cure light')\t" +
                         "is an object; it takes a whole number", lines);
-        Assert.Equal(3, errors);
+        Assert.Equal(2, errors);
     }
 
     /// <summary>

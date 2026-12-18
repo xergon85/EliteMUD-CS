@@ -220,8 +220,9 @@ Keep class data repair separate from deciding how existing characters learn.
 
 ## Skills
 
-The [shipped definitions](../../content/skills/skills.json) and character saves
-use the legacy skill IDs. The skill rows reflect the
+The [shipped skill files](../../content/rules/skills/) and character saves
+use the legacy skill IDs. A file can move within that directory without changing the saved skill.
+The skill rows reflect the
 [legacy ID correction](../intents/31-legacy-skill-ids.md). The spell rows retain
 the earlier snapshot.
 

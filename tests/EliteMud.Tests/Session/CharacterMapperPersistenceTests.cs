@@ -1,14 +1,19 @@
 using EliteMud.Application.Session;
+using EliteMud.Application.Combat;
 using EliteMud.Application.World;
 using EliteMud.Data;
 using EliteMud.Data.Entities;
 using EliteMud.Game;
+using EliteMud.Server;
+using EliteMud.Tests.Skills;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Testing;
 using EliteMud.Tests.Spells;
+using EliteMud.Tests.Ai;
+using EliteMud.Tests.Server;
 using Xunit;
 
 namespace EliteMud.Tests.Session;
@@ -162,6 +167,128 @@ public class CharacterMapperPersistenceTests : IDisposable
         var savedAgain = _dbContext.Characters.Single();
         Assert.Equal(firstSkills, savedAgain.Skills);
         Assert.Equal(firstTimes, savedAgain.LastSkillgainTimes);
+    }
+
+    [Fact]
+    public async Task MovingKickAndDodgeFiles_KeepsSavedPercentagesAndGainTimes_WhenUnavailableAndAfterUse()
+    {
+        var kickGain = DateTime.UtcNow.AddSeconds(-4);
+        var dodgeGain = DateTime.UtcNow.AddSeconds(-5);
+        var account = CreateAccount("moving-skills");
+        _dbContext.Accounts.Add(account);
+        _dbContext.SaveChanges();
+        var character = CreateCharacter("Mover", account.AccountId);
+        character.CharacterClass = "warrior";
+        character.Level = 20;
+        character.Skills = """{"323":70,"318":43}""";
+        character.LastSkillgainTimes =
+            JsonSerializer.Serialize(new Dictionary<string, DateTime>
+            {
+                ["323"] = kickGain,
+                ["318"] = dodgeGain
+            });
+        _dbContext.Characters.Add(character);
+        _dbContext.SaveChanges();
+        _dbContext.ChangeTracker.Clear();
+        character = _dbContext.Characters.Single();
+
+        using var content = new SkillContent();
+        var tree = SkillTree.Shipped();
+        tree.Move(323, "attacks/basic/move.json");
+        tree.Move(318, "defences/move.json");
+        var kick = tree.Remove(323);
+        var dodge = tree.Remove(318);
+        var root = content.Folder(tree, zones: false);
+        var guardDefinition = new MobDefinition(
+            200, "guard", "a guard", "Someone is here.", "Desc", 1, "Human", "None",
+            [], new StatBlock(10, 10, 10, 10, 10, 10), [], 10, 1000, 0, [], null);
+        var guard = new MobInstance(1, guardDefinition);
+        _worldState.Population.Enter(guard, 1);
+
+        var missingRules = ServerBootstrap.BuildRules(root);
+        Assert.Null(missingRules.SkillRegistry.Metadata(SkillType.Kick));
+        Assert.Null(missingRules.SkillRegistry.Metadata(SkillType.Dodge));
+        var unavailablePlayer = CharacterMapper.ToPlayerState(
+            character, 1, _worldState, TestAffects.Definitions, NullLogger.Instance);
+        using (var game = new TestGame(_worldState, new FixedRandom(20), admin: true, content: root))
+        using (var connection = game.Connect(unavailablePlayer))
+        {
+            await game.Type(connection, "kick guard");
+            Assert.Equal(["The kick skill isn't available right now."], connection.Lines());
+            Assert.Null(unavailablePlayer.Fighting);
+            var noDodge = game.Service<CombatCalculator>().DefendAgainstMelee(unavailablePlayer, 10);
+            Assert.False(noDodge.Dodged);
+            Assert.Equal(10, noDodge.Damage);
+
+            game.Leave(connection);
+            CharacterMapper.UpdateCharacterFromPlayerState(character, unavailablePlayer);
+            _dbContext.SaveChanges();
+        }
+
+        _dbContext.ChangeTracker.Clear();
+        character = _dbContext.Characters.Single();
+        var savedWhileUnavailable = CharacterMapper.ToPlayerState(
+            character, 2, _worldState, TestAffects.Definitions, NullLogger.Instance);
+        Assert.Equal(70, savedWhileUnavailable.GetSkill(SkillType.Kick));
+        Assert.Equal(43, savedWhileUnavailable.GetSkill(SkillType.Dodge));
+        Assert.Equal(kickGain, savedWhileUnavailable.GetAllSkillgainTimes()[SkillType.Kick]);
+        Assert.Equal(dodgeGain, savedWhileUnavailable.GetAllSkillgainTimes()[SkillType.Dodge]);
+
+        tree.Add("attacks/basic/move.json", kick);
+        tree.Add("defences/move.json", dodge);
+        tree.WriteTo(root);
+        var rules = ServerBootstrap.BuildRules(root);
+        Assert.Equal("rules/skills/attacks/basic/move.json",
+            rules.SkillRegistry.Metadata(SkillType.Kick)!.Source!.File);
+        Assert.Equal("rules/skills/defences/move.json",
+            rules.SkillRegistry.Metadata(SkillType.Dodge)!.Source!.File);
+        Assert.True(rules.SkillRegistry.TryGetActiveSkill(SkillType.Kick, out _));
+        Assert.True(rules.SkillRegistry.TryGetPassiveSkill(SkillType.Dodge, out _));
+
+        var restoredPlayer = CharacterMapper.ToPlayerState(
+            character, 3, _worldState, TestAffects.Definitions, NullLogger.Instance);
+        using (var game = new TestGame(_worldState, new FixedRandom(20), content: root))
+        using (var connection = game.Connect(restoredPlayer))
+        {
+            Assert.Equal(70, restoredPlayer.GetSkill(SkillType.Kick));
+            Assert.Equal(43, restoredPlayer.GetSkill(SkillType.Dodge));
+            Assert.Equal(kickGain, restoredPlayer.GetAllSkillgainTimes()[SkillType.Kick]);
+            Assert.Equal(dodgeGain, restoredPlayer.GetAllSkillgainTimes()[SkillType.Dodge]);
+
+            await game.Type(connection, "skills");
+            var listed = connection.Lines();
+            Assert.Contains(listed, line => line.Contains("kick", StringComparison.Ordinal)
+                                            && line.Contains("70%", StringComparison.Ordinal));
+            Assert.Contains(listed, line => line.Contains("dodge", StringComparison.Ordinal)
+                                            && line.Contains("43%", StringComparison.Ordinal));
+
+            var dodged = game.Service<CombatCalculator>().DefendAgainstMelee(restoredPlayer, 10);
+            Assert.True(dodged.Dodged);
+            Assert.Equal(0, dodged.Damage);
+            Assert.Equal("You dodge the attack!", dodged.Message);
+
+            await game.Type(connection, "kick guard");
+            Assert.Contains(connection.Lines(), line => line.Contains("Your kick hits a guard", StringComparison.Ordinal));
+            Assert.Equal(990, guard.HitPoints);
+            Assert.Equal(3, restoredPlayer.WaitState);
+            Assert.Equal(70, restoredPlayer.GetSkill(SkillType.Kick));
+            Assert.Equal(43, restoredPlayer.GetSkill(SkillType.Dodge));
+            Assert.Equal(kickGain, restoredPlayer.GetAllSkillgainTimes()[SkillType.Kick]);
+            Assert.Equal(dodgeGain, restoredPlayer.GetAllSkillgainTimes()[SkillType.Dodge]);
+
+            game.Leave(connection);
+            CharacterMapper.UpdateCharacterFromPlayerState(character, restoredPlayer);
+            _dbContext.SaveChanges();
+        }
+
+        _dbContext.ChangeTracker.Clear();
+        var savedAgain = _dbContext.Characters.Single();
+        var reloaded = CharacterMapper.ToPlayerState(
+            savedAgain, 4, _worldState, TestAffects.Definitions, NullLogger.Instance);
+        Assert.Equal(70, reloaded.GetSkill(SkillType.Kick));
+        Assert.Equal(43, reloaded.GetSkill(SkillType.Dodge));
+        Assert.Equal(kickGain, reloaded.GetAllSkillgainTimes()[SkillType.Kick]);
+        Assert.Equal(dodgeGain, reloaded.GetAllSkillgainTimes()[SkillType.Dodge]);
     }
 
     /// <summary>Cure critic used to be called cure serious wounds.</summary>

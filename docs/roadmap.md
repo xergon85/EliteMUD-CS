@@ -59,15 +59,16 @@ Based on work through [damage in spell content](intents/28-content-driven-damage
 
 ## What comes next?
 
-The [formula jobs](plans/spell-jobs.md#formula-safety) first stop runaway
-formulas, then reject invalid numbers before integer conversion. The next proposed
-[ability jobs](plans/spell-jobs.md#ability-identities-and-files) restore legacy
-skill IDs, split skill files and complete the catalog. The [class migration](plans/spell-jobs.md#class-migration-and-training)
-can then reference abilities by slug before learning requirements move to classes.
+The [formula jobs](plans/spell-jobs.md#formula-safety) stop runaway formulas
+and reject invalid numbers before integer conversion. Legacy skill IDs now match the content and saves, and skills
+are split into individual files ([#31](intents/31-legacy-skill-ids.md), [#32](intents/32-individual-skill-files.md)).
+The next proposed [ability job](plans/spell-jobs.md#ability-identities-and-files) completes the catalog. The
+[class migration](plans/spell-jobs.md#class-migration-and-training) can then reference abilities by slug before
+learning requirements move to classes.
 [Training rules](plans/class-training.md) explain what a guildmaster charges
 and why a character can know a spell they cannot currently practice.
 
-The order after the current spell work is open. Two questions matter for a
+The order after the next content jobs is open. Two questions matter for a
 playable game from level 1.
 
 **Can I trust the game to keep my character?** The [session and saving review](reports/architecture-review-2026-11-15.md#f2-one-live-character-per-login-and-saving-behind-a-port)

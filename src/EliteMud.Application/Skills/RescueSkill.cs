@@ -13,7 +13,7 @@ namespace EliteMud.Application.Skills;
 /// - Stops ally's combat, redirects attacker to rescuer
 /// - Both rescuer and attacker become fighting each other
 /// 
-/// Metadata loaded from content/skills/skills.json
+/// Metadata loaded from the skill's content file
 /// </summary>
 public sealed class RescueSkill : ISkillHandler, IFormulaSource
 {
@@ -23,7 +23,7 @@ public sealed class RescueSkill : ISkillHandler, IFormulaSource
     public RescueSkill(SkillMetadataRegistry registry, FormulaEvaluator formulaEvaluator)
     {
         _metadata = registry.GetBySkillType(SkillType.Rescue)
-            ?? throw new InvalidOperationException("Rescue skill metadata not found in registry");
+            ?? throw new SkillMetadataUnavailableException(SkillType.Rescue);
         _formulaEvaluator = formulaEvaluator;
     }
 
@@ -62,7 +62,7 @@ public sealed class RescueSkill : ISkillHandler, IFormulaSource
     }
 
     /// <summary>
-    /// Roll to see if rescue succeeds using Lua formula from skills.json.
+    /// Roll to see if rescue succeeds using its Lua formula.
     /// Formula: "return random(1,101) <= skillPercent"
     /// Legacy formula: random(1, 101) vs skill_percent
     /// Reference: act.offensive.c:625-626

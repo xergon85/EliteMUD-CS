@@ -7,11 +7,11 @@ namespace EliteMud.Server.Adapters.Commands.SetSkill;
 [Command("setskill", Admin = true)]
 internal sealed class SetSkillCommandHandler : ICommandHandler
 {
-    private readonly CommandCatalog _catalog;
+    private readonly SkillMetadataRegistry _skills;
 
-    public SetSkillCommandHandler(CommandCatalog catalog)
+    public SetSkillCommandHandler(SkillMetadataRegistry skills)
     {
-        _catalog = catalog;
+        _skills = skills;
     }
     public async ValueTask<CommandOutcome> HandleAsync(
         CommandRequest command,
@@ -25,8 +25,20 @@ internal sealed class SetSkillCommandHandler : ICommandHandler
         if (string.IsNullOrWhiteSpace(command.Argument))
         {
             await context.Session.SendLineAsync("Usage: setskill <skill> <proficiency>", cancellationToken);
-            await context.Session.SendLineAsync("Available skills: kick, bash, backstab (bs), dodge, parry, tumble, rescue", cancellationToken);
-            await context.Session.SendLineAsync("Multi-attack: 2ndattack, 3rdattack, 4thattack, dualwield", cancellationToken);
+            var available = _skills.GetAll().Select(skill => (skill.Id, skill.Name)).ToDictionary(skill => skill.Id, skill => skill.Name);
+            var ordinary = new[]
+            {
+                (SkillType.Kick, "kick"), (SkillType.Bash, "bash"), (SkillType.Backstab, "backstab (bs)"),
+                (SkillType.Dodge, "dodge"), (SkillType.Parry, "parry"), (SkillType.Tumble, "tumble"),
+                (SkillType.Rescue, "rescue")
+            }.Where(skill => available.ContainsKey((int)skill.Item1)).Select(skill => skill.Item2);
+            var multiAttack = new[]
+            {
+                (SkillType.SecondAttack, "2ndattack"), (SkillType.ThirdAttack, "3rdattack"),
+                (SkillType.FourthAttack, "4thattack"), (SkillType.DualWield, "dualwield")
+            }.Where(skill => available.ContainsKey((int)skill.Item1)).Select(skill => skill.Item2);
+            await context.Session.SendLineAsync($"Available skills: {string.Join(", ", ordinary)}", cancellationToken);
+            await context.Session.SendLineAsync($"Multi-attack: {string.Join(", ", multiAttack)}", cancellationToken);
             await context.Session.SendLineAsync("Proficiency: 0-100", cancellationToken);
             return CommandOutcome.Continue;
         }
@@ -42,8 +54,13 @@ internal sealed class SetSkillCommandHandler : ICommandHandler
         if (!TryParseSkill(skillName, out var skillType))
         {
             await context.Session.SendLineAsync($"Unknown skill: {skillName}", cancellationToken);
-            await context.Session.SendLineAsync("Available skills: kick, bash, backstab (bs), dodge, parry, tumble, rescue", cancellationToken);
-            await context.Session.SendLineAsync("Multi-attack: 2ndattack, 3rdattack, 4thattack, dualwield", cancellationToken);
+            await context.Session.SendLineAsync("Use setskill without arguments to see available skills.", cancellationToken);
+            return CommandOutcome.Continue;
+        }
+
+        if (!_skills.HasSkill(skillType))
+        {
+            await context.Session.SendLineAsync($"The {skillName} skill isn't available right now.", cancellationToken);
             return CommandOutcome.Continue;
         }
 

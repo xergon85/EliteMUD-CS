@@ -1,4 +1,6 @@
 using System.Text.Json;
+using EliteMud.Application.Skills;
+using EliteMud.Application.World.Validation;
 using EliteMud.Game;
 
 namespace EliteMud.Server;
@@ -176,11 +178,20 @@ internal static class RulesContentLoader
         RulesContent rules, IEnumerable<SkillMetadata> skills, IEnumerable<SpellMetadata> spells)
     {
         var known = string.Join(", ", rules.Classes.Keys.Order(StringComparer.Ordinal));
-        return skills.Select(skill => (Kind: "skill", skill.Name, Classes: skill.ClassRestrictions.Keys))
-            .Concat(spells.Select(spell => (Kind: "spell", spell.Name, Classes: spell.ClassRestrictions.Keys)))
-            .SelectMany(entry => entry.Classes
-                .Where(classId => !rules.Classes.ContainsKey(classId))
-                .Select(classId => $"{entry.Kind} '{entry.Name}': class '{classId}' doesn't exist (known: {known})"))
+        var skillErrors = skills.SelectMany(skill => skill.ClassRestrictions
+                .Where(restriction => !rules.Classes.ContainsKey(restriction.Key))
+                .Select(restriction =>
+                {
+                    var finding = new SkillFinding(ContentSeverity.Error, "", skill.Source?.File,
+                        restriction.Value.SourcePath ?? "", skill.Id, skill.Name,
+                        $"class '{restriction.Key}' doesn't exist (known: {known})");
+                    return finding.Detail;
+                }));
+        var spellErrors = spells.SelectMany(spell => spell.ClassRestrictions.Keys
+            .Where(classId => !rules.Classes.ContainsKey(classId))
+            .Select(classId => $"spell '{spell.Name}': class '{classId}' doesn't exist (known: {known})"));
+
+        return skillErrors.Concat(spellErrors)
             .ToList();
     }
 

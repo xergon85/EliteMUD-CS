@@ -23,7 +23,7 @@ namespace EliteMud.Application.Skills;
 /// - Attacker knocked to sitting position
 /// - Attacker gets 2 rounds WAIT_STATE
 /// 
-/// Metadata loaded from content/skills/skills.json
+/// Metadata loaded from the skill's content file
 /// </summary>
 public sealed class BashSkill : ISkillHandler, IFormulaSource
 {
@@ -33,7 +33,7 @@ public sealed class BashSkill : ISkillHandler, IFormulaSource
     public BashSkill(SkillMetadataRegistry registry, FormulaEvaluator formulaEvaluator)
     {
         _metadata = registry.GetBySkillType(SkillType.Bash)
-            ?? throw new InvalidOperationException("Bash skill metadata not found in registry");
+            ?? throw new SkillMetadataUnavailableException(SkillType.Bash);
         _formulaEvaluator = formulaEvaluator;
     }
 
@@ -56,7 +56,7 @@ public sealed class BashSkill : ISkillHandler, IFormulaSource
     public string GetCannotUseMessage(ICombatant user) => $"You must be at least level {MinimumLevel} to bash.";
 
     /// <summary>
-    /// Calculate bash damage using Lua formula from skills.json.
+    /// Calculate bash damage using its Lua formula.
     /// Formula: "return 10"
     /// Legacy: damage(ch, victim, 10, SKILL_BASH)
     /// </summary>
@@ -72,7 +72,7 @@ public sealed class BashSkill : ISkillHandler, IFormulaSource
     }
 
     /// <summary>
-    /// Determine if a bash attack hits the target using Lua formula from skills.json.
+    /// Determine if a bash attack hits the target using its Lua formula.
     /// Formula: "return random(1,101) <= skillPercent"
     /// Legacy: percent = number(1, 101); prob = GET_SKILL(ch, SKILL_BASH);
     /// percent > prob = failure

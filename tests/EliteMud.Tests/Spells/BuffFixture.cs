@@ -4,6 +4,7 @@ using EliteMud.Data.Entities;
 using EliteMud.Game;
 using EliteMud.Server;
 using EliteMud.Tests.Server;
+using EliteMud.Tests.Skills;
 
 namespace EliteMud.Tests.Spells;
 
@@ -63,9 +64,7 @@ internal sealed class BuffFixture : IDisposable
         spells.WriteTo(content);
         if (skills)
         {
-            File.Copy(
-                Path.Combine(RealWorld.RepositoryRoot, "content", "skills", "skills.json"),
-                Path.Combine(Directory.CreateDirectory(Path.Combine(content, "skills")).FullName, "skills.json"));
+            SkillTree.Shipped().WriteTo(content);
         }
 
         return content;

@@ -181,16 +181,17 @@ gameplay. Report all conflicting sources for a duplicate ID and never choose by
 file order. Read existing formats through adapters into the same validation.
 The [content schema](content-schema.md) describes the layouts supported today.
 
-Spells are the first to move ([individual spell files](intents/27-individual-spell-files.md)):
-one file per spell under `rules/spells/`. `ContentDiscovery` owns which files a content
+Spells and skills use individual files ([spells](intents/27-individual-spell-files.md),
+[skills](intents/32-individual-skill-files.md)) under `rules/spells/` and `rules/skills/`.
+`ContentDiscovery` owns which files a content
 type's folder holds, in ordinal order of their paths, and which places it couldn't look
 into. It reads no file, follows no link, skips names starting with a dot, tells a `.json`
 name that isn't a regular file without opening it, and knows no content type
 (`ContentDiscoveryRuleTests`, `ContentDiscoveryTests`). The reader owns each document's version, shape, ID
 claims and findings. Registration, casting and saves know nothing of files. Each
 document carries an integer `version`; a reader refuses one it doesn't know instead
-of guessing from its shape. The next content type brings its folder and its reader.
-Classes and races keep their own reader until they move.
+of guessing from its shape. Skills also use the shared `JsonFields` helpers for written-key handling, while each
+reader keeps its own content policy. Classes, races and progression keep their current readers.
 
 Telling a regular file from a named pipe without opening it needs the file's type,
 which .NET doesn't give. `ContentDiscovery` calls `SystemNative_LStat` in

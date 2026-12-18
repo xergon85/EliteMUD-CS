@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "id": 326,
+  "name": "third attack",
+  "aliases": [],
+  "description": "Passively attack three times per round during combat",
+  "type": "Passive",
+  "category": "Multi-Attack",
+  "minimumLevel": 1,
+  "waitStateRounds": 0,
+  "skillgainCooldown": 0,
+  "classRestrictions": [
+    {
+      "class": "magic-user",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "cleric",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "thief",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "warrior",
+      "minLevel": 12,
+      "maxProficiency": 95,
+      "difficulty": 10
+    },
+    {
+      "class": "psionicist",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "monk",
+      "minLevel": 12,
+      "maxProficiency": 95,
+      "difficulty": 10
+    },
+    {
+      "class": "bard",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "knight",
+      "minLevel": 12,
+      "maxProficiency": 95,
+      "difficulty": 10
+    },
+    {
+      "class": "wizard",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "druid",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "assassin",
+      "minLevel": 12,
+      "maxProficiency": 95,
+      "difficulty": 10
+    },
+    {
+      "class": "ranger",
+      "minLevel": 12,
+      "maxProficiency": 95,
+      "difficulty": 10
+    },
+    {
+      "class": "illusionist",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "paladin",
+      "minLevel": 12,
+      "maxProficiency": 95,
+      "difficulty": 10
+    },
+    {
+      "class": "mariner",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "cavalier",
+      "minLevel": 12,
+      "maxProficiency": 95,
+      "difficulty": 10
+    },
+    {
+      "class": "ninja",
+      "minLevel": 12,
+      "maxProficiency": 95,
+      "difficulty": 10
+    }
+  ],
+  "mechanics": {
+    "activationFormula": "return random(1,140) < skillPercent",
+    "note": "Legacy fight.c:1788-1790 - 3rd attack requires skill > random(1,140)"
+  }
+}
