@@ -124,9 +124,10 @@ limit firing cannot stand in for rejection of a numeric result.
    verify that the same award advances the player exactly once.
    - Tests: `ACapThatIsNoNumber_GivesNoKillerAnything` (a cap of 1/0 at level 10: a player's and a mob's kill give
      nothing, two errors logged by `progression/rules.maxGainFormula`) and
-     `ALevelUpThatIsNoNumber_GivesNothing_UntilMended` (a magic missile kill that crosses the level: hit points work
-     out, mana comes to Infinity at level 10; level, experience, maxima, stats and title are as before, also after a
-     save and a load; with the formula mended, the same award gives level 11 once, experience 0 and 10 more mana).
+     `ALevelUpThatIsNoNumber_GivesNothing_UntilMended` (the hit's own experience brings the hero to the threshold, and
+     the kill's award crosses it: hit points work out, mana comes to Infinity at level 10; level, experience, maxima,
+     stats and title are as before, also once saved through the save queue into SQLite and loaded from it as at
+     login; with the formula mended, the same award gives level 11 once, experience 0 and 10 more mana).
 6. **Existing constraints survive.** Exercise damage, duration, negative
    affect modifiers and saved-affect restoration with valid and invalid
    values. Keep a failed restore recoverable through save and reconnect.

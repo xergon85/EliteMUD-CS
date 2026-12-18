@@ -2,11 +2,17 @@ using System.Text.Json.Nodes;
 using EliteMud.Application.Progression;
 using EliteMud.Application.Session;
 using EliteMud.Application.World;
+using EliteMud.Data;
+using EliteMud.Data.Entities;
+using EliteMud.Data.Repositories;
 using EliteMud.Game;
 using EliteMud.Scripting;
 using EliteMud.Server;
 using EliteMud.Tests.Server;
 using EliteMud.Tests.Spells;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -256,8 +262,8 @@ public sealed class NumericRangeInGameTests : IDisposable
     /// <summary>
     /// A kill that would give a level, whose level-up works out the hit points and then comes to infinity for the mana at
     /// the level it is at: the kill is done, the killer gains nothing from it, neither the level nor the experience nor
-    /// any point, stat or title, also in what is saved and loaded again. With the formula mended, the same award gives
-    /// the level, once.
+    /// any point, stat or title, also once saved to the database and loaded from it as at login. With the formula
+    /// mended, the same award gives the level, once.
     /// </summary>
     [Fact]
     public async Task ALevelUpThatIsNoNumber_GivesNothing_UntilMended()
@@ -266,10 +272,12 @@ public sealed class NumericRangeInGameTests : IDisposable
         var game = Game(Content("progression/level-up/priest.json", PriestMana, Mana), new ScriptedDice());
         var hero = _fixture.Player(game, "Hero", 10, MagicMissile);
         var player = hero.Context.Player;
-        player.Experience = game.Service<PlayerProgression>().ExpNeeded(player);
+        // The hit's own experience, level 1 × 44 damage / 2, isn't the kill's: it is added as the hit lands and brings
+        // the hero to the threshold, so it is the kill's award that crosses it
+        var needed = game.Service<PlayerProgression>().ExpNeeded(player);
+        player.Experience = needed - 22;
         player.Title = "the veteran";
-        // The hit's own experience, level 1 × 44 damage / 2, isn't the kill's: it is added as the hit lands
-        var before = Snapshot(player) with { Experience = player.Experience + 22 };
+        var before = Snapshot(player) with { Experience = needed };
         var guard = _fixture.Guard();
         guard.HitPoints = 1;
         var award = Math.Max(1, guard.Experience / 4);
@@ -283,9 +291,7 @@ public sealed class NumericRangeInGameTests : IDisposable
         var failure = Assert.IsType<FormulaEvaluationException>(error.Exception);
         Assert.Equal(("level-up/priest.manaGain", FormulaFailure.WrongResult), (failure.FormulaName, failure.Reason));
         Assert.Contains("came to Infinity, which is no number", failure.Message);
-        var saved = BuffFixture.Character(null);
-        CharacterMapper.UpdateCharacterFromPlayerState(saved, player);
-        var loaded = CharacterMapper.ToPlayerState(saved, 2, _fixture.World, TestAffects.Definitions, NullLogger.Instance);
+        var loaded = await SavedAndLoaded(player);
         Assert.Equal(before, Snapshot(loaded));
 
         var mended = Game(Content("progression/level-up/priest.json", PriestMana, PriestMana), new ScriptedDice());
@@ -298,6 +304,43 @@ public sealed class NumericRangeInGameTests : IDisposable
     }
 
     // ===== Helpers =====
+
+    /// <summary>
+    /// The player saved as the game saves one, through the save queue and the character repository into SQLite, and
+    /// loaded back from the database as at login.
+    /// </summary>
+    private async Task<PlayerState> SavedAndLoaded(PlayerState player)
+    {
+        await using var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        await using var services = new ServiceCollection()
+            .AddDbContext<EliteMudDbContext>(options => options.UseSqlite(connection))
+            .AddScoped<ICharacterRepository, CharacterRepository>()
+            .BuildServiceProvider();
+        int id;
+        using (var scope = services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<EliteMudDbContext>();
+            db.Database.EnsureCreated();
+            var account = new Account { Username = "test", PasswordHash = "x" };
+            db.Accounts.Add(account);
+            db.SaveChanges();
+            var character = BuffFixture.Character(null);
+            (character.CharacterId, character.AccountId) = (0, account.AccountId);
+            db.Characters.Add(character);
+            db.SaveChanges();
+            id = character.CharacterId;
+        }
+
+        using (var queue = new CharacterSaveQueue(services, new GameStateGate(), NullLogger<CharacterSaveQueue>.Instance))
+        {
+            Assert.True(await queue.QueueSaveAndWaitAsync(id, player));
+        }
+
+        using var load = services.CreateScope();
+        var stored = await load.ServiceProvider.GetRequiredService<ICharacterRepository>().GetByIdAsync(id);
+        return CharacterMapper.ToPlayerState(stored!, 2, _fixture.World, TestAffects.Definitions, NullLogger.Instance);
+    }
 
     private sealed record Progress(
         int Level, int Experience, int MaxHitPoints, int MaxMana, int MaxMovement, string? Title, int Strength,
