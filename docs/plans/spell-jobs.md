@@ -2,10 +2,12 @@
 
 _18 December 2026 · [Spell work, #31](https://github.com/xergon85/EliteMUD-CS/issues/31)_
 
-**Resume with `formula-limit`.** A runaway formula can freeze the game for
-everyone. Once that fix merges, pick up `numeric-range-validation` so invalid
-numbers use the same recovery paths. With [legacy skill IDs restored](../intents/31-legacy-skill-ids.md),
-move to individual skill files and the ability catalog before sending `class-file-migration`.
+**Next, move to [individual skill files](#1-individual-skill-files-individual-skill-files).**
+[Formula limits](../intents/29-formula-limit.md) and
+[numeric range validation](../intents/30-numeric-range-validation.md) have shipped.
+Once the [legacy skill ID correction](../intents/31-legacy-skill-ids.md) merges,
+move skills into individual files, then build the ability catalog before
+sending `class-file-migration`.
 
 **Independent spell work.** Reproduce the [cure recovery issue](../reference/spell-and-skill-status.md#healing-and-recovery)
 before adding more heals. Blindness remains the next proposed new spell
