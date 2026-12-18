@@ -1,6 +1,6 @@
 # Class files and training rules
 
-_17 December 2026 · Design direction and proposed jobs · [Planning overview](spell-jobs.md#class-migration-and-training)_
+_18 December 2026 · Design direction and proposed jobs · [Planning overview](spell-jobs.md#class-migration-and-training)_
 
 A level 22 Psionicist with five levels of Wizard asks a guildmaster to practice
 Quick Fix. The Psionicist can learn it. The Wizard cannot yet, but brings the
@@ -35,6 +35,19 @@ Discover subdirectories recursively. Identity comes from the stable string
 prime stats, exceptional Strength flag, THAC0 divisor and all 40 title pairs.
 Keep race choices in the race's allowed class list.
 
+At migration, require a `family` slug resolved to a typed definition under
+`rules/class-families/`. Keep the shared base of 11 in character creation.
+Ranger's class file contributes the following data for a later creation job.
+
+```json
+{
+  "family": "warrior",
+  "startingModifiers": { "str": 2, "con": 2 },
+  "startingSkills": [{ "skill": "hunt", "proficiency": 75 }]
+}
+```
+
+Hunt can resolve while planned. Loading the class grants nothing.
 After the file move, add a `training` section. This is a fragment of Wizard
 showing one future spell entry, not a complete loadable class.
 
@@ -44,27 +57,25 @@ showing one future spell entry, not a complete loadable class.
   "id": "wizard",
   "training": {
     "spells": [
-      { "id": 68, "minLevel": 8, "maxProficiency": 75, "practiceFactor": 3 }
+      { "spell": "quick-fix", "minLevel": 8, "maxProficiency": 75, "practiceFactor": 3 }
     ],
     "skills": []
   }
 }
 ```
 
-Use the port's stable numeric ID in the corresponding list. Require every
-entry field explicitly. Omit an ability the class cannot teach. Reject a null
-level, duplicate IDs within a list, unknown fields and invalid numbers.
-Check every entry and report its file, class, index and field. A spell can
-exist with no teacher. Do not invent a class row for item or quest magic.
+Use `spell` and `skill` slugs in their respective lists. Resolve them through
+the [ability files](spell-jobs.md#ability-identities-and-files). Keep numeric
+IDs for persistence. Require every entry field explicitly. Omit an ability
+the class cannot teach. Reject a null level, duplicate references within a
+list, unknown fields and invalid numbers. Report the file, class, index and
+field. Abilities with no teacher can still exist.
 
-**Proposed migration boundary.** Move only abilities present in the port
-at each cutover. Check the original tables as each further ability arrives.
-Keep unimplemented names in the [catalog](../reference/spell-and-skill-status.md).
-A typo in a training reference should produce an error in `--validate` and a
-prominent startup finding. Disable the affected training entry while keeping
-the class and unrelated spells usable. Distinguish a known but unavailable
-spell from an unknown ID. Keep failures in essential class data fatal.
-Settle the handling of unresolved references before the first ownership change.
+Move the complete set of teachable legacy rows for each ability kind at
+its cutover. Planned and disabled references are valid but unavailable for
+practice. A typo is an error. For training entries, the proposed recovery is
+to flag the error at startup and in `--validate`, disable that entry and keep
+unrelated entries usable. Keep failures in essential class data fatal.
 
 ## How class contributions combine
 
@@ -120,7 +131,7 @@ These are proposals. The [content schema](../content-schema.md) describes the ru
 
 ### Class files
 
-Follow `LegacyRulesImporter` through export, `RulesContentLoader` and character
+After `ability-catalog`, follow `LegacyRulesImporter` through staged export, `RulesContentLoader` and character
 creation. Reuse `ContentDiscovery` from #185. Compare every loaded class before
 and after the move. Move Wizard into a subdirectory, create a character, save
 and reconnect. Check duplicate IDs, duplicate menu keys, a broken XP reference
@@ -130,8 +141,7 @@ two copies. Leave training ownership and race file locations unchanged.
 ### Spell learning data
 
 Start from [the seven-spell audit](../reference/spell-and-skill-status.md#class-data-and-improvement).
-Check every shipped spell on the actual base, including Mind Jab and Gravity
-Focus if merged. Transpose the three arrays in `spellconst.c` using spell ID
+Check the full catalog, including Mind Jab and Gravity Focus. Transpose the three arrays in `spellconst.c` using spell ID
 minus one and legacy class number minus one. Compare all eligible rows.
 Move the data and remove spell `classRestrictions` and `minimumLevel` together.
 Retire their reader and old reference checks. Explain rejected old files to
@@ -143,8 +153,9 @@ item levels and existing proficiency untouched.
 
 Audit each skill's execution checks before moving its training data.
 [Map the IDs](../reference/spell-and-skill-status.md#skills) by behavior.
-Legacy 328 is Parry while the port uses 328 for Fourth Attack. Prove both
-survive a save and reload with the right proficiency. Move skill access once
+By this point the ID correction has restored Parry to 328 and Fourth Attack
+to 327. Verify both slugs resolve to those IDs and saved proficiency survives
+the class data move. Move skill access once
 and preserve any genuine execution requirement. Check mob callers separately.
 
 ### Training lookup and use

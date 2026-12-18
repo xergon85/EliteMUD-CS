@@ -80,7 +80,7 @@ perform the same action without typing a command?
 Keep one file per command in Application, with its names, checks, behaviour and
 messages together. See the [command migration](plans/command-architecture.md)
 for how existing handlers move across. Share the action through
-`ICombatant` so players and mobs follow the same rules. Keep a choice specific to one
+`ICombatant` today so players and mobs follow the same rules. Keep a choice specific to one
 command there until another use needs it. Bash's target priority is one such choice.
 
 **Make impossible combinations unrepresentable where practical.** Damage to another character takes
@@ -236,7 +236,28 @@ Resolve values that can fail before committing the changes that depend on them. 
 once and use the result. A second evaluation can turn a checked roll into a different
 one. Keep the decision about costs in casting and the meaning of duration in the effect.
 
+## Character design target
+
+Use one abstract `Character` with two direct, sealed subclasses,
+`PlayerCharacter` and `MobCharacter`. This lets a player save require a
+player at compile time. Composed objects own shared gameplay rules. Adding
+a new shared action should require no edits to either subclass.
+
+Retire `ICombatant` when `Character` can serve its callers. Preserve the
+intent of `CharacterRuleTests` throughout. Shared commands, skills and spells
+must work without depending on either concrete subclass or a connection.
+
 ## Keep identity across time
+
+Each live character is an individual. Two guards spawned from one definition
+have separate memories. A guard remembers an attacker by persistent player
+character ID across logout and login. A replacement guard starts with no
+such memory. Reconnecting before extraction restores control of the same
+live character, including changes made while linkless.
+
+Control can change without changing either character. Losing the connection
+while switched releases the mob to its AI and leaves the original player
+character linkless. These are [design targets](vision/game-architecture/characters.md).
 
 Use stable IDs for [learned spells](intents/19-spell-id.md). A missing definition can
 make a spell unavailable while the character still remembers it. Keep old names and

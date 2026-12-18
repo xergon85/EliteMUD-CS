@@ -59,8 +59,11 @@ Based on work through [damage in spell content](intents/28-content-driven-damage
 
 ## What comes next?
 
-The [spell and class overview](plans/spell-jobs.md#class-migration-and-training)
-proposes moving class files first, then moving spell and skill learning data.
+The [formula jobs](plans/spell-jobs.md#formula-safety) first stop runaway
+formulas, then reject invalid numbers before integer conversion. The next proposed
+[ability jobs](plans/spell-jobs.md#ability-identities-and-files) restore legacy
+skill IDs, split skill files and complete the catalog. The [class migration](plans/spell-jobs.md#class-migration-and-training)
+can then reference abilities by slug before learning requirements move to classes.
 [Training rules](plans/class-training.md) explain what a guildmaster charges
 and why a character can know a spell they cannot currently practice.
 

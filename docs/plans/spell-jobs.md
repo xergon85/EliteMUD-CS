@@ -1,11 +1,11 @@
 # Planning spell and class jobs
 
-_17 December 2026 · [Spell work, #31](https://github.com/xergon85/EliteMUD-CS/issues/31)_
+_18 December 2026 · [Spell work, #31](https://github.com/xergon85/EliteMUD-CS/issues/31)_
 
-**Resume with the class file migration.** All 17 classes exist. Move them
-without changing which spells anyone learns. Then move learning data into
-classes before copying more spell definitions. See [Class files and training rules](class-training.md)
-for the proposed JSON, legacy sources and test cases.
+**Resume with `formula-limit`.** A runaway formula can freeze the game for
+everyone. Once that fix merges, pick up `numeric-range-validation` so invalid
+numbers use the same recovery paths. Next, [restore legacy skill IDs](#ability-identities-and-files)
+and build the ability catalog before sending `class-file-migration`.
 
 **Independent spell work.** Reproduce the [cure recovery issue](../reference/spell-and-skill-status.md#healing-and-recovery)
 before adding more heals. Blindness remains the next proposed new spell
@@ -19,50 +19,144 @@ to find the original behavior in the [source index](../reference/legacy-skills-a
 Check the snapshot revision against main. A playable entry can still lack a
 legacy behavior, and a skill definition alone doesn't make a skill playable.
 
-1. Check the latest main, the active job and the newest [intent](../intents/).
-   The last confirmed base here is [#185](https://github.com/xergon85/EliteMUD-CS/pull/185)
-   (`2dde7cc`). [#184](https://github.com/xergon85/EliteMUD-CS/pull/184) added
-   validation and #185 moved spells to individual files. A checkout with only
-   seven spells in one bundle predates that move.
-2. **Sent** — `content-driven-damage` migrates Magic Missile, Burning Hands and
-   Lightning Bolt together, drops `damageFormula` without an adapter and adds
-   Mind Jab and Gravity Focus through content. Check what actually merged before
-   relying on its targeting and preparation interfaces. Mind Jab allows a mental
-   save for half. Gravity Focus allows no save. Both face magic resistance.
+1. Check main and the newest [intent](../intents/). The last confirmed base is
+   [#186](../intents/28-content-driven-damage.md) (`0dcf5f4`). It moved Magic
+   Missile, Burning Hands and Lightning Bolt to the damage effect and removed
+   `damageFormula`. Mind Jab and Gravity Focus bring the shipped total to nine.
+   The seven-spell status snapshot predates those additions.
+2. **Drafts** — look up the two formula jobs and `class-file-migration` under
+   `projects/elitemud-cs/jobs/`. Check each draft against the latest merged
+   code before sending it. The [formula jobs](#formula-safety) share failure
+   handling but have separate acceptance tests.
 3. **Proposed** — choose a row below. Read [architecture](../architecture.md),
    [the spell decisions](../vision/content-driven-spells.md#decisions-to-carry-forward)
    and the indicated examples. Confirm the open choice with the owner before
    making it a job requirement. Use real legacy spells for playable examples
    and invented spells for tests.
 
+## Formula safety
+
+### 1. Stop runaway formulas (`formula-limit`)
+
+Start at `FormulaEvaluator.Evaluate` in [Scripting](../../src/EliteMud.Scripting/).
+Give each evaluation a finite instruction budget and guard against recursion.
+Stop the Lua execution itself. A caller timeout can leave the evaluator locked.
+Keep world scripts and numeric range changes outside this job.
+
+- Run loop and recursion probes in isolation with an external deadline. Check
+  that startup and `--validate` identify the formula and a fresh evaluation works.
+- Try a spell that passes the level 1 sample and loops at level 20. The caster
+  keeps the wait, spends no mana, starts no fight and can issue another command.
+- Trace failures through active and passive skills, saved affect restoration
+  and level gains. Verify that a failed restore leaves the save recoverable
+  and a failed gain leaves no partial advancement.
+
+### 2. Reject invalid numbers (`numeric-range-validation`)
+
+Start after `formula-limit` merges. Follow `FormulaChecker` and
+`FormulaEvaluator.EvaluateInt` to the shared `WholeNumber` check in
+[FormulaSlot.cs](../../src/EliteMud.Scripting/FormulaSlot.cs). Require a finite
+result within the inclusive signed Int32 range before truncating toward zero.
+Keep stricter field limits, raw `EvaluateNumber` and downstream arithmetic unchanged.
+
+- Accept both endpoints. Reject −2147483648.5, 2147483647.5, NaN and either
+  infinity. Damage and duration still reject −0.5. Signed modifiers stay valid
+  and a valid negative heal restores zero HP.
+- Compare startup and `--validate` with failures reached only during play.
+  Exercise Cure Light, Kick, Dodge after activation and a failed mana gain
+  after the HP calculation succeeds. Check the player sees the failure where
+  appropriate and that no partial gain survives a save and reload.
+
+## Ability identities and files
+
+These are proposed jobs in dependency order. A Ranger starts with Hunt at
+75%. The class file needs a valid reference to Hunt even while Hunt has no
+handler. The skill file itself supplies that identity. There is no second
+list of abilities for builders to synchronize.
+
+### 1. Restore legacy skill IDs (`legacy-skill-ids`)
+
+Compare the [skill table](../reference/spell-and-skill-status.md#skills)
+with `spells.h` by name and behavior. Restore original numbers everywhere
+they are used, including handlers, combat, commands, mob data, fixtures and
+persistence. Verify all 12 current entries, including Tumble. Parry moves
+from 361 to 328, Fourth Attack from 328 to 327, Third Attack from 327 to 326
+and Second Attack from 326 to 304. Treat this as one change so overlapping
+numbers cannot redirect an ability. Verify spell IDs stay unchanged.
+
+Only test characters exist. A clean break with the old skill numbers is
+acceptable. Avoid a permanent translation table. Before switching, choose
+and document a one-time reset of affected test proficiencies or a remap from
+an untouched snapshot. Never silently reinterpret Fourth Attack as Parry.
+Prove new grants, use, save and reload agree on each ID. Preserve unrelated
+character data. Reserve legacy IDs for their original meanings. Choose
+non-conflicting ranges for original abilities before assigning any.
+
+### 2. Individual skill files (`individual-skill-files`)
+
+After the ID correction, move the skill bundle to one versioned document per
+skill under `content/rules/skills/`. Follow [#185](../intents/27-individual-spell-files.md)
+for recursive discovery, paths, duplicate claims and validation. Compare
+loaded definitions and gameplay with the corrected bundle. Move a file,
+reload a saved character and exercise active and passive skills. Keep
+learning requirements where they are until the class data jobs.
+
+### 3. Complete the ability catalog (`ability-catalog`)
+
+After individual skill files, make the spell and skill files the catalog.
+Start from [the status snapshot](../reference/spell-and-skill-status.md).
+Cover all **111 named spells and 88 named skills**, including entries without
+an active legacy registration. Verify the nine spells from #186 still cast.
+A planned Hunt definition could be as small as this.
+
+```json
+{ "version": 1, "id": 334, "slug": "hunt", "name": "Hunt", "status": "planned" }
+```
+
+- Numeric IDs identify abilities in play and saves. Stable slugs identify
+  them in authored references. A file move or display rename changes neither.
+  Reject duplicate IDs and duplicate slugs within each kind across all states.
+- Proposed states are `planned` for identity only, `active` for fully validated
+  playable definitions and `disabled` for intentional unavailability. Settle
+  document versioning and the transition for existing entries like Tumble
+  (grantable metadata without gameplay) when shaping this job.
+- Bind typed references from the loaded files. A recognized unavailable
+  ability can be referenced without enabling use, training or starting grants.
+  An unknown slug is an error. An active definition with broken mechanics
+  must fail validation. Never infer planned status from missing fields.
+- Test startup, `--validate`, lookup, saves and restoration. Adding planned
+  Cure Blind must not steal the playable `cast 'cure'` abbreviation. Check
+  that activating a planned ability uses its existing identity. Avoid
+  requiring a handler for every planned skill.
+
 ## Class migration and training
 
-Only the damage job above has been sent. The rows below are proposed job
-boundaries. Each data move leaves a single authoring location for that kind
-of ability. See [training ownership](../architecture.md#who-owns-training).
+The [class file plan](class-training.md#class-files) follows `ability-catalog`.
+Stage imports separately for review. Keep [learning ownership](../architecture.md#who-owns-training)
+separate from initial grants and spell execution.
 
 | Proposed job | Needs | What proves it works |
 | --- | --- | --- |
-| 1. [Move class files](class-training.md#class-files) | #185 discovery | All 17 versioned files load under `rules/classes/`. Moving a file preserves creation, titles, progression and saved identity. No training changes. |
-| 2. [Move spell learning data](class-training.md#spell-learning-data) | 1 and the final damage catalog | Correct legacy rows in `training.spells`. Retire spell-side learning fields in the same change. A Cleric granted Bless early can still cast it. |
-| 3. [Move skill learning data](class-training.md#skill-learning-data) | 1 and a skill ID and execution audit | Fill `training.skills` with port IDs. Preserve actual skill use requirements and saved knowledge. Reuse the checks from 2. |
-| 4. [Resolve training and show it](class-training.md#training-lookup-and-use) | 2 and 3 | One shared policy computes eligibility, price, ceiling and factor. Verify Quick Fix in both class orders, then exercise the skill and spell lists. No spending. |
+| 1. [Move class files](class-training.md#class-files) (`class-file-migration`) | Ability catalog | All 17 classes bind typed families and starting skill slugs. Ranger resolves planned Hunt. Starting modifiers and skills remain data only. |
+| 2. [Move spell learning data](class-training.md#spell-learning-data) | 1 | Import all teachable legacy rows into `training.spells` by slug, including planned spells. Retire spell-side learning fields together. A Cleric granted Bless early can still cast it. |
+| 3. [Move skill learning data](class-training.md#skill-learning-data) | 1 and a skill execution audit | Fill `training.skills` by slug for the full catalog. Preserve genuine use requirements. Reuse the checks from 2. |
+| 4. [Resolve training and show it](class-training.md#training-lookup-and-use) | 2 and 3 | One policy computes eligibility, price, ceiling and factor. Check Quick Fix in both class orders. Only available abilities can be practiced. |
 | 5. [Gate improvement through use](class-training.md#training-lookup-and-use) | 4 | An extra ability still works but cannot improve. Restoring eligibility allows gains up to the cap. Decide the gain roll separately. |
 | 6. [Earn and save sessions](levelling-and-classes.md#practice-sessions) | Existing progression, independent of 1–5 | Level-up awards sessions once. The balance survives reconnect and stays at or below 100. |
 | 7. [Practice at a guild](class-training.md#sessions-and-guild-practice) | 4 and 6 | The price shown is the price paid. A failed check spends nothing. One successful practice saves gold, sessions and proficiency together. |
 
-The spell content batch can resume after job 2 and the cure check. It needn't
-wait for a working guild. Full multiclass play, disciplines and race file
-migration are outside this sequence.
+Applying starting modifiers and skills belongs to a later character creation
+job. Family access rules, playable multiclass characters, disciplines and race
+file migration are separate. The spell content batch can resume after the
+spell learning data move and the cure check without waiting for guilds.
 
 ## Which mechanics cover the most spells?
 
 The [catalog](../reference/spell-and-skill-status.md#spells) has 111 names.
 The [registration audit](../reference/legacy-spell-defenses.md#what-was-counted)
-finds 97 active IDs. Subtract seven shipped spells and the two additions in
-the sent job. That leaves **88 registered candidates** if the job lands as
-planned. The three migrations add no IDs. These are counts of legacy behaviors,
-not estimates of engineering effort or a promise of class access.
+finds 97 active IDs. With nine shipped spells at #186, **88 registered
+candidates** remain. The counts describe legacy behaviors. Effort and class
+access still need checking for each spell.
 
 Each ID appears once below, grouped by the main work still needed. The
 [damage table](../reference/legacy-spell-defenses.md#damage) lists the save
@@ -72,7 +166,7 @@ families. The catalog gives the behavior of each named spell.
 | --- | ---: | --- |
 | Single-target damage definitions | 21 | 7 physical, 6 magic and 8 mental. Level and dice suffice. Set aside Arc Fire (6-beat wait) and Mind Blade (no mortal class entry), leaving **19** to try first. |
 | Timed conditions | 17 | 13 beneficial or utility conditions and 4 hostile ones. Each needs a rule that observes it. See below. |
-| Area damage | 10 | 5 use the proposed formula inputs. Fire, Gas, Frost, Acid and Lightning Breath also need current caster HP. Dragon Breath uses level. |
+| Area damage | 10 | 5 use the existing formula inputs. Fire, Gas, Frost, Acid and Lightning Breath also need current caster HP. Dragon Breath uses level. |
 | Numeric buffs | 7 | Vorpal Plating and Mage Gauntlets fit the ally pattern. Mystic Shield, Mystical Coat and Phase Blur need explicit self targeting. Holy Wrath also needs a recast decision. Strength accumulates. |
 | Direct damage exceptions | 6 | Chill Touch and Spectre Touch combine effects. Dispel Evil, Death Strike, Drain Life and Energy Drain have distinct exceptions. |
 | Healing definitions | 4 | Quick Fix, Flesh Restore and Flesh Anew fit the heal operation. Word of Healing needs sitting as a minimum position. |
@@ -100,7 +194,7 @@ and two ally buffs give **24 candidates** without an obvious new mechanic.
 Keep the first sample small. Quick Fix heals 1d6 and reuses Cure Light wording.
 Vorpal Plating grants −30 AC with a starting counter of 12. Phase Knife tests a mental save at
 level 1 and Shocking Grasp tests a physical save with flat damage dice plus 5.
-Check IDs 68, 67, 94 and 37 in the catalog. Run `--validate`, teach each with
+Activate the existing definitions for IDs 68, 67, 94 and 37. Run `--validate`, teach each with
 `setspell`, cast it and check the messages, cost and results. A builder should
 need no edits to casting or combat. Add the rest in batches as useful.
 

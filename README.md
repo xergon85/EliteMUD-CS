@@ -118,18 +118,44 @@ The importer accepts `--no-rooms`, `--no-zones`, `--no-mobs`, and
 
 ## Solution Layout
 
-| Path | Responsibility |
+[EliteMUD.sln](EliteMUD.sln) has two entry points. Run **Server** to play or
+**Cli** to import legacy content. Gameplay currently spans **Game** and
+**Application**.
+
+| Project | What lives here today |
 | --- | --- |
-| `src/EliteMud.Server` | Telnet host, session loop, adapters, startup, and content loading |
-| `src/EliteMud.Application` | Commands, authentication, combat orchestration, AI, skills, spells, and world state |
-| `src/EliteMud.Game` | Core domain models and gameplay calculations |
-| `src/EliteMud.Data` | EF Core SQLite context, repositories, entities, and migrations |
-| `src/EliteMud.Scripting` | MoonSharp Lua hooks and formula evaluation |
-| `src/EliteMud.Legacy` | Legacy world parsers and import services |
-| `src/EliteMud.Cli` | Command-line legacy content importer |
-| `tests/EliteMud.Tests` | xUnit test suite and fixtures |
-| `content` | Versioned world and gameplay definitions |
-| `zones` | Grouped legacy zone content |
+| [EliteMud.Server](src/EliteMud.Server) | Loads content, accepts Telnet connections, queues input and output, schedules game ticks and coordinates saves. |
+| [EliteMud.Application](src/EliteMud.Application) | Runs commands, combat, skills, spells and mob AI. Tracks the live world and handles login and character mapping. |
+| [EliteMud.Game](src/EliteMud.Game) | Defines characters, items, rooms and game rules. Implements shared calculations such as regeneration and combat rolls. |
+| [EliteMud.Data](src/EliteMud.Data) | Stores accounts and characters in SQLite through EF Core. Owns repositories and database migrations. |
+| [EliteMud.Scripting](src/EliteMud.Scripting) | Checks and evaluates Lua formulas and runs script hooks through MoonSharp. |
+| [EliteMud.Generators](src/EliteMud.Generators) | Checks stat definitions and generates their registration code when Application builds. |
+| [EliteMud.Cli](src/EliteMud.Cli) | Provides the `import` and `group` commands for legacy world content. |
+| [EliteMud.Legacy](src/EliteMud.Legacy) | Parses the original world files and converts them into content the C# game understands. |
+| [EliteMud.Tests](tests/EliteMud.Tests) | Exercises gameplay, content loading and persistence. Architecture tests guard dependencies between systems. |
+
+World and rule definitions live in `content/`. Grouped legacy zone files live in `zones/`.
+
+### Following a command
+
+When a player types `bash guard`, Server queues the line. Application's
+[BashCommand](src/EliteMud.Application/Commands/BashCommand.cs) decides whether
+the player means a character or a door. The attack uses Game's
+[ICombatant](src/EliteMud.Game/ICombatant.cs) contract for both players and mobs.
+Server delivers the resulting messages to connected players.
+
+### Where we want to take this
+
+The [game architecture discussion](docs/vision/game-architecture.md) starts with
+a goal of running a complete encounter in **Game** without starting a Telnet
+server or opening a database. Server would decide when a combat round starts.
+Game would decide who acts, what happens and what each character sees.
+
+The [planned content editor](docs/vision/content-tooling-and-export.md) should
+use the same content checks as the server and CI. A builder previewing a mob
+should also get the same effective stats the game uses in combat. A shared
+content library is one option. Whether Application still needs a separate
+project depends on which workflows the server and website end up sharing.
 
 ## Documentation
 
