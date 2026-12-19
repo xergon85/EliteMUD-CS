@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using EliteMud.Game;
 
 namespace EliteMud.Legacy.Import;
 
@@ -56,15 +57,17 @@ public sealed partial class LegacyRulesImporter
 
     /// <summary>
     /// Read the legacy source under <paramref name="legacyRoot"/> (its src/ folder) and write the rules content
-    /// under <paramref name="contentPath"/>: classes/, races/, progression/xp-curves/ and progression/level-up/.
+    /// into a fresh staging directory, using the supplied canonical skill catalog for starting skill identity.
     /// <paramref name="config"/> defaults to <paramref name="contentPath"/>/meta/legacy-import.json.
     /// </summary>
     public async ValueTask<LegacyImportLog> ImportAsync(
         string legacyRoot,
         string contentPath,
         CancellationToken cancellationToken,
+        AbilityCatalog<SkillId> skills,
         LegacyImportConfig? config = null)
     {
+        contentPath = CheckStaging(contentPath);
         var log = new LegacyImportLog();
         config ??= LoadConfig(contentPath, log);
         var source = new LegacySource(ResolveSourcePath(legacyRoot));
@@ -76,38 +79,59 @@ public sealed partial class LegacyRulesImporter
         var xpCurves = BuildXpCurves(classes, maxMortalLevel, log);
         var profiles = ReadLevelUpProfiles(source, defines, classNames, log);
         var primeStats = ReadPrimeStats(source, defines, classNames, log);
+        var modifiers = ReadStartingModifiers(source, defines, classNames, log);
+        var grants = ReadStartingSkills(source, defines, classNames, skills, log);
         var thac0 = ReadThac0Divisors(source, defines, classNames, log);
         var races = ReadRaces(source, defines, classNames, classes, config, log);
 
         var classContents = classes.Values
             .OrderBy(c => c.Number)
-            .Select(c => new ClassRulesContent(
-                c.Id,
-                c.Name,
-                c.Abbreviation,
-                c.Number,
-                // Legacy CON_QCLASS: letter 'a' + class number - 1 (interpreter.c)
-                ((char)('a' + c.Number - 1)).ToString(),
-                xpCurves.Single(curve => curve.Classes.Contains(c.Id)).Id,
-                profiles.SingleOrDefault(profile => profile.Classes.Contains(c.Id))?.Id
-                    ?? throw new InvalidDataException($"class {c.Id} is in no advance_level() case"),
-                primeStats.TryGetValue(c.Id, out var prime) ? prime.Stats : Array.Empty<string>(),
-                prime?.StrengthBonus ?? false,
-                thac0.TryGetValue(c.Id, out var divisor)
-                    ? divisor
-                    : throw new InvalidDataException($"class {c.Id} is in no get_thaco() case"),
-                c.Titles))
+            .Select(c =>
+            {
+                var prime = RequiredClassCase(primeStats, c.Id, "improve_abilities");
+                return new ClassRulesContent(
+                    1,
+                    c.Id,
+                    ClassFamily(c.Number, defines),
+                    c.Name,
+                    c.Abbreviation,
+                    c.Number,
+                    // Legacy CON_QCLASS: letter 'a' + class number - 1 (interpreter.c)
+                    ((char)('a' + c.Number - 1)).ToString(),
+                    xpCurves.Single(curve => curve.Classes.Contains(c.Id)).Id,
+                    profiles.SingleOrDefault(profile => profile.Classes.Contains(c.Id))?.Id
+                        ?? throw new InvalidDataException($"class {c.Id} is in no advance_level() case"),
+                    prime.Stats,
+                    prime.StrengthBonus,
+                    thac0.TryGetValue(c.Id, out var divisor)
+                        ? divisor
+                        : throw new InvalidDataException($"class {c.Id} is in no get_thaco() case"),
+                    RequiredClassCase(modifiers, c.Id, "roll_abilities"),
+                    grants.GetValueOrDefault(c.Id) ?? [],
+                    c.Titles);
+            })
             .ToList();
 
-        await WriteAllAsync(Path.Combine(contentPath, "classes"), classContents, c => c.Id, log, cancellationToken);
-        await WriteAllAsync(Path.Combine(contentPath, "races"), races, r => r.Id, log, cancellationToken);
-        await WriteAllAsync(Path.Combine(contentPath, "progression", "xp-curves"), xpCurves, c => c.Id, log, cancellationToken);
-        await WriteAllAsync(Path.Combine(contentPath, "progression", "level-up"), profiles, p => p.Id, log, cancellationToken);
+        foreach (var id in classContents.Select(c => c.Id).Concat(races.Select(r => r.Id))
+                     .Concat(xpCurves.Select(c => c.Id)).Concat(profiles.Select(p => p.Id)))
+        {
+            if (!ExportSlug().IsMatch(id))
+                throw new InvalidDataException($"'{id}' cannot name a staged rules file");
+        }
 
-        Directory.CreateDirectory(Path.Combine(contentPath, "meta"));
-        await log.SaveAsync(Path.Combine(contentPath, "meta", "legacy-rules-import-log.txt"), cancellationToken);
+        await WriteAllAsync(contentPath, "rules/classes", classContents, c => c.Id, cancellationToken);
+        await WriteAllAsync(contentPath, "rules/class-families", LegacyFamilies.Select(entry => entry.Family), f => f.Id, cancellationToken);
+        await WriteAllAsync(contentPath, "races", races, r => r.Id, cancellationToken);
+        await WriteAllAsync(contentPath, "progression/xp-curves", xpCurves, c => c.Id, cancellationToken);
+        await WriteAllAsync(contentPath, "progression/level-up", profiles, p => p.Id, cancellationToken);
+
+        await using var output = CreateStageOutput(contentPath, "meta", "legacy-rules-import-log.txt");
+        await log.WriteAsync(output, cancellationToken);
         return log;
     }
+
+    private static T RequiredClassCase<T>(Dictionary<string, T> cases, string id, string rule) =>
+        cases.TryGetValue(id, out var value) ? value : throw new InvalidDataException($"class {id} is in no {rule}() case");
 
     private sealed record LegacyClass(int Number, string Id, string Name, string Abbreviation,
         IReadOnlyList<TitleContent> Titles, IReadOnlyList<int> XpRows);
@@ -244,10 +268,10 @@ public sealed partial class LegacyRulesImporter
     {
         var (function, functionLine) = source.Function("limits.c", "improve_abilities");
         var result = new Dictionary<string, PrimeStats>(StringComparer.Ordinal);
-        foreach (var (members, body) in CaseGroups(Switch(function, "class"), defines, classNames))
+        foreach (var (members, body) in CaseGroups(Switch(StripRuleComments(function), "class"), defines, classNames))
         {
             var stats = ZeroedStat().Matches(body).Select(m => StatNames[m.Groups[1].Value]).ToList();
-            var strengthBonus = body.Contains("stradd = TRUE", StringComparison.Ordinal);
+            var strengthBonus = ExceptionalStrength().IsMatch(body);
             foreach (var member in members)
             {
                 result[member] = new PrimeStats(stats, strengthBonus);
@@ -469,13 +493,14 @@ public sealed partial class LegacyRulesImporter
 
     private static string Switch(string function, string expression)
     {
-        var start = function.IndexOf($"switch ({expression})", StringComparison.Ordinal);
-        if (start < 0)
+        var expressionPattern = Regex.Escape(expression).Replace(@"\(", @"\s*\(\s*").Replace(@"\)", @"\s*\)");
+        var match = Regex.Match(function, $@"\bswitch\s*\(\s*{expressionPattern}\s*\)\s*\{{");
+        if (!match.Success)
         {
             throw new InvalidDataException($"no 'switch ({expression})' found");
         }
 
-        var open = function.IndexOf('{', start);
+        var open = match.Index + match.Length - 1;
         return function[(open + 1)..MatchingBrace(function, open)];
     }
 
@@ -493,20 +518,13 @@ public sealed partial class LegacyRulesImporter
     }
 
     private static async ValueTask WriteAllAsync<T>(
-        string folder, IEnumerable<T> items, Func<T, string> id, LegacyImportLog log, CancellationToken cancellationToken)
+        string stage, string folder, IEnumerable<T> items, Func<T, string> id, CancellationToken cancellationToken)
     {
-        Directory.CreateDirectory(folder);
-        var written = new HashSet<string>(StringComparer.Ordinal);
         foreach (var item in items)
         {
-            var path = Path.Combine(folder, $"{id(item)}.json");
-            await File.WriteAllTextAsync(path, JsonSerializer.Serialize(item, JsonOptions) + "\n", cancellationToken);
-            written.Add(Path.GetFileName(path));
-        }
-
-        foreach (var stale in Directory.EnumerateFiles(folder, "*.json").Select(Path.GetFileName).Where(f => !written.Contains(f!)))
-        {
-            log.Warn("Stale file", Path.Combine(Path.GetFileName(folder), stale!), "not produced by this import; remove it if it's obsolete");
+            await using var file = CreateStageOutput(stage, folder, $"{id(item)}.json");
+            await JsonSerializer.SerializeAsync(file, item, JsonOptions, cancellationToken);
+            await file.WriteAsync("\n"u8.ToArray(), cancellationToken);
         }
     }
 
@@ -520,6 +538,8 @@ public sealed partial class LegacyRulesImporter
     }
 
     private static string StripComments(string code) => BlockComment().Replace(code, " ");
+
+    private static string StripRuleComments(string code) => LineComment().Replace(StripComments(code), " ");
 
     private static IEnumerable<string> SplitTopLevel(string body)
     {
@@ -600,6 +620,9 @@ public sealed partial class LegacyRulesImporter
         private static int LineOf(string text, int index) => text.AsSpan(0, index).Count('\n') + 1;
     }
 
+    [GeneratedRegex(@"\A[a-z0-9]+(?:-[a-z0-9]+)*\z")]
+    private static partial Regex ExportSlug();
+
     [GeneratedRegex(@"#define\s+(?<name>\w+)\s+(?:\(\s*1\s*<<\s*(?<shift>\d+)\s*\)|(?<value>-?\d+))")]
     private static partial Regex Define();
 
@@ -608,6 +631,9 @@ public sealed partial class LegacyRulesImporter
 
     [GeneratedRegex(@"/\*.*?\*/", RegexOptions.Singleline)]
     private static partial Regex BlockComment();
+
+    [GeneratedRegex(@"//[^\r\n]*")]
+    private static partial Regex LineComment();
 
     [GeneratedRegex(@"/\*([^*]*?)\*/")]
     private static partial Regex TitleComment();

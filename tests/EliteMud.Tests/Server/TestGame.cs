@@ -127,7 +127,7 @@ internal sealed class TestGame : IDisposable
         var spellFile = spellsById is null ? ContentLoader.ReadSpells(content) : null;
         var spells = new SpellMetadataRegistry(spellsById ?? spellFile!.Spells, spellFile?.Catalog);
         var formulas = new FormulaEvaluator(random);
-        var rules = RulesContentLoader.Load(content).Rules;
+        var rules = RulesContentLoader.Load(content, skillFile.Catalog).Rules;
         var stats = new EffectiveStats(rules, random);
         ServiceProvider? provider = null;
         var catalog = GameEffects.Catalog(

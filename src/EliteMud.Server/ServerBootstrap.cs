@@ -285,9 +285,7 @@ internal static class ServerBootstrap
     /// <exception cref="ContentConfigurationException">If there is any</exception>
     internal static void StopOnBrokenRules(LoadedRules rules)
     {
-        var rulesErrors = rules.LoadErrors
-            .Concat(RulesContentLoader.CheckClassReferences(rules.Rules, rules.Skills.GetAll(), rules.Spells.GetAll()))
-            .ToList();
+        var rulesErrors = RuleErrors(rules);
         if (rulesErrors.Count > 0)
         {
             throw new ContentConfigurationException(
@@ -332,9 +330,7 @@ internal static class ServerBootstrap
             output.WriteLine(line);
         }
 
-        var rulesErrors = rules.LoadErrors
-            .Concat(RulesContentLoader.CheckClassReferences(rules.Rules, rules.Skills.GetAll(), rules.Spells.GetAll()))
-            .ToList();
+        var rulesErrors = RuleErrors(rules);
         foreach (var error in rulesErrors)
         {
             output.WriteLine($"Error\tBroken rules content\t{error}");
@@ -416,6 +412,11 @@ internal static class ServerBootstrap
             errors, warnings, rules.DisabledSkills, rules.SkillRegistry.AvailableCount, ValidateCommand);
     }
 
+    private static IReadOnlyList<string> RuleErrors(LoadedRules rules) =>
+        rules.Rules.Classes.Count == 0 && rules.LoadErrors.Contains(ContentLoader.OldClassesMigration)
+            ? rules.LoadErrors
+            : [.. rules.LoadErrors, .. RulesContentLoader.CheckClassReferences(rules.Rules, rules.Skills.GetAll(), rules.Spells.GetAll())];
+
     private const string ValidateCommand = "dotnet run --project src/EliteMud.Server -- --validate";
 
     /// <summary>
@@ -426,9 +427,9 @@ internal static class ServerBootstrap
     internal static LoadedRules BuildRules(
         string contentRoot, Func<CombatDamage>? combat = null)
     {
-        var (rulesContent, loadErrors) = RulesContentLoader.Load(contentRoot);
-        var stats = new EffectiveStats(rulesContent);
         var skillFile = ContentLoader.ReadSkills(contentRoot);
+        var (rulesContent, loadErrors) = RulesContentLoader.Load(contentRoot, skillFile.Catalog);
+        var stats = new EffectiveStats(rulesContent);
         var skillMetadataRegistry = new SkillMetadataRegistry(skillFile.Skills, skillFile.Catalog);
         var spellFile = ContentLoader.ReadSpells(contentRoot);
         var spellMetadataRegistry = new SpellMetadataRegistry(spellFile.Spells, spellFile.Catalog);

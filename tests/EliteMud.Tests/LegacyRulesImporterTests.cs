@@ -1,5 +1,11 @@
+using EliteMud.Cli;
+using ImportCommand = EliteMud.Cli.Program;
+using EliteMud.Game;
+using EliteMud.Tests.Skills;
 using System.Text.Json;
 using EliteMud.Legacy.Import;
+using EliteMud.Server;
+using EliteMud.Tests.Server;
 
 namespace EliteMud.Tests;
 
@@ -10,6 +16,9 @@ namespace EliteMud.Tests;
 public sealed class LegacyRulesImporterTests : IDisposable
 {
     private static readonly string LegacyRoot = Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyRules");
+
+    private static readonly string Shipped = Path.Combine(RealWorld.RepositoryRoot, "content");
+    private static AbilityCatalog<SkillId> Catalog => ContentLoader.ReadSkills(Shipped).Catalog;
 
     private readonly string _content = Path.Combine(Path.GetTempPath(), $"elitemud-rules-import-{Guid.NewGuid():N}");
 
@@ -35,7 +44,7 @@ public sealed class LegacyRulesImporterTests : IDisposable
     {
         await ImportAsync();
 
-        var mage = Read("classes/magic-user.json");
+        var mage = Read("rules/classes/magic-user.json");
         Assert.Equal("Magic-User", mage.GetProperty("name").GetString());
         Assert.Equal("#MMu#N", mage.GetProperty("abbreviation").GetString());
         Assert.Equal(1, mage.GetProperty("legacyNumber").GetInt32());
@@ -48,8 +57,13 @@ public sealed class LegacyRulesImporterTests : IDisposable
         Assert.Equal(40, mage.GetProperty("titles").GetArrayLength());
         Assert.Equal("Mage 1ess", mage.GetProperty("titles")[1].GetProperty("female").GetString());
 
-        var warrior = Read("classes/warrior.json");
-        Assert.Equal("b", warrior.GetProperty("menuKey").GetString());
+        var warrior = Read("rules/classes/warrior.json");
+        Assert.Equal("d", warrior.GetProperty("menuKey").GetString());
+        Assert.Equal("warrior", warrior.GetProperty("family").GetString());
+        Assert.Equal(1, warrior.GetProperty("version").GetInt32());
+        Assert.Equal(2, warrior.GetProperty("startingModifiers").GetProperty("str").GetInt32());
+        Assert.Equal(2, warrior.GetProperty("startingModifiers").GetProperty("con").GetInt32());
+        Assert.Equal("pick-lock", warrior.GetProperty("startingSkills")[0].GetProperty("skill").GetString());
         Assert.Equal("fighter", warrior.GetProperty("xpCurve").GetString());
         Assert.Equal(new[] { "str", "con" }, Strings(warrior.GetProperty("primeStats")));
         Assert.True(warrior.GetProperty("strengthBonus").GetBoolean());
@@ -58,7 +72,7 @@ public sealed class LegacyRulesImporterTests : IDisposable
         // The DO_NOT_USE slot and the dual-class aren't written
         Assert.Equal(
             new[] { "magic-user.json", "warrior.json" },
-            Directory.GetFiles(Path.Combine(_content, "classes")).Select(Path.GetFileName).Order());
+            Directory.GetFiles(Path.Combine(_content, "rules/classes")).Select(Path.GetFileName).Order());
     }
 
     [Fact]
@@ -121,15 +135,11 @@ public sealed class LegacyRulesImporterTests : IDisposable
     [Fact]
     public async Task Log_RecordsEverySkipAndFix()
     {
-        Directory.CreateDirectory(Path.Combine(_content, "classes"));
-        File.WriteAllText(Path.Combine(_content, "classes", "old.json"), "{}");
-
         var log = await ImportAsync();
 
         AssertLogged(log, LegacyImportSeverity.Warning, "Short race table", "no entry for race 3 (angel)");
         AssertLogged(log, LegacyImportSeverity.Warning, "Race availability", "no race 'phoenix'");
         AssertLogged(log, LegacyImportSeverity.Warning, "Race availability", "dwarf is in the creation menu");
-        AssertLogged(log, LegacyImportSeverity.Warning, "Stale file", "remove it if it's obsolete");
         AssertLogged(log, LegacyImportSeverity.Info, "Class skipped", "dual-class: dual/multi-class");
         AssertLogged(log, LegacyImportSeverity.Info, "Class skipped", "unused class slot (Unused UN)");
         AssertLogged(log, LegacyImportSeverity.Info, "Allowed class skipped", "human: DO_NOT_USE");
@@ -148,8 +158,230 @@ public sealed class LegacyRulesImporterTests : IDisposable
         Assert.Equal("unknown", Read("races/angel.json").GetProperty("availability").GetString());
     }
 
-    private async Task<LegacyImportLog> ImportAsync() =>
-        await new LegacyRulesImporter().ImportAsync(LegacyRoot, _content, CancellationToken.None);
+    [Fact]
+    public async Task OccupiedDestinationRefusesBeforeWriting()
+    {
+        var edited = Path.Combine(_content, "rules", "rules/classes", "nested", "blue.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(edited)!);
+        File.WriteAllText(edited, "builder's edits");
+        var before = Directory.GetFiles(_content, "*", SearchOption.AllDirectories).Order().ToArray();
+
+        var error = await Assert.ThrowsAsync<IOException>(ImportAsync);
+
+        Assert.Contains(_content, error.Message);
+        Assert.Contains("fresh", error.Message);
+        Assert.Equal(before, Directory.GetFiles(_content, "*", SearchOption.AllDirectories).Order());
+        Assert.Equal("builder's edits", File.ReadAllText(edited));
+    }
+
+    [Fact]
+    public async Task PreviousImportRefusesBeforeWriting()
+    {
+        await ImportAsync();
+        var before = Directory.GetFiles(_content, "*", SearchOption.AllDirectories)
+            .ToDictionary(file => file, File.ReadAllText);
+
+        await Assert.ThrowsAsync<IOException>(ImportAsync);
+
+        Assert.Equal(before.Keys.Order(), Directory.GetFiles(_content, "*", SearchOption.AllDirectories).Order());
+        Assert.All(before, pair => Assert.Equal(pair.Value, File.ReadAllText(pair.Key)));
+    }
+
+    [Theory]
+    [InlineData("ch->abilities.str = 11;", "ch->abilities.str = 12;", 1)]
+    [InlineData("ch->abilities.str = 11;", "/* baseline removed */", null)]
+    public async Task StartingModifiersAreDifferencesFromTheActualSourceBaseline(string original, string replacement, int? strength)
+    {
+        using var source = new LegacySourceCopy(LegacyRoot);
+        source.Edit("act.wizard.c", text => text.Replace(original, replacement));
+        if (strength is null)
+        {
+            var error = await Assert.ThrowsAsync<InvalidDataException>(() => ImportAsync(source.Root));
+            Assert.Contains("missing baseline for str", error.Message);
+            Assert.False(Directory.Exists(Path.Combine(_content, "rules")));
+            return;
+        }
+
+        await ImportAsync(source.Root);
+        var modifiers = Read("rules/classes/warrior.json").GetProperty("startingModifiers");
+        Assert.Equal(strength, modifiers.GetProperty("str").GetInt32());
+        Assert.Equal(2, modifiers.GetProperty("con").GetInt32());
+    }
+
+    [Theory]
+    [InlineData("stradd=TRUE;", true)]
+    [InlineData("/* stradd = TRUE; */", false)]
+    public async Task ExceptionalStrengthReadsAssignmentsAndIgnoresComments(string replacement, bool expected)
+    {
+        using var source = new LegacySourceCopy(LegacyRoot);
+        source.Edit("limits.c", text => text.Replace("stradd = TRUE;", replacement));
+        await ImportAsync(source.Root);
+        Assert.Equal(expected, Read("rules/classes/warrior.json").GetProperty("strengthBonus").GetBoolean());
+    }
+
+    [Fact]
+    public async Task MissingGrowthCaseFailsBeforeAnyExport()
+    {
+        using var source = new LegacySourceCopy(LegacyRoot);
+        source.Edit("limits.c", text => text[..text.IndexOf("improve_abilities", StringComparison.Ordinal)] +
+            text[text.IndexOf("improve_abilities", StringComparison.Ordinal)..].Replace("case CLASS_WARRIOR:", ""));
+        var error = await Assert.ThrowsAsync<InvalidDataException>(() => ImportAsync(source.Root));
+        Assert.Contains("class warrior is in no improve_abilities() case", error.Message);
+        Assert.False(Directory.Exists(Path.Combine(_content, "rules")));
+    }
+
+    [Fact]
+    public async Task UnknownStartingSkillSymbolAndMissingCanonicalIdentityPreventExport()
+    {
+        using var source = new LegacySourceCopy(LegacyRoot);
+        source.Edit("act.wizard.c", text => text.Replace("SKILL_PICK_LOCK", "SKILL_UNKNOWN"));
+        var unknown = await Assert.ThrowsAsync<InvalidDataException>(() => ImportAsync(source.Root));
+        Assert.Contains("unknown skill symbol 'SKILL_UNKNOWN'", unknown.Message);
+        var missing = await Assert.ThrowsAsync<InvalidDataException>(() => ImportAsync(LegacyRoot, new AbilityCatalog<SkillId>([])));
+        Assert.Contains("SKILL_PICK_LOCK (316)", missing.Message);
+        Assert.False(Directory.Exists(Path.Combine(_content, "rules")));
+    }
+
+    [Fact]
+    public async Task CliAndServerReadTheSameNestedSkillIdentitiesAndTheExportUsesTheCatalogSlug()
+    {
+        using var source = new LegacySourceCopy(LegacyRoot);
+        var input = Path.Combine(source.Root, "catalog");
+        var fixture = SkillTree.Shipped();
+        fixture.Move(316, "old/trade/new-name.json");
+        fixture.Skill(316)["slug"] = "test-pick-lock";
+        fixture.WriteTo(input);
+        var catalogFile = Path.Combine(input, "rules/skills/old/trade/new-name.json");
+        var before = File.ReadAllBytes(catalogFile);
+        var server = ContentLoader.ReadSkills(input);
+        var cli = RulesImportSkillCatalog.Read(input);
+        Assert.Equal(server.Catalog.Entries.OrderBy(entry => entry.Id.Value), cli.Entries.OrderBy(entry => entry.Id.Value));
+
+        Assert.Equal(0, await ImportCommand.HandleRules(["rules", source.Root, _content, "--skill-content", input]));
+        Assert.Equal(1, await ImportCommand.HandleRules(["rules", source.Root, _content, "--skill-content", input]));
+        Assert.Equal("test-pick-lock", Read("rules/classes/warrior.json").GetProperty("startingSkills")[0].GetProperty("skill").GetString());
+        Assert.Equal(before, File.ReadAllBytes(catalogFile));
+    }
+
+    [Theory]
+    [InlineData("id", 316, "other-pick-lock")]
+    [InlineData("slug", 599, "pick-lock")]
+    public async Task AmbiguousCanonicalSkillIsRejectedAcrossStatuses(string field, int id, string slug)
+    {
+        using var source = new LegacySourceCopy(LegacyRoot);
+        var input = Path.Combine(source.Root, "catalog");
+        var fixture = SkillTree.Shipped();
+        fixture.Add("nested/duplicate.json", new System.Text.Json.Nodes.JsonObject
+        {
+            ["version"] = 1, ["id"] = id, ["slug"] = slug, ["name"] = "Duplicate", ["status"] = "planned"
+        });
+        fixture.WriteTo(input);
+        var server = ContentLoader.ReadSkills(input);
+        Assert.Null(server.Catalog.SlugOf(new SkillId(316)));
+        var cli = Assert.Throws<InvalidDataException>(() => RulesImportSkillCatalog.Read(input));
+        Assert.Contains($"Ambiguous skill {field}", cli.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("duplicate.json", cli.Message);
+        Assert.Contains("pick-lock.json", cli.Message);
+        Assert.Equal(1, await ImportCommand.HandleRules(["rules", source.Root, _content, "--skill-content", input]));
+        Assert.False(Directory.Exists(Path.Combine(_content, "rules")));
+    }
+
+    [Fact]
+    public async Task LinkedDestinationAndExistingLogRemainUntouched()
+    {
+        using var source = new LegacySourceCopy(LegacyRoot);
+        var link = Path.Combine(source.Root, "link");
+        Directory.CreateSymbolicLink(link, _content);
+        var log = Path.Combine(_content, "meta/legacy-rules-import-log.txt");
+        File.WriteAllText(log, "older run");
+        var before = Directory.GetFiles(_content, "*", SearchOption.AllDirectories).Order().ToArray();
+
+        await Assert.ThrowsAsync<IOException>(() => new LegacyRulesImporter().ImportAsync(source.Root, link, CancellationToken.None, Catalog).AsTask());
+        await Assert.ThrowsAsync<IOException>(() => ImportAsync());
+        Assert.Equal(1, await ImportCommand.HandleRules(["rules", source.Root, link, "--skill-content", Shipped]));
+        Assert.Equal(1, await ImportCommand.HandleRules(["rules", source.Root, _content, "--skill-content", Shipped]));
+        Assert.Equal(before, Directory.GetFiles(_content, "*", SearchOption.AllDirectories).Order());
+        Assert.Equal("older run", File.ReadAllText(log));
+        Assert.Equal(_content, new DirectoryInfo(link).LinkTarget);
+    }
+
+    [Fact]
+    public async Task CleanStagesAreRepeatableAndCanBeLoadedWithTheHandWrittenProgressionRule()
+    {
+        using var source = new LegacySourceCopy(LegacyRoot);
+        var second = Path.Combine(source.Root, "another-stage");
+        Directory.CreateDirectory(Path.Combine(second, "meta"));
+        var config = Path.Combine(_content, "meta/legacy-import.json");
+        var originalConfig = File.ReadAllText(config);
+        File.Copy(config, Path.Combine(second, "meta/legacy-import.json"));
+        await ImportAsync(source.Root);
+        await new LegacyRulesImporter().ImportAsync(source.Root, second, CancellationToken.None, Catalog);
+
+        var files = Directory.GetFiles(_content, "*", SearchOption.AllDirectories);
+        Assert.Equal(files.Length, Directory.GetFiles(second, "*", SearchOption.AllDirectories).Length);
+        Assert.All(files, file => Assert.Equal(File.ReadAllBytes(file), File.ReadAllBytes(Path.Combine(second, Path.GetRelativePath(_content, file)))));
+        Assert.Equal(originalConfig, File.ReadAllText(config));
+
+        File.Copy(Path.Combine(Shipped, "progression/rules.json"), Path.Combine(second, "progression/rules.json"));
+        var (rules, errors) = RulesContentLoader.Load(second, Catalog);
+        Assert.Empty(errors);
+        Assert.Equal(4, rules.ClassFamilies.Count);
+        Assert.Equal(new StartingSkill(new(316), 10), Assert.Single(rules.Classes["warrior"].StartingSkills));
+        Assert.Same(rules.ClassFamilies["warrior"], rules.Classes["warrior"].Family);
+    }
+
+    [Theory]
+    [InlineData("rules/classes", "warrior.json")]
+    [InlineData("rules/class-families", "warrior.json")]
+    [InlineData("meta", "legacy-rules-import-log.txt")]
+    public void OutputAppearingAfterTheInitialCheckIsNeverTruncated(string folder, string filename)
+    {
+        var checkedStage = LegacyRulesImporter.CheckStaging(_content);
+        Directory.CreateDirectory(Path.Combine(_content, folder));
+        var path = Path.Combine(_content, folder, filename);
+        File.WriteAllText(path, "a separate writer appeared");
+
+        Assert.Throws<IOException>(() => LegacyRulesImporter.CreateStageOutput(checkedStage, folder, filename));
+        Assert.Equal("a separate writer appeared", File.ReadAllText(path));
+    }
+
+    [Fact]
+    public async Task DestinationWithAnUninspectableParentIsRefusedBeforeSourceRead()
+    {
+        var parent = Path.Combine(_content, "blocked");
+        File.WriteAllText(parent, "file where a directory would be");
+        var destination = Path.Combine(parent, "stage");
+        var error = await Assert.ThrowsAsync<IOException>(() => new LegacyRulesImporter()
+            .ImportAsync("missing-source", destination, CancellationToken.None, Catalog).AsTask());
+        Assert.Contains(destination, error.Message);
+        Assert.Contains("fresh folder", error.Message);
+        Assert.Equal("file where a directory would be", File.ReadAllText(parent));
+    }
+
+    private sealed class LegacySourceCopy : IDisposable
+    {
+        public string Root { get; } = Directory.CreateTempSubdirectory("elitemud-rules-source-").FullName;
+
+        public LegacySourceCopy(string source)
+        {
+            var target = Directory.CreateDirectory(Path.Combine(Root, "src")).FullName;
+            foreach (var file in Directory.EnumerateFiles(Path.Combine(source, "src")))
+                File.Copy(file, Path.Combine(target, Path.GetFileName(file)));
+        }
+
+        public void Edit(string file, Func<string, string> change)
+        {
+            var path = Path.Combine(Root, "src", file);
+            File.WriteAllText(path, change(File.ReadAllText(path)));
+        }
+
+        public void Dispose() => Directory.Delete(Root, recursive: true);
+    }
+
+    private Task<LegacyImportLog> ImportAsync() => ImportAsync(LegacyRoot);
+
+    private Task<LegacyImportLog> ImportAsync(string legacyRoot, AbilityCatalog<SkillId>? catalog = null) =>
+        new LegacyRulesImporter().ImportAsync(legacyRoot, _content, CancellationToken.None, catalog ?? Catalog).AsTask();
 
     private JsonElement Read(string relativePath) =>
         JsonDocument.Parse(File.ReadAllText(Path.Combine(_content, relativePath))).RootElement;

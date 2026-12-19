@@ -1,5 +1,7 @@
 {
+  "version": 1,
   "id": "bard",
+  "family": "thief",
   "name": "Bard",
   "abbreviation": "#YBa#N",
   "legacyNumber": 7,
@@ -12,6 +14,32 @@
   ],
   "strengthBonus": false,
   "thac0LevelDivisor": 4,
+  "startingModifiers": {
+    "dex": 2,
+    "str": 2
+  },
+  "startingSkills": [
+    {
+      "skill": "sneak",
+      "proficiency": 10
+    },
+    {
+      "skill": "hide",
+      "proficiency": 5
+    },
+    {
+      "skill": "steal",
+      "proficiency": 15
+    },
+    {
+      "skill": "backstab",
+      "proficiency": 10
+    },
+    {
+      "skill": "pick-lock",
+      "proficiency": 10
+    }
+  ],
   "titles": [
     {
       "male": "Commoner",

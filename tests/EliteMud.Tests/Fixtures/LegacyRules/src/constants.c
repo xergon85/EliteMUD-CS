@@ -3,8 +3,9 @@
 const char	*class_abbrevs[] = {
    "-- --",
    "#MMu#N   ",
-   "#RWa#N   ",
    "#wUn#N   ",
+   "#wUn#N   ",
+   "#RWa#N   ",
    "#wDu#N   ",
    "\n"
 };
@@ -48,7 +49,7 @@ const long  allowed_classes[] = {
     WA_CLASS    /* dwarf */
 };
 
-const struct title_type titles[3][40] = {
+const struct title_type titles[4][40] = {
     /* Magic-User */
 {
   { "Mage 0", "Mage 0ess", 1 },
@@ -92,6 +93,51 @@ const struct title_type titles[3][40] = {
   { "Mage 38", "Mage 38ess", 38000 },
   { "Mage 39", "Mage 39ess", 39000 }
 }, /* End Magic-User */
+    /* Unused 2 */
+{ { "Unused", "Unused", 0 } },
+    /* Unused UN */
+{
+  { "Unused 0", "Unused 0", 1 },
+  { "Unused 1", "Unused 1", 1000 },
+  { "Unused 2", "Unused 2", 2000 },
+  { "Unused 3", "Unused 3", 3000 },
+  { "Unused 4", "Unused 4", 4000 },
+  { "Unused 5", "Unused 5", 5000 },
+  { "Unused 6", "Unused 6", 6000 },
+  { "Unused 7", "Unused 7", 7000 },
+  { "Unused 8", "Unused 8", 8000 },
+  { "Unused 9", "Unused 9", 9000 },
+  { "Unused 10", "Unused 10", 10000 },
+  { "Unused 11", "Unused 11", 11000 },
+  { "Unused 12", "Unused 12", 12000 },
+  { "Unused 13", "Unused 13", 13000 },
+  { "Unused 14", "Unused 14", 14000 },
+  { "Unused 15", "Unused 15", 15000 },
+  { "Unused 16", "Unused 16", 16000 },
+  { "Unused 17", "Unused 17", 17000 },
+  { "Unused 18", "Unused 18", 18000 },
+  { "Unused 19", "Unused 19", 19000 },
+  { "Unused 20", "Unused 20", 20000 },
+  { "Unused 21", "Unused 21", 21000 },
+  { "Unused 22", "Unused 22", 22000 },
+  { "Unused 23", "Unused 23", 23000 },
+  { "Unused 24", "Unused 24", 24000 },
+  { "Unused 25", "Unused 25", 25000 },
+  { "Unused 26", "Unused 26", 26000 },
+  { "Unused 27", "Unused 27", 27000 },
+  { "Unused 28", "Unused 28", 28000 },
+  { "Unused 29", "Unused 29", 29000 },
+  { "Unused 30", "Unused 30", 30000 },
+  { "Unused 31", "Unused 31", 31000 },
+  { "Unused 32", "Unused 32", 32000 },
+  { "Unused 33", "Unused 33", 33000 },
+  { "Unused 34", "Unused 34", 34000 },
+  { "Unused 35", "Unused 35", 35000 },
+  { "Unused 36", "Unused 36", 36000 },
+  { "Unused 37", "Unused 37", 37000 },
+  { "Unused 38", "Unused 38", 38000 },
+  { "Unused 39", "Unused 39", 39000 }
+},
     /* Warrior */
 {
   { "Fighter 0", "Fighter 0", 1 },
@@ -135,56 +181,14 @@ const struct title_type titles[3][40] = {
   { "Fighter 38", "Fighter 38", 76000 },
   { "Fighter 39", "Fighter 39", 78000 }
 }, /* End Warrior */
-    /* Unused UN */
-{
-  { "Unused 0", "Unused 0", 1 },
-  { "Unused 1", "Unused 1", 1000 },
-  { "Unused 2", "Unused 2", 2000 },
-  { "Unused 3", "Unused 3", 3000 },
-  { "Unused 4", "Unused 4", 4000 },
-  { "Unused 5", "Unused 5", 5000 },
-  { "Unused 6", "Unused 6", 6000 },
-  { "Unused 7", "Unused 7", 7000 },
-  { "Unused 8", "Unused 8", 8000 },
-  { "Unused 9", "Unused 9", 9000 },
-  { "Unused 10", "Unused 10", 10000 },
-  { "Unused 11", "Unused 11", 11000 },
-  { "Unused 12", "Unused 12", 12000 },
-  { "Unused 13", "Unused 13", 13000 },
-  { "Unused 14", "Unused 14", 14000 },
-  { "Unused 15", "Unused 15", 15000 },
-  { "Unused 16", "Unused 16", 16000 },
-  { "Unused 17", "Unused 17", 17000 },
-  { "Unused 18", "Unused 18", 18000 },
-  { "Unused 19", "Unused 19", 19000 },
-  { "Unused 20", "Unused 20", 20000 },
-  { "Unused 21", "Unused 21", 21000 },
-  { "Unused 22", "Unused 22", 22000 },
-  { "Unused 23", "Unused 23", 23000 },
-  { "Unused 24", "Unused 24", 24000 },
-  { "Unused 25", "Unused 25", 25000 },
-  { "Unused 26", "Unused 26", 26000 },
-  { "Unused 27", "Unused 27", 27000 },
-  { "Unused 28", "Unused 28", 28000 },
-  { "Unused 29", "Unused 29", 29000 },
-  { "Unused 30", "Unused 30", 30000 },
-  { "Unused 31", "Unused 31", 31000 },
-  { "Unused 32", "Unused 32", 32000 },
-  { "Unused 33", "Unused 33", 33000 },
-  { "Unused 34", "Unused 34", 34000 },
-  { "Unused 35", "Unused 35", 35000 },
-  { "Unused 36", "Unused 36", 36000 },
-  { "Unused 37", "Unused 37", 37000 },
-  { "Unused 38", "Unused 38", 38000 },
-  { "Unused 39", "Unused 39", 39000 }
-}
 };
 
 const char	*pc_class_types[] = {
    "UNDEFINED",
    "magic-user",
-   "warrior",
    "DO_NOT_USE",
+   "DO_NOT_USE",
+   "warrior",
    "dual-class",
    "\n"
 };

@@ -134,19 +134,26 @@ internal static class Program
         }
     }
 
-    private static async Task<int> HandleRules(string[] args)
+    internal static async Task<int> HandleRules(string[] args)
     {
-        if (args.Length < 3)
+        if (args.Length != 5 || args[3] != "--skill-content")
         {
-            Console.Error.WriteLine("Error: rules requires <legacy-path> and <content-path>");
+            Console.Error.WriteLine("Error: rules requires <legacy-path> <staging-root> --skill-content <content-path>");
             ShowUsage();
             return 1;
         }
 
         try
         {
-            // Import decisions are read from <content-path>/meta/legacy-import.json
-            var log = await new LegacyRulesImporter().ImportAsync(args[1], args[2], CancellationToken.None);
+            var stage = Path.TrimEndingDirectorySeparator(Path.GetFullPath(args[2]));
+            var catalogRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(args[4]));
+            var relative = Path.GetRelativePath(catalogRoot, stage);
+            if (relative == "." || !Path.IsPathRooted(relative) && relative != ".." &&
+                !relative.StartsWith($"..{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+                throw new IOException($"Cannot stage rules in '{stage}'. Use a fresh folder outside game content.");
+
+            var catalog = RulesImportSkillCatalog.Read(catalogRoot);
+            var log = await new LegacyRulesImporter().ImportAsync(args[1], stage, CancellationToken.None, catalog);
             Console.WriteLine("Rules import summary:");
             foreach (var line in log.Summarize())
             {
@@ -156,7 +163,7 @@ internal static class Program
             Console.WriteLine($"Details: {Path.Combine(args[2], "meta", "legacy-rules-import-log.txt")}");
             return 0;
         }
-        catch (Exception ex) when (ex is InvalidDataException or DirectoryNotFoundException or IOException)
+        catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException or InvalidOperationException)
         {
             Console.Error.WriteLine($"Error: {ex.Message}");
             return 1;
@@ -211,12 +218,12 @@ internal static class Program
         Console.WriteLine("Usage:");
         Console.WriteLine("  elitemud-import import <legacy-path> <output-path> [options]");
         Console.WriteLine("  elitemud-import group <input-path> <output-path>");
-        Console.WriteLine("  elitemud-import rules <legacy-path> <content-path>");
+        Console.WriteLine("  elitemud-import rules <legacy-path> <staging-root> --skill-content <content-path>");
         Console.WriteLine();
         Console.WriteLine("Commands:");
         Console.WriteLine("  import  Import legacy EliteMUD world files to JSON");
         Console.WriteLine("  group   Group imported JSON by zone (one file per zone)");
-        Console.WriteLine("  rules   Extract classes, races, XP curves and level-up profiles from the legacy C source");
+        Console.WriteLine("  rules   Stage classes, class families, races and progression in a fresh folder for review");
         Console.WriteLine();
         Console.WriteLine("Arguments (import):");
         Console.WriteLine("  <legacy-path>   Path to legacy EliteMUD root directory (tool will automatically find lib/world subdirectory) or direct path to world directory (containing wld, mob, obj, zon folders)");

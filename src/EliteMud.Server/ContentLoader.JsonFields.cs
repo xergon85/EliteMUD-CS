@@ -128,6 +128,11 @@ internal static partial class ContentLoader
             return slug;
         }
 
+        public IEnumerable<string> WrittenValues(string name) => Written(name).Select(value => value.GetRawText());
+
+        public string? UnambiguousText(string name) =>
+            Written(name).Select(ReadableText).Distinct(StringComparer.Ordinal).ToArray() is [{ } only] ? only : null;
+
         private static string? ReadableText(JsonElement value)
         {
             try

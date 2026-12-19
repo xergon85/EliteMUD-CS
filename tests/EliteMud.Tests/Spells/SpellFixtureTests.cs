@@ -30,7 +30,7 @@ public sealed class SpellFixtureTests : IDisposable
 
         Assert.Equal("the real bundle", File.ReadAllText(real));
         Assert.Equal("the test's bundle", File.ReadAllText(Path.Combine(copy, "spells", "spells.json")));
-        Assert.True(Directory.Exists(Path.Combine(copy, "classes")));
+        Assert.False(Directory.Exists(Path.Combine(copy, "classes")));
     }
 
     /// <summary>

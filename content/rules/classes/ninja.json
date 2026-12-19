@@ -1,5 +1,7 @@
 {
+  "version": 1,
   "id": "ninja",
+  "family": "thief",
   "name": "Ninja",
   "abbreviation": "#wNi#N",
   "legacyNumber": 19,
@@ -12,6 +14,11 @@
   ],
   "strengthBonus": false,
   "thac0LevelDivisor": 4,
+  "startingModifiers": {
+    "dex": 2,
+    "str": 2
+  },
+  "startingSkills": [],
   "titles": [
     {
       "male": "Commoner",

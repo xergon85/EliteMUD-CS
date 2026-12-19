@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using EliteMud.Application.Spells;
 using EliteMud.Application.World.Validation;
 using EliteMud.Server;
@@ -23,23 +24,26 @@ internal sealed class SpellContent(string? repository = null) : IDisposable
 
     /// <summary>
     /// A copy of the content with these spell files, its other folders and the zones beside it linked to the real ones
-    /// (no zones if not), and the old file of every spell when given. Rules, skills and spells are not linked, in any
+    /// (no zones if not), and the old file of every spell when given. Rules, classes, skills and spells are not linked, in any
     /// case variants, so nothing written in the copy goes through to the real content.
     /// </summary>
-    public string Folder(SpellTree? spells, bool zones = true, string? bundle = null)
+    public string Folder(SpellTree? spells, bool zones = true, string? bundle = null, bool includeSkills = true)
     {
         var root = Directory.CreateTempSubdirectory("elitemud-spellcheck-").FullName;
         _roots.Add(root);
         var content = Directory.CreateDirectory(Path.Combine(root, "content")).FullName;
         foreach (var folder in Directory.GetDirectories(Path.Combine(_repository, "content"))
-                     .Where(folder => !new[] { "rules", "skills", "spells" }
+                     .Where(folder => !new[] { "rules", "skills", "spells", "classes" }
                          .Contains(Path.GetFileName(folder), StringComparer.OrdinalIgnoreCase)))
         {
             Directory.CreateSymbolicLink(Path.Combine(content, Path.GetFileName(folder)), folder);
         }
 
+        CopyClassRules(Path.Combine(_repository, "content"), content, includeSkills);
+
         spells?.WriteTo(content);
-        SkillTree.Shipped(Path.Combine(RealWorld.RepositoryRoot, "content")).WriteTo(content);
+        if (includeSkills)
+            SkillTree.Shipped(Path.Combine(RealWorld.RepositoryRoot, "content")).WriteTo(content);
         if (bundle is not null)
         {
             File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(content, "spells")).FullName,
@@ -52,6 +56,29 @@ internal sealed class SpellContent(string? repository = null) : IDisposable
         }
 
         return content;
+    }
+
+    internal static void CopyClassRules(string sourceContent, string content, bool useStartingSkills = true)
+    {
+        foreach (var tree in new[] { "rules/classes", "rules/class-families" })
+        {
+            var source = Path.Combine(sourceContent, tree);
+            foreach (var file in ContentDiscovery.Find(sourceContent, tree).Files)
+            {
+                var target = Path.Combine(content, tree, Path.GetRelativePath(source, file.FullPath));
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                if (useStartingSkills || tree != "rules/classes")
+                {
+                    File.Copy(file.FullPath, target);
+                }
+                else
+                {
+                    var fixture = JsonNode.Parse(File.ReadAllText(file.FullPath))!.AsObject();
+                    fixture["startingSkills"] = new JsonArray();
+                    File.WriteAllText(target, fixture.ToJsonString());
+                }
+            }
+        }
     }
 
     /// <summary>Where a finding is: its file, and the path in it if any, "rules/spells/bless.json, effects[0]".</summary>

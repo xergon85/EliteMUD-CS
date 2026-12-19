@@ -34,6 +34,8 @@ public sealed class ContentDiscoveryRuleTests
             .ResideInNamespaceMatching(@"^(System\.Text\.Json|EliteMud\.Game|EliteMud\.Application)(\.|$)")
             .Or().HaveNameContaining("Spell")
             .Or().HaveNameContaining("Skill")
+            .Or().HaveNameContaining("ClassFamily")
+            .Or().HaveNameContaining("ClassDefinition")
             .Or().Are(typeof(ContentLoader));
 
         IArchRule rule = Types().That().Are(Discovery).Should().NotDependOnAny(parsingOrGame)
@@ -56,7 +58,18 @@ public sealed class ContentDiscoveryRuleTests
             ).Select(literal => literal.Token.ValueText)
             .Concat(root.DescendantNodes().OfType<InterpolatedStringTextSyntax>().Select(text => text.TextToken.ValueText));
         Assert.DoesNotContain(strings, value => value.Contains("spell", StringComparison.OrdinalIgnoreCase)
-                                                || value.Contains("skill", StringComparison.OrdinalIgnoreCase));
+                                                || value.Contains("skill", StringComparison.OrdinalIgnoreCase)
+                                                || value.Contains("class", StringComparison.OrdinalIgnoreCase)
+                                                || value.Contains("famil", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void ClassesBindATypedFamilyWithoutAServerDependencyInGameOrLegacy()
+    {
+        Assert.Equal(typeof(ClassFamilyDefinition), typeof(ClassDefinition).GetProperty(nameof(ClassDefinition.Family))!.PropertyType);
+        Assert.DoesNotContain(typeof(ClassDefinition).Assembly.GetReferencedAssemblies(), reference => reference.Name == "EliteMud.Server");
+        Assert.DoesNotContain(typeof(EliteMud.Legacy.Import.LegacyRulesImporter).Assembly.GetReferencedAssemblies(),
+            reference => reference.Name == "EliteMud.Server");
     }
 
     [Fact]

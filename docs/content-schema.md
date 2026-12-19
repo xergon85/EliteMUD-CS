@@ -20,8 +20,10 @@ content/
       **/<name>.json   one file per skill, in any folder
     spells/
       **/<name>.json   one file per spell, in any folder
-  classes/
-    <id>.json          one file per class
+    classes/
+      **/<name>.json   one file per class, in any folder
+    class-families/
+      **/<name>.json   one file per family, in any folder
   races/
     <id>.json          one file per race
   progression/
@@ -785,29 +787,77 @@ told at its file and field, as a spell finding is: `rules/spells/magic-missile.j
 
 ## Classes, Races and Progression
 
-Generated from the legacy source by `elitemud-import rules <legacy> <content>` (log in
-`content/meta/legacy-rules-import-log.txt`), then edited as content. One file per item; the file name is the `id`.
-Loaded by `RulesContentLoader` into one `RulesContent` snapshot. Every problem below stops the server at startup and
-is listed by `--validate`.
+Classes, class families, races and progression load into one `RulesContent`
+snapshot. Broken required rules stop startup and appear in `--validate`.
+Class and race IDs are stable string keys. Keep the menu letters in `menuKey`
+independent of those IDs. Races, XP curves and level-up profiles still require
+filenames that match their IDs.
+The [progression plan](plans/levelling-and-classes.md) shows what character creation applies.
 
-Class and race IDs are stable string keys. Preserve the legacy menu letters in
-`menuKey` independently of the ID. A new entry can take an unused letter.
-The [progression plan](plans/levelling-and-classes.md) distinguishes fields
-already loaded from values still to be used at character creation.
+### Class and family files
 
-### Class (`content/classes/<id>.json`)
-| Field | Type | Notes |
+Put one JSON object per file under `content/rules/classes/` or
+`content/rules/class-families/`. Files can be nested and renamed. References
+and character saves use the exact `id` inside each document. IDs consist of
+lowercase ASCII letters or digits in groups separated by single hyphens.
+Class and family IDs are unique within their own trees. Both trees may
+contain `cleric`. JSON property matching is case-insensitive, comments are
+allowed, and unknown or repeated fields are errors.
+
+Move any existing `content/classes/` JSON files to `content/rules/classes/`
+and supply the required new fields below. The shipped files give examples
+for all 17 classes. Startup refuses to load while the old directory still
+holds class files.
+
+| Required class field | Type | Notes |
 |---|---|---|
+| `version` | integer | `1` |
 | `id` | string | e.g. `paladin` |
-| `name`, `abbreviation` | string | abbreviation keeps legacy colour codes (`#bPa#N`) |
-| `legacyNumber` | int | the legacy CLASS_ number, for importing player files |
-| `menuKey` | string | letter picked at character creation (legacy: `'a'` + class number − 1); unique |
-| `xpCurve` | string | id of an XP curve; must exist |
-| `levelUpProfile` | string | id of a level-up profile; must exist |
+| `family` | string | exact family ID, e.g. `cleric` |
+| `name`, `abbreviation` | string | nonblank text, abbreviation keeps legacy colour codes (`#bPa#N`) |
+| `legacyNumber` | integer | original `CLASS_` number, including the gaps in the legacy mapping |
+| `menuKey` | string | unique lowercase letter a–z |
+| `xpCurve` | string | ID of an existing XP curve |
+| `levelUpProfile` | string | ID of an existing level-up profile |
 | `primeStats` | string[] | `str`, `int`, `wis`, `dex`, `con`, `cha` |
-| `strengthBonus` | bool | gets exceptional strength (18/xx) |
-| `thac0LevelDivisor` | int | THAC0 is 20 − level / this (legacy `get_thaco()`: 3 for fighters, 4 for the rest); at least 1 |
-| `titles` | `{male, female}`[] | exactly 40 rows, one per 3 levels as in legacy `titles[][]` |
+| `strengthBonus` | boolean | gets exceptional strength (18/xx) on level-up |
+| `thac0LevelDivisor` | integer | at least 1. THAC0 is 20 − level / this |
+| `titles` | `{male, female}`[] | 40 rows of nonblank male and female text, one per three levels |
+| `startingModifiers` | object | attribute IDs as for `primeStats`, each mapped to an integer change. Omitted keys contribute zero |
+| `startingSkills` | `{skill, proficiency}`[] | exact skill slugs, each used once, with integer proficiency 0–100 |
+
+A family contains only `version` (integer `1`), `id` and `name` (nonblank
+text), for example `{ "version": 1, "id": "cleric", "name": "Cleric" }`.
+Adding a family takes one file and a `family` reference on each member.
+Family membership is stored as data for future rules. Creation continues to
+use the shared six-stat baseline of 11. Starting modifiers and skills are
+loaded for future use, including skills with planned or disabled status.
+Use `{}` for a class with no modifiers and `[]` for no starting skills.
+
+### Stage an import for review
+
+Create a fresh destination outside the game content, optionally copy in the
+race availability decisions, and point `--skill-content` at the canonical
+content root to resolve legacy starting skills. For example, from the checkout:
+
+```sh
+stage=$(mktemp -d)
+mkdir "$stage/meta"
+cp content/meta/legacy-import.json "$stage/meta/"
+dotnet run --project src/EliteMud.Cli -- rules /path/to/legacy "$stage" --skill-content content
+```
+
+The importer reads the copied configuration and the skill catalog without
+editing them. The destination must be new or empty except for the optional
+`meta/legacy-import.json`. Each run writes staged class and family files under
+`rules/`, plus races, XP curves, level-up profiles and
+`meta/legacy-rules-import-log.txt`. Use a fresh directory for each run.
+
+The export uses each slug as a filename for review. In the game tree look up
+the document by its `id` field, including in subdirectories, and compare it
+with the staged definition for that slug. Manually apply selected changes to
+the existing file at its current path. Run
+`dotnet run --project src/EliteMud.Server -- --validate` on the game tree.
 
 ### Race (`content/races/<id>.json`)
 | Field | Type | Notes |

@@ -1,5 +1,7 @@
 {
+  "version": 1,
   "id": "warrior",
+  "family": "warrior",
   "name": "Warrior",
   "abbreviation": "#BWa#N",
   "legacyNumber": 4,
@@ -12,6 +14,11 @@
   ],
   "strengthBonus": true,
   "thac0LevelDivisor": 3,
+  "startingModifiers": {
+    "str": 2,
+    "con": 2
+  },
+  "startingSkills": [],
   "titles": [
     {
       "male": "Commoner",

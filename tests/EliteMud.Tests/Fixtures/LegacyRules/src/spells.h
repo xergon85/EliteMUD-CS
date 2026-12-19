@@ -1,0 +1,1 @@
+#define SKILL_PICK_LOCK 316

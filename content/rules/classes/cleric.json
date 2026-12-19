@@ -1,9 +1,11 @@
 {
-  "id": "monk",
-  "name": "Monk",
-  "abbreviation": "#gMo#N",
-  "legacyNumber": 6,
-  "menuKey": "f",
+  "version": 1,
+  "id": "cleric",
+  "family": "cleric",
+  "name": "Cleric",
+  "abbreviation": "#GCl#N",
+  "legacyNumber": 2,
+  "menuKey": "b",
   "xpCurve": "priest",
   "levelUpProfile": "priest",
   "primeStats": [
@@ -12,6 +14,11 @@
   ],
   "strengthBonus": false,
   "thac0LevelDivisor": 4,
+  "startingModifiers": {
+    "int": 2,
+    "wis": 2
+  },
+  "startingSkills": [],
   "titles": [
     {
       "male": "Commoner",
@@ -70,8 +77,8 @@
       "female": "Curess"
     },
     {
-      "male": "Monk",
-      "female": "Nunne"
+      "male": "Churchman",
+      "female": "Churchwoman"
     },
     {
       "male": "Healer",
@@ -134,8 +141,8 @@
       "female": "Matriarch"
     },
     {
-      "male": "Patriarch",
-      "female": "Matriarch"
+      "male": "Pope",
+      "female": "Holy Mother"
     },
     {
       "male": "Immortal Cardinal",
@@ -159,7 +166,7 @@
     },
     {
       "male": "Overlord",
-      "female": "Overlady"
+      "female": "OverLady"
     },
     {
       "male": "Overlord",

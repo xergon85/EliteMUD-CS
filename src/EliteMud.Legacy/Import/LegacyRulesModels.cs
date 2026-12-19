@@ -3,7 +3,9 @@ namespace EliteMud.Legacy.Import;
 // Output of LegacyRulesImporter: one JSON file per class, race, XP curve and level-up profile.
 
 internal sealed record ClassRulesContent(
+    int Version,
     string Id,
+    string Family,
     string Name,
     string Abbreviation,
     int LegacyNumber,
@@ -13,7 +15,13 @@ internal sealed record ClassRulesContent(
     IReadOnlyList<string> PrimeStats,
     bool StrengthBonus,
     int Thac0LevelDivisor,
+    IReadOnlyDictionary<string, int> StartingModifiers,
+    IReadOnlyList<StartingSkillContent> StartingSkills,
     IReadOnlyList<TitleContent> Titles);
+
+internal sealed record ClassFamilyRulesContent(int Version, string Id, string Name);
+
+internal sealed record StartingSkillContent(string Skill, int Proficiency);
 
 internal sealed record TitleContent(string Male, string Female);
 
