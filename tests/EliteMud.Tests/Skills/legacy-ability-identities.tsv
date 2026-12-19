@@ -1,0 +1,199 @@
+spell	1	armor	armor
+spell	2	teleport	teleport
+spell	3	bless	bless
+spell	4	blindness	blindness
+spell	5	burning hands	burning-hands
+spell	6	call lightning	call-lightning
+spell	7	charm person	charm-person
+spell	8	chill touch	chill-touch
+spell	9	clone	clone
+spell	10	color spray	color-spray
+spell	11	control weather	control-weather
+spell	12	create food	create-food
+spell	13	create water	create-water
+spell	14	cure blind	cure-blind
+spell	15	cure critic	cure-critic
+spell	16	cure light	cure-light
+spell	17	curse	curse
+spell	18	detect alignment	detect-alignment
+spell	19	detect invisibility	detect-invisibility
+spell	20	detect magic	detect-magic
+spell	21	detect poison	detect-poison
+spell	22	dispel evil	dispel-evil
+spell	23	earthquake	earthquake
+spell	24	enchant weapon	enchant-weapon
+spell	25	energy drain	energy-drain
+spell	26	fireball	fireball
+spell	27	harm	harm
+spell	28	heal	heal
+spell	29	invisibility	invisibility
+spell	30	lightning bolt	lightning-bolt
+spell	31	locate object	locate-object
+spell	32	magic missile	magic-missile
+spell	33	poison	poison
+spell	34	protection from evil	protection-from-evil
+spell	35	remove curse	remove-curse
+spell	36	sanctuary	sanctuary
+spell	37	shocking grasp	shocking-grasp
+spell	38	sleep	sleep
+spell	39	strength	strength
+spell	40	summon	summon
+spell	41	ventriloquate	ventriloquate
+spell	42	word of recall	word-of-recall
+spell	43	remove poison	remove-poison
+spell	44	sense life	sense-life
+spell	45	fly	fly
+spell	46	infravision	infravision
+spell	47	cat eyes	cat-eyes
+spell	48	arc fire	arc-fire
+spell	49	freeze foes	freeze-foes
+spell	50	word of healing	word-of-healing
+spell	51	levitation	levitation
+spell	52	warstrike	warstrike
+spell	53	identify	identify
+spell	54	animate dead	animate-dead
+spell	55	fear	fear
+spell	56	fire breath	fire-breath
+spell	57	gas breath	gas-breath
+spell	58	frost breath	frost-breath
+spell	59	acid breath	acid-breath
+spell	60	lightning breath	lightning-breath
+spell	61	regeneration	regeneration
+spell	62	flesh restore	flesh-restore
+spell	63	shocking sphere	shocking-sphere
+spell	64	flesh anew	flesh-anew
+spell	65	instant wolf	instant-wolf
+spell	66	instant slayer	instant-slayer
+spell	67	vorpal plating	vorpal-plating
+spell	68	quick fix	quick-fix
+spell	69	holy water	holy-water
+spell	70	mage gauntlets	mage-gauntlets
+spell	71	mystic shield	mystic-shield
+spell	72	star flare	star-flare
+spell	73	spectre touch	spectre-touch
+spell	74	phase door	phase-door
+spell	75	mystical coat	mystical-coat
+spell	76	death strike	death-strike
+spell	77	ice storm	ice-storm
+spell	78	stone to flesh	stone-to-flesh
+spell	79	mind jab	mind-jab
+spell	80	phase blur	phase-blur
+spell	81	true sight	true-sight
+spell	82	wind warrior	wind-warrior
+spell	83	wind ogre	wind-ogre
+spell	84	wind dragon	wind-dragon
+spell	85	disrupt illusion	disrupt-illusion
+spell	86	mind blade	mind-blade
+spell	87	rimefang	rimefang
+spell	88	maelstrom	maelstrom
+spell	89	elemental summoning	elemental-summoning
+spell	90	gravity focus	gravity-focus
+spell	91	group heal	group-heal
+spell	92	group recall	group-recall
+spell	93	improved bless	improved-bless
+spell	94	phase knife	phase-knife
+spell	95	flame ray	flame-ray
+spell	96	psychic scream	psychic-scream
+spell	97	project force	project-force
+spell	98	detonate	detonate
+spell	99	phasefire	phasefire
+spell	100	drain life	drain-life
+spell	101	shadow knife	shadow-knife
+spell	102	disintegrate	disintegrate
+spell	103	dragon breath	dragon-breath
+spell	104	terrorweave	terrorweave
+spell	105	elemental cannon	elemental-cannon
+spell	106	unleash mind	unleash-mind
+spell	107	phantasmal killer	phantasmal-killer
+spell	108	water breathing	water-breathing
+spell	109	clan recall	clan-recall
+spell	110	holy wrath	holy-wrath
+spell	111	locate person	locate-person
+skill	300	stab	stab
+skill	301	bludgeon	bludgeon
+skill	302	slash	slash
+skill	303	chop	chop
+skill	304	second attack	second-attack
+skill	305	cook	cook
+skill	306	spellcraft	spellcraft
+skill	307	flay	flay
+skill	308	swim	swim
+skill	309	dive	dive
+skill	310	climb	climb
+skill	311	first aid	first-aid
+skill	312	sneak	sneak
+skill	313	hide	hide
+skill	314	steal	steal
+skill	315	backstab	backstab
+skill	316	pick lock	pick-lock
+skill	317	dual wield	dual-wield
+skill	318	dodge	dodge
+skill	319	throw	throw
+skill	320	disarm traps	disarm-traps
+skill	321	martial arts	martial-arts
+skill	322	critical hit	critical-hit
+skill	323	kick	kick
+skill	324	bash	bash
+skill	325	rescue	rescue
+skill	326	third attack	third-attack
+skill	327	fourth attack	fourth-attack
+skill	328	parry	parry
+skill	329	berzerk	berzerk
+skill	330	two-handed weapon	two-handed-weapon
+skill	331	poison blade	poison-blade
+skill	332	battle tactics	battle-tactics
+skill	333	track	track
+skill	334	hunt	hunt
+skill	335	archery	archery
+skill	336	sail	sail
+skill	337	appraise	appraise
+skill	338	tumble	tumble
+skill	339	blindfight	blindfight
+skill	340	disbelieve illusion	disbelieve-illusion
+skill	341	joust	joust
+skill	342	feign death	feign-death
+skill	343	riding landbased	riding-landbased
+skill	344	riding airborne	riding-airborne
+skill	345	disarm foe	disarm-foe
+skill	346	fish	fish
+skill	347	forgery	forgery
+skill	348	stonemasonry	stonemasonry
+skill	349	herbalism	herbalism
+skill	350	disquise	disquise
+skill	351	jump	jump
+skill	352	ventriloquism	ventriloquism
+skill	353	intimidate	intimidate
+skill	354	animal handling	animal-handling
+skill	355	set snare	set-snare
+skill	356	heroic rescue	heroic-rescue
+skill	357	taunt	taunt
+skill	358	escape	escape
+skill	359	scout	scout
+skill	360	spy	spy
+skill	361	search	search
+skill	362	trip	trip
+skill	363	unfair fight	unfair-fight
+skill	364	headbang	headbang
+skill	365	extra damage	extra-damage
+skill	366	vitalize mana	vitalize-mana
+skill	367	meditate	meditate
+skill	368	trade	trade
+skill	369	mounted battle	mounted-battle
+skill	370	find path	find-path
+skill	371	navigate	navigate
+skill	372	circle around	circle-around
+skill	373	pugilism	pugilism
+skill	374	vitalize stamina	vitalize-stamina
+skill	375	pierce	pierce
+skill	376	first to attack	first-to-attack
+skill	377	tail lash	tail-lash
+skill	378	horn butt	horn-butt
+skill	379	bite	bite
+skill	380	kvack fu	kvack-fu
+skill	381	mend armor	mend-armor
+skill	382	repair weapon	repair-weapon
+skill	383	detect traps	detect-traps
+skill	384	claw	claw
+skill	385	pounce	pounce
+skill	386	ninjitsu	ninjitsu
+skill	387	adv. martial arts	adv-martial-arts

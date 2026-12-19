@@ -1,11 +1,15 @@
+using System.Text.Json;
+using EliteMud.Application.Affects;
 using EliteMud.Application.Session;
 using EliteMud.Application.Session.Authentication;
+using EliteMud.Application.Spells;
 using EliteMud.Data;
 using EliteMud.Data.Entities;
 using EliteMud.Data.Repositories;
 using EliteMud.Game;
 using EliteMud.Server;
 using EliteMud.Tests.Server;
+using EliteMud.Tests.Spells;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -112,6 +116,47 @@ public sealed class CharacterCreationRulesTests : IDisposable
         var character = Assert.Single(_db.Characters);
         Assert.Equal("half-elf", character.Race);
         Assert.Equal("wizard", character.CharacterClass);
+    }
+
+    [Fact]
+    public async Task CreatingAndEnteringAsARangerDoesNotGrantPlannedHunt()
+    {
+        using var fixture = new BuffFixture();
+        using var game = new TestGame(fixture.World, admin: true);
+        var catalog = game.Service<SkillMetadataRegistry>().Catalog;
+        Assert.True(catalog.TryResolve("hunt", out var hunt));
+        Assert.Equal(334, hunt.Value);
+
+        var session = NewSession(ConnectionState.SelectRace);
+        var (state, _, _) = await _handler.ProcessInputAsync("a", session); // human
+        Assert.Equal(ConnectionState.SelectClass, state);
+        session.State = state;
+        (state, _, _) = await _handler.ProcessInputAsync("l", session); // ranger
+        Assert.Equal(ConnectionState.ShowMotd, state);
+        session.State = state;
+        (state, _, _) = await _handler.ProcessInputAsync("", session);
+        Assert.Equal(ConnectionState.MainMenu, state);
+        session.State = state;
+        (state, _, _) = await _handler.ProcessInputAsync("1", session);
+        Assert.Equal(ConnectionState.Playing, state);
+        Assert.NotNull(session.SelectedCharacterId);
+
+        _db.ChangeTracker.Clear();
+        var character = await new CharacterRepository(_db).GetByIdAsync(session.SelectedCharacterId.Value);
+        Assert.NotNull(character);
+        Assert.Equal("ranger", character.CharacterClass);
+        using var storedSkills = JsonDocument.Parse(character.Skills ?? "{}");
+        Assert.False(storedSkills.RootElement.TryGetProperty("334", out _));
+
+        var player = CharacterMapper.ToPlayerState(character, 1, fixture.World,
+            AffectDefinitions.Of(game.Service<SpellRegistry>()), NullLogger.Instance);
+        using var connection = game.Connect(player);
+        Assert.Equal(0, player.GetSkill(hunt));
+        await game.Type(connection, "skills");
+        Assert.DoesNotContain(connection.Lines(), line => line.Contains("hunt"));
+        await game.Type(connection, "setskill hunt 75");
+        Assert.Contains("Unknown skill: hunt", connection.Lines());
+        Assert.Equal(0, player.GetSkill(hunt));
     }
 
     [Fact]

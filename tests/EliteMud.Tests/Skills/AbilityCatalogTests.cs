@@ -18,12 +18,12 @@ public sealed class AbilityCatalogTests
     {
         using var content = new SkillContent();
         var skills = SkillTree.Shipped();
-        var hunt = skills.Add("future/hunt.json", Planned(334, "hunt", "Hunt"));
-        hunt[field] = field == "mechanics" ? new JsonObject() : JsonValue.Create("Follow a trail");
+        var planned = skills.Add("future/fixture-skill.json", Planned(999, "fixture-skill", "Fixture Skill"));
+        planned[field] = field == "mechanics" ? new JsonObject() : JsonValue.Create("Follow a trail");
 
-        CheckSkillReport(content.Folder(skills), "rules/skills/future/hunt.json", field, "planned");
+        CheckSkillReport(content.Folder(skills), "rules/skills/future/fixture-skill.json", field, "planned");
 
-        hunt.Remove(field);
+        planned.Remove(field);
         Assert.Empty(ServerBootstrap.BuildRules(content.Folder(skills)).SkillFindings);
     }
 
@@ -36,10 +36,10 @@ public sealed class AbilityCatalogTests
     {
         using var content = new SkillContent();
         var skills = SkillTree.Shipped();
-        var hunt = skills.Add("hunt.json", Planned(334, "hunt", "Hunt"));
-        hunt["status"] = JsonNode.Parse(written);
+        var planned = skills.Add("fixture-skill.json", Planned(999, "fixture-skill", "Fixture Skill"));
+        planned["status"] = JsonNode.Parse(written);
 
-        CheckSkillReport(content.Folder(skills), "rules/skills/hunt.json", "status",
+        CheckSkillReport(content.Folder(skills), "rules/skills/fixture-skill.json", "status",
             written == "1" ? "takes text" : "status must be active, planned or disabled");
     }
 
@@ -68,10 +68,12 @@ public sealed class AbilityCatalogTests
         var original = reverse ? "a/kick.json" : "z/kick.json";
         var copy = reverse ? "z/copy.json" : "a/copy.json";
         skills.Move(323, original);
-        skills.Add(copy, Planned(sameSlug ? 334 : 323, sameSlug ? "kick" : "hunt", "Copy"));
+        skills.Add(copy, Planned(sameSlug ? 999 : 323, sameSlug ? "kick" : "fixture-skill", "Copy"));
 
         var rules = CheckSkillReport(content.Folder(skills), $"rules/skills/{copy}",
             sameSlug ? "slug" : "id", $"rules/skills/{original}");
+        Assert.Equal(2, rules.SkillFindings.Count);
+        Assert.All(rules.SkillFindings, finding => Assert.Equal(sameSlug ? "slug" : "id", finding.Path));
         Assert.False(rules.SkillRegistry.IsAvailable(new SkillId(323)));
         Assert.True(rules.SkillRegistry.IsAvailable(new SkillId(324)));
     }
@@ -79,13 +81,12 @@ public sealed class AbilityCatalogTests
     [Fact]
     public void CureBlindCanKeepItsNumberWithoutTakingTheCurePrefix()
     {
-        using var content = new SpellContent();
-        var spells = SpellTree.Shipped();
-        spells.Add("planned/cure-blind.json", Planned(14, "cure-blind", "cure blind"));
-
-        var rules = ServerBootstrap.BuildRules(content.Folder(spells));
+        var rules = ServerBootstrap.BuildRules(Path.Combine(RealWorld.RepositoryRoot, "content"));
 
         Assert.Empty(rules.SpellFindings);
+        Assert.True(rules.Spells.Catalog.TryResolve("cure-blind", out var cureBlind));
+        Assert.Equal(14, cureBlind.Value);
+        Assert.Equal("cure-blind", rules.Spells.Catalog.SlugOf(cureBlind));
         Assert.Equal(15, rules.SpellRegistry.Find("cure")!.Id.Value);
         Assert.Null(rules.SpellRegistry.Find("14"));
         Assert.Null(rules.SpellRegistry.Find("cure bli"));
@@ -102,14 +103,10 @@ public sealed class AbilityCatalogTests
     [InlineData(32, "'magic missile' guard")]
     [InlineData(79, "'mind jab' guard")]
     [InlineData(90, "'gravity focus' guard")]
-    public async Task AddingPlannedCureBlindPreservesEveryShippedCast(int id, string argument)
+    public async Task ShippedCureBlindPreservesEveryPlayableCast(int id, string argument)
     {
-        using var content = new SpellContent();
-        var spells = SpellTree.Shipped();
-        spells.Add("planned/cure-blind.json", Planned(14, "cure-blind", "cure blind"));
         using var fixture = new BuffFixture();
-        using var game = new TestGame(fixture.World, new FixedRandom(20), admin: true,
-            content: content.Folder(spells, zones: false));
+        using var game = new TestGame(fixture.World, new FixedRandom(20), admin: true);
         var caster = fixture.Player(game, "Caster", 90, id);
         var actor = caster.Context.Player;
         actor.HitPoints = 50;

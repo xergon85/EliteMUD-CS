@@ -106,9 +106,6 @@ public class FormulaCheckerTests
 
         var spells = ContentSpells(contentRoot);
         var skills = ContentSkills(contentRoot);
-        Assert.Equal([1, 3, 5, 15, 16, 30, 32, 79, 90], spells.Select(spell => spell.GetProperty("id").GetInt32()).Order());
-        Assert.Equal([304, 315, 317, 318, 323, 324, 325, 326, 327, 328, 333, 338],
-            skills.Select(skill => skill.GetProperty("id").GetInt32()).Order());
 
         var missing = new List<string>();
         // A spell names a formula by the field as its file writes it; a skill by the field alone

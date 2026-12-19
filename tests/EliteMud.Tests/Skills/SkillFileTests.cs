@@ -20,12 +20,12 @@ public sealed class SkillFileTests : IDisposable
         var tree = SkillTree.Shipped();
         var read = ContentLoader.ReadSkills(Path.Combine(RealWorld.RepositoryRoot, "content"));
 
-        Assert.Equal(12, tree.Skills.Count);
+        Assert.Equal(88, tree.Skills.Count);
         Assert.All(tree.Skills, skill => Assert.Equal(1, (int)skill.Value["version"]!));
         Assert.Empty(read.Findings);
-        Assert.Equal(12, read.Catalog.Entries.Count);
+        Assert.Equal(88, read.Catalog.Entries.Count);
         Assert.Equal(new AbilityIdentity<SkillId>(new SkillId(338), "tumble", "tumble", AbilityStatus.Planned),
-            Assert.Single(read.Catalog.Entries, entry => entry.Status == AbilityStatus.Planned));
+            Assert.Single(read.Catalog.Entries, entry => entry.Id == new SkillId(338)));
         Assert.Equal([304, 315, 317, 318, 323, 324, 325, 326, 327, 328, 333], read.Skills.Keys.Select(id => id.Value).Order());
         Assert.Equal("b", Assert.Single(read.Skills[new SkillId(324)].Aliases));
         Assert.Equal("bs", Assert.Single(read.Skills[new SkillId(315)].Aliases));
@@ -240,7 +240,7 @@ public sealed class SkillFileTests : IDisposable
 
             Assert.Contains(linked.SkillFindings, finding => finding.File == "rules/skills/external"
                                                              && finding.Message == "is a link, which isn't followed");
-            Assert.Equal(12, linked.Skills.Catalog.Entries.Count);
+            Assert.Equal(88, linked.Skills.Catalog.Entries.Count);
             Assert.Equal(11, linked.Skills.Count);
             Assert.DoesNotContain(linked.Skills.GetAll(), skill => skill.Id.Value == 999);
         }
