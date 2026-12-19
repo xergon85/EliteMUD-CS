@@ -395,12 +395,13 @@ internal static partial class ContentLoader
             var effect = fields.Text("effect");
             var value = fields.Any("value");
             var description = fields.Text("description");
+            fields.Unknown();
             if (value is { } raw && BrokenText(raw, fields.At("value")) is { } broken)
             {
                 fields.Error(broken, BrokenTextMessage);
+                continue;
             }
 
-            fields.Unknown();
             effects.Add(new SkillEffect
             {
                 Type = type, Target = target, Effect = effect,

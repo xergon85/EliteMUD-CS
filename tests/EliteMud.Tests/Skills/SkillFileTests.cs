@@ -119,6 +119,26 @@ public sealed class SkillFileTests : IDisposable
     }
 
     [Fact]
+    public void InvalidEffectText_LeavesOnlyItsSkillOutOfStartupAndValidation()
+    {
+        var tree = SkillTree.Shipped();
+        tree.Skill(324)["mechanics"]!["effects"]![0]!["value"] = "invalid-text";
+        tree.Rewrite(324, json => json.Replace("invalid-text", @"\uD800"));
+
+        var rules = SkillContent.Check(_content.Folder(tree));
+
+        var finding = Assert.Single(rules.SkillFindings);
+        Assert.Equal(ContentSeverity.Error, finding.Severity);
+        Assert.Equal("rules/skills/bash.json", finding.File);
+        Assert.Equal("mechanics.effects[0].value", finding.Path);
+        Assert.Contains("isn't valid Unicode", finding.Message);
+        Assert.Equal(1, rules.DisabledSkills);
+        Assert.Equal(11, rules.Skills.Count);
+        Assert.False(rules.SkillRegistry.TryGetActiveSkill(SkillType.Bash, out _));
+        Assert.True(rules.SkillRegistry.TryGetActiveSkill(SkillType.Kick, out _));
+    }
+
+    [Fact]
     public void BrokenDocuments_AreReportedAtTheirWrittenFields_AndValidSiblingsStillLoad()
     {
         var tree = SkillTree.Shipped();
