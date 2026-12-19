@@ -1,10 +1,12 @@
 {
-  "id": "thief",
-  "name": "Thief",
-  "abbreviation": "#YTh#N",
-  "legacyNumber": 3,
-  "menuKey": "c",
-  "xpCurve": "rogue",
+  "version": 1,
+  "id": "assassin",
+  "family": "thief",
+  "name": "Assassin",
+  "abbreviation": "#rAs#N",
+  "legacyNumber": 11,
+  "menuKey": "k",
+  "xpCurve": "assassin",
   "levelUpProfile": "rogue",
   "primeStats": [
     "dex",
@@ -12,6 +14,24 @@
   ],
   "strengthBonus": false,
   "thac0LevelDivisor": 4,
+  "startingModifiers": {
+    "dex": 2,
+    "str": 2
+  },
+  "startingSkills": [
+    {
+      "skill": "sneak",
+      "proficiency": 15
+    },
+    {
+      "skill": "hide",
+      "proficiency": 10
+    },
+    {
+      "skill": "backstab",
+      "proficiency": 20
+    }
+  ],
   "titles": [
     {
       "male": "Commoner",

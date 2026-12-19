@@ -26,7 +26,7 @@ For example, a level 5 Cleric granted Bless at 60% can cast it. With no other
 class teaching it, the Cleric cannot practice or improve it until level 10.
 Legacy marks this extra knowledge with an asterisk in the spell list.
 
-## Proposed class document
+## Class document and proposed training fields
 
 All 17 classes already exist. Start from the [current class fields](../content-schema.md#classes-races-and-progression).
 Use one flat document with integer `version` 1 under `content/rules/classes/`.
@@ -35,7 +35,7 @@ Discover subdirectories recursively. Identity comes from the stable string
 prime stats, exceptional Strength flag, THAC0 divisor and all 40 title pairs.
 Keep race choices in the race's allowed class list.
 
-At migration, require a `family` slug resolved to a typed definition under
+Classes require a `family` slug resolved to a typed definition under
 `rules/class-families/`. Keep the shared base of 11 in character creation.
 Ranger's class file contributes the following data for a later creation job.
 
@@ -131,12 +131,10 @@ These are proposals. The [content schema](../content-schema.md) describes the ru
 
 ### Class files
 
-After `ability-catalog`, follow `LegacyRulesImporter` through staged export, `RulesContentLoader` and character
-creation. Reuse `ContentDiscovery` from #185. Compare every loaded class before
-and after the move. Move Wizard into a subdirectory, create a character, save
-and reconnect. Check duplicate IDs, duplicate menu keys, a broken XP reference
-and an old folder left beside the new one. Report the old path without loading
-two copies. Leave training ownership and race file locations unchanged.
+[The class file migration](../intents/36-class-file-migration.md) put all
+17 classes and their families in versioned files. The [staged import workflow](../content-schema.md#stage-an-import-for-review)
+lets builders compare by slug and apply selected changes to their current files.
+Starting modifiers and grants are available to the later character creation job.
 
 ### Spell learning data
 

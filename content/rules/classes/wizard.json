@@ -1,5 +1,7 @@
 {
+  "version": 1,
   "id": "wizard",
+  "family": "magic-user",
   "name": "Wizard",
   "abbreviation": "#mWi#N",
   "legacyNumber": 9,
@@ -12,6 +14,11 @@
   ],
   "strengthBonus": false,
   "thac0LevelDivisor": 4,
+  "startingModifiers": {
+    "int": 2,
+    "wis": 2
+  },
+  "startingSkills": [],
   "titles": [
     {
       "male": "Commoner",

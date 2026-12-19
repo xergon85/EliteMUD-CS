@@ -413,8 +413,7 @@ public sealed class SpellValidationTests : IDisposable
     {
         var file = SpellTree.Shipped();
         file.Spell(16)["manaCost"] = new JsonObject();
-        var content = Content(file, zones: false);
-        Directory.Delete(Path.Combine(content, "rules", "skills"), recursive: true);
+        var content = _content.Folder(file, zones: false, includeSkills: false);
 
         var output = new StringWriter();
         var errors = ServerBootstrap.ValidateContent(content, output);

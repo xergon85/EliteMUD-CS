@@ -23,8 +23,9 @@ A builder can also write a [damage spell](intents/28-content-driven-damage.md) a
 throw, or none. Mind Jab and Gravity Focus came back from the original game this way, with
 no code of their own. The [next spell mechanic](vision/content-driven-spells.md#pick-up-here) is open.
 
-The [next proposed class job](plans/spell-jobs.md) applies the same discovery
-rules to class files.
+[Class files](intents/36-class-file-migration.md) can be renamed and grouped in
+subdirectories. Staged legacy imports let builders review updates before
+applying them. The next class jobs move [spell and skill learning rules](plans/spell-jobs.md#class-migration-and-training).
 
 ## Where we are
 

@@ -8,6 +8,7 @@ public sealed class RulesContent
 {
     public RulesContent(
         IReadOnlyDictionary<string, ClassDefinition> classes,
+        IReadOnlyDictionary<string, ClassFamilyDefinition> classFamilies,
         IReadOnlyDictionary<string, RaceDefinition> races,
         IReadOnlyDictionary<string, XpCurveDefinition> xpCurves,
         IReadOnlyDictionary<string, LevelUpProfileDefinition> levelUpProfiles,
@@ -15,6 +16,7 @@ public sealed class RulesContent
     {
         Progression = progression;
         Classes = classes;
+        ClassFamilies = classFamilies;
         Races = races;
         XpCurves = xpCurves;
         LevelUpProfiles = levelUpProfiles;
@@ -25,6 +27,8 @@ public sealed class RulesContent
     }
 
     public IReadOnlyDictionary<string, ClassDefinition> Classes { get; }
+
+    public IReadOnlyDictionary<string, ClassFamilyDefinition> ClassFamilies { get; }
 
     public IReadOnlyDictionary<string, RaceDefinition> Races { get; }
 
@@ -45,6 +49,7 @@ public sealed class RulesContent
 
     public static RulesContent Empty { get; } = new(
         new Dictionary<string, ClassDefinition>(),
+        new Dictionary<string, ClassFamilyDefinition>(),
         new Dictionary<string, RaceDefinition>(),
         new Dictionary<string, XpCurveDefinition>(),
         new Dictionary<string, LevelUpProfileDefinition>(),

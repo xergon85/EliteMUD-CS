@@ -1,5 +1,7 @@
 {
+  "version": 1,
   "id": "cavalier",
+  "family": "warrior",
   "name": "Cavalier",
   "abbreviation": "#cCa#N",
   "legacyNumber": 16,
@@ -12,6 +14,11 @@
   ],
   "strengthBonus": true,
   "thac0LevelDivisor": 3,
+  "startingModifiers": {
+    "str": 2,
+    "con": 2
+  },
+  "startingSkills": [],
   "titles": [
     {
       "male": "Commoner",

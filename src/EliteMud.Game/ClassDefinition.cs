@@ -1,7 +1,7 @@
 namespace EliteMud.Game;
 
 /// <summary>
-/// A character class (content/classes/&lt;id&gt;.json). References are resolved when content loads.
+/// A character class (content/rules/classes/). References are resolved when content loads.
 /// </summary>
 /// <param name="Id">Content id, e.g. "magic-user".</param>
 /// <param name="LegacyNumber">CLASS_* number in the legacy code.</param>
@@ -20,10 +20,17 @@ public sealed record ClassDefinition(
     IReadOnlyList<string> PrimeStats,
     bool StrengthBonus,
     int Thac0LevelDivisor,
-    IReadOnlyList<ClassTitle> Titles)
+    IReadOnlyList<ClassTitle> Titles,
+    ClassFamilyDefinition Family,
+    IReadOnlyDictionary<string, int> StartingModifiers,
+    IReadOnlyList<StartingSkill> StartingSkills)
 {
     /// <summary>Legacy get_thaco(): 20 - level / divisor (fight.c:1075). Lower hits more often.</summary>
     public int Thac0(int level) => 20 - level / Thac0LevelDivisor;
 }
 
 public sealed record ClassTitle(string Male, string Female);
+
+public sealed record ClassFamilyDefinition(string Id, string Name);
+
+public sealed record StartingSkill(SkillId Skill, int Proficiency);

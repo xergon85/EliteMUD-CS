@@ -97,6 +97,7 @@ action. A caller should get the reason for refusal without repeating the rule.
 | Another saving throw a spell can name | A stat that is an `ISavingThrow`, with any key but `none` | The damage effect, its `save` field and the spell code |
 | Another stat | A stat definition with its inputs and tests | The resolver, generated registration logic and legacy location codes |
 | Another rule for every attack | An `IAttackRule` and its place in the ordered list | Individual skills, spells and mob callers |
+| Another class family | A versioned family document and a `family` reference from each member | Class identity, progression, saves and `ContentDiscovery` |
 | Another content type in its own folder | Its folder and a reader for its documents | `ContentDiscovery` and the other readers |
 
 Try the change through the same interface a real author would use. [Meadow Mend](intents/20-meadow-mend.md)
@@ -191,7 +192,19 @@ name that isn't a regular file without opening it, and knows no content type
 claims and findings. Registration, casting and saves know nothing of files. Each
 document carries an integer `version`; a reader refuses one it doesn't know instead
 of guessing from its shape. Skills also use the shared `JsonFields` helpers for written-key handling, while each
-reader keeps its own content policy. Classes, races and progression keep their current readers.
+reader keeps its own content policy. [Classes and class families](intents/36-class-file-migration.md)
+discover versioned documents the same way. Their reader keeps the written
+paths for validation and resolves family and starting skill slugs once into
+the rules snapshot. Startup reads skills once for both class binding and
+skill metadata. Saves keep the class slug. Races and progression retain
+their filename-based readers.
+
+The legacy rules importer owns the source class-number groupings and the
+starting data extraction. Its destination is a fresh staging directory so
+builders can choose which changes to apply by slug. Creation owns the shared
+base attributes. Class definitions retain signed modifiers and typed initial
+skill grants for future creation work. Family membership conveys no gameplay
+rules by itself.
 
 The individual files are also the [ability catalog](intents/34-ability-catalog.md).
 Readers check shared identities, including duplicate status-independent ID and

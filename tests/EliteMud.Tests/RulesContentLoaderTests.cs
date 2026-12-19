@@ -19,7 +19,7 @@ public sealed class RulesContentLoaderTests : IDisposable
 
     public RulesContentLoaderTests()
     {
-        foreach (var folder in new[] { "classes", "races", "progression/xp-curves", "progression/level-up" })
+        foreach (var folder in new[] { "rules/classes", "rules/class-families", "rules/skills", "races", "progression/xp-curves", "progression/level-up" })
         {
             Directory.CreateDirectory(Path.Combine(_copy, folder));
             foreach (var file in Directory.GetFiles(Path.Combine(RealContent, folder), "*.json"))
@@ -64,11 +64,11 @@ public sealed class RulesContentLoaderTests : IDisposable
     [Fact]
     public void UnknownCurve_IsReported()
     {
-        Edit("classes/paladin.json", json => json["xpCurve"] = "figther");
+        Edit("rules/classes/paladin.json", json => json["xpCurve"] = "figther");
 
         var (rules, errors) = RulesContentLoader.Load(_copy);
 
-        Assert.Contains(errors, e => e.Contains("classes/paladin.json") && e.Contains("xpCurve 'figther'"));
+        Assert.Contains(errors, e => e.Contains("rules/classes/paladin.json") && e.Contains("xpCurve 'figther'"));
         Assert.False(rules.Classes.ContainsKey("paladin"));
     }
 
@@ -107,11 +107,11 @@ public sealed class RulesContentLoaderTests : IDisposable
     [Fact]
     public void UnknownPrimeStat_IsReported()
     {
-        Edit("classes/paladin.json", json => json["primeStats"]!.AsArray().Add("constitution"));
+        Edit("rules/classes/paladin.json", json => json["primeStats"]!.AsArray().Add("constitution"));
 
         var (_, errors) = RulesContentLoader.Load(_copy);
 
-        Assert.Contains(errors, e => e.Contains("classes/paladin.json") && e.Contains("primeStats 'constitution'"));
+        Assert.Contains(errors, e => e.Contains("rules/classes/paladin.json") && e.Contains("primeStats[2] 'constitution'"));
     }
 
     [Fact]
@@ -211,11 +211,11 @@ public sealed class RulesContentLoaderTests : IDisposable
     [InlineData("1")]
     public void MenuKeyThatIsNotOneLowercaseLetter_IsReported(string key)
     {
-        Edit("classes/paladin.json", json => json["menuKey"] = key);
+        Edit("rules/classes/paladin.json", json => json["menuKey"] = key);
 
         var (_, errors) = RulesContentLoader.Load(_copy);
 
-        Assert.Contains(errors, e => e.StartsWith($"classes/paladin.json: menuKey '{key}'"));
+        Assert.Contains(errors, e => e.StartsWith($"rules/classes/paladin.json: (class 'paladin') menuKey '{key}'"));
     }
 
     [Fact]
@@ -262,7 +262,7 @@ public sealed class RulesContentLoaderTests : IDisposable
     public void ClassListOutOfStep_IsReported()
     {
         // Paladin moves to the mage curve, but the curve files still list it under fighter
-        Edit("classes/paladin.json", json => json["xpCurve"] = "mage");
+        Edit("rules/classes/paladin.json", json => json["xpCurve"] = "mage");
 
         var (_, errors) = RulesContentLoader.Load(_copy);
 

@@ -109,7 +109,7 @@ separate from initial grants and spell execution.
 
 | Proposed job | Needs | What proves it works |
 | --- | --- | --- |
-| 1. [Move class files](class-training.md#class-files) (`class-file-migration`) | Ability catalog | All 17 classes bind typed families and starting skill slugs. Ranger resolves planned Hunt. Starting modifiers and skills remain data only. |
+| 1. [Move class files](../intents/36-class-file-migration.md) (complete) | Ability catalog | All 17 classes bind typed families and starting skill slugs. Ranger resolves planned Hunt. Starting modifiers and skills remain data only. |
 | 2. [Move spell learning data](class-training.md#spell-learning-data) | 1 | Import all teachable legacy rows into `training.spells` by slug, including planned spells. Retire spell-side learning fields together. A Cleric granted Bless early can still cast it. |
 | 3. [Move skill learning data](class-training.md#skill-learning-data) | 1 and a skill execution audit | Fill `training.skills` by slug for the full catalog. Preserve genuine use requirements. Reuse the checks from 2. |
 | 4. [Resolve training and show it](class-training.md#training-lookup-and-use) | 2 and 3 | One policy computes eligibility, price, ceiling and factor. Check Quick Fix in both class orders. Only available abilities can be practiced. |

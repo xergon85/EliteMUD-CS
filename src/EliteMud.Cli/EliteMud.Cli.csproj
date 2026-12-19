@@ -7,6 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="EliteMud.Tests" />
     <ProjectReference Include="..\EliteMud.Legacy\EliteMud.Legacy.csproj" />
     <ProjectReference Include="..\EliteMud.Game\EliteMud.Game.csproj" />
   </ItemGroup>

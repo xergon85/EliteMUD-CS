@@ -6,16 +6,13 @@ using EliteMud.Game;
 namespace EliteMud.Server;
 
 /// <summary>
-/// Loads content/classes, content/races and content/progression into a <see cref="RulesContent"/> snapshot,
+/// Loads content/rules/classes, content/races and content/progression into a <see cref="RulesContent"/> snapshot,
 /// resolving every id. All problems are collected, so one run lists everything that needs fixing.
 /// </summary>
 internal static class RulesContentLoader
 {
     // Mortals reach level 109 (legacy LEVEL_DEITY - 1); a curve has one value per level
     private const int CurveLevels = 109;
-    private const int TitleRows = 40;
-
-    private static readonly string[] StatIds = { "str", "int", "wis", "dex", "con", "cha" };
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -23,7 +20,10 @@ internal static class RulesContentLoader
         ReadCommentHandling = JsonCommentHandling.Skip
     };
 
-    public static (RulesContent Rules, IReadOnlyList<string> Errors) Load(string contentRoot)
+    public static (RulesContent Rules, IReadOnlyList<string> Errors) Load(string contentRoot) =>
+        Load(contentRoot, ContentLoader.ReadSkills(contentRoot).Catalog);
+
+    public static (RulesContent Rules, IReadOnlyList<string> Errors) Load(string contentRoot, AbilityCatalog<SkillId> skills)
     {
         var errors = new List<string>();
 
@@ -56,39 +56,14 @@ internal static class RulesContentLoader
                 profile.Data.Id, profile.Data.HpGain, profile.Data.ManaGain, profile.Data.MoveGain, profile.Data.Source ?? ""))
             .ToDictionary(profile => profile.Id);
 
-        var classes = new Dictionary<string, ClassDefinition>(StringComparer.Ordinal);
-        foreach (var (path, data) in ReadAll<ClassFile>(contentRoot, "classes", errors))
-        {
-            var curve = Resolve(curves, data.XpCurve, path, "xpCurve", errors);
-            var profile = Resolve(profiles, data.LevelUpProfile, path, "levelUpProfile", errors);
-            foreach (var stat in data.PrimeStats.Where(stat => !StatIds.Contains(stat)))
-            {
-                errors.Add($"{path}: primeStats '{stat}' isn't one of {string.Join(", ", StatIds)}");
-            }
-
-            if (data.Thac0LevelDivisor < 1)
-            {
-                errors.Add($"{path}: thac0LevelDivisor must be at least 1");
-            }
-
-            if (data.Titles.Count != TitleRows)
-            {
-                errors.Add($"{path}: {data.Titles.Count} titles, expected {TitleRows}");
-            }
-
-            if (curve is not null && profile is not null)
-            {
-                classes[data.Id] = new ClassDefinition(
-                    data.Id, data.Name, data.Abbreviation, data.LegacyNumber, data.MenuKey, curve, profile, data.PrimeStats,
-                    data.StrengthBonus, data.Thac0LevelDivisor,
-                    data.Titles.Select(t => new ClassTitle(t.Male, t.Female)).ToList());
-            }
-        }
+        var classErrors = new List<string>();
+        var (classes, families, migrating) = ContentLoader.ReadClasses(contentRoot, curves, profiles, skills, classErrors);
+        errors.InsertRange(0, classErrors);
 
         var races = new Dictionary<string, RaceDefinition>(StringComparer.Ordinal);
         foreach (var (path, data) in ReadAll<RaceFile>(contentRoot, "races", errors))
         {
-            var allowed = data.AllowedClasses
+            var allowed = migrating ? [] : data.AllowedClasses
                 .Select(classId => Resolve(classes, classId, path, "allowedClasses", errors))
                 .OfType<ClassDefinition>()
                 .ToList();
@@ -115,7 +90,6 @@ internal static class RulesContentLoader
                 new PhysicalAverages(data.Averages.Age, data.Averages.HeightInches, data.Averages.WeightPounds));
         }
 
-        CheckMenuKeys("classes", classes.Values.Select(c => (c.Id, (string?)c.MenuKey)), errors);
         CheckMenuKeys("races", races.Values.Where(r => r.Availability == RaceAvailability.Creation)
             .Select(r => (r.Id, r.MenuKey)), errors);
         foreach (var race in races.Values.Where(r => r.Availability != RaceAvailability.Creation && r.MenuKey is not null))
@@ -124,12 +98,15 @@ internal static class RulesContentLoader
         }
 
         // Curves and profiles list their classes too (handy when reading them); that list must match the class files
-        CheckClassLists(curves.Keys, "progression/xp-curves", id => curveClassLists[id], classes.Values, c => c.XpCurve.Id, errors);
-        CheckClassLists(profiles.Keys, "progression/level-up", id => profileClassLists[id], classes.Values, c => c.LevelUpProfile.Id, errors);
+        if (!migrating)
+        {
+            CheckClassLists(curves.Keys, "progression/xp-curves", id => curveClassLists[id], classes.Values, c => c.XpCurve.Id, errors);
+            CheckClassLists(profiles.Keys, "progression/level-up", id => profileClassLists[id], classes.Values, c => c.LevelUpProfile.Id, errors);
+        }
 
         var progression = ReadProgression(contentRoot, curves, errors);
 
-        return (new RulesContent(classes, races, curves, profiles, progression), errors);
+        return (new RulesContent(classes, families, races, curves, profiles, progression), errors);
     }
 
     private static void RequireFormula(string path, string field, string formula, List<string> errors)
@@ -163,7 +140,7 @@ internal static class RulesContentLoader
                 ? invalid
                 : new ProgressionRules(data.MaxGainFormula, mobXpCurve, data.Source ?? "");
         }
-        catch (JsonException ex)
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
             errors.Add($"{path}: {ex.Message}");
             return invalid;
@@ -233,7 +210,7 @@ internal static class RulesContentLoader
     private static T? Resolve<T>(IReadOnlyDictionary<string, T> known, string id, string path, string field, List<string> errors)
         where T : class
     {
-        if (known.TryGetValue(id, out var value))
+        if (id is not null && known.TryGetValue(id, out var value))
         {
             return value;
         }
@@ -254,7 +231,18 @@ internal static class RulesContentLoader
         }
 
         var result = new List<(string, T)>();
-        foreach (var file in Directory.EnumerateFiles(directory, "*.json").Order(StringComparer.Ordinal))
+        string[] files;
+        try
+        {
+            files = Directory.GetFiles(directory, "*.json");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            errors.Add($"{folder}/: {ex.Message}");
+            return result;
+        }
+
+        foreach (var file in files.Order(StringComparer.Ordinal))
         {
             var path = $"{folder}/{Path.GetFileName(file)}";
             try
@@ -270,7 +258,7 @@ internal static class RulesContentLoader
 
                 result.Add((path, data));
             }
-            catch (JsonException ex)
+            catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
             {
                 errors.Add($"{path}: {ex.Message}");
             }
@@ -289,26 +277,6 @@ internal static class RulesContentLoader
     private abstract class SharedByClassesFile : IdentifiedFile
     {
         public List<string> Classes { get; set; } = new();
-    }
-
-    private sealed class ClassFile : IdentifiedFile
-    {
-        public string Name { get; set; } = "";
-        public string Abbreviation { get; set; } = "";
-        public int LegacyNumber { get; set; }
-        public string MenuKey { get; set; } = "";
-        public string XpCurve { get; set; } = "";
-        public string LevelUpProfile { get; set; } = "";
-        public List<string> PrimeStats { get; set; } = new();
-        public bool StrengthBonus { get; set; }
-        public int Thac0LevelDivisor { get; set; }
-        public List<TitleFile> Titles { get; set; } = new();
-    }
-
-    private sealed class TitleFile
-    {
-        public string Male { get; set; } = "";
-        public string Female { get; set; } = "";
     }
 
     private sealed class RaceFile : IdentifiedFile

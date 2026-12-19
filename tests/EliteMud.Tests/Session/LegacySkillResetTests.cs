@@ -3,6 +3,7 @@ using EliteMud.Application.Session;
 using EliteMud.Game;
 using EliteMud.Server;
 using EliteMud.Tests.Server;
+using EliteMud.Tests.Skills;
 using EliteMud.Tests.Spells;
 using EliteMud.Data;
 using EliteMud.Data.Entities;
@@ -24,10 +25,13 @@ public sealed class LegacySkillResetTests : IDisposable
     {
         _contentRoot = Directory.CreateDirectory(Path.Combine(_folder.FullName, "content")).FullName;
         var shippedContent = Path.Combine(RealWorld.RepositoryRoot, "content");
-        foreach (var folder in new[] { "rules", "classes", "races", "progression" })
+        foreach (var folder in new[] { "races", "progression" })
         {
             Directory.CreateSymbolicLink(Path.Combine(_contentRoot, folder), Path.Combine(shippedContent, folder));
         }
+        SpellContent.CopyClassRules(shippedContent, _contentRoot);
+        SkillTree.Shipped(shippedContent).WriteTo(_contentRoot);
+        SpellTree.Shipped(shippedContent).WriteTo(_contentRoot);
     }
 
     [Fact]

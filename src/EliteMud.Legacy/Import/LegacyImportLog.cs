@@ -32,15 +32,21 @@ public sealed class LegacyImportLog
             .ThenBy(group => group.Key.Category)
             .Select(group => $"{group.Key.Severity,-7} {group.Count(),5}  {group.Key.Category}");
 
-    public async ValueTask SaveAsync(string path, CancellationToken cancellationToken)
+    public async ValueTask SaveAsync(string path, CancellationToken cancellationToken) =>
+        await File.WriteAllLinesAsync(path, Lines(), cancellationToken);
+
+    internal async ValueTask WriteAsync(Stream stream, CancellationToken cancellationToken)
     {
-        var lines = _messages
-            .OrderBy(message => message.Severity)
-            .ThenBy(message => message.Category)
-            .ThenBy(message => message.Source, StringComparer.Ordinal)
-            .Select(message => $"{message.Severity}\t{message.Category}\t{message.Source}\t{message.Text}");
-        await File.WriteAllLinesAsync(path, lines, cancellationToken);
+        await using var writer = new StreamWriter(stream, leaveOpen: true);
+        foreach (var line in Lines())
+            await writer.WriteLineAsync(line.AsMemory(), cancellationToken);
     }
+
+    private IEnumerable<string> Lines() => _messages
+        .OrderBy(message => message.Severity)
+        .ThenBy(message => message.Category)
+        .ThenBy(message => message.Source, StringComparer.Ordinal)
+        .Select(message => $"{message.Severity}\t{message.Category}\t{message.Source}\t{message.Text}");
 }
 
 public enum LegacyImportSeverity

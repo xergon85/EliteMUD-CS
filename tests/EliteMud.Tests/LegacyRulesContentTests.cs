@@ -1,3 +1,10 @@
+using EliteMud.Application.Progression;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json.Nodes;
+using EliteMud.Game;
+using EliteMud.Server;
 using System.Text.Json;
 using EliteMud.Tests.Server;
 
@@ -10,6 +17,75 @@ namespace EliteMud.Tests;
 public class LegacyRulesContentTests
 {
     private static readonly string Content = Path.Combine(RealWorld.RepositoryRoot, "content");
+
+    [Fact]
+    public void EveryShippedClassKeepsItsOriginalFieldsAndArrayOrder()
+    {
+        var files = Directory.GetFiles(Path.Combine(Content, "rules/classes"), "*.json", SearchOption.AllDirectories);
+        var documents = files.Select(file => JsonNode.Parse(File.ReadAllText(file))!.AsObject())
+            .OrderBy(document => document["id"]!.GetValue<string>(), StringComparer.Ordinal);
+        var options = new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+        var originals = documents.Select(document =>
+        {
+            foreach (var addition in new[] { "version", "family", "startingModifiers", "startingSkills" })
+                Assert.True(document.Remove(addition));
+            return document.ToJsonString(options);
+        });
+        var bytes = Encoding.UTF8.GetBytes(string.Join('\n', originals));
+        // Compact originals at 9c54771 in ordinal slug order, separated by a single newline.
+        Assert.Equal("E871089082056A7923760CF3CAC37131281D3DA3711F0CB441AF3AC7C4BF22B1",
+            Convert.ToHexString(SHA256.HashData(bytes)));
+    }
+
+    [Theory]
+    [InlineData("magic-user", "magic-user", "int", "wis")]
+    [InlineData("psionicist", "magic-user", "int", "wis")]
+    [InlineData("wizard", "magic-user", "int", "wis")]
+    [InlineData("illusionist", "magic-user", "int", "wis")]
+    [InlineData("cleric", "cleric", "int", "wis")]
+    [InlineData("druid", "cleric", "int", "wis")]
+    [InlineData("monk", "cleric", "str", "wis")]
+    [InlineData("paladin", "cleric", "str", "wis")]
+    [InlineData("thief", "thief", "str", "dex")]
+    [InlineData("assassin", "thief", "str", "dex")]
+    [InlineData("bard", "thief", "str", "dex")]
+    [InlineData("mariner", "thief", "str", "dex")]
+    [InlineData("ninja", "thief", "str", "dex")]
+    [InlineData("warrior", "warrior", "str", "con")]
+    [InlineData("knight", "warrior", "str", "con")]
+    [InlineData("ranger", "warrior", "str", "con")]
+    [InlineData("cavalier", "warrior", "str", "con")]
+    public void LoadedStartingScoresAndFamiliesAgreeWithTheOrdinaryLegacyStart(string id, string family, string first, string second)
+    {
+        var (rules, errors) = RulesContentLoader.Load(Content);
+        Assert.Empty(errors);
+        Assert.Equal(4, rules.ClassFamilies.Count);
+        var definition = rules.Classes[id];
+        Assert.Same(rules.ClassFamilies[family], definition.Family);
+        Assert.Equal(2, definition.StartingModifiers.Count);
+        foreach (var stat in new[] { "str", "int", "wis", "dex", "con", "cha" })
+        {
+            var legacy = stat == first || stat == second ? 13 : 11;
+            Assert.Equal(legacy, CharacterStart.Stat + definition.StartingModifiers.GetValueOrDefault(stat));
+        }
+        if (id == "paladin")
+            Assert.Equal(["wis", "int"], definition.PrimeStats);
+    }
+
+    [Fact]
+    public void StartingGrantsMatchTheFifteenLegacyAssignments()
+    {
+        var loaded = ServerBootstrap.BuildRules(Content);
+        ServerBootstrap.StopOnBrokenRules(loaded);
+        var thief = new StartingSkill[] { new(new(312), 10), new(new(313), 5), new(new(314), 15), new(new(315), 10), new(new(316), 10) };
+        Assert.Equal(thief, loaded.Rules.Classes["thief"].StartingSkills);
+        Assert.Equal(thief, loaded.Rules.Classes["bard"].StartingSkills);
+        Assert.Equal([new StartingSkill(new(312), 15), new(new(313), 10), new(new(315), 20)], loaded.Rules.Classes["assassin"].StartingSkills);
+        Assert.Equal(new StartingSkill(new(308), 20), Assert.Single(loaded.Rules.Classes["mariner"].StartingSkills));
+        Assert.Equal(new StartingSkill(new(334), 75), Assert.Single(loaded.Rules.Classes["ranger"].StartingSkills));
+        Assert.Equal(12, loaded.Rules.Classes.Values.Count(definition => definition.StartingSkills.Count == 0));
+        Assert.Equal(AbilityStatus.Planned, Assert.Single(loaded.Skills.Catalog.Entries, entry => entry.Id.Value == 334).Status);
+    }
 
     [Theory]
     // Computed independently from titles[][] with legacy exp_needed() (limits.c), not with the extractor
@@ -34,7 +110,7 @@ public class LegacyRulesContentTests
         var curves = Ids("progression/xp-curves");
         var profiles = Ids("progression/level-up");
 
-        foreach (var file in Directory.GetFiles(Path.Combine(Content, "classes"), "*.json"))
+        foreach (var file in Directory.GetFiles(Path.Combine(Content, "rules/classes"), "*.json"))
         {
             var cls = JsonDocument.Parse(File.ReadAllText(file)).RootElement;
             Assert.Equal(40, cls.GetProperty("titles").GetArrayLength());
@@ -42,13 +118,13 @@ public class LegacyRulesContentTests
             Assert.Contains(cls.GetProperty("levelUpProfile").GetString(), profiles);
         }
 
-        Assert.Equal(17, Directory.GetFiles(Path.Combine(Content, "classes"), "*.json").Length);
+        Assert.Equal(17, Directory.GetFiles(Path.Combine(Content, "rules/classes"), "*.json").Length);
     }
 
     [Fact]
     public void Races_ReferenceExistingClasses_AndThirteenAreAvailableAtCreation()
     {
-        var classes = Ids("classes");
+        var classes = Ids("rules/classes");
         var races = Directory.GetFiles(Path.Combine(Content, "races"), "*.json")
             .Select(file => JsonDocument.Parse(File.ReadAllText(file)).RootElement)
             .ToList();
@@ -62,7 +138,7 @@ public class LegacyRulesContentTests
     public void Paladin_LevelsLikeAFighter_ButGainsLikeAPriest()
     {
         // The legacy quirk the shared curves and profiles exist for
-        var paladin = Read("classes/paladin.json");
+        var paladin = Read("rules/classes/paladin.json");
 
         Assert.Equal("fighter", paladin.GetProperty("xpCurve").GetString());
         Assert.Equal("priest", paladin.GetProperty("levelUpProfile").GetString());

@@ -1,5 +1,7 @@
 {
+  "version": 1,
   "id": "ranger",
+  "family": "warrior",
   "name": "Ranger",
   "abbreviation": "#GRa#N",
   "legacyNumber": 12,
@@ -12,6 +14,16 @@
   ],
   "strengthBonus": true,
   "thac0LevelDivisor": 3,
+  "startingModifiers": {
+    "str": 2,
+    "con": 2
+  },
+  "startingSkills": [
+    {
+      "skill": "hunt",
+      "proficiency": 75
+    }
+  ],
   "titles": [
     {
       "male": "Commoner",

@@ -46,7 +46,7 @@ public sealed class FormulaConstraintTests : IDisposable
 
         _content = Path.Combine(_root, "content");
         var real = Path.Combine(RealWorld.RepositoryRoot, "content");
-        foreach (var folder in new[] { "classes", "meta", "progression", "races" })
+        foreach (var folder in new[] { "rules/classes", "rules/class-families", "meta", "progression", "races" })
         {
             Copy(Path.Combine(real, folder), Path.Combine(_content, folder));
         }

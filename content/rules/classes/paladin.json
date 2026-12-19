@@ -1,5 +1,7 @@
 {
+  "version": 1,
   "id": "paladin",
+  "family": "cleric",
   "name": "Paladin",
   "abbreviation": "#bPa#N",
   "legacyNumber": 14,
@@ -12,6 +14,11 @@
   ],
   "strengthBonus": false,
   "thac0LevelDivisor": 4,
+  "startingModifiers": {
+    "wis": 2,
+    "str": 2
+  },
+  "startingSkills": [],
   "titles": [
     {
       "male": "Commoner",
