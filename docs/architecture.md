@@ -213,7 +213,9 @@ planned or disabled. The skill and spell registries validate implementations
 and expose playable entries with active status. CombatRound owns the four
 extra attacks, including the IDs the skill registry recognizes as implemented.
 Character mapping owns compatibility with historical save keys. To add
-another planned ability, supply one identity-only file.
+another planned ability, supply one identity-only file. The CLI and server
+compile the same skill document reader and report duplicate claims before
+using the catalog. Each caller decides whether findings prevent its operation.
 
 Telling a regular file from a named pipe without opening it needs the file's type,
 which .NET doesn't give. Content discovery and the rules importer share the

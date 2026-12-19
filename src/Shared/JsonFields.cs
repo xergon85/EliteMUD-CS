@@ -1,0 +1,237 @@
+using System.Text.Json;
+using EliteMud.Game;
+
+namespace EliteMud.IO;
+
+/// <summary>Reads an object's fields with written paths and case-insensitive duplicate checks.</summary>
+internal sealed class JsonFields(JsonElement written, string at, string owner, Action<string, string> error)
+{
+    private static string? ReadableName(JsonProperty field)
+    {
+        try
+        {
+            return field.Name;
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    internal const string BrokenTextMessage = "is text that isn't valid Unicode, such as a lone \\uD800";
+
+    internal static string? BrokenText(JsonElement value, string at)
+    {
+        switch (value.ValueKind)
+        {
+            case JsonValueKind.Object:
+                return value.EnumerateObject()
+                    .Select(field => ReadableName(field) is { } name ? BrokenText(field.Value, $"{at}.{name}") : at)
+                    .FirstOrDefault(broken => broken != null);
+            case JsonValueKind.Array:
+                return value.EnumerateArray().Select((item, index) => BrokenText(item, $"{at}[{index}]"))
+                    .FirstOrDefault(broken => broken != null);
+            case JsonValueKind.String:
+                try
+                {
+                    value.GetString();
+                    return null;
+                }
+                catch (InvalidOperationException)
+                {
+                    return at;
+                }
+            default:
+                return null;
+        }
+    }
+
+    private readonly HashSet<string> _read = new(StringComparer.OrdinalIgnoreCase);
+
+    public string At(string name) => at.Length == 0 ? Spelled(name) : $"{at}.{Spelled(name)}";
+
+    public IReadOnlyDictionary<string, string> Names()
+    {
+        var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var name in written.EnumerateObject().Select(ReadableName).OfType<string>())
+        {
+            names.TryAdd(name, name);
+        }
+
+        return names;
+    }
+
+    public string Spelled(string name) => written.EnumerateObject().Select(ReadableName)
+        .FirstOrDefault(field => string.Equals(field, name, StringComparison.OrdinalIgnoreCase)) ?? name;
+
+    public void Error(string path, string message) => error(path.Length == 0 ? at : path, message);
+
+    public JsonFields Inner(JsonElement value, string path, string what) => new(value, path, what, error);
+
+    public bool Has(string name) => Written(name).Any();
+
+    public JsonValueKind? Kind(string name) => Written(name).ToList() switch
+    {
+        [] => JsonValueKind.Undefined,
+        [var only] => only.ValueKind,
+        _ => null
+    };
+
+    /// <summary>A readable ID claims its number even when the file is invalid for another reason.</summary>
+    public int? AbilityId(bool report)
+    {
+        var copies = Written("id").ToArray();
+        if (report)
+        {
+            _read.Add("id");
+            if (copies.Length == 0)
+            {
+                Error(At("id"), "has no id");
+                return null;
+            }
+
+            if (copies is [var only])
+            {
+                return WholeNumber("id", only, "a whole number");
+            }
+
+            Repeated("id");
+        }
+
+        var claimed = copies.Select(value => value.ValueKind == JsonValueKind.Number &&
+            value.TryGetInt32(out var id) ? (int?)id : null).Distinct().ToArray();
+        return claimed is [{ } idClaim] ? idClaim : null;
+    }
+
+    public string? AbilitySlug(string kind)
+    {
+        var slug = Text("slug");
+        if (Kind("slug") is null)
+        {
+            var claimed = Written("slug").Select(ReadableText).Distinct(StringComparer.Ordinal).ToArray();
+            return claimed is [{ } only] ? only : null;
+        }
+
+        if (Kind("slug") is JsonValueKind.Undefined or JsonValueKind.Null ||
+            slug is not null && string.IsNullOrWhiteSpace(slug))
+        {
+            Error(At("slug"), $"a {kind} needs a nonblank slug");
+        }
+
+        return slug;
+    }
+
+    public IEnumerable<string> WrittenValues(string name) => Written(name).Select(value => value.GetRawText());
+
+    public string? UnambiguousText(string name) =>
+        Written(name).Select(ReadableText).Distinct(StringComparer.Ordinal).ToArray() is [{ } only] ? only : null;
+
+    private static string? ReadableText(JsonElement value)
+    {
+        try
+        {
+            return value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    public int? Number(string name) => Value(name) is { } value ? WholeNumber(name, value, "a whole number") : null;
+
+    public int? NumberOrNull(string name) => Value(name) is { ValueKind: not JsonValueKind.Null } value
+        ? WholeNumber(name, value, "a whole number, or null")
+        : null;
+
+    public string? Text(string name)
+    {
+        try
+        {
+            return Typed(name, JsonValueKind.String, "text")?.GetString();
+        }
+        catch (InvalidOperationException)
+        {
+            error(At(name), BrokenTextMessage);
+            return null;
+        }
+    }
+
+    public bool? Boolean(string name) => Value(name) switch
+    {
+        null => null,
+        { ValueKind: JsonValueKind.True } => true,
+        { ValueKind: JsonValueKind.False } => false,
+        { } value => WrongBoolean(name, value, "a true or false value")
+    };
+
+    public JsonElement? Typed(string name, JsonValueKind kind, string takes, bool orNull = true)
+    {
+        switch (Value(name))
+        {
+            case null:
+            case { ValueKind: JsonValueKind.Null } when orNull:
+                return null;
+            case { } value when value.ValueKind == kind:
+                return value;
+            case { } value:
+                error(At(name), $"is {ContentProblem.Written(value)}; it takes {takes}");
+                return null;
+        }
+    }
+
+    public JsonElement? Any(string name) => Value(name);
+
+    public void Unknown(string? reason = null)
+    {
+        foreach (var name in written.EnumerateObject().Select(ReadableName)
+                     .Where(name => name is null || !_read.Contains(name)).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            error(name is null ? at : At(name),
+                name is null ? "has a field name that isn't valid Unicode, such as a lone \\uD800"
+                    : reason ?? $"isn't a field of {owner}");
+        }
+    }
+
+    public JsonElement? Value(string name)
+    {
+        _read.Add(name);
+        var copies = Written(name).ToList();
+        if (copies.Count > 1)
+        {
+            Repeated(name);
+            return null;
+        }
+
+        return copies.Count == 1 ? copies[0] : null;
+    }
+
+    private void Repeated(string name) =>
+        Error(At(name), "is written twice; JSON readers disagree on which counts, so neither does");
+
+    private IEnumerable<JsonElement> Written(string name) => written.EnumerateObject()
+        .Where(field => string.Equals(ReadableName(field), name, StringComparison.OrdinalIgnoreCase))
+        .Select(field => field.Value);
+
+    private int? WholeNumber(string name, JsonElement value, string takes)
+    {
+        if (value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number))
+        {
+            return number;
+        }
+
+        return WrongType(name, value, takes);
+    }
+
+    private int? WrongType(string name, JsonElement value, string takes)
+    {
+        error(At(name), $"is {ContentProblem.Written(value)}; it takes {takes}");
+        return null;
+    }
+
+    private bool? WrongBoolean(string name, JsonElement value, string takes)
+    {
+        error(At(name), $"is {ContentProblem.Written(value)}; it takes {takes}");
+        return null;
+    }
+}

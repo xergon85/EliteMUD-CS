@@ -424,6 +424,15 @@ An unrelated error cannot satisfy a test.
   slots, the three deferred dual/multiclass slots and the missing Angel row.
   Psionicist is bit 4 and Ninja is class 19, bit 18, menu `s`.
 
+- Review regressions check that a missing or empty grant-bearing C case,
+  a duplicate starting case and an out-of-range attribute delta fail before
+  export. Moved class paths and written fields appear in menu and progression
+  diagnostics, including a menu collision on a class with a broken curve.
+- The CLI and server compile the same skill document reader. Both accept
+  UTF-8 with or without a BOM and reject UTF-16. The CLI reports every
+  duplicate ID and slug claimant, including copies in other subdirectories,
+  before writing an export.
+
 ## Different on purpose
 
 - Stored stat deltas are the source's assigned score minus its base. The

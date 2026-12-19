@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using EliteMud.Application.Skills;
 using EliteMud.Cli;
 using ImportCommand = EliteMud.Cli.Program;
 using EliteMud.Game;
@@ -462,6 +463,81 @@ public sealed class LegacyRulesImporterTests : IDisposable
 
     private static string[] Snapshot(string root) => Directory.GetFiles(root, "*", SearchOption.AllDirectories)
         .Order(StringComparer.Ordinal).Select(file => $"{Path.GetRelativePath(root, file)}={File.ReadAllText(file)}").ToArray();
+
+    [Theory]
+    [InlineData("ch->abilities.str = 11;", "ch->abilities.str = -2147483648;", "roll_abilities", "str")]
+    [InlineData("case CLASS_MAGIC_USER:", "case CLASS_WARRIOR:\ncase CLASS_MAGIC_USER:", "roll_abilities", "warrior")]
+    [InlineData("SET_SKILL(ch, SKILL_PICK_LOCK, 10);", "SET_SKILL(ch, SKILL_PICK_LOCK, 10);\nbreak;\ncase CLASS_WARRIOR:", "do_start", "warrior")]
+    public async Task StartingSourceFailuresAreControlled(string original, string changed, string function, string detail)
+    {
+        using var source = new LegacySourceCopy(LegacyRoot);
+        source.Edit("act.wizard.c", text => text.Replace(original, changed));
+        var error = await Assert.ThrowsAsync<InvalidDataException>(() => ImportAsync(source.Root));
+        Assert.Contains($"act.wizard.c {function}()", error.Message);
+        Assert.Contains(detail, error.Message);
+        Assert.False(Directory.Exists(Path.Combine(_content, "rules")));
+    }
+
+    [Theory]
+    [InlineData("case CLASS_WARRIOR:\n    SET_SKILL(ch, SKILL_PICK_LOCK, 10);\n    break;", "")]
+    [InlineData("SET_SKILL(ch, SKILL_PICK_LOCK, 10);", "/* grant missing */")]
+    public async Task GrantBearingClassesNeedAnActualSourceGrant(string original, string changed)
+    {
+        using var source = new LegacySourceCopy(LegacyRoot);
+        source.Edit("act.wizard.c", text => text.Replace("CLASS_WARRIOR", "CLASS_RANGER").Replace(
+            original.Replace("CLASS_WARRIOR", "CLASS_RANGER"), changed));
+        foreach (var file in new[] { "limits.c", "fight.c", "structs.h", "constants.c" })
+            source.Edit(file, text => text.Replace("CLASS_WARRIOR", "CLASS_RANGER").Replace("\"warrior\"", "\"ranger\"") +
+                (file == "structs.h" ? "\n#define CLASS_WARRIOR 8\n" : ""));
+        var error = await Assert.ThrowsAsync<InvalidDataException>(() => ImportAsync(source.Root));
+        Assert.Contains("act.wizard.c do_start()", error.Message);
+        Assert.Contains("ranger", error.Message);
+        Assert.False(Directory.Exists(Path.Combine(_content, "rules")));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SkillIdentityUtf8RulesMatchServerIncludingTheBom(bool utf16)
+    {
+        using var source = new LegacySourceCopy(LegacyRoot);
+        SkillTree.Shipped().WriteTo(source.Root);
+        var hunt = Path.Combine(source.Root, "rules/skills/hunt.json");
+        File.WriteAllText(hunt, File.ReadAllText(hunt), utf16 ? System.Text.Encoding.Unicode : System.Text.Encoding.UTF8);
+        var server = ContentLoader.ReadSkills(source.Root);
+        if (utf16)
+        {
+            Assert.False(server.Catalog.TryResolve("hunt", out _));
+            Assert.Contains("hunt.json", Assert.Throws<InvalidDataException>(() => RulesImportSkillCatalog.Read(source.Root)).Message);
+        }
+        else
+        {
+            Assert.True(server.Catalog.TryResolve("hunt", out var expected));
+            Assert.True(RulesImportSkillCatalog.Read(source.Root).TryResolve("hunt", out var actual));
+            Assert.Equal(expected, actual);
+        }
+    }
+
+    [Fact]
+    public void AllSkillIdentityConflictsAreReportedAcrossTheCatalog()
+    {
+        using var source = new LegacySourceCopy(LegacyRoot);
+        var fixture = SkillTree.Shipped();
+        fixture.Text("nested/a.json", """{"version":1,"id":315,"slug":"backstab","name":"A","status":"planned"}""");
+        var disabled = fixture.Copy(315, "nested/b.json", 315, "Disabled copy");
+        disabled["slug"] = "backstab";
+        disabled["status"] = "disabled";
+        fixture.WriteTo(source.Root);
+        var error = Assert.Throws<InvalidDataException>(() => RulesImportSkillCatalog.Read(source.Root)).Message;
+        var server = ContentLoader.ReadSkills(source.Root);
+        foreach (var file in new[] { "nested/a.json", "nested/b.json", "backstab.json" })
+        {
+            Assert.Contains(error.Split(Environment.NewLine), line => line.Contains("Ambiguous skill ID 315") && line.Contains(file));
+            Assert.Contains(error.Split(Environment.NewLine), line => line.Contains("Ambiguous skill slug 'backstab'") && line.Contains(file));
+            Assert.Contains(server.Findings, finding => finding.File == $"rules/skills/{file}" && finding.Category == SkillFinding.DuplicateId);
+            Assert.Contains(server.Findings, finding => finding.File == $"rules/skills/{file}" && finding.Category == SkillFinding.DuplicateSlug);
+        }
+    }
 
     private sealed class LegacySourceCopy : IDisposable
     {

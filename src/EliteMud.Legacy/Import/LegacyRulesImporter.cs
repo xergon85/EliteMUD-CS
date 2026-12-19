@@ -80,7 +80,7 @@ public sealed partial class LegacyRulesImporter
         var profiles = ReadLevelUpProfiles(source, defines, classNames, log);
         var primeStats = ReadPrimeStats(source, defines, classNames, log);
         var modifiers = ReadStartingModifiers(source, defines, classNames, log);
-        var grants = ReadStartingSkills(source, defines, classNames, skills, log);
+        var grants = ReadStartingSkills(source, defines, classNames, classes, skills, log);
         var thac0 = ReadThac0Divisors(source, defines, classNames, log);
         var races = ReadRaces(source, defines, classNames, classes, config, log);
 
@@ -491,13 +491,13 @@ public sealed partial class LegacyRulesImporter
         }
     }
 
-    private static string Switch(string function, string expression)
+    private static string Switch(string function, string expression, string? source = null)
     {
         var expressionPattern = Regex.Escape(expression).Replace(@"\(", @"\s*\(\s*").Replace(@"\)", @"\s*\)");
         var match = Regex.Match(function, $@"\bswitch\s*\(\s*{expressionPattern}\s*\)\s*\{{");
         if (!match.Success)
         {
-            throw new InvalidDataException($"no 'switch ({expression})' found");
+            throw new InvalidDataException($"{(source is null ? "" : $"{source}: ")}no 'switch ({expression})' found");
         }
 
         var open = match.Index + match.Length - 1;

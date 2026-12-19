@@ -163,6 +163,27 @@ public sealed class ClassFileMigrationTests : IDisposable
     }
 
     [Fact]
+    public void AReadableMenuCollisionIsFoundEvenWhenTheMovedClassHasABrokenCurve()
+    {
+        const string rival = "rules/classes/illusionist.json";
+        Edit(rival, json => json["menuKey"] = "i");
+        Edit(Wizard, json => json["xpCurve"] = "missing-curve");
+        var rules = ServerBootstrap.BuildRules(_content);
+        Assert.Contains(rules.LoadErrors, error => error.Contains(Wizard) && error.Contains("xpCurve 'missing-curve'"));
+        Assert.Contains(rules.LoadErrors, error => error.Contains(Wizard) && error.Contains(rival) && error.Contains("menuKey 'i'"));
+    }
+
+    [Theory]
+    [InlineData("xpCurve", "mage", "progression/xp-curves/mage.json")]
+    [InlineData("levelUpProfile", "mage", "progression/level-up/mage.json")]
+    public void AProgressionListOmittingAMovedClassNamesTheWrittenReference(string field, string id, string list)
+    {
+        Edit(Wizard, json => { json.Remove(field); json[field.ToUpperInvariant()] = id; });
+        Edit(list, json => json["classes"]!.AsArray().RemoveAt(json["classes"]!.AsArray().Select(node => node!.GetValue<string>()).ToList().IndexOf("wizard")));
+        CheckRefusal(Wizard, field.ToUpperInvariant());
+    }
+
+    [Fact]
     public void ValidationKeepsReadingLaterRowsInOneDocument()
     {
         Edit(Wizard, json =>

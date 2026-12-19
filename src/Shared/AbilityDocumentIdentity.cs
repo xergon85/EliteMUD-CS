@@ -1,18 +1,18 @@
 using System.Text.Json;
 using EliteMud.Game;
 
-namespace EliteMud.Server;
+namespace EliteMud.IO;
 
-internal static partial class ContentLoader
+internal sealed record AbilityFileIdentity(
+    int? Id, string? Slug, string? Name, AbilityStatus? Status, string File, string IdAt, string SlugAt)
 {
-    private sealed record AbilityFileIdentity(
-        int? Id, string? Slug, string? Name, AbilityStatus? Status, string File, string IdAt, string SlugAt)
-    {
-        public AbilityIdentity<TId> ToEntry<TId>(TId id) where TId : struct =>
-            new(id, Slug!, Name!, Status!.Value);
-    }
+    public AbilityIdentity<TId> ToEntry<TId>(TId id) where TId : struct =>
+        new(id, Slug!, Name!, Status!.Value);
+}
 
-    private static AbilityFileIdentity ReadVersionedIdentity(
+internal static class AbilityDocumentIdentity
+{
+    internal static AbilityFileIdentity ReadVersionedIdentity(
         JsonFields fields, string file, string kind, bool versionAccepted)
     {
         if (versionAccepted)
@@ -51,7 +51,7 @@ internal static partial class ContentLoader
         return new AbilityFileIdentity(claimedId, slug, name, status, file, fields.At("id"), fields.At("slug"));
     }
 
-    private static HashSet<string> ConflictingAbilities(
+    internal static HashSet<string> ConflictingAbilities(
         IEnumerable<AbilityFileIdentity> claims, string kind,
         Action<AbilityFileIdentity, string, string, string> report)
     {

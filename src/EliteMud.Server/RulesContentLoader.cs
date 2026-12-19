@@ -57,7 +57,7 @@ internal static class RulesContentLoader
             .ToDictionary(profile => profile.Id);
 
         var classErrors = new List<string>();
-        var (classes, families, migrating) = ContentLoader.ReadClasses(contentRoot, curves, profiles, skills, classErrors);
+        var (classes, families, classSources, migrating) = ContentLoader.ReadClasses(contentRoot, curves, profiles, skills, classErrors);
         errors.InsertRange(0, classErrors);
 
         var races = new Dictionary<string, RaceDefinition>(StringComparer.Ordinal);
@@ -100,8 +100,10 @@ internal static class RulesContentLoader
         // Curves and profiles list their classes too (handy when reading them); that list must match the class files
         if (!migrating)
         {
-            CheckClassLists(curves.Keys, "progression/xp-curves", id => curveClassLists[id], classes.Values, c => c.XpCurve.Id, errors);
-            CheckClassLists(profiles.Keys, "progression/level-up", id => profileClassLists[id], classes.Values, c => c.LevelUpProfile.Id, errors);
+            CheckClassLists(curves.Keys, "progression/xp-curves", id => curveClassLists[id], classes.Values,
+                c => c.XpCurve.Id, c => (classSources[c.Id].File, classSources[c.Id].CurveField), errors);
+            CheckClassLists(profiles.Keys, "progression/level-up", id => profileClassLists[id], classes.Values,
+                c => c.LevelUpProfile.Id, c => (classSources[c.Id].File, classSources[c.Id].ProfileField), errors);
         }
 
         var progression = ReadProgression(contentRoot, curves, errors);
@@ -193,16 +195,29 @@ internal static class RulesContentLoader
         Func<string, IReadOnlyList<string>> listedClasses,
         IEnumerable<ClassDefinition> classes,
         Func<ClassDefinition, string> usedId,
+        Func<ClassDefinition, (string File, string Field)> location,
         List<string> errors)
     {
         foreach (var id in ids)
         {
             var listed = listedClasses(id).Order(StringComparer.Ordinal).ToList();
-            var actual = classes.Where(c => usedId(c) == id).Select(c => c.Id).Order(StringComparer.Ordinal).ToList();
-            if (!listed.SequenceEqual(actual))
+            var usingDefinition = classes.Where(c => usedId(c) == id).OrderBy(c => c.Id, StringComparer.Ordinal).ToList();
+            var actual = usingDefinition.Select(c => c.Id).ToList();
+            if (listed.SequenceEqual(actual))
+                continue;
+
+            var progressionFile = $"{folder}/{id}.json";
+            errors.Add($"{progressionFile}: classes lists [{string.Join(", ", listed)}] " +
+                       $"but the class files using it are [{string.Join(", ", actual)}]");
+            foreach (var definition in usingDefinition.Where(c => !listed.Contains(c.Id, StringComparer.Ordinal)))
             {
-                errors.Add($"{folder}/{id}.json: classes lists [{string.Join(", ", listed)}] " +
-                           $"but the class files using it are [{string.Join(", ", actual)}]");
+                var (file, field) = location(definition);
+                errors.Add($"{file}: (class '{definition.Id}') {field} '{id}' is missing this class in {progressionFile}: classes");
+            }
+            foreach (var definition in classes.Where(c => listed.Contains(c.Id, StringComparer.Ordinal) && usedId(c) != id))
+            {
+                var (file, field) = location(definition);
+                errors.Add($"{file}: (class '{definition.Id}') {field} '{usedId(definition)}' disagrees with {progressionFile}: classes");
             }
         }
     }

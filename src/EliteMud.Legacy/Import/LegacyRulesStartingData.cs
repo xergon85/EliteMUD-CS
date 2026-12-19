@@ -41,12 +41,19 @@ public sealed partial class LegacyRulesImporter
         }
 
         var result = new Dictionary<string, IReadOnlyDictionary<string, int>>(StringComparer.Ordinal);
-        foreach (var (members, body) in CaseGroups(Switch(function, "temp"), defines, classNames))
+        foreach (var (members, body) in CaseGroups(Switch(function, "temp", "act.wizard.c roll_abilities()"), defines, classNames))
         {
-            var changes = ReadAbilityAssignments(body).Select(pair => (pair.Key, Delta: checked(pair.Value - baseline[pair.Key])))
-                .Where(pair => pair.Delta != 0).ToDictionary(pair => pair.Key, pair => pair.Delta, StringComparer.Ordinal);
+            var changes = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var (stat, assigned) in ReadAbilityAssignments(body))
+            {
+                var delta = (long)assigned - baseline[stat];
+                if (delta is < int.MinValue or > int.MaxValue)
+                    throw new InvalidDataException($"act.wizard.c roll_abilities(): {stat} modifier for {string.Join(", ", members)} is outside Int32");
+                if (delta != 0)
+                    changes.Add(stat, (int)delta);
+            }
             foreach (var member in members)
-                result.Add(member, changes);
+                AddStartingCase(result, member, changes, "roll_abilities");
             log.Info("Starting modifiers", $"act.wizard.c:{line} roll_abilities()", $"{string.Join(", ", members)}: " +
                 string.Join(", ", changes.Select(pair => $"{pair.Key} {pair.Value:+#;-#;0}")));
         }
@@ -68,10 +75,10 @@ public sealed partial class LegacyRulesImporter
 
     private static Dictionary<string, IReadOnlyList<StartingSkillContent>> ReadStartingSkills(
         LegacySource source, Dictionary<string, int> defines, IReadOnlyList<string> classNames,
-        AbilityCatalog<SkillId> skills, LegacyImportLog log)
+        IReadOnlyDictionary<string, LegacyClass> classes, AbilityCatalog<SkillId> skills, LegacyImportLog log)
     {
         var (function, line) = source.Function("act.wizard.c", "do_start");
-        var classSwitch = Switch(StripRuleComments(function), "GET_CLASS(ch)");
+        var classSwitch = Switch(StripRuleComments(function), "GET_CLASS(ch)", "act.wizard.c do_start()");
         var skillIds = Define().Matches(StripRuleComments(source.Read("spells.h")))
             .Where(define => define.Groups["name"].Value.StartsWith("SKILL_", StringComparison.Ordinal))
             .ToLookup(define => define.Groups["name"].Value, define => define.Groups["value"].Value, StringComparer.Ordinal);
@@ -99,12 +106,24 @@ public sealed partial class LegacyRulesImporter
                 log.Info("Starting skill", $"act.wizard.c:{line} do_start()", $"{string.Join(", ", members)}: {slug} {proficiency}");
             }
             foreach (var member in members)
-                result.Add(member, grants);
+                AddStartingCase(result, member, grants, "do_start");
         }
         if (CaseLabel().Matches(classSwitch).Count != result.Count ||
             Regex.Matches(classSwitch, @"\bSET_SKILL\b").Count != recognizedGrants)
             throw new InvalidDataException("act.wizard.c do_start(): unreadable class switch or starting skill grant");
+        // These ordinary single classes have grants in do_start; the others need no case.
+        foreach (var member in new[] { "thief", "assassin", "bard", "mariner", "ranger" })
+        {
+            if (classes.ContainsKey(member) && (!result.TryGetValue(member, out var grants) || grants.Count == 0))
+                throw new InvalidDataException($"act.wizard.c do_start(): missing starting skill grants for class '{member}'");
+        }
         return result;
+    }
+
+    private static void AddStartingCase<T>(Dictionary<string, T> cases, string member, T value, string function)
+    {
+        if (!cases.TryAdd(member, value))
+            throw new InvalidDataException($"act.wizard.c {function}(): duplicate case for class '{member}'");
     }
 
     [GeneratedRegex(@"\bch\s*->\s*abilities\s*\.\s*(\w+)\s*=\s*([^;]+);")]

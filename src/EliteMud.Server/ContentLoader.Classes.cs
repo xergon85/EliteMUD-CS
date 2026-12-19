@@ -2,6 +2,8 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using EliteMud.Application.World.Validation;
 using EliteMud.Game;
+using EliteMud.IO;
+using static EliteMud.IO.JsonFields;
 
 namespace EliteMud.Server;
 
@@ -21,9 +23,12 @@ internal static partial class ContentLoader
         "druid", "assassin", "ranger", "illusionist", "paladin", "mariner", "cavalier", null, null, "ninja"
     ];
 
-    private sealed record RuleClaim<T>(string Path, string? Id, string IdAt, T? Definition) where T : class;
+    internal sealed record ClassSource(string File, string MenuField, string? MenuKey, string CurveField, string ProfileField);
 
-    internal static (Dictionary<string, ClassDefinition> Classes, Dictionary<string, ClassFamilyDefinition> Families, bool Migrating)
+    private sealed record RuleClaim<T>(string Path, string? Id, string IdAt, T? Definition, ClassSource? Source) where T : class;
+
+    internal static (Dictionary<string, ClassDefinition> Classes, Dictionary<string, ClassFamilyDefinition> Families,
+        Dictionary<string, ClassSource> Sources, bool Migrating)
         ReadClasses(string contentRoot, IReadOnlyDictionary<string, XpCurveDefinition> curves,
             IReadOnlyDictionary<string, LevelUpProfileDefinition> profiles, AbilityCatalog<SkillId> skills, List<string> errors)
     {
@@ -48,13 +53,16 @@ internal static partial class ContentLoader
         var claims = ReadClassTree(found, ClassesTree, "class", errors, migrating,
             (id, fields, accepted) => ReadClass(id, fields, families, curves, profiles, skills, accepted));
         var classes = UniqueRules(claims, "class", errors);
-        foreach (var clash in classes.GroupBy(claim => claim.Definition!.MenuKey).Where(group => group.Count() > 1))
+        foreach (var clash in claims.Where(claim => claim.Id is not null && ValidMenuKey(claim.Source!.MenuKey))
+                     .GroupBy(claim => claim.Source!.MenuKey, StringComparer.Ordinal)
+                     .Where(group => group.Select(claim => claim.Id).Distinct(StringComparer.Ordinal).Count() > 1))
         {
             errors.Add($"{ClassesTree}: menuKey '{clash.Key}' is used by " +
-                       string.Join(", ", clash.Select(claim => $"{claim.Path} (class '{claim.Id}')")));
+                       string.Join(", ", clash.Select(claim => $"{claim.Path}: {claim.Source!.MenuField} (class '{claim.Id}')")));
         }
 
-        return (classes.ToDictionary(claim => claim.Id!, claim => claim.Definition!, StringComparer.Ordinal), families, migrating);
+        return (classes.ToDictionary(claim => claim.Id!, claim => claim.Definition!, StringComparer.Ordinal), families,
+            classes.ToDictionary(claim => claim.Id!, claim => claim.Source!, StringComparer.Ordinal), migrating);
     }
 
     private static ClassDefinition? ReadClass(
@@ -69,7 +77,7 @@ internal static partial class ContentLoader
             fields.Error(fields.At("legacyNumber"), $"{n} isn't the legacy number for '{id}' (structs.h CLASS_ mapping)");
 
         var menuKey = RequiredText(fields, "menuKey");
-        if (menuKey is not null && (menuKey.Length != 1 || !char.IsAsciiLetterLower(menuKey[0])))
+        if (menuKey is not null && !ValidMenuKey(menuKey))
             fields.Error(fields.At("menuKey"), $"'{menuKey}' must be one letter a-z");
 
         var family = RuleReference(fields, families, "family", "class family");
@@ -92,6 +100,8 @@ internal static partial class ContentLoader
                 strengthBonus.Value, divisor.Value, titles, family, modifiers, startingSkills)
             : null;
     }
+
+    private static bool ValidMenuKey(string? key) => key is { Length: 1 } && char.IsAsciiLetterLower(key[0]);
 
     private static List<string> ReadPrimeStats(JsonFields fields)
     {
@@ -231,8 +241,12 @@ internal static partial class ContentLoader
                 var id = RequiredSlug(fields, "id");
                 ReadClassVersion(fields);
                 var definition = read(id ?? claim ?? "", fields, () => before == errors.Count);
+                var source = tree == ClassesTree
+                    ? new ClassSource(file.Path, fields.At("menuKey"), fields.UnambiguousText("menuKey"),
+                        fields.At("xpCurve"), fields.At("levelUpProfile"))
+                    : null;
                 claims.Add(new RuleClaim<T>(file.Path, string.IsNullOrWhiteSpace(claim) ? null : claim,
-                    idAt, definition));
+                    idAt, definition, source));
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
             {

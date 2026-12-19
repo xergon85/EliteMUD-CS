@@ -1,7 +1,7 @@
-using System.Text.Json;
 using EliteMud.Game;
 using EliteMud.IO;
 using EliteMud.Legacy.Import;
+using static EliteMud.IO.AbilityDocumentIdentity;
 
 namespace EliteMud.Cli;
 
@@ -15,8 +15,8 @@ internal static class RulesImportSkillCatalog
             throw new DirectoryNotFoundException($"Skill catalog '{skills.FullName}' does not exist");
 
         var entries = new List<AbilityIdentity<SkillId>>();
-        var ids = new Dictionary<SkillId, string>();
-        var slugs = new Dictionary<string, string>(StringComparer.Ordinal);
+        var claims = new List<AbilityFileIdentity>();
+        var errors = new List<string>();
         var pending = new Stack<DirectoryInfo>();
         pending.Push(skills);
         while (pending.TryPop(out var folder))
@@ -33,59 +33,32 @@ internal static class RulesImportSkillCatalog
                     continue;
                 }
 
-                if (RegularFile.Problem(item.FullName) is { } problem)
-                    throw new InvalidDataException($"Skill catalog entry '{item.FullName}' {problem}");
+                if (RegularFile.Problem(item.FullName) is { } fileProblem)
+                {
+                    errors.Add($"Skill catalog entry '{item.FullName}' {fileProblem}");
+                    continue;
+                }
 
-                var identity = ReadIdentity(item.FullName);
-                if (!ids.TryAdd(identity.Id, item.FullName))
-                    throw new InvalidDataException($"Ambiguous skill ID {identity.Id.Value}: '{ids[identity.Id]}' and '{item.FullName}'");
-                if (!slugs.TryAdd(identity.Slug, item.FullName))
-                    throw new InvalidDataException($"Ambiguous skill slug '{identity.Slug}': '{slugs[identity.Slug]}' and '{item.FullName}'");
-                entries.Add(identity);
+                var read = SkillDocumentReader.Read(item.FullName, item.FullName);
+                foreach (var problem in read.Problems.Where(problem => problem.Kind != SkillDocumentProblemKind.LeftOut))
+                    errors.Add($"{item.FullName}: {problem.At} {problem.Message}");
+                if (read.Claim is { } claim)
+                {
+                    claims.Add(claim);
+                    if (read.Kept)
+                        entries.Add(claim.ToEntry(new SkillId(claim.Id!.Value)));
+                }
             }
         }
+        ConflictingAbilities(claims, "skill", (claim, path, field, message) =>
+        {
+            var identity = field == "id" ? $"ID {claim.Id}" : $"slug '{claim.Slug}'";
+            errors.Add($"Ambiguous skill {identity} at {claim.File}: {path} {message}");
+        });
+        if (errors.Count != 0)
+            throw new InvalidDataException(string.Join(Environment.NewLine, errors));
         if (entries.Count == 0)
             throw new InvalidDataException($"Skill catalog '{skills.FullName}' has no skill definitions");
         return new AbilityCatalog<SkillId>(entries);
-    }
-
-    private static AbilityIdentity<SkillId> ReadIdentity(string path)
-    {
-        using var document = JsonDocument.Parse(File.ReadAllText(path));
-        var root = document.RootElement;
-        if (root.ValueKind != JsonValueKind.Object)
-            throw new InvalidDataException($"{path}: a skill file must be a JSON object");
-
-        var identity = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
-        foreach (var field in root.EnumerateObject())
-        {
-            if (!identity.TryAdd(field.Name, field.Value))
-                throw new InvalidDataException($"{path}: duplicate skill field '{field.Name}'");
-        }
-        if (!IsInteger("version", out var version) || version != 1)
-            throw new InvalidDataException($"{path}: a skill file needs integer version 1");
-        if (!IsInteger("id", out var number) || number < 1)
-            throw new InvalidDataException($"{path}: a skill needs a positive integer ID");
-        var slug = Text("slug");
-        var name = Text("name");
-        var status = Text("status") switch
-        {
-            "active" => AbilityStatus.Active,
-            "planned" => AbilityStatus.Planned,
-            "disabled" => AbilityStatus.Disabled,
-            _ => throw new InvalidDataException($"{path}: skill status must be active, planned or disabled")
-        };
-        return new AbilityIdentity<SkillId>(new SkillId(number), slug, name, status);
-
-        bool IsInteger(string key, out int number)
-        {
-            number = 0;
-            return identity.TryGetValue(key, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out number);
-        }
-
-        string Text(string key) => identity.TryGetValue(key, out var value) && value.ValueKind == JsonValueKind.String &&
-            value.GetString() is { } text && !string.IsNullOrWhiteSpace(text)
-                ? text
-                : throw new InvalidDataException($"{path}: a skill needs nonblank {key}");
     }
 }

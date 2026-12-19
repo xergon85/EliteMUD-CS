@@ -1,6 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <Compile Include="..\Shared\AbilityDocumentIdentity.cs" Link="IO\AbilityDocumentIdentity.cs" />
+    <Compile Include="..\Shared\JsonFields.cs" Link="IO\JsonFields.cs" />
+    <Compile Include="..\Shared\SkillDocumentReader.cs" Link="IO\SkillDocumentReader.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Compile Include="..\Shared\RegularFile.cs" Link="IO\RegularFile.cs" />
     <ProjectReference Include="..\EliteMud.Application\EliteMud.Application.csproj" />
     <ProjectReference Include="..\EliteMud.Game\EliteMud.Game.csproj" />
