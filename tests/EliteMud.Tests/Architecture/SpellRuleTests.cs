@@ -42,7 +42,7 @@ public sealed class SpellRuleTests
             || token.ValueText.Contains(identifier, StringComparison.OrdinalIgnoreCase));
     }
 
-    /// <summary>The reader, the registry, casting, the cast command and the effects name no spell, by name or number.</summary>
+    /// <summary>Shared spell code names no catalog entry and contains no playable spell numbers as literals.</summary>
     [Theory]
     [InlineData("EliteMud.Server", "ContentLoader.Spells.cs")]
     [InlineData("EliteMud.Application", "Spells/SpellRegistry.cs")]
@@ -54,8 +54,9 @@ public sealed class SpellRuleTests
     {
         var spells = SpellTree.Shipped().Spells;
         var names = spells.Values.Select(spell => spell["name"]!.GetValue<string>()).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        // Up to 3 they are ordinary numbers
-        var numbers = spells.Values.Select(spell => spell["id"]!.GetValue<int>()).Where(id => id > 3).ToHashSet();
+        // Planned IDs span 1–111 and overlap ordinary values such as the upper bound of a die roll.
+        var numbers = spells.Values.Where(spell => spell["status"]!.GetValue<string>() == "active")
+            .Select(spell => spell["id"]!.GetValue<int>()).Where(id => id > 3).ToHashSet();
 
         Assert.DoesNotContain(Root(Path.Combine(Source, project, file)).DescendantNodes().OfType<LiteralExpressionSyntax>(),
             literal => literal.Token.Value switch

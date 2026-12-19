@@ -62,8 +62,8 @@ Based on work through [damage in spell content](intents/28-content-driven-damage
 The [formula jobs](plans/spell-jobs.md#formula-safety) stop runaway formulas
 and reject invalid numbers before integer conversion. Legacy skill IDs now match the content and saves, and skills
 are split into individual files ([#31](intents/31-legacy-skill-ids.md), [#32](intents/32-individual-skill-files.md)).
-The next proposed [ability job](plans/spell-jobs.md#ability-identities-and-files) completes the catalog. The
-[class migration](plans/spell-jobs.md#class-migration-and-training) can then reference abilities by slug before
+The [complete ability catalog](intents/35-complete-ability-catalog.md) covers every named legacy spell and skill.
+The [class migration](plans/spell-jobs.md#class-migration-and-training) can reference abilities by slug before
 learning requirements move to classes.
 [Training rules](plans/class-training.md) explain what a guildmaster charges
 and why a character can know a spell they cannot currently practice.

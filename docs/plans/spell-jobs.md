@@ -2,12 +2,12 @@
 
 _18 December 2026 · [Spell work, #31](https://github.com/xergon85/EliteMUD-CS/issues/31)_
 
-**Next, complete the [ability catalog](#3-complete-the-ability-catalog-complete-ability-catalog).**
+**Next, [migrate class files](#class-migration-and-training).**
 [Formula limits](../intents/29-formula-limit.md) and
 [numeric range validation](../intents/30-numeric-range-validation.md) have shipped.
 The [legacy skill ID correction](../intents/31-legacy-skill-ids.md) and
 [individual skill files](../intents/32-individual-skill-files.md) have shipped.
-Complete the catalog before sending `class-file-migration`.
+The [complete ability catalog](../intents/35-complete-ability-catalog.md) is in place.
 
 **Independent spell work.** Reproduce the [cure recovery issue](../reference/spell-and-skill-status.md#healing-and-recovery)
 before adding more heals. Blindness remains the next proposed new spell
@@ -92,16 +92,14 @@ from loaded definitions, and the historical save keys stay the same.
 
 [Intent 34](../intents/34-ability-catalog.md) introduces stable slugs, typed
 identity lookup and explicit statuses on the 21 shipped files. Twenty are
-active and Tumble is planned. Hunt and Cure Blind remain test fixtures until
-the remaining identity files are added.
+active and Tumble is planned. Hunt and Cure Blind began as test fixtures.
 
-### 3. Complete the ability catalog (`complete-ability-catalog`)
+### 3. Complete the ability catalog (`complete-ability-catalog`) — complete
 
-Use [the legacy status inventory](../reference/spell-and-skill-status.md) to
-add the remaining 178 planned files and audit all 111 spell and 88 skill
-identities. Cover named entries without an active legacy registration.
-Check that Hunt 334 and Cure Blind 14 resolve without affecting gameplay
-and that the existing active files still validate and play.
+[Intent 35](../intents/35-complete-ability-catalog.md) adds the remaining 178
+planned identities, including names without an active legacy registration.
+The [status reference](../reference/spell-and-skill-status.md) lists all 111
+spells and 88 skills. Hunt 334 and Cure Blind 14 resolve for builders.
 
 ## Class migration and training
 

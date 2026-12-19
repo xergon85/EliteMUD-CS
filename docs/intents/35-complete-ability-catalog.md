@@ -39,62 +39,57 @@ Keep lowercase legacy names. For skill 350, use the legacy spelling
 Use lowercase hyphenated slugs, dropping the period in `adv-martial-arts`
 and keeping `two-handed-weapon`.
 
-## Scenarios
+## Tests
 
-1. Compare exact ID and name pairs per kind, including unregistered names.
-   Expect 111 spells and 88 skills, initially 179 planned and 20 active.
-   Replace one ID with an unused ID in a fixture and verify the inventory
-   check identifies both missing and unexpected IDs despite equal counts.
-   Also swap two valid names and require a mismatch naming the affected IDs.
-2. Run startup and --validate on real content. Resolve all seven starting
-   skills from the class plan (swim 308, sneak 312, hide 313, steal 314,
-   backstab 315, pick-lock 316 and hunt 334). Verify hunt maps both ways to 334, distinct
-   from Track 333. No new grants or handlers become available.
-3. Verify cast 'cure' still selects Cure Critic 15 with Cure Blind 14 present.
-   Recheck all nine playable spells and the existing playable skills.
-   Tumble 338 stays planned and saved proficiency survives a round trip.
+1. `LegacyAbilityInventoryTests` compares the catalog with a checked-in copy
+   of the C ID and name inventory, including builder slugs. Replacing Hunt's
+   ID reports both missing and unexpected entries. Swapping the names of Cure
+   Blind and Disintegrate reports both IDs.
+2. `ShippedRulesProvideStartingSkillIdentitiesAndKeepTheExistingAvailability`
+   runs startup rule checks and validation against real content. It resolves
+   every starting skill slug in both directions, checks Track 333 separately,
+   and verifies the 20 active and 179 planned entries. The move-and-rename
+   architecture test uses fixture skill 999 and checks command registration.
+3. `CureBlindCanKeepItsNumberWithoutTakingTheCurePrefix` resolves Cure Blind
+   14 for builders. `ShippedCureBlindPreservesEveryPlayableCast` casts all
+   nine playable spells, including Cure Critic 15 through `cast 'cure'`. It
+   exercises the cast and admin refusals for Cure Blind.
+   `SavesPreservePlannedTumble_AndSetSkillCannotGrantIt` still checks Tumble
+   before and after the save round trip.
+4. `ShippedHuntStaysOpaqueAcrossSaveAndReconnect` checks saved Hunt 334 at
+   75 and its gain timestamp. The save preserves both values and the
+   reconnect restores no live Hunt proficiency. The practice list omits
+   Hunt, and a fresh Ranger gets zero Hunt proficiency before and after a
+   refused admin grant.
+5. The full suite compares behavior with `f020719`. The known
+   `LegacyImporterTests.ImportAsync_WritesObjectData` failure is present in
+   both runs. The real server also starts and accepts a Telnet connection.
 
-4. With shipped content, load stored Hunt proficiency of 75 and verify
-   skills shows hunt* at 75% after reconnect. Fresh characters gain nothing.
-   Keep unknown-ID persistence coverage with a genuinely absent ID where
-   the fixture loads the full catalog. Check setskill and setspell refuse
-   planned Hunt and Cure Blind.
-5. Run the full suite and compare failures with main, including the known
-   LegacyImporterTests.ImportAsync_WritesObjectData failure. Update the
-   reference tables to distinguish planned identities from playable ones.
+## What changed
 
-## Not this time
+The catalog supplies 102 more spell identities and 76 more skill identities
+in individual version 1 files. All 199 identities are available for builder
+references. The status tables distinguish identities from playable abilities.
 
-New mechanics, runtime catalog code, class migration, training or grants.
+The test inventory comes from `spellconst.c:17–129`, `constants.c:231–319`,
+and `spells.h:15–125,170–259`. Disintegrate 102 is included despite the
+commented-out registration in `spell_parser.c:1056`. Item marker 298, combat
+messages and unnamed slots are outside the inventory.
 
-## Question
+## Different on purpose
 
-Should this job preserve the existing treatment of saved Hunt 334, or should
-it depend on a change to how the game restores numeric skill keys?
+The catalog keeps the already shipped skill names `dual wield` (317) and
+`parry` (328) for legacy `dual weapons` and `parrying` (`constants.c:249,260`).
+It preserves `disquise` (350) from the legacy name table. The slug
+`adv-martial-arts` omits the period from the name.
 
-Scenario 4 expects `skills` to show `hunt* 75%` after a character with
-`{"334":75}` reconnects. At `f020719`, `CharacterMapper.ReadSkill` recognizes
-only the twelve IDs in its historical save-key table.
-`LoadByNumber` skips 334 when it populates the character's proficiency and
-gain times. `SaveByNumber` copies the original entries back to storage.
-`SkillsCommand` reads proficiency from the loaded character and displays
-only positive values. Adding Hunt's planned definition resolves the builder
-slug and leaves the stored proficiency opaque.
+The save adapter still recognizes its historical skill keys. A stored Hunt
+proficiency and gain time survive reconnect and resave as opaque data. The
+`skills` command displays restored proficiency, so it omits Hunt. Tumble is
+a historical save key, and its stored proficiency displays with the planned
+marker.
 
-`CharacterMapperPersistenceTests.LastRecognizedSkillKeyWinsInEachField`
-checks that 334 stays opaque in both fields and survives a save.
-`AbilityCatalogRuleTests.AnIdentityAddedOnlyInContentCanMoveAndChangeItsDisplayNameWithoutGrantingPractice`
-also checks that result with a planned Hunt file present. This follows
-[intent 33](33-typed-skill-id.md#different-on-purpose) and the historical
-save-key rule in [intent 34](34-ability-catalog.md#shape).
+## Left for later
 
-1. Keep this job content-only. Revise scenario 4 to check that stored Hunt
-   proficiency and gain time survive reconnect and resave, with Hunt absent
-   from the practice list. Keep the fresh-character and admin refusal checks.
-2. Keep the visible `hunt* 75%` requirement and approve a separate
-   persistence change as a prerequisite. Choose which numeric keys the
-   mapper should restore in both fields and how a genuinely absent ID should
-   behave. Existing saved values can become live proficiency under that
-   rule. Planned Hunt remains unavailable to handlers and admin grants.
-   The same persistence decision could be included here by explicitly
-   expanding the scope of this job.
+Class file migration can bind starting abilities by slug. Training, starting
+grants and mechanics for planned abilities still need their own work.

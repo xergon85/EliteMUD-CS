@@ -66,7 +66,7 @@ public sealed class ContentDiscoveryRuleTests
         var skills = SkillTree.Shipped(root);
         var found = ContentDiscovery.Find(root, SkillTree.Root);
 
-        Assert.Equal(12, skills.Skills.Count);
+        Assert.Equal(88, skills.Skills.Count);
         Assert.Equal(skills.Skills.Keys.Select(path => $"rules/skills/{path}"), found.Files.Select(file => file.Path));
         Assert.Empty(found.Failures);
     }
