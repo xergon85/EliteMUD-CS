@@ -1,6 +1,8 @@
 {
   "version": 1,
   "id": 32,
+  "slug": "magic-missile",
+  "status": "active",
   "name": "magic missile",
   "description": "A bolt of magical energy that unerringly strikes its target",
   "type": "Damage",

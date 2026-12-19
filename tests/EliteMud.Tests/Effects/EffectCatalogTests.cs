@@ -105,7 +105,7 @@ public sealed class EffectCatalogTests : IDisposable
     {
         var spells = SpellTree.Shipped();
         spells.Add("marking.json", JsonNode.Parse(
-            $$"""{"version": 1, "id": 998, "name": "marking", "manaCost": 5, "targetType": "SingleAlly", "effects": [{{effect}}]}""")!.AsObject());
+            $$"""{"version": 1, "id": 998, "slug": "marking", "status": "active", "name": "marking", "manaCost": 5, "targetType": "SingleAlly", "effects": [{{effect}}]}""")!.AsObject());
         return ContentLoader.LoadSpells(spells.WriteTo(_content)).ToDictionary();
     }
 }

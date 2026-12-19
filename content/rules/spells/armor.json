@@ -1,6 +1,8 @@
 {
   "version": 1,
   "id": 1,
+  "slug": "armor",
+  "status": "active",
   "name": "armor",
   "description": "Surrounds the target with a protective magical barrier",
   "type": "Buff",

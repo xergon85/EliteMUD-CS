@@ -1,6 +1,8 @@
 {
   "version": 1,
   "id": 90,
+  "slug": "gravity-focus",
+  "status": "active",
   "name": "gravity focus",
   "description": "Focuses the pull of the earth on your target, crushing them",
   "type": "Damage",

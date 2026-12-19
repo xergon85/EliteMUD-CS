@@ -45,7 +45,7 @@ public sealed class SpellMetadataLoaderTests : IDisposable
         Directory.CreateDirectory(Path.Combine(_contentRoot, "rules", "spells"));
         File.WriteAllText(
             Path.Combine(_contentRoot, "rules", "spells", "test-spell.json"),
-            $$"""{"version": 1, "id": 1, "name": "test spell", "minimumPosition": {{minimumPosition}}}""");
+            $$"""{"version": 1, "id": 1, "slug": "test-spell", "status": "active", "name": "test spell", "minimumPosition": {{minimumPosition}}}""");
 
         var log = new FakeLogger();
         var spell = Assert.Single(ContentLoader.LoadSpells(_contentRoot, log)).Value;

@@ -1,4 +1,6 @@
 using System.Reflection;
+using EliteMud.Application.Combat;
+using EliteMud.Application.World.Validation;
 using EliteMud.Game;
 using EliteMud.Scripting;
 
@@ -19,19 +21,87 @@ public sealed class SkillRegistry
 {
     private readonly Dictionary<SkillId, ISkillHandler> _activeSkills;
     private readonly Dictionary<SkillId, IPassiveSkillHandler> _passiveSkills;
+    private readonly HashSet<SkillId> _available = [];
     private readonly SkillMetadataRegistry _metadata;
 
     public SkillRegistry(SkillMetadataRegistry metadataRegistry, FormulaEvaluator formulaEvaluator)
     {
         _metadata = metadataRegistry;
-        _activeSkills = DiscoverActiveSkills(metadataRegistry, formulaEvaluator);
-        _passiveSkills = DiscoverPassiveSkills(metadataRegistry, formulaEvaluator);
+        var active = DiscoverActiveSkills(metadataRegistry, formulaEvaluator);
+        var passive = DiscoverPassiveSkills(metadataRegistry, formulaEvaluator);
+        var roundSkills = CombatRound.ImplementedSkills.ToHashSet();
+        var formulas = new List<FormulaSlot>();
+        var findings = new List<SkillFinding>();
+
+        foreach (var definition in metadataRegistry.GetAll())
+        {
+            var id = definition.Id;
+            if (definition.Status == AbilityStatus.Planned)
+            {
+                continue;
+            }
+
+            var activeHandler = active.GetValueOrDefault(id);
+            var passiveHandler = passive.GetValueOrDefault(id);
+            if (activeHandler is null && passiveHandler is null && !roundSkills.Contains(id))
+            {
+                findings.Add(Finding(definition, "id", "has no executable skill implementation"));
+                continue;
+            }
+
+            var firstFinding = findings.Count;
+            foreach (var source in new object?[] { activeHandler, passiveHandler }.OfType<IFormulaSource>())
+            {
+                foreach (var slot in source.FormulaSlots)
+                {
+                    var path = FormulaPath(definition, slot.Name);
+                    var finding = Finding(definition, path, "needs a formula");
+                    if (string.IsNullOrWhiteSpace(slot.Formula))
+                    {
+                        findings.Add(finding);
+                    }
+                    else
+                    {
+                        formulas.Add(slot with { Name = finding.Location });
+                    }
+                }
+            }
+
+            if (definition.Status == AbilityStatus.Active && firstFinding == findings.Count)
+            {
+                _available.Add(id);
+            }
+        }
+
+        Findings = findings;
+        ValidationFormulas = formulas;
+        _activeSkills = active.Where(pair => _available.Contains(pair.Key)).ToDictionary();
+        _passiveSkills = passive.Where(pair => _available.Contains(pair.Key)).ToDictionary();
     }
 
-    /// <summary>A skill is available when its definition loaded, regardless of whether it has a handler.</summary>
-    public bool IsAvailable(SkillId skillId) => _metadata.HasSkill(skillId);
+    public IReadOnlyList<SkillFinding> Findings { get; }
+
+    /// <summary>Formulas used by implemented skills, including intentionally disabled definitions.</summary>
+    public IReadOnlyList<FormulaSlot> ValidationFormulas { get; }
+
+    /// <summary>Loaded, implemented skills with active status.</summary>
+    public int AvailableCount => _available.Count;
+
+    public bool IsAvailable(SkillId skillId) => _available.Contains(skillId);
 
     public SkillMetadata? Metadata(SkillId skillId) => _metadata.GetById(skillId);
+
+    private static SkillFinding Finding(SkillMetadata skill, string field, string message) =>
+        new(ContentSeverity.Error, SkillFinding.MalformedSkill, skill.Source?.File, field, skill.Id.Value, skill.Name,
+            message);
+
+    private static string FormulaPath(SkillMetadata skill, string slot)
+    {
+        var prefix = $"{skill.Name}.";
+        var field = slot.StartsWith(prefix, StringComparison.Ordinal) ? slot[prefix.Length..] : slot;
+        var mechanics = skill.FieldNames.GetValueOrDefault("mechanics", "mechanics");
+        return $"{mechanics}.{skill.Mechanics?.WrittenAs(field) ?? field}";
+    }
 
     /// <summary>
     /// Get an active skill handler by type.

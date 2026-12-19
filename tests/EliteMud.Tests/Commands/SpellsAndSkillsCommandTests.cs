@@ -155,7 +155,7 @@ public sealed class SpellsAndSkillsCommandTests : IDisposable
                 "kick                    (excellent)  90% | bash                      (average)  50%",
                 "rescue                      (awful)   5% | third attack                 (fair)  70%",
                 "fourth attack                 (bad)  40% | parry                        (fair)  60%",
-                "track                        (poor)  15% | tumble                       (good)  75%"
+                "track                        (poor)  15% | tumble*                      (good)  75%"
             ],
             await Type("skills"));
     }

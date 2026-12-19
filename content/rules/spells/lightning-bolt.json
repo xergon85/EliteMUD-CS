@@ -1,6 +1,8 @@
 {
   "version": 1,
   "id": 30,
+  "slug": "lightning-bolt",
+  "status": "active",
   "name": "lightning bolt",
   "description": "A powerful stroke of lightning arcs toward your enemy",
   "type": "Damage",

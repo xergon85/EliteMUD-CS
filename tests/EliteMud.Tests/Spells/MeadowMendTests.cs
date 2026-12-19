@@ -312,7 +312,7 @@ public sealed class MeadowMendTests : IDisposable
     {
         var spells = Spells(
             Heal("return 7"),
-            """{"version": 1, "id": 2, "name": "cure blindness", "targetType": "SingleAlly", "effects": [{"kind": "unblind"}]}""");
+            """{"version": 1, "id": 2, "slug": "test-cure-blindness", "status": "active", "name": "cure blindness", "targetType": "SingleAlly", "effects": [{"kind": "unblind"}]}""");
         var game = Game(spells, admin: true);
         var caster = Player(game, "Caster");
         caster.Context.Player.HitPoints = 50;

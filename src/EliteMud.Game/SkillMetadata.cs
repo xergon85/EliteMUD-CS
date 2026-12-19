@@ -20,6 +20,8 @@ public sealed record SkillMetadata(
     /// <summary>Where this definition came from, if read from a content file.</summary>
     public ContentSource? Source { get; init; }
 
+    public AbilityStatus Status { get; init; } = AbilityStatus.Active;
+
     /// <summary>Field spellings as written in the root document.</summary>
     public IReadOnlyDictionary<string, string> FieldNames { get; init; } = new Dictionary<string, string>();
 }

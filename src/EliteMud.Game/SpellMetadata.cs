@@ -28,6 +28,8 @@ public sealed record SpellMetadata(
     /// <summary>Where the content defines it, if it was read from a file.</summary>
     public ContentSource? Source { get; init; }
 
+    public AbilityStatus Status { get; init; } = AbilityStatus.Active;
+
     /// <summary>
     /// "is missing" or "is null" when the content wrote no target, so <see cref="TargetType"/> is Self by default, which
     /// a spell that needs another target must not take; otherwise null.

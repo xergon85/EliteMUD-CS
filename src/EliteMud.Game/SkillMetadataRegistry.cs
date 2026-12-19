@@ -20,13 +20,19 @@ public sealed class SkillMetadataRegistry
     private readonly IReadOnlyDictionary<string, SkillMetadata> _byName;
     private readonly IReadOnlyDictionary<string, SkillMetadata> _byAlias;
 
-    public SkillMetadataRegistry(IReadOnlyDictionary<SkillId, SkillMetadata> skillsById)
+    public AbilityCatalog<SkillId> Catalog { get; }
+
+    public SkillMetadataRegistry(IReadOnlyDictionary<SkillId, SkillMetadata> skillsById,
+        AbilityCatalog<SkillId>? catalog = null)
     {
         _byId = skillsById;
+        Catalog = catalog ?? new AbilityCatalog<SkillId>([]);
+        var active = skillsById.Values.Where(skill => skill.Status == AbilityStatus.Active)
+            .OrderBy(skill => skill.Id.Value).ToList();
 
         // Build name index (lowercase for case-insensitive lookup)
         var byName = new Dictionary<string, SkillMetadata>(StringComparer.OrdinalIgnoreCase);
-        foreach (var skill in skillsById.Values.OrderBy(skill => skill.Id.Value))
+        foreach (var skill in active)
         {
             byName.TryAdd(skill.Name, skill);
         }
@@ -34,7 +40,7 @@ public sealed class SkillMetadataRegistry
 
         // Build alias index (lowercase for case-insensitive lookup)
         var byAlias = new Dictionary<string, SkillMetadata>(StringComparer.OrdinalIgnoreCase);
-        foreach (var skill in skillsById.Values.OrderBy(skill => skill.Id.Value))
+        foreach (var skill in active)
         {
             foreach (var alias in skill.Aliases)
             {
@@ -94,6 +100,11 @@ public sealed class SkillMetadataRegistry
     {
         return _byId.Values;
     }
+
+    public IEnumerable<(SkillId Id, string Name, AbilityStatus Status)> PracticeEntries() =>
+        _byId.Values.Select(skill => (skill.Id, skill.Name, skill.Status))
+            .Concat(Catalog.Entries.Where(entry => entry.Status == AbilityStatus.Planned)
+                .Select(entry => (entry.Id, entry.Name, entry.Status)));
 
     /// <summary>
     /// Get count of loaded skills

@@ -44,7 +44,7 @@ internal sealed class TestGame : IDisposable
         _world = world;
         content ??= Content;
         _services = BuildServices(
-            world, random ?? Random.Shared, attackRules, spells ?? ContentLoader.LoadSpells(content), admin,
+            world, random ?? Random.Shared, attackRules, spells, admin,
             effects ?? (_ => { }), renewals, listener, content);
     }
 
@@ -119,11 +119,13 @@ internal sealed class TestGame : IDisposable
 
     // What ServerBootstrap registers, without the database and the network
     private static ServiceProvider BuildServices(
-        WorldState world, Random random, AttackRules? attackRules, IReadOnlyDictionary<int, SpellMetadata> spellsById,
+        WorldState world, Random random, AttackRules? attackRules, IReadOnlyDictionary<int, SpellMetadata>? spellsById,
         bool admin, Action<EffectCatalog> effects, RenewalPolicies? renewals, ICombatListener? listener, string content)
     {
-        var skills = new SkillMetadataRegistry(ContentLoader.LoadSkills(content));
-        var spells = new SpellMetadataRegistry(spellsById);
+        var skillFile = ContentLoader.ReadSkills(content);
+        var skills = new SkillMetadataRegistry(skillFile.Skills, skillFile.Catalog);
+        var spellFile = spellsById is null ? ContentLoader.ReadSpells(content) : null;
+        var spells = new SpellMetadataRegistry(spellsById ?? spellFile!.Spells, spellFile?.Catalog);
         var formulas = new FormulaEvaluator(random);
         var rules = RulesContentLoader.Load(content).Rules;
         var stats = new EffectiveStats(rules, random);

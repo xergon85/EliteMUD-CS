@@ -1,4 +1,5 @@
 using EliteMud.Application.Commands.Shared;
+using EliteMud.Application.Skills;
 using EliteMud.Game;
 using EliteMud.Server.Adapters.Commands.Shared;
 
@@ -7,9 +8,9 @@ namespace EliteMud.Server.Adapters.Commands.SetSkill;
 [Command("setskill", Admin = true)]
 internal sealed class SetSkillCommandHandler : ICommandHandler
 {
-    private readonly SkillMetadataRegistry _skills;
+    private readonly SkillRegistry _skills;
 
-    public SetSkillCommandHandler(SkillMetadataRegistry skills)
+    public SetSkillCommandHandler(SkillRegistry skills)
     {
         _skills = skills;
     }
@@ -30,12 +31,12 @@ internal sealed class SetSkillCommandHandler : ICommandHandler
                 (new SkillId(323), "kick"), (new SkillId(324), "bash"), (new SkillId(315), "backstab (bs)"),
                 (new SkillId(318), "dodge"), (new SkillId(328), "parry"), (new SkillId(338), "tumble"),
                 (new SkillId(325), "rescue")
-            }.Where(skill => _skills.HasSkill(skill.Item1)).Select(skill => skill.Item2);
+            }.Where(skill => _skills.IsAvailable(skill.Item1)).Select(skill => skill.Item2);
             var multiAttack = new[]
             {
                 (new SkillId(304), "2ndattack"), (new SkillId(326), "3rdattack"),
                 (new SkillId(327), "4thattack"), (new SkillId(317), "dualwield")
-            }.Where(skill => _skills.HasSkill(skill.Item1)).Select(skill => skill.Item2);
+            }.Where(skill => _skills.IsAvailable(skill.Item1)).Select(skill => skill.Item2);
             await context.Session.SendLineAsync($"Available skills: {string.Join(", ", ordinary)}", cancellationToken);
             await context.Session.SendLineAsync($"Multi-attack: {string.Join(", ", multiAttack)}", cancellationToken);
             await context.Session.SendLineAsync("Proficiency: 0-100", cancellationToken);
@@ -57,7 +58,7 @@ internal sealed class SetSkillCommandHandler : ICommandHandler
             return CommandOutcome.Continue;
         }
 
-        if (!_skills.HasSkill(skillId))
+        if (!_skills.IsAvailable(skillId))
         {
             await context.Session.SendLineAsync($"The {skillName} skill isn't available right now.", cancellationToken);
             return CommandOutcome.Continue;

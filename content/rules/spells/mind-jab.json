@@ -1,6 +1,8 @@
 {
   "version": 1,
   "id": 79,
+  "slug": "mind-jab",
+  "status": "active",
   "name": "mind jab",
   "description": "A sharp thrust of thought stabs into your target's mind",
   "type": "Damage",

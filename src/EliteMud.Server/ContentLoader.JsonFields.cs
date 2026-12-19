@@ -7,20 +7,6 @@ namespace EliteMud.Server;
 /// <summary>JSON document helpers shared by content readers; policy remains in each reader.</summary>
 internal static partial class ContentLoader
 {
-    private static (int? Id, string Field) ClaimedId(JsonElement entry)
-    {
-        var fields = entry.EnumerateObject()
-            .Where(field => string.Equals(ReadableName(field), "id", StringComparison.OrdinalIgnoreCase))
-            .ToList();
-        var ids = fields
-            .Select(field => field.Value.ValueKind == JsonValueKind.Number && field.Value.TryGetInt32(out var id)
-                ? id
-                : (int?)null)
-            .Distinct()
-            .ToList();
-        return (ids is [{ } only] ? only : null, fields is [var first, ..] ? first.Name : "id");
-    }
-
     private static string? ReadableName(JsonProperty field)
     {
         try
@@ -98,6 +84,62 @@ internal static partial class ContentLoader
             _ => null
         };
 
+        /// <summary>A readable ID claims its number even when the file is invalid for another reason.</summary>
+        public int? AbilityId(bool report)
+        {
+            var copies = Written("id").ToArray();
+            if (report)
+            {
+                _read.Add("id");
+                if (copies.Length == 0)
+                {
+                    Error(At("id"), "has no id");
+                    return null;
+                }
+
+                if (copies is [var only])
+                {
+                    return WholeNumber("id", only, "a whole number");
+                }
+
+                Repeated("id");
+            }
+
+            var claimed = copies.Select(value => value.ValueKind == JsonValueKind.Number &&
+                value.TryGetInt32(out var id) ? (int?)id : null).Distinct().ToArray();
+            return claimed is [{ } idClaim] ? idClaim : null;
+        }
+
+        public string? AbilitySlug(string kind)
+        {
+            var slug = Text("slug");
+            if (Kind("slug") is null)
+            {
+                var claimed = Written("slug").Select(ReadableText).Distinct(StringComparer.Ordinal).ToArray();
+                return claimed is [{ } only] ? only : null;
+            }
+
+            if (Kind("slug") is JsonValueKind.Undefined or JsonValueKind.Null ||
+                slug is not null && string.IsNullOrWhiteSpace(slug))
+            {
+                Error(At("slug"), $"a {kind} needs a nonblank slug");
+            }
+
+            return slug;
+        }
+
+        private static string? ReadableText(JsonElement value)
+        {
+            try
+            {
+                return value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+            }
+            catch (InvalidOperationException)
+            {
+                return null;
+            }
+        }
+
         public int? Number(string name) => Value(name) is { } value ? WholeNumber(name, value, "a whole number") : null;
 
         public int? NumberOrNull(string name) => Value(name) is { ValueKind: not JsonValueKind.Null } value
@@ -142,14 +184,14 @@ internal static partial class ContentLoader
 
         public JsonElement? Any(string name) => Value(name);
 
-        public void Unknown()
+        public void Unknown(string? reason = null)
         {
             foreach (var name in written.EnumerateObject().Select(ReadableName)
                          .Where(name => name is null || !_read.Contains(name)).Distinct(StringComparer.OrdinalIgnoreCase))
             {
                 error(name is null ? at : At(name),
                     name is null ? "has a field name that isn't valid Unicode, such as a lone \\uD800"
-                        : $"isn't a field of {owner}");
+                        : reason ?? $"isn't a field of {owner}");
             }
         }
 
@@ -159,12 +201,15 @@ internal static partial class ContentLoader
             var copies = Written(name).ToList();
             if (copies.Count > 1)
             {
-                error(At(name), "is written twice; JSON readers disagree on which counts, so neither does");
+                Repeated(name);
                 return null;
             }
 
             return copies.Count == 1 ? copies[0] : null;
         }
+
+        private void Repeated(string name) =>
+            Error(At(name), "is written twice; JSON readers disagree on which counts, so neither does");
 
         private IEnumerable<JsonElement> Written(string name) => written.EnumerateObject()
             .Where(field => string.Equals(ReadableName(field), name, StringComparison.OrdinalIgnoreCase))

@@ -2,7 +2,7 @@
 
 _18 December 2026 · [Spell work, #31](https://github.com/xergon85/EliteMUD-CS/issues/31)_
 
-**Next, complete the [ability catalog](#2-complete-the-ability-catalog-ability-catalog).**
+**Next, complete the [ability catalog](#3-complete-the-ability-catalog-complete-ability-catalog).**
 [Formula limits](../intents/29-formula-limit.md) and
 [numeric range validation](../intents/30-numeric-range-validation.md) have shipped.
 The [legacy skill ID correction](../intents/31-legacy-skill-ids.md) and
@@ -88,37 +88,24 @@ definitions. Learning requirements remain where they are until the class data jo
 Hunt 334 can have an identity before it has gameplay. Availability still comes
 from loaded definitions, and the historical save keys stay the same.
 
-### 2. Complete the ability catalog (`ability-catalog`)
+### 2. Make the existing files the catalog (`ability-catalog`) — complete
 
-After individual skill files, make the spell and skill files the catalog.
-Start from [the status snapshot](../reference/spell-and-skill-status.md).
-Cover all **111 named spells and 88 named skills**, including entries without
-an active legacy registration. Verify the nine spells from #186 still cast.
-A planned Hunt definition could be as small as this.
+[Intent 34](../intents/34-ability-catalog.md) introduces stable slugs, typed
+identity lookup and explicit statuses on the 21 shipped files. Twenty are
+active and Tumble is planned. Hunt and Cure Blind remain test fixtures until
+the remaining identity files are added.
 
-```json
-{ "version": 1, "id": 334, "slug": "hunt", "name": "Hunt", "status": "planned" }
-```
+### 3. Complete the ability catalog (`complete-ability-catalog`)
 
-- Numeric IDs identify abilities in play and saves. Stable slugs identify
-  them in authored references. A file move or display rename changes neither.
-  Reject duplicate IDs and duplicate slugs within each kind across all states.
-- Proposed states are `planned` for identity only, `active` for fully validated
-  playable definitions and `disabled` for intentional unavailability. Settle
-  document versioning and the transition for existing entries like Tumble
-  (grantable metadata without gameplay) when shaping this job.
-- Bind typed references from the loaded files. A recognized unavailable
-  ability can be referenced without enabling use, training or starting grants.
-  An unknown slug is an error. An active definition with broken mechanics
-  must fail validation. Never infer planned status from missing fields.
-- Test startup, `--validate`, lookup, saves and restoration. Adding planned
-  Cure Blind must not steal the playable `cast 'cure'` abbreviation. Check
-  that activating a planned ability uses its existing identity. Avoid
-  requiring a handler for every planned skill.
+Use [the legacy status inventory](../reference/spell-and-skill-status.md) to
+add the remaining 178 planned files and audit all 111 spell and 88 skill
+identities. Cover named entries without an active legacy registration.
+Check that Hunt 334 and Cure Blind 14 resolve without affecting gameplay
+and that the existing active files still validate and play.
 
 ## Class migration and training
 
-The [class file plan](class-training.md#class-files) follows `ability-catalog`.
+The [class file plan](class-training.md#class-files) follows `complete-ability-catalog`.
 Stage imports separately for review. Keep [learning ownership](../architecture.md#who-owns-training)
 separate from initial grants and spell execution.
 

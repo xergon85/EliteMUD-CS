@@ -406,14 +406,14 @@ internal static class ServerBootstrap
         var warnings = rules.SkillFindings.Count(finding => finding.Severity == ContentSeverity.Warning);
         if (errors + warnings == 0)
         {
-            log.LogInformation("Skill content: {Count} skills, no problems found.", rules.Skills.Count);
+            log.LogInformation("Skill content: {Count} skills, no problems found.", rules.SkillRegistry.AvailableCount);
             return;
         }
 
         log.Log(errors > 0 ? LogLevel.Error : LogLevel.Warning,
             "*** Skill content: {Errors} error(s), {Warnings} warning(s), {Disabled} skill(s) disabled. The game " +
             "starts with the {Playable} it can use. For every detail run: {Command} ***",
-            errors, warnings, rules.DisabledSkills, rules.Skills.Count, ValidateCommand);
+            errors, warnings, rules.DisabledSkills, rules.SkillRegistry.AvailableCount, ValidateCommand);
     }
 
     private const string ValidateCommand = "dotnet run --project src/EliteMud.Server -- --validate";
@@ -429,9 +429,9 @@ internal static class ServerBootstrap
         var (rulesContent, loadErrors) = RulesContentLoader.Load(contentRoot);
         var stats = new EffectiveStats(rulesContent);
         var skillFile = ContentLoader.ReadSkills(contentRoot);
-        var skillMetadataRegistry = new SkillMetadataRegistry(skillFile.Skills);
+        var skillMetadataRegistry = new SkillMetadataRegistry(skillFile.Skills, skillFile.Catalog);
         var spellFile = ContentLoader.ReadSpells(contentRoot);
-        var spellMetadataRegistry = new SpellMetadataRegistry(spellFile.Spells);
+        var spellMetadataRegistry = new SpellMetadataRegistry(spellFile.Spells, spellFile.Catalog);
         var formulaEvaluator = new FormulaEvaluator();
         var skillRegistry = new Application.Skills.SkillRegistry(skillMetadataRegistry, formulaEvaluator);
 
@@ -463,9 +463,10 @@ internal static class ServerBootstrap
         SpellFile SpellFile)
     {
         /// <summary>Every skill finding, from file discovery and reading.</summary>
-        public IReadOnlyList<SkillFinding> SkillFindings { get; } = SkillFile.Findings;
+        public IReadOnlyList<SkillFinding> SkillFindings { get; } = [.. SkillFile.Findings, .. SkillRegistry.Findings];
 
-        public int DisabledSkills => SkillFile.LeftOut;
+        public int DisabledSkills => SkillFile.LeftOut + SkillRegistry.Findings
+            .Select(finding => finding.Id).Distinct().Count();
 
         /// <summary>Every spell finding, the file's and the registry's, once each: what startup and --validate tell.</summary>
         public IReadOnlyList<SpellFinding> SpellFindings { get; } = [.. SpellFile.Findings, .. SpellRegistry.Findings];
@@ -488,27 +489,11 @@ internal static class ServerBootstrap
     internal static IEnumerable<FormulaSlot> FormulaSlots(
         Application.Skills.SkillRegistry skillRegistry, SpellRegistry spellRegistry, RulesContent rulesContent)
     {
-        var skills = skillRegistry.GetAllActiveSkills().Cast<object>()
-            .Concat(skillRegistry.GetAllPassiveSkills())
-            .OfType<IFormulaSource>();
-        var spells = spellRegistry.GetAllSpells().SelectMany(spell => spell is IFormulaSource source
+        var spells = spellRegistry.ValidationSpells.SelectMany(spell => spell is IFormulaSource source
             ? source.FormulaSlots.Select(slot => slot with { Name = SpellFormulaAt(spell, slot.Name) })
             : []);
 
-        var skillSlots = skills.SelectMany(source =>
-        {
-            var skillId = source switch
-            {
-                ISkillHandler active => active.SkillId,
-                IPassiveSkillHandler passive => passive.SkillId,
-                _ => throw new InvalidOperationException($"Formula source {source.GetType().Name} isn't a skill")
-            };
-            var metadata = skillRegistry.Metadata(skillId)
-                           ?? throw new InvalidOperationException($"No metadata for loaded handler {skillId.Value}");
-            return source.FormulaSlots.Select(slot => slot with { Name = SkillFormulaAt(metadata, slot.Name) });
-        });
-
-        return skillSlots
+        return skillRegistry.ValidationFormulas
             .Concat(spells)
             .Concat(rulesContent.LevelUpProfiles.Values.SelectMany(LevelUpFormulaSlots))
             .Append(new FormulaSlot(
@@ -528,18 +513,6 @@ internal static class ServerBootstrap
         var field = slot.StartsWith($"{spell.Name}.", StringComparison.Ordinal) ? slot[(spell.Name.Length + 1)..] : slot;
         return new SpellFinding(ContentSeverity.Error, "", spell.Metadata.Source?.File, field, spell.Id.Value, spell.Name, "")
             .Location;
-    }
-
-    /// <summary>A skill formula's location in its file, e.g. rules/skills/kick.json, mechanics.damageFormula.</summary>
-    private static string SkillFormulaAt(SkillMetadata skill, string slot)
-    {
-        var field = slot.StartsWith($"{skill.Name}.", StringComparison.Ordinal)
-            ? slot[(skill.Name.Length + 1)..]
-            : slot;
-        var mechanics = skill.FieldNames.GetValueOrDefault("mechanics", "mechanics");
-        var written = skill.Mechanics?.WrittenAs(field) ?? field;
-        return new SkillFinding(ContentSeverity.Error, "", skill.Source?.File, $"{mechanics}.{written}", skill.Id.Value,
-            skill.Name, "").Location;
     }
 
     private static IEnumerable<FormulaSlot> LevelUpFormulaSlots(LevelUpProfileDefinition profile)

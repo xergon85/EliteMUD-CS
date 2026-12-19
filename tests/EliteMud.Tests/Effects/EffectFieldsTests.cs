@@ -661,7 +661,7 @@ public sealed class EffectFieldsTests : IDisposable
     {
         var spells = SpellTree.Shipped();
         spells.Add("test-ward.json", JsonNode.Parse(
-            $$"""{"version": 1, "id": 997, "name": "test ward", "manaCost": 5, "targetType": "SingleAlly", "effects": [{{effects}}]}""")!.AsObject());
+            $$"""{"version": 1, "id": 997, "slug": "test-ward", "status": "active", "name": "test ward", "manaCost": 5, "targetType": "SingleAlly", "effects": [{{effects}}]}""")!.AsObject());
         return spells;
     }
 

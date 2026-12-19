@@ -1,6 +1,8 @@
 {
   "version": 1,
   "id": 318,
+  "slug": "dodge",
+  "status": "active",
   "name": "dodge",
   "aliases": [],
   "description": "Passively avoid incoming attacks, reducing damage taken",

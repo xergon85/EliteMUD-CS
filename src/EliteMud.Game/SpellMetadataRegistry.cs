@@ -18,9 +18,13 @@ public sealed class SpellMetadataRegistry
 {
     private readonly IReadOnlyDictionary<int, SpellMetadata> _byId;
 
-    public SpellMetadataRegistry(IReadOnlyDictionary<int, SpellMetadata> spellsById)
+    public AbilityCatalog<SpellId> Catalog { get; }
+
+    public SpellMetadataRegistry(IReadOnlyDictionary<int, SpellMetadata> spellsById,
+        AbilityCatalog<SpellId>? catalog = null)
     {
         _byId = spellsById;
+        Catalog = catalog ?? new AbilityCatalog<SpellId>([]);
     }
 
     /// <summary>What the content says about a spell, or null if it doesn't define it.</summary>
@@ -36,6 +40,11 @@ public sealed class SpellMetadataRegistry
     {
         return _byId.Values.OrderBy(spell => spell.Id);
     }
+
+    public IEnumerable<(SpellId Id, string Name, AbilityStatus Status)> PracticeEntries() =>
+        _byId.Values.Select(spell => (new SpellId(spell.Id), spell.Name, spell.Status))
+            .Concat(Catalog.Entries.Where(entry => entry.Status == AbilityStatus.Planned)
+                .Select(entry => (entry.Id, entry.Name, entry.Status)));
 
     /// <summary>
     /// Get count of loaded spells

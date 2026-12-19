@@ -17,11 +17,11 @@ public sealed class SkillsCommand(SkillMetadataRegistry skills) : ICommand
             return;
         }
 
-        var known = skills.GetAll()
+        var known = skills.PracticeEntries()
             .OrderBy(skill => skill.Id.Value)
-            .Select(skill => (skill.Name, Percent: context.Actor.GetSkill(skill.Id)))
+            .Select(skill => (skill.Name, skill.Status, Percent: context.Actor.GetSkill(skill.Id)))
             .Where(skill => skill.Percent > 0)
-            .Select(skill => $"#r{skill.Name,-20} {PracticeList.HowGood(skill.Percent, 14)}")
+            .Select(skill => $"{PracticeList.AbilityName(skill.Name, skill.Status)} {PracticeList.HowGood(skill.Percent, 14)}")
             .ToList();
 
         PracticeList.Show(context, "These are the skills you know:", known);

@@ -8,7 +8,8 @@ namespace EliteMud.Server;
 
 /// <summary>The spells the spell files define that can be used, every finding about them, and how many files they left out.</summary>
 internal sealed record SpellFile(
-    IReadOnlyDictionary<int, SpellMetadata> Spells, IReadOnlyList<SpellFinding> Findings, int LeftOut);
+    IReadOnlyDictionary<int, SpellMetadata> Spells, AbilityCatalog<SpellId> Catalog,
+    IReadOnlyList<SpellFinding> Findings, int LeftOut);
 
 /// <summary>
 /// The reader of content/rules/spells: one spell per file, in any folder (<see cref="ContentDiscovery"/>). It checks
@@ -64,53 +65,39 @@ internal static partial class ContentLoader
                     : "isn't there, so the content defines no spell"));
         }
 
-        var spells = new Dictionary<int, SpellMetadata>();
-        var claims = new List<IdClaim>();
-        var leftOut = 0;
+        var entries = new List<(AbilityFileIdentity Identity, SpellMetadata? Definition)>();
+        var claims = new List<AbilityFileIdentity>();
         foreach (var file in found.Files)
         {
-            var (spell, claim, fileFindings) = ReadSpellFile(file);
+            var (spell, claim, kept, fileFindings) = ReadSpellFile(file);
             findings.AddRange(fileFindings);
             if (claim is not null)
             {
-                claims.Add(claim with { Kept = spell is not null });
+                claims.Add(claim);
+                if (kept)
+                {
+                    entries.Add((claim, spell));
+                }
             }
-
-            if (spell is null)
-            {
-                leftOut++;
-                continue;
-            }
-
-            spells[spell.Id] = spell;
         }
 
-        // Neither file order nor folders pick one: a move would change what a saved spell does
-        foreach (var claimed in claims.GroupBy(claim => claim.Id).Select(claimed => claimed.ToList())
-                     .Where(claimed => claimed.Count > 1))
-        {
-            foreach (var claim in claimed)
-            {
-                var more = claimed.Count - 4;
-                var others = string.Join(", ", claimed.Where(other => other != claim).Take(3).Select(other => other.File))
-                             + (more > 0 ? $" and {more} more" : "");
-                findings.Add(new SpellFinding(ContentSeverity.Error, SpellFinding.DuplicateId, claim.File,
-                    claim.IdAt, claim.Id, claim.Name,
-                    $"is {claim.Id}, as at {others}; no spell with this id counts until only one has it"));
-            }
-
-            spells.Remove(claimed[0].Id);
-            leftOut += claimed.Count(claim => claim.Kept);
-        }
-
-        return new SpellFile(spells, findings, leftOut);
+        var conflicts = ConflictingAbilities(claims, "spell", (claim, path, field, message) =>
+            findings.Add(new SpellFinding(ContentSeverity.Error,
+                field == "id" ? SpellFinding.DuplicateId : SpellFinding.DuplicateSlug,
+                claim.File, path, claim.Id, claim.Name, message)));
+        entries.RemoveAll(entry => conflicts.Contains(entry.Identity.File));
+        var spells = entries.Select(entry => entry.Definition).OfType<SpellMetadata>().ToDictionary(spell => spell.Id);
+        var catalog = new AbilityCatalog<SpellId>(
+            entries.Select(entry => entry.Identity.ToEntry(new SpellId(entry.Identity.Id!.Value))));
+        return new SpellFile(spells, catalog, findings, found.Files.Count - entries.Count);
     }
 
     /// <summary>
     /// One spell file: the spell if it can be used, the id it claims if it can be read, and what was found. A file of
     /// another version is told and read no further.
     /// </summary>
-    private static (SpellMetadata? Spell, IdClaim? Claim, List<SpellFinding> Findings) ReadSpellFile(ContentFile file)
+    private static (SpellMetadata? Spell, AbilityFileIdentity? Claim, bool Kept, List<SpellFinding> Findings)
+        ReadSpellFile(ContentFile file)
     {
         var findings = new List<SpellFinding>();
         void FileError(string message) => findings.Add(new SpellFinding(
@@ -126,13 +113,13 @@ internal static partial class ContentLoader
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             FileError($"can't be read: {error.Message}");
-            return (null, null, findings);
+            return (null, null, false, findings);
         }
         catch (JsonException error)
         {
             FileError($"isn't JSON at line {error.LineNumber + 1}, column {error.BytePositionInLine + 1}: " +
                       error.Message.Split(" LineNumber:")[0]);
-            return (null, null, findings);
+            return (null, null, false, findings);
         }
 
         using (document)
@@ -141,37 +128,38 @@ internal static partial class ContentLoader
             if (root.ValueKind != JsonValueKind.Object)
             {
                 FileError($"is {ContentProblem.Written(root)}; it takes an object, one spell");
-                return (null, null, findings);
+                return (null, null, false, findings);
             }
 
             var errors = new List<(string At, string Message)>();
             var fields = new JsonFields(root, "", "a spell", (path, message) => errors.Add((path, message)));
-            var (claimedId, idField) = ClaimedId(root);
+            var claim = ReadVersionedIdentity(fields, file.Path, "spell", Version(fields));
             SpellMetadata? spell = null;
-            int? id = claimedId;
-            string? name = null;
             (string Written, string At)? position = null;
-            if (Version(fields))
+            if (claim.Status == AbilityStatus.Planned)
             {
-                (spell, id, name, position) = ReadSpell(fields);
+                fields.Unknown("is forbidden for planned entries");
+            }
+            else if (claim.Status is not null)
+            {
+                (spell, position) = ReadSpell(fields, claim.Id.GetValueOrDefault(), claim.Name ?? string.Empty);
             }
 
             SpellFinding Found(ContentSeverity severity, string category, string path, string message) =>
-                new(severity, category, file.Path, path, id, name, message);
+                new(severity, category, file.Path, path, claim.Id, claim.Name, message);
 
             findings.AddRange(errors.Select(error =>
                 Found(ContentSeverity.Error, SpellFinding.MalformedSpell, error.At, error.Message)));
-            var claim = claimedId is { } claimed and >= 1 ? new IdClaim(claimed, file.Path, idField, name) : null;
-            if (spell is null || errors.Count > 0)
+            if (claim.Status is null || errors.Count > 0)
             {
-                return (null, claim, findings);
+                return (null, claim, false, findings);
             }
 
-            if (spell.Id < 1)
+            if (claim.Id is not >= 1)
             {
-                findings.Add(Found(ContentSeverity.Warning, SpellFinding.LeftOut, fields.At("id"),
-                    $"is {spell.Id}; spells are numbered from 1. Left out."));
-                return (null, claim, findings);
+                findings.Add(Found(ContentSeverity.Warning, SpellFinding.LeftOut, claim.IdAt,
+                    $"is {claim.Id}; spells are numbered from 1. Left out."));
+                return (null, claim, false, findings);
             }
 
             if (position is not null)
@@ -180,14 +168,13 @@ internal static partial class ContentLoader
                     $"has no valid minimumPosition ('{position.Value.Written}'); using Standing."));
             }
 
-            return (spell with { Source = new ContentSource(file.Path) }, claim, findings);
+            return (spell is null ? null : spell with
+            {
+                Source = new ContentSource(file.Path),
+                Status = claim.Status.Value
+            }, claim, true, findings);
         }
     }
-
-    /// <summary>A file's claim to an id, whether or not the file can be used.</summary>
-    /// <param name="IdAt">Its id field's name, as written</param>
-    /// <param name="Kept">Whether the spell would be used if no other file had its id</param>
-    private sealed record IdClaim(int Id, string File, string IdAt, string? Name, bool Kept = false);
 
     /// <summary>
     /// Whether the file says it is version 1, the version this reader reads; if not, an error at its version. Nothing
@@ -213,22 +200,9 @@ internal static partial class ContentLoader
         }
     }
 
-    /// <summary>
-    /// The id an entry claims, broken or not, and its field's name as first written: what every field named id says,
-    /// if they all say one whole number. A name
-    /// that can't be read as text names no id.
-    /// </summary>
-    private static (SpellMetadata Spell, int? Id, string? Name, (string Written, string At)? Position) ReadSpell(
-        JsonFields spell)
+    private static (SpellMetadata Spell, (string Written, string At)? Position) ReadSpell(
+        JsonFields spell, int id, string name)
     {
-        if (!spell.Has("id"))
-        {
-            spell.Error("", "has no id");
-        }
-
-        var written = spell.Number("id");
-        var id = written ?? 0;
-        var name = spell.Text("name");
         var description = spell.Text("description");
         var type = spell.Text("type");
         var school = spell.Text("school");
@@ -261,7 +235,7 @@ internal static partial class ContentLoader
         var minimumPosition = new Position?[] { Position.Fighting, Position.Standing }.FirstOrDefault(
             allowed => string.Equals(allowed.ToString(), position, StringComparison.OrdinalIgnoreCase));
         var metadata = new SpellMetadata(
-            id, name ?? string.Empty, description ?? string.Empty, type ?? string.Empty, school ?? string.Empty,
+            id, name, description ?? string.Empty, type ?? string.Empty, school ?? string.Empty,
             minimumLevel, manaCost, castTimeRounds, waitStateRounds, targetType ?? "Self",
             minimumPosition ?? Position.Standing, restrictions, mechanics,
             ReadEffects(effects, spell.Spelled("effects")) ?? AdaptHealingFormula(mechanics) ?? AdaptOldBuff(id, mechanics))
@@ -288,7 +262,7 @@ internal static partial class ContentLoader
             },
             FieldNames = spell.Names()
         };
-        return (metadata, written, name,
+        return (metadata,
             minimumPosition is null ? (position ?? string.Empty, spell.At("minimumPosition")) : null);
     }
 

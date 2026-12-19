@@ -1,7 +1,9 @@
 # Spell and skill implementation status
 
-Snapshot of EliteMUD-CS at `ec4c342`. The shipped catalog has **7 castable spells** and
-**12 skill definitions**, with gameplay behavior for **11 skills**.
+The shipped files define nine active spells, eleven active skills and one
+planned skill. The tables start from the implementation inventory at `ec4c342`
+and include the [ability catalog](../intents/34-ability-catalog.md) change for Tumble.
+Mind Jab and Gravity Focus became playable in [intent 28](../intents/28-content-driven-damage.md).
 
 The tables cover the 111 named spells and 88 named skills in the legacy catalogs.
 Legacy IDs and names come from `spellconst.c`, `constants.c` and `spells.h`.
@@ -9,7 +11,7 @@ See the [legacy source index](legacy-skills-and-spells.md) for rule locations.
 A legacy catalog entry can represent unfinished or immortal-only content.
 
 - **Playable** means the spell can be cast or the skill has an active gameplay path in the shipped game. Legacy parity is assessed separately.
-- **Metadata only** means the port defines the entry but has no gameplay behavior for it.
+- **Planned** means the file defines the identity only. Existing practice remains visible and the ability is unavailable.
 - **Unported** means the shipped game has no playable entry for that legacy spell or skill. Import labels and item references can still exist.
 
 ## Spells
@@ -110,7 +112,7 @@ the affect (`spell_parser.c:43–67`). Armor starts at 24 and expires on the
 | 76 | Death Strike | Unported | — | Level contest chooses target HP + 11 or zero. Magic save still applies. |
 | 77 | Ice Storm | Unported | — | Area damage. 6d10 + 10, physical save. |
 | 78 | Stone To Flesh | Unported | — | Named in the catalog without an active spell registration. |
-| 79 | Mind Jab | Unported | — | In the sent damage job. 3d6 + min(level, 20), mental save. |
+| 79 | Mind Jab | Playable | damage effect | In the content-driven damage job. 3d6 + min(level, 20), mental save. |
 | 80 | Phase Blur | Unported | — | Self only. −40 AC for 3 game hours. Castable in combat. |
 | 81 | True Sight | Unported | — | Named in the catalog without an active spell registration. |
 | 82 | Wind Warrior | Unported | — | Named in the catalog without an active spell registration. |
@@ -121,7 +123,7 @@ the affect (`spell_parser.c:43–67`). Armor starts at 24 and expires on the
 | 87 | Rimefang | Unported | — | Single-target damage, magic save. |
 | 88 | Maelstrom | Unported | — | Area damage. 5d20, magic save. |
 | 89 | Elemental Summoning | Unported | — | Named in the catalog without an active spell registration. |
-| 90 | Gravity Focus | Unported | — | In the sent damage job. 1d100 + 100, no save. Standing, explicit target. |
+| 90 | Gravity Focus | Playable | damage effect | In the content-driven damage job. 1d100 + 100, no save. Standing, explicit target. |
 | 91 | Group Heal | Unported | — | Heal before clearing blindness. Costs 40 extra mana per recipient. All-XX row. |
 | 92 | Group Recall | Unported | — | Recall with 10 extra mana per recipient. All-XX row. |
 | 93 | Improved Bless | Unported | — | Registered but the affect handler is commented out. All-XX row. |
@@ -152,7 +154,7 @@ buffs through content. They are outside the shipped catalog.
 
 Static comparison on 17 December 2026 of the seven spells at `2dde7cc` and
 the damage branch at `ff8334c` against the frozen C source. The branch adds
-Mind Jab and Gravity Focus. Neither is counted as shipped in this snapshot.
+Mind Jab and Gravity Focus, both shipped in intent 28.
 The nine base amounts, save choices where applicable, mana costs and minimum
 positions agree with `magic.c:125–339,415–459,526–544` and
 `spell_parser.c:998–1084`. Matching the amount alone does not establish parity.
@@ -266,7 +268,7 @@ the earlier snapshot.
 | 335 | Archery | — | Unported | — |
 | 336 | Sail | — | Unported | — |
 | 337 | Appraise | — | Unported | — |
-| 338 | Tumble | 338 | Metadata only | `setskill` can grant it. Combat has no Tumble handler. |
+| 338 | Tumble | 338 | Planned | Preserves saved proficiency. Automatic defence and new admin grants are unavailable. |
 | 339 | Blindfight | — | Unported | — |
 | 340 | Disbelieve Illusion | — | Unported | — |
 | 341 | Joust | — | Unported | — |

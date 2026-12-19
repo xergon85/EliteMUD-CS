@@ -1,3 +1,5 @@
+using EliteMud.Game;
+
 namespace EliteMud.Application.Commands.Shared;
 
 /// <summary>
@@ -21,6 +23,17 @@ internal static class PracticeList
         {
             context.Reply(i + 1 < entries.Count ? $"{entries[i]} | {entries[i + 1]}" : entries[i]);
         }
+    }
+
+    public static string AbilityName(string name, AbilityStatus status)
+    {
+        const int width = 20;
+        if (status == AbilityStatus.Active)
+        {
+            return $"#r{name,-width}";
+        }
+
+        return $"#r{name}#R*#r{new string(' ', Math.Max(0, width - name.Length - 1))}";
     }
 
     /// <summary>

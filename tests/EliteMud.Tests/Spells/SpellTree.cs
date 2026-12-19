@@ -67,6 +67,7 @@ internal sealed class SpellTree
         var copy = Spell(id).DeepClone().AsObject();
         copy["id"] = copyId;
         copy["name"] = name;
+        copy["slug"] = "fixture-" + path.Replace("/", "-").Replace(".json", "");
         return Add(path, copy);
     }
 
