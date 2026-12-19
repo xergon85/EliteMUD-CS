@@ -145,8 +145,8 @@ internal static class Program
 
         try
         {
-            var stage = Path.TrimEndingDirectorySeparator(Path.GetFullPath(args[2]));
-            var catalogRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(args[4]));
+            var stage = RulesImportPath.Normalize(args[2]);
+            var catalogRoot = RulesImportPath.Normalize(args[4]);
             var relative = Path.GetRelativePath(catalogRoot, stage);
             if (relative == "." || !Path.IsPathRooted(relative) && relative != ".." &&
                 !relative.StartsWith($"..{Path.DirectorySeparatorChar}", StringComparison.Ordinal))

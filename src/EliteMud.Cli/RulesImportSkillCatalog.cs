@@ -1,5 +1,7 @@
 using System.Text.Json;
 using EliteMud.Game;
+using EliteMud.IO;
+using EliteMud.Legacy.Import;
 
 namespace EliteMud.Cli;
 
@@ -8,11 +10,9 @@ internal static class RulesImportSkillCatalog
 {
     public static AbilityCatalog<SkillId> Read(string contentRoot)
     {
-        var root = new DirectoryInfo(contentRoot);
-        var rules = new DirectoryInfo(Path.Combine(root.FullName, "rules"));
-        var skills = new DirectoryInfo(Path.Combine(rules.FullName, "skills"));
-        if (root.LinkTarget is not null || rules.LinkTarget is not null || skills.LinkTarget is not null)
-            throw new InvalidDataException($"Skill catalog '{skills.FullName}' must be a real tree without links");
+        var skills = new DirectoryInfo(Path.Combine(RulesImportPath.Normalize(contentRoot), "rules", "skills"));
+        if (!RulesImportPath.InspectDirectory(skills.FullName))
+            throw new DirectoryNotFoundException($"Skill catalog '{skills.FullName}' does not exist");
 
         var entries = new List<AbilityIdentity<SkillId>>();
         var ids = new Dictionary<SkillId, string>();
@@ -32,6 +32,9 @@ internal static class RulesImportSkillCatalog
                     pending.Push(subdirectory);
                     continue;
                 }
+
+                if (RegularFile.Problem(item.FullName) is { } problem)
+                    throw new InvalidDataException($"Skill catalog entry '{item.FullName}' {problem}");
 
                 var identity = ReadIdentity(item.FullName);
                 if (!ids.TryAdd(identity.Id, item.FullName))

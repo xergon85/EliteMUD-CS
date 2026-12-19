@@ -849,7 +849,9 @@ dotnet run --project src/EliteMud.Cli -- rules /path/to/legacy "$stage" --skill-
 
 The importer reads the copied configuration and the skill catalog without
 editing them. The destination must be new or empty except for the optional
-`meta/legacy-import.json`. Each run writes staged class and family files under
+`meta/legacy-import.json`. The importer checks all ancestors of the destination
+and the skill catalog for links. The macOS `/tmp` and `/var` system aliases
+resolve to their standard physical paths first. Each run writes staged class and family files under
 `rules/`, plus races, XP curves, level-up profiles and
 `meta/legacy-rules-import-log.txt`. Use a fresh directory for each run.
 

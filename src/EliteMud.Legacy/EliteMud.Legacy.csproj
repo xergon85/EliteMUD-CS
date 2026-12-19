@@ -1,11 +1,13 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <Compile Include="..\Shared\RegularFile.cs" Link="IO\RegularFile.cs" />
     <ProjectReference Include="..\EliteMud.Game\EliteMud.Game.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="EliteMud.Tests" />
+    <InternalsVisibleTo Include="elitemud-import" />
   </ItemGroup>
 
   <PropertyGroup>

@@ -216,7 +216,8 @@ Character mapping owns compatibility with historical save keys. To add
 another planned ability, supply one identity-only file.
 
 Telling a regular file from a named pipe without opening it needs the file's type,
-which .NET doesn't give. `ContentDiscovery` calls `SystemNative_LStat` in
+which .NET doesn't give. Content discovery and the rules importer share the
+same `RegularFile` check. It calls `SystemNative_LStat` in
 `libSystem.Native`, the runtime's own native library, and reads only the mode, the
 second 32-bit field of its status record, in values that are the same on every Unix.
 It is internal to .NET, accepted by the owner for now. A failed call, or a runtime

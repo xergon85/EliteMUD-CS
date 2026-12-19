@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using EliteMud.Cli;
 using ImportCommand = EliteMud.Cli.Program;
 using EliteMud.Game;
@@ -357,6 +358,110 @@ public sealed class LegacyRulesImporterTests : IDisposable
         Assert.Contains("fresh folder", error.Message);
         Assert.Equal("file where a directory would be", File.ReadAllText(parent));
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task LinkedStageAncestorIsRefusedEvenWhenTheImmediateParentExists(bool stageAlreadyExists)
+    {
+        using var source = new LegacySourceCopy(LegacyRoot);
+        var game = Path.Combine(source.Root, "content");
+        SkillTree.Shipped().WriteTo(game);
+        var classes = Directory.CreateDirectory(Path.Combine(game, "rules/classes")).FullName;
+        File.WriteAllText(Path.Combine(classes, "edited.json"), "builder's file");
+        var review = Path.Combine(classes, "review");
+        if (stageAlreadyExists)
+            Directory.CreateDirectory(review);
+        var alias = Path.Combine(source.Root, "catalog-link");
+        Directory.CreateSymbolicLink(alias, game);
+        var linkedReview = Path.Combine(alias, "rules/classes/review");
+        var before = Snapshot(game);
+
+        var direct = await Assert.ThrowsAsync<IOException>(() => new LegacyRulesImporter()
+            .ImportAsync(source.Root, linkedReview, CancellationToken.None, Catalog).AsTask());
+        Assert.Contains("catalog-link", direct.Message);
+        Assert.Contains("is a link", direct.Message);
+        Assert.Equal(1, await ImportCommand.HandleRules(["rules", source.Root, linkedReview, "--skill-content", game]));
+        Assert.Equal(before, Snapshot(game));
+        Assert.Equal(stageAlreadyExists, Directory.Exists(review));
+    }
+
+    [Fact]
+    public async Task LinkedCatalogAncestorCannotHideThatTheStageIsInsideTheCatalog()
+    {
+        using var source = new LegacySourceCopy(LegacyRoot);
+        var game = Path.Combine(source.Root, "installation", "content");
+        SkillTree.Shipped().WriteTo(game);
+        var review = Path.Combine(Directory.CreateDirectory(Path.Combine(game, "rules/classes")).FullName, "review");
+        var alias = Path.Combine(source.Root, "installation-link");
+        Directory.CreateSymbolicLink(alias, Path.Combine(source.Root, "installation"));
+        var before = Snapshot(game);
+
+        Assert.Equal(1, await ImportCommand.HandleRules(["rules", source.Root, review, "--skill-content", Path.Combine(alias, "content")]));
+        Assert.Equal(before, Snapshot(game));
+        Assert.False(Directory.Exists(review));
+    }
+
+    [Fact]
+    public async Task MacTempAliasesAreNormalizedBeforeCheckingWhetherTheStageIsInsideTheCatalog()
+    {
+        if (!OperatingSystem.IsMacOS())
+            return;
+
+        using var source = new LegacySourceCopy(LegacyRoot);
+        var game = Path.Combine(source.Root, "content");
+        SkillTree.Shipped().WriteTo(game);
+        var physical = game.StartsWith("/private/", StringComparison.Ordinal) ? game : $"/private{game}";
+        var viaSystemLink = physical["/private".Length..];
+        var review = Path.Combine(physical, "rules", "review");
+        var before = Snapshot(game);
+
+        Assert.Equal(physical, RulesImportPath.Normalize(viaSystemLink));
+        Assert.Equal(1, await ImportCommand.HandleRules(["rules", source.Root, review, "--skill-content", viaSystemLink]));
+        Assert.Equal(before, Snapshot(game));
+        Assert.False(Directory.Exists(review));
+    }
+
+    [Fact]
+    public async Task CliRejectsANamedPipeInTheCanonicalSkillTreeWithoutOpeningIt()
+    {
+        using var source = new LegacySourceCopy(LegacyRoot);
+        var game = Path.Combine(source.Root, "content");
+        SkillTree.Shipped().WriteTo(game);
+        var nested = Directory.CreateDirectory(Path.Combine(game, "rules/skills/nested")).FullName;
+        var pipe = Path.Combine(nested, "wait.json");
+        if (!ContentDiscoveryTests.TryMakePipe(pipe))
+            return;
+
+        var start = new ProcessStartInfo("dotnet") { RedirectStandardError = true, RedirectStandardOutput = true };
+        foreach (var argument in new[] { typeof(ImportCommand).Assembly.Location, "rules", source.Root, _content, "--skill-content", game })
+            start.ArgumentList.Add(argument);
+        using var process = Process.Start(start)!;
+        var stderr = process.StandardError.ReadToEndAsync();
+        var stdout = process.StandardOutput.ReadToEndAsync();
+        try
+        {
+            await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        }
+        finally
+        {
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+                await process.WaitForExitAsync();
+            }
+        }
+
+        Assert.Equal(1, process.ExitCode);
+        var error = await stderr;
+        Assert.Contains("rules/skills/nested/wait.json", error);
+        Assert.Contains("isn't a regular file", error);
+        Assert.DoesNotContain("Rules import summary", await stdout);
+        Assert.False(Directory.Exists(Path.Combine(_content, "rules")));
+    }
+
+    private static string[] Snapshot(string root) => Directory.GetFiles(root, "*", SearchOption.AllDirectories)
+        .Order(StringComparer.Ordinal).Select(file => $"{Path.GetRelativePath(root, file)}={File.ReadAllText(file)}").ToArray();
 
     private sealed class LegacySourceCopy : IDisposable
     {
