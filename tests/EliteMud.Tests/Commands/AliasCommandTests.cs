@@ -205,7 +205,7 @@ public sealed class AliasCommandTests : IDisposable
     public async Task ATargetsName_CanBeAnAlias(string line)
     {
         var zugerunerweisen = Mob("zugerunerweisen");
-        foreach (var skill in new[] { SkillType.Kick, SkillType.Backstab, SkillType.Bash })
+        foreach (var skill in new[] { new SkillId(323), new SkillId(315), new SkillId(324) })
         {
             _player.Context.Player.SetSkill(skill, 100);
         }
@@ -233,7 +233,7 @@ public sealed class AliasCommandTests : IDisposable
     [Fact]
     public async Task AnExitsName_IsNoAlias()
     {
-        _player.Context.Player.SetSkill(SkillType.Bash, 100);
+        _player.Context.Player.SetSkill(new SkillId(324), 100);
         _player.Context.Player.Equip(Item("shield"), EquipmentSlot.Shield);
         await Type("alias z door");
 

@@ -200,7 +200,7 @@ public sealed class KillCommandTests : IDisposable
         var game = Game(Hit);
         var killer = Player(game, "Killer", Pit);
         var rival = Player(game, "Rival", Pit);
-        rival.Context.Player.SetSkill(SkillType.Dodge, 100);
+        rival.Context.Player.SetSkill(new SkillId(318), 100);
 
         await game.Type(killer, "kill rival");
 

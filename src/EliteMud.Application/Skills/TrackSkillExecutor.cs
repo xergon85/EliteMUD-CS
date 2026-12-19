@@ -27,7 +27,7 @@ public sealed class TrackSkillExecutor : ISkillExecutor
     private readonly PathfindingService _pathfindingService;
     private readonly IWorldState _worldState;
 
-    public SkillType SkillType => SkillType.Track;
+    public SkillId SkillId => new SkillId(333);
     public TargetingMode Targeting => TargetingMode.None; // Takes string argument, not entity target
 
     public TrackSkillExecutor(
@@ -35,7 +35,7 @@ public sealed class TrackSkillExecutor : ISkillExecutor
         PathfindingService pathfindingService,
         IWorldState worldState)
     {
-        _trackSkill = skillRegistry.TryGetActiveSkill(SkillType.Track, out var skill) ? (TrackSkill)skill! : null;
+        _trackSkill = skillRegistry.TryGetActiveSkill(SkillId, out var skill) ? (TrackSkill)skill! : null;
         _pathfindingService = pathfindingService;
         _worldState = worldState;
     }
@@ -123,7 +123,7 @@ public sealed class TrackSkillExecutor : ISkillExecutor
         };
 
         // Improve skill on successful tracking
-        if (tracker.TryImproveSkill(SkillType.Track))
+        if (tracker.TryImproveSkill(trackSkill.SkillId))
         {
             messages.Add(new SkillMessage(SkillMessageTarget.Actor, "Your skill - track - just improved!"));
         }

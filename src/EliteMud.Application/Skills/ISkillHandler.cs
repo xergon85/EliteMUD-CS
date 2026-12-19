@@ -28,9 +28,9 @@ public sealed record SkillExecutionResult(
 public interface ISkillHandler
 {
     /// <summary>
-    /// The skill type this handler implements.
+    /// The skill this handler implements.
     /// </summary>
-    SkillType SkillType { get; }
+    SkillId SkillId { get; }
     
     /// <summary>
     /// Display name of the skill (e.g., "Kick", "Bash").

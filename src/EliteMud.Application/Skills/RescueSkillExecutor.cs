@@ -25,7 +25,7 @@ public sealed class RescueSkillExecutor : ISkillExecutor
     private readonly CombatCalculator _combatCalculator;
     private readonly IWorldState _worldState;
 
-    public SkillType SkillType => SkillType.Rescue;
+    public SkillId SkillId => new SkillId(325);
     public TargetingMode Targeting => TargetingMode.RequiredInRoom; // Must specify who to rescue
 
     public RescueSkillExecutor(
@@ -33,7 +33,7 @@ public sealed class RescueSkillExecutor : ISkillExecutor
         CombatCalculator combatCalculator,
         IWorldState worldState)
     {
-        _rescueSkill = skillRegistry.TryGetActiveSkill(SkillType.Rescue, out var skill) ? (RescueSkill)skill! : null;
+        _rescueSkill = skillRegistry.TryGetActiveSkill(SkillId, out var skill) ? (RescueSkill)skill! : null;
         _combatCalculator = combatCalculator;
         _worldState = worldState;
     }
@@ -135,7 +135,7 @@ public sealed class RescueSkillExecutor : ISkillExecutor
 
         // Improve skill on successful rescue
         // Legacy: improve_skill(ch, SKILL_RESCUE) at end
-        if (rescuer.TryImproveSkill(SkillType.Rescue))
+        if (rescuer.TryImproveSkill(rescueSkill.SkillId))
         {
             messages.Add(new SkillMessage(SkillMessageTarget.Actor, "Your skill - rescue - just improved!"));
         }

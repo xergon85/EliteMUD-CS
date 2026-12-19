@@ -49,10 +49,10 @@ public sealed class CastDamageTests : IDisposable
         var spellMetadata = new SpellMetadataRegistry(ContentLoader.LoadSpells(Content));
         // Dodge and parry always activate here, so a test can tell whether a hit goes through them
         var skills = ContentLoader.LoadSkills(Content).ToDictionary(pair => pair.Key, pair => pair.Value);
-        foreach (var type in new[] { SkillType.Dodge, SkillType.Parry })
+        foreach (var type in new[] { new SkillId(318), new SkillId(328) })
         {
-            var skill = skills[(int)type];
-            skills[(int)type] = skill with
+            var skill = skills[type];
+            skills[type] = skill with
             {
                 Mechanics = new SkillMechanics
                 {
@@ -189,8 +189,8 @@ public sealed class CastDamageTests : IDisposable
     public async Task HittingAPlayer_CannotBeDodgedOrParried()
     {
         Victim.Level = 30;
-        Victim.SetSkill(SkillType.Dodge, 100);
-        Victim.SetSkill(SkillType.Parry, 100);
+        Victim.SetSkill(new SkillId(318), 100);
+        Victim.SetSkill(new SkillId(328), 100);
 
         // The same victim dodges melee damage: the test setup really activates dodge
         var meleeVictim = new PlayerState(9, "Melee", Room, level: 30, "warrior", "human", sex: 1)
@@ -198,7 +198,7 @@ public sealed class CastDamageTests : IDisposable
             HitPoints = 100,
             Position = Position.Standing
         };
-        meleeVictim.SetSkill(SkillType.Dodge, 100);
+        meleeVictim.SetSkill(new SkillId(318), 100);
         Assert.True(_calculator.DefendAgainstMelee(meleeVictim, 6).Dodged);
 
         await Cast("'magic missile' victim");

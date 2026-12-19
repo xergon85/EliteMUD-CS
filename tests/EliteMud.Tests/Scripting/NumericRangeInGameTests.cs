@@ -172,7 +172,7 @@ public sealed class NumericRangeInGameTests : IDisposable
             "if level == 20 then return 2147483647.5 end return math.max(1, level / 2)"), new ScriptedDice());
         var hero = _fixture.Player(game, "Hero", 20);
         var player = hero.Context.Player;
-        player.SetSkill(SkillType.Kick, 80);
+        player.SetSkill(new SkillId(323), 80);
         var guard = _fixture.Guard();
         game.Log.Clear();
 
@@ -180,7 +180,7 @@ public sealed class NumericRangeInGameTests : IDisposable
 
         Assert.Equal([InputPulse.BrokenFormula], hero.Lines());
         Assert.False(hero.Context.Ended.IsCancellationRequested);
-        Assert.Equal((0, 80), (player.WaitState, (int)player.GetSkill(SkillType.Kick)));
+        Assert.Equal((0, 80), (player.WaitState, (int)player.GetSkill(new SkillId(323))));
         Assert.Equal((null, null, 1000), (player.Fighting, guard.Fighting, guard.HitPoints));
         var error = Assert.Single(game.Log.GetSnapshot(), record => record.Level == LogLevel.Error);
         var failure = Assert.IsType<FormulaEvaluationException>(error.Exception);
@@ -206,7 +206,7 @@ public sealed class NumericRangeInGameTests : IDisposable
             "if level == 20 then return 0/0 end return math.max(0, damage - (level * 2))"), dice);
         var hero = _fixture.Player(game, "Hero", 20);
         var player = hero.Context.Player;
-        player.SetSkill(SkillType.Dodge, 90);
+        player.SetSkill(new SkillId(318), 90);
         var guard = _fixture.Guard();
         await game.Type(hero, "kill guard");
         Assert.Same(player, guard.Fighting);
@@ -217,7 +217,7 @@ public sealed class NumericRangeInGameTests : IDisposable
 
         await game.Tick();
 
-        Assert.Equal((100, 90), (player.HitPoints, (int)player.GetSkill(SkillType.Dodge)));
+        Assert.Equal((100, 90), (player.HitPoints, (int)player.GetSkill(new SkillId(318))));
         Assert.Equal((guard, player), (player.Fighting, guard.Fighting));
         var error = Assert.Single(game.Log.GetSnapshot(), record => record.Level == LogLevel.Error);
         var failure = Assert.IsType<FormulaEvaluationException>(error.Exception);

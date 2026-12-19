@@ -52,9 +52,9 @@ internal sealed class SkillCommandHandler : ICommandHandler
         ConnectionContext context,
         CancellationToken cancellationToken)
     {
-        if (!_skills.IsAvailable(_executor.SkillType))
+        if (!_skills.IsAvailable(_executor.SkillId))
         {
-            var name = Definition?.Name ?? _executor.SkillType.ToString().ToLowerInvariant();
+            var name = Definition?.Name ?? _executor.SkillId.Value.ToString();
             await context.Session.SendLineAsync($"The {name} skill isn't available right now.", cancellationToken);
             return CommandOutcome.Continue;
         }

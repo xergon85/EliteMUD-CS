@@ -213,7 +213,7 @@ public sealed class BackstabCommandTests : IDisposable
     {
         var game = Game(Lucky);
         var thief = Thief(game);
-        thief.Context.Player.SetSkill(SkillType.Backstab, 0);
+        thief.Context.Player.SetSkill(new SkillId(315), 0);
         var guard = Mob("guard");
 
         await game.Type(thief, "backstab guard");
@@ -240,7 +240,7 @@ public sealed class BackstabCommandTests : IDisposable
     private TestConnection Thief(TestGame game, int room = Yard, int? weapon = Pierce)
     {
         var thief = Player(game, "Thief", room);
-        thief.Context.Player.SetSkill(SkillType.Backstab, 100);
+        thief.Context.Player.SetSkill(new SkillId(315), 100);
         if (weapon is { } damageType)
         {
             thief.Context.Player.Equip(new ObjectInstance(1, new ObjectDefinition(

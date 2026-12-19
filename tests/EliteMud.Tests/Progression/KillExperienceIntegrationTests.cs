@@ -28,7 +28,7 @@ public class KillExperienceIntegrationTests
 
         // Kick always hits here; this tests the reward, not the roll (random(1,101) can miss even at 100%)
         var skills = ContentLoader.LoadSkills(Content).ToDictionary(pair => pair.Key, pair => pair.Value);
-        var kickId = (int)SkillType.Kick;
+        var kickId = new SkillId(323);
         var kick = skills[kickId];
         skills[kickId] = kick with
         {
@@ -70,7 +70,7 @@ public class KillExperienceIntegrationTests
             Experience = 2600, // level 1 needs 2666; the capped kill share (266) crosses it
             Constitution = 16
         };
-        player.SetSkill(SkillType.Kick, 100);
+        player.SetSkill(new SkillId(323), 100);
 
         var attempt = Attack.Start(player, mob, AttackRules.Standard(world));
         var result = executor.Execute(Assert.IsType<AttackAttempt.Allowed>(attempt).Attack);

@@ -122,9 +122,9 @@ public sealed class MobInstance : ICombatant
     /// TODO: Parse Definition.Skills list and return actual proficiency.
     /// For now, mobs don't have skills - returns 0.
     /// </summary>
-    public byte GetSkill(SkillType skillType)
+    public byte GetSkill(SkillId skillId)
     {
-        // TODO: Parse Definition.Skills string list to SkillType and proficiency
+        // TODO: Parse Definition.Skills string list to SkillId and proficiency
         return 0;
     }
     
@@ -133,12 +133,12 @@ public sealed class MobInstance : ICombatant
     /// TODO: Parse Definition.Skills list.
     /// For now, mobs don't have skills - returns false.
     /// </summary>
-    public bool HasSkill(SkillType skillType)
+    public bool HasSkill(SkillId skillId)
     {
         return false;
     }
 
-    public bool TryImproveSkill(SkillType skillType) => false;
+    public bool TryImproveSkill(SkillId skillId) => false;
 
     public bool TryImproveSpell(SpellId spell) => false;
 

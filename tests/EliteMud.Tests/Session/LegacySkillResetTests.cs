@@ -75,8 +75,8 @@ public sealed class LegacySkillResetTests : IDisposable
             var player = Load(rows[name]);
             foreach (var skill in new[]
             {
-                SkillType.SecondAttack, SkillType.ThirdAttack, SkillType.FourthAttack, SkillType.DualWield,
-                SkillType.Track, SkillType.Dodge, SkillType.Parry, SkillType.Tumble
+                new SkillId(304), new SkillId(326), new SkillId(327), new SkillId(317),
+                new SkillId(333), new SkillId(318), new SkillId(328), new SkillId(338)
             })
             {
                 Assert.False(player.HasSkill(skill));
@@ -86,8 +86,8 @@ public sealed class LegacySkillResetTests : IDisposable
 
         var lone = Load(rows["Lone"]);
         var gain = DateTime.Parse(GainTime, null, System.Globalization.DateTimeStyles.RoundtripKind);
-        lone.SetSkill(SkillType.Parry, 82);
-        lone.SetSkillgainTime(SkillType.Parry, gain);
+        lone.SetSkill(new SkillId(328), 82);
+        lone.SetSkillgainTime(new SkillId(328), gain);
         CharacterMapper.UpdateCharacterFromPlayerState(rows["Lone"], lone);
         db.SaveChanges();
         using var restarted = Open();
@@ -96,8 +96,8 @@ public sealed class LegacySkillResetTests : IDisposable
         Assert.Equal("""{"328":82}""", learned.Skills);
         Assert.Equal(Fields(["328"], GainTime), learned.LastSkillgainTimes);
         var reloaded = Load(learned);
-        Assert.Equal(82, reloaded.GetSkill(SkillType.Parry));
-        Assert.Equal(gain, reloaded.GetAllSkillgainTimes()[SkillType.Parry]);
+        Assert.Equal(82, reloaded.GetSkill(new SkillId(328)));
+        Assert.Equal(gain, reloaded.GetAllSkillgainTimes()[new SkillId(328)]);
     }
 
     [Theory]

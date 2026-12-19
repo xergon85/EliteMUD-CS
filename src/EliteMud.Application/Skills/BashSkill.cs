@@ -32,12 +32,13 @@ public sealed class BashSkill : ISkillHandler, IFormulaSource
 
     public BashSkill(SkillMetadataRegistry registry, FormulaEvaluator formulaEvaluator)
     {
-        _metadata = registry.GetBySkillType(SkillType.Bash)
-            ?? throw new SkillMetadataUnavailableException(SkillType.Bash);
+        var id = new SkillId(324);
+        _metadata = registry.GetById(id)
+            ?? throw new SkillMetadataUnavailableException(id);
         _formulaEvaluator = formulaEvaluator;
     }
 
-    public SkillType SkillType => SkillType.Bash;
+    public SkillId SkillId => _metadata.Id;
 
     public string Name => _metadata.Name;
 
@@ -84,10 +85,10 @@ public sealed class BashSkill : ISkillHandler, IFormulaSource
         {
             // Fallback to legacy hardcoded logic
             int percent = Random.Shared.Next(1, 102);
-            return percent <= attacker.GetSkill(SkillType.Bash);
+            return percent <= attacker.GetSkill(SkillId);
         }
 
-        var context = new SkillCheckInputs(SkillPercent: attacker.GetSkill(SkillType.Bash));
+        var context = new SkillCheckInputs(SkillPercent: attacker.GetSkill(SkillId));
 
         return _formulaEvaluator.EvaluateBool(hitFormula, context, $"{_metadata.Name}.hitFormula");
     }

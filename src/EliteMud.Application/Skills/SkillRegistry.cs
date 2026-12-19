@@ -17,8 +17,8 @@ namespace EliteMud.Application.Skills;
 /// </summary>
 public sealed class SkillRegistry
 {
-    private readonly Dictionary<SkillType, ISkillHandler> _activeSkills;
-    private readonly Dictionary<SkillType, IPassiveSkillHandler> _passiveSkills;
+    private readonly Dictionary<SkillId, ISkillHandler> _activeSkills;
+    private readonly Dictionary<SkillId, IPassiveSkillHandler> _passiveSkills;
     private readonly SkillMetadataRegistry _metadata;
 
     public SkillRegistry(SkillMetadataRegistry metadataRegistry, FormulaEvaluator formulaEvaluator)
@@ -29,54 +29,54 @@ public sealed class SkillRegistry
     }
 
     /// <summary>A skill is available when its definition loaded, regardless of whether it has a handler.</summary>
-    public bool IsAvailable(SkillType skillType) => _metadata.HasSkill(skillType);
+    public bool IsAvailable(SkillId skillId) => _metadata.HasSkill(skillId);
 
-    public SkillMetadata? Metadata(SkillType skillType) => _metadata.GetBySkillType(skillType);
+    public SkillMetadata? Metadata(SkillId skillId) => _metadata.GetById(skillId);
 
     /// <summary>
     /// Get an active skill handler by type.
     /// Throws if skill is not registered.
     /// </summary>
-    public ISkillHandler GetActiveSkill(SkillType skillType)
+    public ISkillHandler GetActiveSkill(SkillId skillId)
     {
-        if (_activeSkills.TryGetValue(skillType, out var skill))
+        if (_activeSkills.TryGetValue(skillId, out var skill))
         {
             return skill;
         }
 
-        throw new InvalidOperationException($"Active skill {skillType} is not registered");
+        throw new InvalidOperationException($"Active skill {skillId.Value} is not registered");
     }
 
     /// <summary>
     /// Get a passive skill handler by type.
     /// Throws if skill is not registered.
     /// </summary>
-    public IPassiveSkillHandler GetPassiveSkill(SkillType skillType)
+    public IPassiveSkillHandler GetPassiveSkill(SkillId skillId)
     {
-        if (_passiveSkills.TryGetValue(skillType, out var skill))
+        if (_passiveSkills.TryGetValue(skillId, out var skill))
         {
             return skill;
         }
 
-        throw new InvalidOperationException($"Passive skill {skillType} is not registered");
+        throw new InvalidOperationException($"Passive skill {skillId.Value} is not registered");
     }
 
     /// <summary>
     /// Try to get an active skill handler by type.
     /// Returns false if skill is not registered.
     /// </summary>
-    public bool TryGetActiveSkill(SkillType skillType, out ISkillHandler? skill)
+    public bool TryGetActiveSkill(SkillId skillId, out ISkillHandler? skill)
     {
-        return _activeSkills.TryGetValue(skillType, out skill);
+        return _activeSkills.TryGetValue(skillId, out skill);
     }
 
     /// <summary>
     /// Try to get a passive skill handler by type.
     /// Returns false if skill is not registered.
     /// </summary>
-    public bool TryGetPassiveSkill(SkillType skillType, out IPassiveSkillHandler? skill)
+    public bool TryGetPassiveSkill(SkillId skillId, out IPassiveSkillHandler? skill)
     {
-        return _passiveSkills.TryGetValue(skillType, out skill);
+        return _passiveSkills.TryGetValue(skillId, out skill);
     }
 
     /// <summary>
@@ -99,15 +99,15 @@ public sealed class SkillRegistry
     /// Auto-discover all ISkillHandler implementations via reflection.
     /// Searches EliteMud.Application assembly for concrete classes implementing ISkillHandler.
     /// </summary>
-    private static Dictionary<SkillType, ISkillHandler> DiscoverActiveSkills(SkillMetadataRegistry metadataRegistry, FormulaEvaluator formulaEvaluator)
+    private static Dictionary<SkillId, ISkillHandler> DiscoverActiveSkills(SkillMetadataRegistry metadataRegistry, FormulaEvaluator formulaEvaluator)
     {
-        var skills = new Dictionary<SkillType, ISkillHandler>();
+        var skills = new Dictionary<SkillId, ISkillHandler>();
         var assembly = Assembly.GetExecutingAssembly(); // EliteMud.Application
 
-        var skillTypes = assembly.GetTypes()
+        var handlerTypes = assembly.GetTypes()
             .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(ISkillHandler).IsAssignableFrom(t));
 
-        foreach (var type in skillTypes)
+        foreach (var type in handlerTypes)
         {
             ISkillHandler? skill;
             try
@@ -121,14 +121,14 @@ public sealed class SkillRegistry
 
             if (skill is not null)
             {
-                if (skills.TryGetValue(skill.SkillType, out var skill1))
+                if (skills.TryGetValue(skill.SkillId, out var skill1))
                 {
                     throw new InvalidOperationException(
-                        $"Duplicate active skill registration for {skill.SkillType}: " +
+                        $"Duplicate active skill registration for {skill.SkillId.Value}: " +
                         $"{skill1.GetType().Name} and {type.Name}");
                 }
 
-                skills[skill.SkillType] = skill;
+                skills[skill.SkillId] = skill;
             }
         }
 
@@ -139,17 +139,17 @@ public sealed class SkillRegistry
     /// Auto-discover all IPassiveSkillHandler implementations via reflection.
     /// Searches EliteMud.Application assembly for concrete classes implementing IPassiveSkillHandler.
     /// </summary>
-    private static Dictionary<SkillType, IPassiveSkillHandler> DiscoverPassiveSkills(SkillMetadataRegistry metadataRegistry, FormulaEvaluator formulaEvaluator)
+    private static Dictionary<SkillId, IPassiveSkillHandler> DiscoverPassiveSkills(SkillMetadataRegistry metadataRegistry, FormulaEvaluator formulaEvaluator)
     {
-        var skills = new Dictionary<SkillType, IPassiveSkillHandler>();
+        var skills = new Dictionary<SkillId, IPassiveSkillHandler>();
 
         // Passive skills now live in EliteMud.Application (same as active skills for easier maintenance)
         var assembly = typeof(SkillRegistry).Assembly;
 
-        var skillTypes = assembly.GetTypes()
+        var handlerTypes = assembly.GetTypes()
             .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(IPassiveSkillHandler).IsAssignableFrom(t));
 
-        foreach (var type in skillTypes)
+        foreach (var type in handlerTypes)
         {
             IPassiveSkillHandler? skill;
             try
@@ -163,14 +163,14 @@ public sealed class SkillRegistry
 
             if (skill is not null)
             {
-                if (skills.TryGetValue(skill.SkillType, out var skill1))
+                if (skills.TryGetValue(skill.SkillId, out var skill1))
                 {
                     throw new InvalidOperationException(
-                        $"Duplicate passive skill registration for {skill.SkillType}: " +
+                        $"Duplicate passive skill registration for {skill.SkillId.Value}: " +
                         $"{skill1.GetType().Name} and {type.Name}");
                 }
 
-                skills[skill.SkillType] = skill;
+                skills[skill.SkillId] = skill;
             }
         }
 

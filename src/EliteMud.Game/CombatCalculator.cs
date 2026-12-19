@@ -232,7 +232,7 @@ public class CombatCalculator
             damage = dodgeResult.ModifiedValue;
             
             // Improve skill on successful dodge
-            (victim as PlayerState)?.TryImproveSkill(SkillType.Dodge);
+            (victim as PlayerState)?.TryImproveSkill(_dodgeSkill!.SkillId);
         }
         else
         {
@@ -246,7 +246,7 @@ public class CombatCalculator
                 defenseMessage = parryResult.Message;
                 
                 // Improve skill on successful parry
-                (victim as PlayerState)?.TryImproveSkill(SkillType.Parry);
+                (victim as PlayerState)?.TryImproveSkill(_parrySkill!.SkillId);
             }
         }
         

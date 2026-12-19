@@ -98,9 +98,9 @@ public static class CharacterMapper
 
         var saved = new SavedJson(character, log);
 
-        LoadByNumber<SkillType, byte>(saved, character.Skills, nameof(character.Skills), "skill", ReadSkill,
+        LoadByNumber<SkillId, byte>(saved, character.Skills, nameof(character.Skills), "skill", ReadSkill,
             player.SetSkill);
-        LoadByNumber<SkillType, DateTime>(saved, character.LastSkillgainTimes, nameof(character.LastSkillgainTimes),
+        LoadByNumber<SkillId, DateTime>(saved, character.LastSkillgainTimes, nameof(character.LastSkillgainTimes),
             "skill", ReadSkill, player.SetSkillgainTime);
         LoadByNumber<SpellId, byte>(saved, character.Spells, nameof(character.Spells), "spell", ReadSpell,
             (spell, percent) =>
@@ -344,7 +344,27 @@ public static class CharacterMapper
         }
     }
 
-    private static SkillType? ReadSkill(string key) => ReadKey<SkillType>(key);
+    // Only the historical save keys are recognized. Other numbers stay opaque even if content uses them.
+    private static readonly Dictionary<string, SkillId> SkillsByOldName = new()
+    {
+        ["SecondAttack"] = new(304),
+        ["Backstab"] = new(315),
+        ["DualWield"] = new(317),
+        ["Dodge"] = new(318),
+        ["Kick"] = new(323),
+        ["Bash"] = new(324),
+        ["Rescue"] = new(325),
+        ["ThirdAttack"] = new(326),
+        ["FourthAttack"] = new(327),
+        ["Parry"] = new(328),
+        ["Track"] = new(333),
+        ["Tumble"] = new(338),
+    };
+
+    private static readonly Dictionary<string, SkillId> SkillsByNumber = SkillsByOldName.Values.ToDictionary(Number);
+
+    private static SkillId? ReadSkill(string key) =>
+        SkillsByOldName.TryGetValue(key, out var skill) || SkillsByNumber.TryGetValue(key, out skill) ? skill : null;
 
     /// <summary>
     /// The spell saved under its number, or under its name in saves from before spells were saved by number. A number is
@@ -377,24 +397,7 @@ public static class CharacterMapper
         ["MagicMissile"] = new(32)
     };
 
-    /// <summary>
-    /// The value saved under its number, or under its name in saves from before they were saved by number.
-    /// </summary>
-    private static T? ReadKey<T>(string key) where T : struct, Enum
-    {
-        foreach (var value in Enum.GetValues<T>())
-        {
-            if (key == Number(value) || key == value.ToString())
-            {
-                return value;
-            }
-        }
-
-        return null;
-    }
-
-    private static string Number<T>(T value) where T : struct, Enum =>
-        Convert.ToInt32(value).ToString(CultureInfo.InvariantCulture);
+    private static string Number(SkillId skill) => skill.Value.ToString(CultureInfo.InvariantCulture);
 
     private static string Number(SpellId spell) => spell.Value.ToString(CultureInfo.InvariantCulture);
 

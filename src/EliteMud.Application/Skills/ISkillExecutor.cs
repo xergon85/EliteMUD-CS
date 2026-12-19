@@ -142,9 +142,9 @@ public sealed record SkillContext(
 public interface ISkillExecutor
 {
     /// <summary>
-    /// The skill type this executor implements.
+    /// The skill this executor implements.
     /// </summary>
-    SkillType SkillType { get; }
+    SkillId SkillId { get; }
     
     /// <summary>
     /// How this skill selects targets.

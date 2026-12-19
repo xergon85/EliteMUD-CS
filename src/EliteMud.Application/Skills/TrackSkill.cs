@@ -24,12 +24,13 @@ public sealed class TrackSkill : ISkillHandler, IFormulaSource
 
     public TrackSkill(SkillMetadataRegistry registry, FormulaEvaluator formulaEvaluator)
     {
-        _metadata = registry.GetBySkillType(SkillType.Track)
-            ?? throw new SkillMetadataUnavailableException(SkillType.Track);
+        var id = new SkillId(333);
+        _metadata = registry.GetById(id)
+            ?? throw new SkillMetadataUnavailableException(id);
         _formulaEvaluator = formulaEvaluator;
     }
 
-    public SkillType SkillType => SkillType.Track;
+    public SkillId SkillId => _metadata.Id;
     
     public string Name => _metadata.Name;
     
@@ -42,7 +43,7 @@ public sealed class TrackSkill : ISkillHandler, IFormulaSource
     public bool CanUse(ICombatant user)
     {
         // Must have skill proficiency
-        if (user.GetSkill(SkillType) == 0)
+        if (user.GetSkill(SkillId) == 0)
             return false;
 
         // Must be conscious (standing, fighting, or resting - not sleeping/unconscious)
@@ -54,7 +55,7 @@ public sealed class TrackSkill : ISkillHandler, IFormulaSource
 
     public string GetCannotUseMessage(ICombatant user)
     {
-        if (user.GetSkill(SkillType) == 0)
+        if (user.GetSkill(SkillId) == 0)
             return "You don't know how to track.";
 
         if (user.Position < Position.Resting)
@@ -75,10 +76,10 @@ public sealed class TrackSkill : ISkillHandler, IFormulaSource
         {
             // Fallback to legacy hardcoded logic
             var roll = Random.Shared.Next(1, 102);
-            return roll <= tracker.GetSkill(SkillType.Track);
+            return roll <= tracker.GetSkill(SkillId);
         }
 
-        var context = new SkillCheckInputs(SkillPercent: tracker.GetSkill(SkillType.Track));
+        var context = new SkillCheckInputs(SkillPercent: tracker.GetSkill(SkillId));
 
         return _formulaEvaluator.EvaluateBool(hitFormula, context, $"{_metadata.Name}.hitFormula");
     }
@@ -91,7 +92,7 @@ public sealed class TrackSkill : ISkillHandler, IFormulaSource
     /// </summary>
     public int CalculateMaxDistance(ICombatant tracker)
     {
-        var skillPercent = tracker.GetSkill(SkillType.Track);
+        var skillPercent = tracker.GetSkill(SkillId);
         var level = tracker.Level;
         
         // Base distance of 50, plus skill bonus, plus level bonus, capped at 200

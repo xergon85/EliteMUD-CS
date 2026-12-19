@@ -28,33 +28,3 @@ public enum Position
     // Note: Legacy also had Swimming(10), Diving(11), Hoovering(12), Flying(13)
     // Not implementing those yet
 }
-
-/// <summary>
-/// Skills enumeration.
-/// Based on legacy system - skills use IDs 300-399
-/// </summary>
-public enum SkillType
-{
-    // === ACTIVE COMBAT SKILLS ===
-    Backstab = 315,   // Legacy: SKILL_BACKSTAB = 315
-    Kick = 323,       // Legacy: SKILL_KICK = 323
-    Bash = 324,       // Legacy: SKILL_BASH = 324
-    Rescue = 325,     // Legacy: SKILL_RESCUE = 325
-    
-    // === MULTI-ATTACK SKILLS ===
-    // Legacy: Used in perform_violence() loop for extra attacks per round
-    SecondAttack = 304,   // Legacy: SKILL_2ATTACK = 304, difficulty 120
-    ThirdAttack = 326,    // Legacy: SKILL_3ATTACK = 326, difficulty 140
-    FourthAttack = 327,   // Legacy: SKILL_4ATTACK = 327, difficulty 160
-    DualWield = 317,      // Legacy: SKILL_DUAL = 317, difficulty 160 (requires offhand weapon)
-    
-    // === PASSIVE DEFENSIVE SKILLS ===
-    Dodge = 318,
-    Parry = 328,
-    Tumble = 338,
-    
-    // === UTILITY SKILLS ===
-    Track = 333,      // Pathfinding skill - shows direction to target
-    
-    // TODO: Add remaining skills as needed (300-399 range)
-}

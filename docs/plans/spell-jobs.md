@@ -84,6 +84,10 @@ for recursive discovery, paths, duplicate claims and validation. [Intent 32](../
 records the split and comparisons. A file move preserves saved practice, and active and passive skills use the loaded
 definitions. Learning requirements remain where they are until the class data jobs.
 
+[Typed skill IDs](../intents/33-typed-skill-id.md) (`typed-skill-id`) are complete.
+Hunt 334 can have an identity before it has gameplay. Availability still comes
+from loaded definitions, and the historical save keys stay the same.
+
 ### 2. Complete the ability catalog (`ability-catalog`)
 
 After individual skill files, make the spell and skill files the catalog.

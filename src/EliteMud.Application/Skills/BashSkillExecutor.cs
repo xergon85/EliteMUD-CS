@@ -15,7 +15,7 @@ public sealed class BashSkillExecutor
 
     public BashSkillExecutor(SkillRegistry skillRegistry, CombatDamage combatDamage)
     {
-        _bashSkill = skillRegistry.TryGetActiveSkill(SkillType.Bash, out var skill) ? (BashSkill)skill! : null;
+        _bashSkill = skillRegistry.TryGetActiveSkill(new SkillId(324), out var skill) ? (BashSkill)skill! : null;
         _combatDamage = combatDamage;
     }
 
@@ -96,7 +96,7 @@ public sealed class BashSkillExecutor
         messages.AddRange(outcome.Messages);
 
         // Improve skill on successful hit
-        if (attacker.TryImproveSkill(SkillType.Bash))
+        if (attacker.TryImproveSkill(bashSkill.SkillId))
         {
             messages.Add(new SkillMessage(SkillMessageTarget.Actor, "Your skill - bash - just improved!"));
         }

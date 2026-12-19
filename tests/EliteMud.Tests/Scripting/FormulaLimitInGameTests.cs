@@ -169,7 +169,7 @@ public sealed class FormulaLimitInGameTests : IDisposable
         var game = Game(Content(skillFile, formula, broken), new ScriptedDice());
         var hero = _fixture.Player(game, "Hero", 20);
         var player = hero.Context.Player;
-        var type = Enum.Parse<SkillType>(skill, ignoreCase: true);
+        var type = game.Service<SkillMetadataRegistry>().GetByName(skill)!.Id;
         player.SetSkill(type, 80);
         player.Equip(new ObjectInstance(900, new ObjectDefinition(
             900, "shield", "a shield", "A shield is here.", "Desc", "Armor", ["Take", "Shield"], [], null, [], 1, 10,
@@ -208,7 +208,7 @@ public sealed class FormulaLimitInGameTests : IDisposable
             "if level < 15 then return math.max(0, damage - (level * 2)) end while true do end"), dice);
         var hero = _fixture.Player(game, "Hero", 20);
         var player = hero.Context.Player;
-        player.SetSkill(SkillType.Dodge, 90);
+        player.SetSkill(new SkillId(318), 90);
         var guard = _fixture.Guard();
         await game.Type(hero, "kill guard");
         Assert.Same(player, guard.Fighting);
@@ -219,7 +219,7 @@ public sealed class FormulaLimitInGameTests : IDisposable
 
         await game.Tick();
 
-        Assert.Equal((100, 90), (player.HitPoints, (int)player.GetSkill(SkillType.Dodge)));
+        Assert.Equal((100, 90), (player.HitPoints, (int)player.GetSkill(new SkillId(318))));
         Assert.Equal((guard, player), (player.Fighting, guard.Fighting));
         var error = Assert.Single(game.Log.GetSnapshot(), record => record.Level == LogLevel.Error);
         Assert.Contains("guard", error.Message);

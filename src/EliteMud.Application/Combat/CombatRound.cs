@@ -181,10 +181,10 @@ public sealed class CombatRound(
     {
         var (skill, difficulty) = attackNumber switch
         {
-            2 => (SkillType.SecondAttack, 120),
-            3 => (SkillType.ThirdAttack, 140),
-            4 => (SkillType.FourthAttack, 160),
-            5 => (SkillType.DualWield, 160),
+            2 => (new SkillId(304), 120),
+            3 => (new SkillId(326), 140),
+            4 => (new SkillId(327), 160),
+            5 => (new SkillId(317), 160),
             _ => throw new ArgumentOutOfRangeException(nameof(attackNumber))
         };
         if (!skills.IsAvailable(skill))
@@ -192,7 +192,7 @@ public sealed class CombatRound(
             return false;
         }
 
-        if (skill == SkillType.DualWield && !player.Equipment.ContainsKey(EquipmentSlot.Hold))
+        if (skill == new SkillId(317) && !player.Equipment.ContainsKey(EquipmentSlot.Hold))
         {
             return false;
         }

@@ -23,12 +23,13 @@ public sealed class ParrySkill : IPassiveSkillHandler, IFormulaSource
 
     public ParrySkill(SkillMetadataRegistry registry, FormulaEvaluator formulaEvaluator)
     {
-        _metadata = registry.GetBySkillType(SkillType.Parry)
-            ?? throw new SkillMetadataUnavailableException(SkillType.Parry);
+        var id = new SkillId(328);
+        _metadata = registry.GetById(id)
+            ?? throw new SkillMetadataUnavailableException(id);
         _formulaEvaluator = formulaEvaluator;
     }
 
-    public SkillType SkillType => SkillType.Parry;
+    public SkillId SkillId => _metadata.Id;
     
     public string Name => _metadata.Name;
     
@@ -39,7 +40,7 @@ public sealed class ParrySkill : IPassiveSkillHandler, IFormulaSource
     public bool CanActivate(ICombatant user)
     {
         // Must have the skill
-        if (!user.HasSkill(SkillType.Parry))
+        if (!user.HasSkill(SkillId))
         {
             return false;
         }
@@ -76,7 +77,7 @@ public sealed class ParrySkill : IPassiveSkillHandler, IFormulaSource
         }
         
         int damage = inputValue;
-        int parrySkillLevel = user.GetSkill(SkillType.Parry);
+        int parrySkillLevel = user.GetSkill(SkillId);
         
         // Check if parry activates using Lua formula
         var activationFormula = _metadata.Mechanics?.ActivationFormula;

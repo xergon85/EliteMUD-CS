@@ -20,8 +20,8 @@ internal static class CommandServiceCollectionExtensions
             .AddSingleton<CombatCalculator>(provider =>
             {
                 var skillRegistry = provider.GetRequiredService<SkillRegistry>();
-                skillRegistry.TryGetPassiveSkill(SkillType.Dodge, out var dodgeSkill);
-                skillRegistry.TryGetPassiveSkill(SkillType.Parry, out var parrySkill);
+                skillRegistry.TryGetPassiveSkill(new SkillId(318), out var dodgeSkill);
+                skillRegistry.TryGetPassiveSkill(new SkillId(328), out var parrySkill);
                 return new CombatCalculator(dodgeSkill, parrySkill);
             })
             .AddSkillExecutors()

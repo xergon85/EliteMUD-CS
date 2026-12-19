@@ -6,25 +6,25 @@ namespace EliteMud.Tests.Skills;
 public sealed class SkillMetadataLoaderTests
 {
     [Theory]
-    [InlineData(304, "second attack", SkillType.SecondAttack)]
-    [InlineData(315, "backstab", SkillType.Backstab)]
-    [InlineData(317, "dual wield", SkillType.DualWield)]
-    [InlineData(318, "dodge", SkillType.Dodge)]
-    [InlineData(323, "kick", SkillType.Kick)]
-    [InlineData(324, "bash", SkillType.Bash)]
-    [InlineData(325, "rescue", SkillType.Rescue)]
-    [InlineData(326, "third attack", SkillType.ThirdAttack)]
-    [InlineData(327, "fourth attack", SkillType.FourthAttack)]
-    [InlineData(328, "parry", SkillType.Parry)]
-    [InlineData(333, "track", SkillType.Track)]
-    [InlineData(338, "tumble", SkillType.Tumble)]
-    public void ShippedContentAndEnum_MatchLegacyIndependently(int id, string name, SkillType skill)
+    [InlineData(304, "second attack")]
+    [InlineData(315, "backstab")]
+    [InlineData(317, "dual wield")]
+    [InlineData(318, "dodge")]
+    [InlineData(323, "kick")]
+    [InlineData(324, "bash")]
+    [InlineData(325, "rescue")]
+    [InlineData(326, "third attack")]
+    [InlineData(327, "fourth attack")]
+    [InlineData(328, "parry")]
+    [InlineData(333, "track")]
+    [InlineData(338, "tumble")]
+    public void ShippedContent_MatchesLegacy(int id, string name)
     {
         var skills = ContentLoader.LoadSkills(FindContentRoot());
         Assert.Equal(12, skills.Count);
-        Assert.Equal(name, skills[id].Name);
-        Assert.Equal(id, skills[id].Id);
-        Assert.Equal(id, (int)skill);
+        var skill = skills[new SkillId(id)];
+        Assert.Equal(name, skill.Name);
+        Assert.Equal(id, skill.Id.Value);
     }
 
     [Fact]
@@ -37,10 +37,10 @@ public sealed class SkillMetadataLoaderTests
         var skills = ContentLoader.LoadSkills(contentRoot);
         
         // Assert
-        Assert.True(skills.ContainsKey(323)); // Kick ID
-        var kick = skills[323];
+        Assert.True(skills.ContainsKey(new SkillId(323))); // Kick ID
+        var kick = skills[new SkillId(323)];
         
-        Assert.Equal(323, kick.Id);
+        Assert.Equal(323, kick.Id.Value);
         Assert.Equal("kick", kick.Name);
         Assert.Empty(kick.Aliases);
         Assert.Equal("Active", kick.Type);
@@ -65,10 +65,10 @@ public sealed class SkillMetadataLoaderTests
         var skills = ContentLoader.LoadSkills(contentRoot);
         
         // Assert
-        Assert.True(skills.ContainsKey(315)); // Backstab ID
-        var backstab = skills[315];
+        Assert.True(skills.ContainsKey(new SkillId(315))); // Backstab ID
+        var backstab = skills[new SkillId(315)];
         
-        Assert.Equal(315, backstab.Id);
+        Assert.Equal(315, backstab.Id.Value);
         Assert.Equal("backstab", backstab.Name);
         Assert.Contains("bs", backstab.Aliases);
         Assert.Equal("Active", backstab.Type);
@@ -89,7 +89,7 @@ public sealed class SkillMetadataLoaderTests
         var skills = ContentLoader.LoadSkills(contentRoot);
         
         // Assert
-        var kick = skills[323];
+        var kick = skills[new SkillId(323)];
         Assert.NotNull(kick.ClassRestrictions);
         
         // Warriors can learn kick at level 1
@@ -116,8 +116,8 @@ public sealed class SkillMetadataLoaderTests
         var skills = ContentLoader.LoadSkills(contentRoot);
         
         // Assert
-        Assert.True(skills.ContainsKey(318)); // Dodge ID
-        var dodge = skills[318];
+        Assert.True(skills.ContainsKey(new SkillId(318))); // Dodge ID
+        var dodge = skills[new SkillId(318)];
         
         Assert.Equal("Passive", dodge.Type);
         Assert.Equal("Defensive", dodge.Category);
@@ -139,7 +139,7 @@ public sealed class SkillMetadataLoaderTests
         var skills = ContentLoader.LoadSkills(contentRoot);
         
         // Assert
-        var bash = skills[324];
+        var bash = skills[new SkillId(324)];
         Assert.NotNull(bash.Mechanics);
         
         // Check requirements

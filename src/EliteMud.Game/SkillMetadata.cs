@@ -5,7 +5,7 @@ namespace EliteMud.Game;
 /// Contains static skill properties like name, description, class restrictions, and mechanics.
 /// </summary>
 public sealed record SkillMetadata(
-    int Id,
+    SkillId Id,
     string Name,
     IReadOnlyList<string> Aliases,
     string Description,

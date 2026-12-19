@@ -20,7 +20,7 @@ public sealed class BackstabSkillExecutor
     public BackstabSkillExecutor(SkillRegistry skillRegistry, MeleeRoll meleeRoll, CombatDamage combatDamage)
     {
         _combatDamage = combatDamage;
-        _backstabSkill = skillRegistry.TryGetActiveSkill(SkillType.Backstab, out var skill) ? (BackstabSkill)skill! : null;
+        _backstabSkill = skillRegistry.TryGetActiveSkill(new SkillId(315), out var skill) ? (BackstabSkill)skill! : null;
         _meleeRoll = meleeRoll;
     }
 
@@ -102,7 +102,7 @@ public sealed class BackstabSkillExecutor
         messages.AddRange(outcome.Messages);
 
         // Improve skill on successful hit
-        if (attacker.TryImproveSkill(SkillType.Backstab))
+        if (attacker.TryImproveSkill(backstabSkill.SkillId))
         {
             messages.Add(new SkillMessage(SkillMessageTarget.Actor, "Your skill - backstab - just improved!"));
         }

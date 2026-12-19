@@ -11,27 +11,27 @@ public sealed class SkillMetadataRegistryTests
         var registry = CreateTestRegistry();
         
         // Act
-        var kick = registry.GetById(323);
+        var kick = registry.GetById(new SkillId(323));
         
         // Assert
         Assert.NotNull(kick);
         Assert.Equal("kick", kick.Name);
-        Assert.Equal(323, kick.Id);
+        Assert.Equal(323, kick.Id.Value);
     }
     
     [Fact]
-    public void GetBySkillType_ShouldReturnBackstabMetadata()
+    public void GetById_ShouldReturnBackstabMetadata()
     {
         // Arrange
         var registry = CreateTestRegistry();
         
         // Act
-        var backstab = registry.GetBySkillType(SkillType.Backstab);
+        var backstab = registry.GetById(new SkillId(315));
         
         // Assert
         Assert.NotNull(backstab);
         Assert.Equal("backstab", backstab.Name);
-        Assert.Equal(315, backstab.Id);
+        Assert.Equal(315, backstab.Id.Value);
     }
     
     [Fact]
@@ -65,7 +65,7 @@ public sealed class SkillMetadataRegistryTests
         // Assert
         Assert.NotNull(backstab);
         Assert.Equal("backstab", backstab.Name);
-        Assert.Equal(315, backstab.Id);
+        Assert.Equal(315, backstab.Id.Value);
     }
     
     [Fact]
@@ -127,9 +127,9 @@ public sealed class SkillMetadataRegistryTests
         var registry = CreateTestRegistry();
         
         // Act & Assert
-        Assert.True(registry.HasSkill(323)); // Kick
-        Assert.True(registry.HasSkill(SkillType.Bash));
-        Assert.True(registry.HasSkill(SkillType.Backstab));
+        Assert.True(registry.HasSkill(new SkillId(323))); // Kick
+        Assert.True(registry.HasSkill(new SkillId(324)));
+        Assert.True(registry.HasSkill(new SkillId(315)));
     }
     
     [Fact]
@@ -139,7 +139,7 @@ public sealed class SkillMetadataRegistryTests
         var registry = CreateTestRegistry();
         
         // Act & Assert
-        Assert.False(registry.HasSkill(999));
+        Assert.False(registry.HasSkill(new SkillId(999)));
     }
     
     [Fact]
@@ -187,7 +187,7 @@ public sealed class SkillMetadataRegistryTests
         var registry = CreateTestRegistry();
         
         // Act
-        var skill = registry.GetById(999);
+        var skill = registry.GetById(new SkillId(999));
         
         // Assert
         Assert.Null(skill);

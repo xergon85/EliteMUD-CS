@@ -15,7 +15,7 @@ public class SkillSystemTests
         var player = CreatePlayer();
 
         // Act
-        var skillValue = player.GetSkill(SkillType.Kick);
+        var skillValue = player.GetSkill(new SkillId(323));
 
         // Assert
         Assert.Equal(0, skillValue);
@@ -28,10 +28,10 @@ public class SkillSystemTests
         var player = CreatePlayer();
 
         // Act
-        player.SetSkill(SkillType.Kick, 75);
+        player.SetSkill(new SkillId(323), 75);
 
         // Assert
-        Assert.Equal(75, player.GetSkill(SkillType.Kick));
+        Assert.Equal(75, player.GetSkill(new SkillId(323)));
     }
 
     [Fact]
@@ -41,10 +41,10 @@ public class SkillSystemTests
         var player = CreatePlayer();
 
         // Act
-        player.SetSkill(SkillType.Kick, 150);
+        player.SetSkill(new SkillId(323), 150);
 
         // Assert
-        Assert.Equal(100, player.GetSkill(SkillType.Kick));
+        Assert.Equal(100, player.GetSkill(new SkillId(323)));
     }
 
     [Fact]
@@ -54,14 +54,14 @@ public class SkillSystemTests
         var player = CreatePlayer();
 
         // Act
-        player.SetSkill(SkillType.Kick, 75);
-        player.SetSkill(SkillType.Dodge, 50);
-        player.SetSkill(SkillType.Bash, 90);
+        player.SetSkill(new SkillId(323), 75);
+        player.SetSkill(new SkillId(318), 50);
+        player.SetSkill(new SkillId(324), 90);
 
         // Assert
-        Assert.Equal(75, player.GetSkill(SkillType.Kick));
-        Assert.Equal(50, player.GetSkill(SkillType.Dodge));
-        Assert.Equal(90, player.GetSkill(SkillType.Bash));
+        Assert.Equal(75, player.GetSkill(new SkillId(323)));
+        Assert.Equal(50, player.GetSkill(new SkillId(318)));
+        Assert.Equal(90, player.GetSkill(new SkillId(324)));
     }
 
     [Fact]
@@ -69,14 +69,14 @@ public class SkillSystemTests
     {
         // Arrange
         var player = CreatePlayer();
-        player.SetSkill(SkillType.Kick, 100);
+        player.SetSkill(new SkillId(323), 100);
 
         // Act
-        var improved = player.TryImproveSkill(SkillType.Kick);
+        var improved = player.TryImproveSkill(new SkillId(323));
 
         // Assert
         Assert.False(improved);
-        Assert.Equal(100, player.GetSkill(SkillType.Kick));
+        Assert.Equal(100, player.GetSkill(new SkillId(323)));
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public class SkillSystemTests
     {
         // Arrange
         var player = CreatePlayer();
-        player.SetSkill(SkillType.Kick, 10);
+        player.SetSkill(new SkillId(323), 10);
 
         // Act - Try 1000 times (should improve at least once)
         bool everImproved = false;
@@ -92,11 +92,11 @@ public class SkillSystemTests
         
         for (int i = 0; i < 1000; i++)
         {
-            if (player.TryImproveSkill(SkillType.Kick))
+            if (player.TryImproveSkill(new SkillId(323)))
             {
                 everImproved = true;
             }
-            finalSkill = player.GetSkill(SkillType.Kick);
+            finalSkill = player.GetSkill(new SkillId(323));
         }
 
         // Assert
@@ -111,14 +111,14 @@ public class SkillSystemTests
     {
         // Arrange
         var player = CreatePlayer();
-        player.SetSkill(SkillType.Kick, 95);
+        player.SetSkill(new SkillId(323), 95);
 
         // Act - Try 100 times
         int improvementCount = 0;
         
         for (int i = 0; i < 100; i++)
         {
-            if (player.TryImproveSkill(SkillType.Kick))
+            if (player.TryImproveSkill(new SkillId(323)))
             {
                 improvementCount++;
             }
@@ -136,18 +136,18 @@ public class SkillSystemTests
     {
         // Arrange
         var player = CreatePlayer();
-        player.SetSkill(SkillType.Kick, 50);
+        player.SetSkill(new SkillId(323), 50);
 
         // Act - Force improvement by trying many times
-        int originalSkill = player.GetSkill(SkillType.Kick);
+        int originalSkill = player.GetSkill(new SkillId(323));
         
-        while (player.GetSkill(SkillType.Kick) == originalSkill)
+        while (player.GetSkill(new SkillId(323)) == originalSkill)
         {
-            player.TryImproveSkill(SkillType.Kick);
+            player.TryImproveSkill(new SkillId(323));
         }
 
         // Assert
-        Assert.Equal(originalSkill + 1, player.GetSkill(SkillType.Kick));
+        Assert.Equal(originalSkill + 1, player.GetSkill(new SkillId(323)));
     }
 
     [Fact]
@@ -158,12 +158,12 @@ public class SkillSystemTests
         var player2 = CreatePlayer("Player2");
 
         // Act
-        player1.SetSkill(SkillType.Kick, 75);
-        player2.SetSkill(SkillType.Kick, 25);
+        player1.SetSkill(new SkillId(323), 75);
+        player2.SetSkill(new SkillId(323), 25);
 
         // Assert
-        Assert.Equal(75, player1.GetSkill(SkillType.Kick));
-        Assert.Equal(25, player2.GetSkill(SkillType.Kick));
+        Assert.Equal(75, player1.GetSkill(new SkillId(323)));
+        Assert.Equal(25, player2.GetSkill(new SkillId(323)));
     }
 
     [Fact]
@@ -171,17 +171,17 @@ public class SkillSystemTests
     {
         // Arrange
         var player = CreatePlayer();
-        player.SetSkill(SkillType.Kick, 10); // Low skill, high improvement chance
+        player.SetSkill(new SkillId(323), 10); // Low skill, high improvement chance
 
         // Act - First improvement should succeed (eventually)
         bool firstImproved = false;
         for (int i = 0; i < 1000 && !firstImproved; i++)
         {
-            firstImproved = player.TryImproveSkill(SkillType.Kick);
+            firstImproved = player.TryImproveSkill(new SkillId(323));
         }
         
         // Second immediate attempt should fail (cooldown active)
-        bool secondImproved = player.TryImproveSkill(SkillType.Kick);
+        bool secondImproved = player.TryImproveSkill(new SkillId(323));
 
         // Assert
         Assert.True(firstImproved, "First improvement should succeed with low skill");
@@ -193,21 +193,21 @@ public class SkillSystemTests
     {
         // Arrange
         var player = CreatePlayer();
-        player.SetSkill(SkillType.Kick, 10);
-        player.SetSkill(SkillType.Dodge, 10);
+        player.SetSkill(new SkillId(323), 10);
+        player.SetSkill(new SkillId(318), 10);
 
         // Act - Improve kick
         bool kickImproved = false;
         for (int i = 0; i < 1000 && !kickImproved; i++)
         {
-            kickImproved = player.TryImproveSkill(SkillType.Kick);
+            kickImproved = player.TryImproveSkill(new SkillId(323));
         }
         
         // Improve dodge immediately (should work - different skill)
         bool dodgeImproved = false;
         for (int i = 0; i < 1000 && !dodgeImproved; i++)
         {
-            dodgeImproved = player.TryImproveSkill(SkillType.Dodge);
+            dodgeImproved = player.TryImproveSkill(new SkillId(318));
         }
 
         // Assert
