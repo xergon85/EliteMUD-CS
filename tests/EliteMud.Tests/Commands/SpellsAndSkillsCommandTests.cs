@@ -136,12 +136,12 @@ public sealed class SpellsAndSkillsCommandTests : IDisposable
     [Fact]
     public async Task Skills_AreAllListed_ByNumber_WithTheWordAndTheNumber()
     {
-        foreach (var (skill, percent) in new (SkillType, byte)[]
+        foreach (var (skill, percent) in new (SkillId, byte)[]
         {
-            (SkillType.Kick, 90), (SkillType.Bash, 50), (SkillType.Backstab, 100), (SkillType.Rescue, 5),
-            (SkillType.Track, 15), (SkillType.Dodge, 30), (SkillType.Parry, 60), (SkillType.Tumble, 75),
-            (SkillType.SecondAttack, 83), (SkillType.ThirdAttack, 70), (SkillType.FourthAttack, 40),
-            (SkillType.DualWield, 96)
+            (new SkillId(323), 90), (new SkillId(324), 50), (new SkillId(315), 100), (new SkillId(325), 5),
+            (new SkillId(333), 15), (new SkillId(318), 30), (new SkillId(328), 60), (new SkillId(338), 75),
+            (new SkillId(304), 83), (new SkillId(326), 70), (new SkillId(327), 40),
+            (new SkillId(317), 96)
         })
         {
             Player.SetSkill(skill, percent);
@@ -183,7 +183,7 @@ public sealed class SpellsAndSkillsCommandTests : IDisposable
     [InlineData(100, "(Superb)")]
     public async Task TheWords_AreLegacys(byte percent, string word)
     {
-        Player.SetSkill(SkillType.Kick, percent);
+        Player.SetSkill(new SkillId(323), percent);
         Player.SetSpell(new SpellId(1), percent);
 
         Assert.EndsWith($" {word} {percent,3}%", (await Type("skills"))[1]);
@@ -203,7 +203,7 @@ public sealed class SpellsAndSkillsCommandTests : IDisposable
     [Fact]
     public async Task NoSpellsKnown_ShowsTheHeadingAlone()
     {
-        Player.SetSkill(SkillType.Kick, 50);
+        Player.SetSkill(new SkillId(323), 50);
 
         Assert.Equal(["These are the spells you know:"], await Type("spells"));
     }
@@ -217,7 +217,7 @@ public sealed class SpellsAndSkillsCommandTests : IDisposable
     [InlineData("spells I")]
     public async Task TheClassLists_AreNotThereYet(string line)
     {
-        Player.SetSkill(SkillType.Kick, 50);
+        Player.SetSkill(new SkillId(323), 50);
         Player.SetSpell(new SpellId(1), 50);
 
         Assert.Equal([NoClassLists], await Type(line));

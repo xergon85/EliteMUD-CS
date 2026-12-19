@@ -497,14 +497,14 @@ internal static class ServerBootstrap
 
         var skillSlots = skills.SelectMany(source =>
         {
-            var skillType = source switch
+            var skillId = source switch
             {
-                ISkillHandler active => active.SkillType,
-                IPassiveSkillHandler passive => passive.SkillType,
+                ISkillHandler active => active.SkillId,
+                IPassiveSkillHandler passive => passive.SkillId,
                 _ => throw new InvalidOperationException($"Formula source {source.GetType().Name} isn't a skill")
             };
-            var metadata = skillRegistry.Metadata(skillType)
-                           ?? throw new InvalidOperationException($"No metadata for loaded handler {skillType}");
+            var metadata = skillRegistry.Metadata(skillId)
+                           ?? throw new InvalidOperationException($"No metadata for loaded handler {skillId.Value}");
             return source.FormulaSlots.Select(slot => slot with { Name = SkillFormulaAt(metadata, slot.Name) });
         });
 
@@ -538,7 +538,7 @@ internal static class ServerBootstrap
             : slot;
         var mechanics = skill.FieldNames.GetValueOrDefault("mechanics", "mechanics");
         var written = skill.Mechanics?.WrittenAs(field) ?? field;
-        return new SkillFinding(ContentSeverity.Error, "", skill.Source?.File, $"{mechanics}.{written}", skill.Id,
+        return new SkillFinding(ContentSeverity.Error, "", skill.Source?.File, $"{mechanics}.{written}", skill.Id.Value,
             skill.Name, "").Location;
     }
 

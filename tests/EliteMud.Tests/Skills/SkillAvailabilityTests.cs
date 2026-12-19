@@ -34,12 +34,12 @@ public sealed class SkillAvailabilityTests : IDisposable
             MaxHitPoints = 100
         });
         var hero = connection.Context.Player;
-        hero.SetSkill(SkillType.Kick, 80);
-        hero.SetSkill(SkillType.Bash, 80);
-        hero.SetSkill(SkillType.Dodge, 100);
-        hero.SetSkill(SkillType.Parry, 100);
-        hero.SetSkill(SkillType.SecondAttack, 100);
-        hero.SetSkill(SkillType.ThirdAttack, 100);
+        hero.SetSkill(new SkillId(323), 80);
+        hero.SetSkill(new SkillId(324), 80);
+        hero.SetSkill(new SkillId(318), 100);
+        hero.SetSkill(new SkillId(328), 100);
+        hero.SetSkill(new SkillId(304), 100);
+        hero.SetSkill(new SkillId(326), 100);
 
         await game.Type(connection, "setskill");
         var help = connection.Lines();
@@ -48,7 +48,7 @@ public sealed class SkillAvailabilityTests : IDisposable
 
         await game.Type(connection, "setskill kick 30");
         Assert.Equal(["The kick skill isn't available right now."], connection.Lines());
-        Assert.Equal(80, hero.GetSkill(SkillType.Kick));
+        Assert.Equal(80, hero.GetSkill(new SkillId(323)));
 
         await game.Type(connection, "skills");
         var known = connection.Lines();
@@ -92,9 +92,9 @@ public sealed class SkillAvailabilityTests : IDisposable
             $"Log: {string.Join(" | ", game.Log.GetSnapshot().Select(record => record.Message))}. " +
             $"Wait: {hero.WaitState}, position: {hero.Position}, fight: {hero.Fighting?.Name}");
         Assert.True(guard.HitPoints < 1000);
-        Assert.Equal(80, hero.GetSkill(SkillType.Kick));
-        Assert.Equal(100, hero.GetSkill(SkillType.Dodge));
-        Assert.Equal(100, hero.GetSkill(SkillType.SecondAttack));
+        Assert.Equal(80, hero.GetSkill(new SkillId(323)));
+        Assert.Equal(100, hero.GetSkill(new SkillId(318)));
+        Assert.Equal(100, hero.GetSkill(new SkillId(304)));
     }
 
     [Fact]
@@ -112,8 +112,8 @@ public sealed class SkillAvailabilityTests : IDisposable
             MaxMana = 100
         });
         var hero = connection.Context.Player;
-        hero.SetSkill(SkillType.Kick, 80);
-        hero.SetSkill(SkillType.Dodge, 100);
+        hero.SetSkill(new SkillId(323), 80);
+        hero.SetSkill(new SkillId(318), 100);
         hero.SetSpell(new SpellId(1), 100);
 
         await game.Type(connection, "look");

@@ -40,8 +40,8 @@ public sealed class ChainedCommandsTests : IDisposable
         {
             MaxHitPoints = 100, HitPoints = 100
         };
-        player.SetSkill(SkillType.Kick, 100);
-        player.SetSkill(SkillType.Bash, 100);
+        player.SetSkill(new SkillId(323), 100);
+        player.SetSkill(new SkillId(324), 100);
         player.Equip(new ObjectInstance(++_ids, new ObjectDefinition(
             900, "shield", "a shield", "A shield is here.", "Desc", "Armor",
             new List<string> { "Take", "Shield" }, new List<string>(), null, new List<int>(), 1, 10,

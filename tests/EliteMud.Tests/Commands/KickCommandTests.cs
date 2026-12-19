@@ -208,7 +208,7 @@ public sealed class KickCommandTests : IDisposable
     private TestConnection Kicker(TestGame game, int room = Yard)
     {
         var kicker = Player(game, "Kicker", room);
-        kicker.Context.Player.SetSkill(SkillType.Kick, 100);
+        kicker.Context.Player.SetSkill(new SkillId(323), 100);
         return kicker;
     }
 

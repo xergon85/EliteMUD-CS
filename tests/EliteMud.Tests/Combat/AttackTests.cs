@@ -37,9 +37,9 @@ public sealed class AttackTests
         using var game = new TestGame(_world, new FixedRandom(1), rules);
         using var connection = game.Connect(Player(1, "Attacker", Yard));
         var attacker = connection.Context.Player;
-        attacker.SetSkill(SkillType.Bash, 100);
-        attacker.SetSkill(SkillType.Kick, 100);
-        attacker.SetSkill(SkillType.Backstab, 100);
+        attacker.SetSkill(new SkillId(324), 100);
+        attacker.SetSkill(new SkillId(323), 100);
+        attacker.SetSkill(new SkillId(315), 100);
         attacker.SetSpell(new SpellId(32), 100);
         attacker.Equip(Shield(), EquipmentSlot.Shield);
         attacker.Equip(Dagger(), EquipmentSlot.Wield);

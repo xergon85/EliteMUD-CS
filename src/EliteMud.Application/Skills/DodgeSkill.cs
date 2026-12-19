@@ -21,12 +21,13 @@ public sealed class DodgeSkill : IPassiveSkillHandler, IFormulaSource
 
     public DodgeSkill(SkillMetadataRegistry registry, FormulaEvaluator formulaEvaluator)
     {
-        _metadata = registry.GetBySkillType(SkillType.Dodge)
-            ?? throw new SkillMetadataUnavailableException(SkillType.Dodge);
+        var id = new SkillId(318);
+        _metadata = registry.GetById(id)
+            ?? throw new SkillMetadataUnavailableException(id);
         _formulaEvaluator = formulaEvaluator;
     }
 
-    public SkillType SkillType => SkillType.Dodge;
+    public SkillId SkillId => _metadata.Id;
 
     public string Name => _metadata.Name;
 
@@ -37,7 +38,7 @@ public sealed class DodgeSkill : IPassiveSkillHandler, IFormulaSource
     public bool CanActivate(ICombatant user)
     {
         // Must have the skill
-        if (!user.HasSkill(SkillType.Dodge))
+        if (!user.HasSkill(SkillId))
         {
             return false;
         }
@@ -70,7 +71,7 @@ public sealed class DodgeSkill : IPassiveSkillHandler, IFormulaSource
         }
 
         int damage = inputValue;
-        int dodgeSkillLevel = user.GetSkill(SkillType.Dodge);
+        int dodgeSkillLevel = user.GetSkill(SkillId);
 
         // Check if dodge activates using Lua formula
         var activationFormula = _metadata.Mechanics?.ActivationFormula;

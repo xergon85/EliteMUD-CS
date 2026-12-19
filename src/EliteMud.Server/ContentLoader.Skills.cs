@@ -8,7 +8,7 @@ namespace EliteMud.Server;
 
 /// <summary>Skills read from their individual files, findings, and the number left out.</summary>
 internal sealed record SkillFile(
-    IReadOnlyDictionary<int, SkillMetadata> Skills, IReadOnlyList<SkillFinding> Findings, int LeftOut);
+    IReadOnlyDictionary<SkillId, SkillMetadata> Skills, IReadOnlyList<SkillFinding> Findings, int LeftOut);
 
 /// <summary>Reads one skill per file under rules/skills. File paths and parsing stay in the server.</summary>
 internal static partial class ContentLoader
@@ -39,7 +39,7 @@ internal static partial class ContentLoader
                     : "isn't there, so the content defines no skill"));
         }
 
-        var skills = new Dictionary<int, SkillMetadata>();
+        var skills = new Dictionary<SkillId, SkillMetadata>();
         var claims = new List<SkillIdClaim>();
         var leftOut = 0;
         foreach (var file in found.Files)
@@ -73,7 +73,7 @@ internal static partial class ContentLoader
                     claim.IdAt, claim.Id, claim.Name, message));
             }
 
-            skills.Remove(claimed[0].Id);
+            skills.Remove(new SkillId(claimed[0].Id));
             leftOut += claimed.Count(claim => claim.Kept);
         }
 
@@ -81,7 +81,7 @@ internal static partial class ContentLoader
     }
 
     /// <summary>Compatibility helper for callers outside startup; startup and --validate consume ReadSkills directly.</summary>
-    public static IReadOnlyDictionary<int, SkillMetadata> LoadSkills(string contentRoot)
+    public static IReadOnlyDictionary<SkillId, SkillMetadata> LoadSkills(string contentRoot)
     {
         var file = ReadSkills(contentRoot);
         foreach (var finding in file.Findings)
@@ -150,11 +150,11 @@ internal static partial class ContentLoader
                 return (null, claim, findings);
             }
 
-            if (skill.Id < 1)
+            if (skill.Id.Value < 1)
             {
                 findings.Add(new SkillFinding(ContentSeverity.Warning, SkillFinding.LeftOut, file.Path,
-                    fields.At("id"), skill.Id, skill.Name,
-                    $"is {skill.Id}; skills are numbered from 1. Left out."));
+                    fields.At("id"), skill.Id.Value, skill.Name,
+                    $"is {skill.Id.Value}; skills are numbered from 1. Left out."));
                 return (null, claim, findings);
             }
 
@@ -219,7 +219,7 @@ internal static partial class ContentLoader
         var mechanics = ReadSkillMechanics(fields);
         fields.Unknown();
 
-        var metadata = new SkillMetadata(id, name ?? string.Empty, aliases, description, type, category, minimumLevel,
+        var metadata = new SkillMetadata(new SkillId(id), name ?? string.Empty, aliases, description, type, category, minimumLevel,
             waitStateRounds, skillgainCooldown, classRestrictions, mechanics)
         {
             FieldNames = fields.Names()

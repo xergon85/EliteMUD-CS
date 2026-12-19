@@ -447,10 +447,10 @@ public class DamagePathTests
 
             // Every skill hits for 50; these tests are about what happens after the hit, not the rolls
             var skills = ContentLoader.LoadSkills(Content).ToDictionary(pair => pair.Key, pair => pair.Value);
-            foreach (var type in new[] { SkillType.Kick, SkillType.Bash, SkillType.Backstab })
+            foreach (var type in new[] { new SkillId(323), new SkillId(324), new SkillId(315) })
             {
-                var skill = skills[(int)type];
-                skills[(int)type] = skill with
+                var skill = skills[type];
+                skills[type] = skill with
                 {
                     Mechanics = new SkillMechanics
                     {
@@ -495,7 +495,7 @@ public class DamagePathTests
                 Damroll = 50, // the first hit of kill does at least 50 too
                 Position = Position.Standing
             };
-            foreach (var type in new[] { SkillType.Kick, SkillType.Bash, SkillType.Backstab })
+            foreach (var type in new[] { new SkillId(323), new SkillId(324), new SkillId(315) })
             {
                 Attacker.SetSkill(type, 100);
             }

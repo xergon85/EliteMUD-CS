@@ -35,7 +35,7 @@ public class TrackSkillExecutorTests
     {
         // Arrange
         var (executor, worldState, tracker) = CreateTestEnvironment();
-        tracker.SetSkill(SkillType.Track, 0); // No skill
+        tracker.SetSkill(new SkillId(333), 0); // No skill
         var context = new SkillContext(tracker, null, "goblin");
 
         // Act
@@ -52,7 +52,7 @@ public class TrackSkillExecutorTests
     {
         // Arrange
         var (executor, worldState, tracker) = CreateTestEnvironment();
-        tracker.SetSkill(SkillType.Track, 95);
+        tracker.SetSkill(new SkillId(333), 95);
         var context = new SkillContext(tracker, null, "dragon");
 
         // Act
@@ -69,7 +69,7 @@ public class TrackSkillExecutorTests
     {
         // Arrange
         var (executor, worldState, tracker) = CreateTestEnvironment();
-        tracker.SetSkill(SkillType.Track, 95);
+        tracker.SetSkill(new SkillId(333), 95);
         
         // Add goblin in same room as tracker (room 100)
         var goblin = CreateMob(1, "goblin warrior");
@@ -91,7 +91,7 @@ public class TrackSkillExecutorTests
     {
         // Arrange
         var (executor, worldState, tracker) = CreateTestEnvironment();
-        tracker.SetSkill((SkillType)333, 100);
+        tracker.SetSkill(new SkillId(333), 100);
         
         // Add goblin in room 101 (north of tracker in room 100)
         var goblin = CreateMob(1, "goblin warrior");
@@ -118,7 +118,7 @@ public class TrackSkillExecutorTests
     {
         // Arrange
         var (executor, worldState, tracker) = CreateTestEnvironment();
-        tracker.SetSkill(SkillType.Track, 100);
+        tracker.SetSkill(new SkillId(333), 100);
         tracker.WaitState = 0; // No wait state
         
         // Add goblin in adjacent room
@@ -139,7 +139,7 @@ public class TrackSkillExecutorTests
     {
         // Arrange
         var (executor, worldState, tracker) = CreateTestEnvironment();
-        tracker.SetSkill(SkillType.Track, 100);
+        tracker.SetSkill(new SkillId(333), 100);
         
         // Add goblin with uppercase name
         var goblin = CreateMob(1, "GOBLIN Warrior");
@@ -160,7 +160,7 @@ public class TrackSkillExecutorTests
     {
         // Arrange
         var (executor, worldState, tracker) = CreateTestEnvironment();
-        tracker.SetSkill(SkillType.Track, 100);
+        tracker.SetSkill(new SkillId(333), 100);
         
         // Add goblin with specific description
         var goblin = CreateMob(1, "fierce goblin warrior");
@@ -218,7 +218,7 @@ public class TrackSkillExecutorTests
 
         // The real roll is random(1,101) <= skill, so even 100% fails 1 time in 101 (legacy behavior).
         // Always succeed here so these tests don't fail at random; they test tracking, not the roll.
-        var trackId = (int)SkillType.Track;
+        var trackId = new SkillId(333);
         skills[trackId] = skills[trackId] with { Mechanics = new SkillMechanics { HitFormula = "return true" } };
 
         var metadataRegistry = new SkillMetadataRegistry(skills);
@@ -237,7 +237,7 @@ public class TrackSkillExecutorTests
             Level = 10,
             Position = Position.Standing
         };
-        tracker.SetSkill(SkillType.Track, 75); // Default 75% proficiency
+        tracker.SetSkill(new SkillId(333), 75); // Default 75% proficiency
 
         return (executor, worldState, tracker);
     }

@@ -183,7 +183,7 @@ internal static class RulesContentLoader
                 .Select(restriction =>
                 {
                     var finding = new SkillFinding(ContentSeverity.Error, "", skill.Source?.File,
-                        restriction.Value.SourcePath ?? "", skill.Id, skill.Name,
+                        restriction.Value.SourcePath ?? "", skill.Id.Value, skill.Name,
                         $"class '{restriction.Key}' doesn't exist (known: {known})");
                     return finding.Detail;
                 }));

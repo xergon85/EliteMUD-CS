@@ -86,7 +86,7 @@ public sealed class BashCommand(
             return;
         }
 
-        var chance = actor.GetSkill(SkillType.Bash) + StrengthApply.BashDoor(
+        var chance = actor.GetSkill(new SkillId(324)) + StrengthApply.BashDoor(
             stats.Read<Strength>(actor).Value, stats.StrengthAdd(actor));
         if (_random.Next(1, 1001) > chance || exit.Bashproof)
         {

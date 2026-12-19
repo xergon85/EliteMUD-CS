@@ -16,17 +16,17 @@ namespace EliteMud.Game;
 /// </summary>
 public sealed class SkillMetadataRegistry
 {
-    private readonly IReadOnlyDictionary<int, SkillMetadata> _byId;
+    private readonly IReadOnlyDictionary<SkillId, SkillMetadata> _byId;
     private readonly IReadOnlyDictionary<string, SkillMetadata> _byName;
     private readonly IReadOnlyDictionary<string, SkillMetadata> _byAlias;
 
-    public SkillMetadataRegistry(IReadOnlyDictionary<int, SkillMetadata> skillsById)
+    public SkillMetadataRegistry(IReadOnlyDictionary<SkillId, SkillMetadata> skillsById)
     {
         _byId = skillsById;
 
         // Build name index (lowercase for case-insensitive lookup)
         var byName = new Dictionary<string, SkillMetadata>(StringComparer.OrdinalIgnoreCase);
-        foreach (var skill in skillsById.Values.OrderBy(skill => skill.Id))
+        foreach (var skill in skillsById.Values.OrderBy(skill => skill.Id.Value))
         {
             byName.TryAdd(skill.Name, skill);
         }
@@ -34,7 +34,7 @@ public sealed class SkillMetadataRegistry
 
         // Build alias index (lowercase for case-insensitive lookup)
         var byAlias = new Dictionary<string, SkillMetadata>(StringComparer.OrdinalIgnoreCase);
-        foreach (var skill in skillsById.Values.OrderBy(skill => skill.Id))
+        foreach (var skill in skillsById.Values.OrderBy(skill => skill.Id.Value))
         {
             foreach (var alias in skill.Aliases)
             {
@@ -45,19 +45,11 @@ public sealed class SkillMetadataRegistry
     }
 
     /// <summary>
-    /// Get skill metadata by SkillType ID (e.g., 323 for Kick)
+    /// Get skill metadata by ID (e.g., 323 for Kick)
     /// </summary>
-    public SkillMetadata? GetById(int skillId)
+    public SkillMetadata? GetById(SkillId skillId)
     {
         return _byId.TryGetValue(skillId, out var metadata) ? metadata : null;
-    }
-
-    /// <summary>
-    /// Get skill metadata by SkillType enum
-    /// </summary>
-    public SkillMetadata? GetBySkillType(SkillType skillType)
-    {
-        return GetById((int)skillType);
     }
 
     /// <summary>
@@ -111,16 +103,8 @@ public sealed class SkillMetadataRegistry
     /// <summary>
     /// Check if a skill exists by ID
     /// </summary>
-    public bool HasSkill(int skillId)
+    public bool HasSkill(SkillId skillId)
     {
         return _byId.ContainsKey(skillId);
-    }
-
-    /// <summary>
-    /// Check if a skill exists by SkillType
-    /// </summary>
-    public bool HasSkill(SkillType skillType)
-    {
-        return HasSkill((int)skillType);
     }
 }

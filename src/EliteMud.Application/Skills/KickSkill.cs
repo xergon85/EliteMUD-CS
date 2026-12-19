@@ -22,12 +22,13 @@ public sealed class KickSkill : ISkillHandler, IFormulaSource
 
     public KickSkill(SkillMetadataRegistry registry, FormulaEvaluator formulaEvaluator)
     {
-        _metadata = registry.GetBySkillType(SkillType.Kick)
-            ?? throw new SkillMetadataUnavailableException(SkillType.Kick);
+        var id = new SkillId(323);
+        _metadata = registry.GetById(id)
+            ?? throw new SkillMetadataUnavailableException(id);
         _formulaEvaluator = formulaEvaluator;
     }
 
-    public SkillType SkillType => SkillType.Kick;
+    public SkillId SkillId => _metadata.Id;
 
     public string Name => _metadata.Name;
 
@@ -40,7 +41,7 @@ public sealed class KickSkill : ISkillHandler, IFormulaSource
     public bool CanUse(ICombatant user)
     {
         // Must have at least 1% proficiency
-        if (user.GetSkill(SkillType.Kick) == 0)
+        if (user.GetSkill(SkillId) == 0)
         {
             return false;
         }
@@ -62,7 +63,7 @@ public sealed class KickSkill : ISkillHandler, IFormulaSource
 
     public string GetCannotUseMessage(ICombatant user)
     {
-        if (user.GetSkill(SkillType.Kick) == 0)
+        if (user.GetSkill(SkillId) == 0)
         {
             return "You don't know how to kick!";
         }
@@ -113,7 +114,7 @@ public sealed class KickSkill : ISkillHandler, IFormulaSource
 
         return _formulaEvaluator.EvaluateBool(
             _metadata.Mechanics.HitFormula,
-            new HitInputs(VictimAC: victim.ArmorClass, SkillPercent: attacker.GetSkill(SkillType.Kick)),
+            new HitInputs(VictimAC: victim.ArmorClass, SkillPercent: attacker.GetSkill(SkillId)),
             $"{_metadata.Name}.hitFormula"
         );
     }

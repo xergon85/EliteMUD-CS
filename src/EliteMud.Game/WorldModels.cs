@@ -364,8 +364,8 @@ public sealed class PlayerState : ICombatant
 {
     private readonly List<ObjectInstance> _inventory = new();
     private readonly Dictionary<EquipmentSlot, ObjectInstance> _equipment = new();
-    private readonly Dictionary<SkillType, byte> _skills = new(); // skill -> proficiency (0-100)
-    private readonly Dictionary<SkillType, DateTime> _lastSkillgainTime = new(); // skill -> last improvement time
+    private readonly Dictionary<SkillId, byte> _skills = new(); // skill -> proficiency (0-100)
+    private readonly Dictionary<SkillId, DateTime> _lastSkillgainTime = new(); // skill -> last improvement time
     private readonly Dictionary<SpellId, byte> _spells = new(); // spell -> proficiency (0-100)
     private readonly Dictionary<SpellId, DateTime> _lastSpellgainTime = new(); // spell -> last improvement time
     private readonly AffectList _affects = new();
@@ -573,9 +573,9 @@ public sealed class PlayerState : ICombatant
     /// Get skill proficiency (0-100 percentage).
     /// Legacy: GET_SKILL(ch, skill) macro
     /// </summary>
-    public byte GetSkill(SkillType skillType)
+    public byte GetSkill(SkillId skillId)
     {
-        if (_skills.TryGetValue(skillType, out var proficiency))
+        if (_skills.TryGetValue(skillId, out var proficiency))
         {
             return proficiency;
         }
@@ -586,25 +586,25 @@ public sealed class PlayerState : ICombatant
     /// Set skill proficiency (0-100 percentage).
     /// Legacy: SET_SKILL(ch, skill, percent) macro
     /// </summary>
-    public void SetSkill(SkillType skillType, byte proficiency)
+    public void SetSkill(SkillId skillId, byte proficiency)
     {
-        _skills[skillType] = Math.Min((byte)100, proficiency);
+        _skills[skillId] = Math.Min((byte)100, proficiency);
     }
 
     /// <summary>
     /// Checks if the character has learned a specific skill (proficiency > 0).
     /// Part of ICombatant interface.
     /// </summary>
-    public bool HasSkill(SkillType skillType)
+    public bool HasSkill(SkillId skillId)
     {
-        return GetSkill(skillType) > 0;
+        return GetSkill(skillId) > 0;
     }
 
     /// <summary>
     /// Get all learned skills as a read-only dictionary.
     /// Used for persistence and skill display.
     /// </summary>
-    public IReadOnlyDictionary<SkillType, byte> GetAllSkills()
+    public IReadOnlyDictionary<SkillId, byte> GetAllSkills()
     {
         return _skills;
     }
@@ -618,13 +618,13 @@ public sealed class PlayerState : ICombatant
     /// 2. Skillgain cooldown must have passed (60 seconds since last improvement)
     /// 3. Random roll must succeed (harder at higher proficiency)
     /// </summary>
-    public bool TryImproveSkill(SkillType skillType)
+    public bool TryImproveSkill(SkillId skillId)
     {
-        var currentPercent = GetSkill(skillType);
+        var currentPercent = GetSkill(skillId);
         if (currentPercent >= 100) return false; // Already maxed
         
         // Check skillgain cooldown
-        if (_lastSkillgainTime.TryGetValue(skillType, out var lastImprovement))
+        if (_lastSkillgainTime.TryGetValue(skillId, out var lastImprovement))
         {
             var timeSinceLastGain = DateTime.UtcNow - lastImprovement;
             if (timeSinceLastGain.TotalSeconds < CombatConstants.SkillgainCooldownSeconds)
@@ -636,8 +636,8 @@ public sealed class PlayerState : ICombatant
         // Legacy: if (number(0, 99) > percent) { percent++; SET_SKILL(ch, skill, percent); }
         if (Random.Shared.Next(0, 100) > currentPercent)
         {
-            SetSkill(skillType, (byte)(currentPercent + 1));
-            _lastSkillgainTime[skillType] = DateTime.UtcNow;
+            SetSkill(skillId, (byte)(currentPercent + 1));
+            _lastSkillgainTime[skillId] = DateTime.UtcNow;
             return true;
         }
         
@@ -648,7 +648,7 @@ public sealed class PlayerState : ICombatant
     /// Get all skillgain timestamps as a read-only dictionary.
     /// Used for persistence and skill cooldown tracking.
     /// </summary>
-    public IReadOnlyDictionary<SkillType, DateTime> GetAllSkillgainTimes()
+    public IReadOnlyDictionary<SkillId, DateTime> GetAllSkillgainTimes()
     {
         return _lastSkillgainTime;
     }
@@ -657,9 +657,9 @@ public sealed class PlayerState : ICombatant
     /// Set skillgain timestamp for a specific skill.
     /// Used when loading character data from database.
     /// </summary>
-    public void SetSkillgainTime(SkillType skillType, DateTime timestamp)
+    public void SetSkillgainTime(SkillId skillId, DateTime timestamp)
     {
-        _lastSkillgainTime[skillType] = timestamp;
+        _lastSkillgainTime[skillId] = timestamp;
     }
     
     // ===== Spell Proficiency =====

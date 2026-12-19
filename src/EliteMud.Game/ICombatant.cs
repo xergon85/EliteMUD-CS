@@ -79,15 +79,15 @@ public interface ICombatant
     /// Gets the proficiency level (0-100) for a specific skill.
     /// Returns 0 if the combatant doesn't have the skill.
     /// </summary>
-    byte GetSkill(SkillType skillType);
+    byte GetSkill(SkillId skillId);
     
     /// <summary>
     /// Checks if the combatant has a specific skill (proficiency > 0).
     /// </summary>
-    bool HasSkill(SkillType skillType);
+    bool HasSkill(SkillId skillId);
 
     /// <summary>A chance to get better at a skill by using it. True if it improved. Players only, as in legacy.</summary>
-    bool TryImproveSkill(SkillType skillType);
+    bool TryImproveSkill(SkillId skillId);
 
     /// <summary>A chance to get better at a spell by casting it. True if it improved. Players only, as in legacy.</summary>
     bool TryImproveSpell(SpellId spell);

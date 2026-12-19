@@ -297,19 +297,19 @@ public sealed class CombatTickTests : IDisposable
         // Give the earlier attack skills for the third and fourth swing.
         if (granted != 304)
         {
-            Fighter.SetSkill((SkillType)304, 100);
+            Fighter.SetSkill(new SkillId(304), 100);
         }
         if (granted >= 327)
         {
-            Fighter.SetSkill((SkillType)326, 100);
+            Fighter.SetSkill(new SkillId(326), 100);
         }
-        Fighter.SetSkill((SkillType)granted, 100);
+        Fighter.SetSkill(new SkillId(granted), 100);
 
         await Round();
 
         Assert.Equal(swings, _fighter.Lines().Count);
         Assert.Empty(Fighter.GetAllSkillgainTimes());
-        Assert.Equal(granted == 328 ? 100 : 0, Fighter.GetSkill((SkillType)328));
+        Assert.Equal(granted == 328 ? 100 : 0, Fighter.GetSkill(new SkillId(328)));
     }
 
     /// <summary>
@@ -320,7 +320,7 @@ public sealed class CombatTickTests : IDisposable
     public async Task TheDualAttack_SwingsTheHeldWeapon()
     {
         Fight(Fighter, _mob);
-        Fighter.SetSkill((SkillType)317, 100); // the dice of 20 are under 100: the dual attack happens
+        Fighter.SetSkill(new SkillId(317), 100); // the dice of 20 are under 100: the dual attack happens
         Fighter.Equip(_world.CreateObjectInstance(Sword)!, EquipmentSlot.Wield);
         Fighter.Equip(_world.CreateObjectInstance(Dagger)!, EquipmentSlot.Hold);
 

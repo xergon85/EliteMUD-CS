@@ -103,7 +103,7 @@ public sealed class BashCommandTests : IDisposable
     {
         var game = Game(Lucky);
         var basher = Basher(game);
-        basher.Context.Player.SetSkill(SkillType.Bash, 0);
+        basher.Context.Player.SetSkill(new SkillId(324), 0);
         Mob("guard");
 
         await game.Type(basher, "bash guard");
@@ -486,7 +486,7 @@ public sealed class BashCommandTests : IDisposable
     private TestConnection Basher(TestGame game, int room = Yard)
     {
         var basher = Player(game, "Basher", room);
-        basher.Context.Player.SetSkill(SkillType.Bash, 100);
+        basher.Context.Player.SetSkill(new SkillId(324), 100);
         basher.Context.Player.Equip(
             new ObjectInstance(1, new ObjectDefinition(
                 1, "shield", "a shield", "A shield is here.", "Desc", "Armor",

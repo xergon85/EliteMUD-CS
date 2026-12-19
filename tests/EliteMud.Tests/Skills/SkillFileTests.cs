@@ -23,10 +23,10 @@ public sealed class SkillFileTests : IDisposable
         Assert.Equal(12, tree.Skills.Count);
         Assert.All(tree.Skills, skill => Assert.Equal(1, (int)skill.Value["version"]!));
         Assert.Empty(read.Findings);
-        Assert.Equal([304, 315, 317, 318, 323, 324, 325, 326, 327, 328, 333, 338], read.Skills.Keys.Order());
-        Assert.Equal("b", Assert.Single(read.Skills[324].Aliases));
-        Assert.Equal("bs", Assert.Single(read.Skills[315].Aliases));
-        Assert.All(read.Skills.Values, skill => Assert.Equal(new ContentSource(tree.FileOf(skill.Id)), skill.Source));
+        Assert.Equal([304, 315, 317, 318, 323, 324, 325, 326, 327, 328, 333, 338], read.Skills.Keys.Select(id => id.Value).Order());
+        Assert.Equal("b", Assert.Single(read.Skills[new SkillId(324)].Aliases));
+        Assert.Equal("bs", Assert.Single(read.Skills[new SkillId(315)].Aliases));
+        Assert.All(read.Skills.Values, skill => Assert.Equal(new ContentSource(tree.FileOf(skill.Id.Value)), skill.Source));
 
         var rules = ServerBootstrap.BuildRules(Path.Combine(RealWorld.RepositoryRoot, "content"));
         Assert.Empty(rules.SkillFindings);
@@ -52,9 +52,9 @@ public sealed class SkillFileTests : IDisposable
             var metadata = ContentLoader.ReadSkills(content).Skills;
             var registry = new SkillMetadataRegistry(metadata);
 
-            Assert.Equal(323, registry.GetByName("kick")!.Id);
-            Assert.Equal(315, registry.GetByAlias("shared")!.Id);
-            Assert.Equal(401, registry.GetByNameOrAlias("shared")!.Id);
+            Assert.Equal(323, registry.GetByName("kick")!.Id.Value);
+            Assert.Equal(315, registry.GetByAlias("shared")!.Id.Value);
+            Assert.Equal(401, registry.GetByNameOrAlias("shared")!.Id.Value);
         }
     }
 
@@ -115,7 +115,7 @@ public sealed class SkillFileTests : IDisposable
                                                        && finding.Path == "waitStateRounds");
         Assert.Contains(rules.SkillFindings, finding => finding.File == "rules/skills/bash.json"
                                                        && finding.Path == "id" && finding.Message.Contains("twice"));
-        Assert.DoesNotContain(rules.Skills.GetAll(), skill => skill.Id == 323);
+        Assert.DoesNotContain(rules.Skills.GetAll(), skill => skill.Id.Value == 323);
     }
 
     [Fact]
@@ -172,8 +172,8 @@ public sealed class SkillFileTests : IDisposable
                                                        && finding.Message.Contains("already restricted at classRestrictions[0]"));
         Assert.Contains(rules.SkillFindings, finding => finding.Path == "mechanics.hitFormla"
                                                        && finding.Message.Contains("isn't a field"));
-        Assert.Contains(rules.Skills.GetAll(), skill => skill.Id == 324);
-        Assert.DoesNotContain(rules.Skills.GetAll(), skill => skill.Id == 323);
+        Assert.Contains(rules.Skills.GetAll(), skill => skill.Id.Value == 324);
+        Assert.DoesNotContain(rules.Skills.GetAll(), skill => skill.Id.Value == 323);
     }
 
     [Fact]
@@ -208,8 +208,8 @@ public sealed class SkillFileTests : IDisposable
         Assert.Single(rules.SkillFindings, finding => finding.Category == SkillFinding.OldSkillFile);
         Assert.Contains(rules.SkillFindings, finding => finding.File == "rules/skills/bash.json"
                                                        && finding.Path == "waitStateRounds");
-        Assert.DoesNotContain(rules.Skills.GetAll(), skill => skill.Id == 323);
-        Assert.DoesNotContain(rules.Skills.GetAll(), skill => skill.Id == 324);
+        Assert.DoesNotContain(rules.Skills.GetAll(), skill => skill.Id.Value == 323);
+        Assert.DoesNotContain(rules.Skills.GetAll(), skill => skill.Id.Value == 324);
         Assert.Equal(10, rules.Skills.Count);
     }
 
@@ -238,7 +238,7 @@ public sealed class SkillFileTests : IDisposable
             Assert.Contains(linked.SkillFindings, finding => finding.File == "rules/skills/external"
                                                              && finding.Message == "is a link, which isn't followed");
             Assert.Equal(12, linked.Skills.Count);
-            Assert.DoesNotContain(linked.Skills.GetAll(), skill => skill.Id == 999);
+            Assert.DoesNotContain(linked.Skills.GetAll(), skill => skill.Id.Value == 999);
         }
         finally
         {

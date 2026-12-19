@@ -38,7 +38,7 @@ public class DodgeSkillTests
         var formulas = new FormulaEvaluator(new FixedRandom(1));
         var calculator = new CombatCalculator(new DodgeSkill(registry, formulas), new ParrySkill(registry, formulas));
         var player = CreatePlayer(level: 10);
-        player.SetSkill((SkillType)id, 100);
+        player.SetSkill(new SkillId(id), 100);
 
         var defense = calculator.DefendAgainstMelee(player, 15);
 
@@ -52,7 +52,7 @@ public class DodgeSkillTests
         {
             Assert.Contains(action, defense.Message);
         }
-        Assert.Equal(id == 327 ? 100 : 0, player.GetSkill((SkillType)327));
+        Assert.Equal(id == 327 ? 100 : 0, player.GetSkill(new SkillId(327)));
         Assert.Empty(player.GetAllSkillgainTimes());
     }
 
@@ -61,7 +61,7 @@ public class DodgeSkillTests
     {
         // Arrange
         var victim = CreatePlayer(level: 10);
-        victim.SetSkill(SkillType.Dodge, 0); // No dodge skill
+        victim.SetSkill(new SkillId(318), 0); // No dodge skill
 
         // Act
         var result = _combatCalculator.DefendAgainstMelee(victim, 20);
@@ -77,7 +77,7 @@ public class DodgeSkillTests
     {
         // Arrange
         var victim = CreatePlayer(level: 10);
-        victim.SetSkill(SkillType.Dodge, 100); // 100% dodge skill
+        victim.SetSkill(new SkillId(318), 100); // 100% dodge skill
         victim.HitPoints = 100;
 
         // Act - Try 100 times with low damage
@@ -108,7 +108,7 @@ public class DodgeSkillTests
     {
         // Arrange
         var victim = CreatePlayer(level: 10);
-        victim.SetSkill(SkillType.Dodge, 100);
+        victim.SetSkill(new SkillId(318), 100);
         victim.HitPoints = 100;
 
         // Act - Keep trying until dodge succeeds
@@ -137,11 +137,11 @@ public class DodgeSkillTests
     {
         // Arrange
         var victim = CreatePlayer(level: 10);
-        victim.SetSkill(SkillType.Dodge, 50); // Start at 50%
+        victim.SetSkill(new SkillId(318), 50); // Start at 50%
         victim.HitPoints = 100;
 
         // Act - Keep trying until dodge succeeds AND improves
-        int skillBefore = victim.GetSkill(SkillType.Dodge);
+        int skillBefore = victim.GetSkill(new SkillId(318));
         bool skillImproved = false;
         
         for (int i = 0; i < 10000 && !skillImproved; i++)
@@ -149,7 +149,7 @@ public class DodgeSkillTests
             victim.HitPoints = 100;
             var result = _combatCalculator.DefendAgainstMelee(victim, 10);
             
-            if (result.Dodged && victim.GetSkill(SkillType.Dodge) > skillBefore)
+            if (result.Dodged && victim.GetSkill(new SkillId(318)) > skillBefore)
             {
                 skillImproved = true;
             }
@@ -157,7 +157,7 @@ public class DodgeSkillTests
 
         // Assert
         Assert.True(skillImproved);
-        Assert.True(victim.GetSkill(SkillType.Dodge) >= skillBefore);
+        Assert.True(victim.GetSkill(new SkillId(318)) >= skillBefore);
     }
 
     [Fact]
@@ -165,7 +165,7 @@ public class DodgeSkillTests
     {
         // Arrange
         var victim = CreatePlayer(level: 10);
-        victim.SetSkill(SkillType.Dodge, 100);
+        victim.SetSkill(new SkillId(318), 100);
         victim.HitPoints = 1000;
 
         // Act - Test with high damage (harder to dodge)
@@ -192,7 +192,7 @@ public class DodgeSkillTests
     {
         // Arrange
         var victim = CreatePlayer(level: 50); // High level
-        victim.SetSkill(SkillType.Dodge, 100);
+        victim.SetSkill(new SkillId(318), 100);
         victim.HitPoints = 100;
 
         // Act - Try with low damage that dodge can completely negate
@@ -221,7 +221,7 @@ public class DodgeSkillTests
     {
         // Arrange
         var victim = CreatePlayer(level: 1);
-        victim.SetSkill(SkillType.Dodge, 0);
+        victim.SetSkill(new SkillId(318), 0);
         victim.HitPoints = 1000;
 
         // Act - Try to apply 600 damage

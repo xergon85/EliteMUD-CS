@@ -94,7 +94,7 @@ public sealed class SkillTargetingTests : IDisposable
 
     private sealed class RecordingExecutor : ISkillExecutor
     {
-        public SkillType SkillType => SkillType.Rescue;
+        public SkillId SkillId => new SkillId(325);
 
         public TargetingMode Targeting => TargetingMode.RequiredInRoom;
 

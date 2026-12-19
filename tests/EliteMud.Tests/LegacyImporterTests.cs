@@ -174,9 +174,9 @@ public class LegacyImporterTests
 
             var definition = Assert.Single(EliteMud.Server.ContentLoader.LoadMobs(outputRoot), mob => mob.Id == 1);
             var instance = new EliteMud.Application.World.MobInstance(1, definition);
-            Assert.Equal(0, instance.GetSkill(EliteMud.Game.SkillType.ThirdAttack));
-            Assert.Equal(0, instance.GetSkill(EliteMud.Game.SkillType.FourthAttack));
-            Assert.Equal(0, instance.GetSkill(EliteMud.Game.SkillType.Parry));
+            Assert.Equal(0, instance.GetSkill(new EliteMud.Game.SkillId(326)));
+            Assert.Equal(0, instance.GetSkill(new EliteMud.Game.SkillId(327)));
+            Assert.Equal(0, instance.GetSkill(new EliteMud.Game.SkillId(328)));
 
             Assert.False(simpleMob.TryGetProperty("Saves", out _));
             Assert.True(simpleMob.TryGetProperty("Resists", out var resists) && resists.GetArrayLength() == 2);

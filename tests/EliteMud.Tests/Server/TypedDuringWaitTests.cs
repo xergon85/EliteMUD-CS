@@ -40,7 +40,7 @@ public sealed class TypedDuringWaitTests : IDisposable
         {
             MaxHitPoints = 100, HitPoints = 100
         };
-        player.SetSkill(SkillType.Kick, 100);
+        player.SetSkill(new SkillId(323), 100);
         _player = _game.Connect(player);
     }
 

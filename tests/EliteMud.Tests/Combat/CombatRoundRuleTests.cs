@@ -43,8 +43,8 @@ public sealed class CombatRoundRuleTests : IDisposable
     public async Task ANewRule_EndsAPlayersFight_AndTellsThemOnce()
     {
         var player = Player("Fighter");
-        player.Context.Player.SetSkill(SkillType.SecondAttack, 100); // a 20 is under 100: every extra attack happens
-        player.Context.Player.SetSkill(SkillType.ThirdAttack, 100);
+        player.Context.Player.SetSkill(new SkillId(304), 100); // a 20 is under 100: every extra attack happens
+        player.Context.Player.SetSkill(new SkillId(326), 100);
         var guard = Mob("guard");
         Fight(player.Context.Player, guard);
         Fight(guard, player.Context.Player);

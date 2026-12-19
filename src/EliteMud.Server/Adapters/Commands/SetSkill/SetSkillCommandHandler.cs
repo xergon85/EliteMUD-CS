@@ -25,18 +25,17 @@ internal sealed class SetSkillCommandHandler : ICommandHandler
         if (string.IsNullOrWhiteSpace(command.Argument))
         {
             await context.Session.SendLineAsync("Usage: setskill <skill> <proficiency>", cancellationToken);
-            var available = _skills.GetAll().Select(skill => (skill.Id, skill.Name)).ToDictionary(skill => skill.Id, skill => skill.Name);
             var ordinary = new[]
             {
-                (SkillType.Kick, "kick"), (SkillType.Bash, "bash"), (SkillType.Backstab, "backstab (bs)"),
-                (SkillType.Dodge, "dodge"), (SkillType.Parry, "parry"), (SkillType.Tumble, "tumble"),
-                (SkillType.Rescue, "rescue")
-            }.Where(skill => available.ContainsKey((int)skill.Item1)).Select(skill => skill.Item2);
+                (new SkillId(323), "kick"), (new SkillId(324), "bash"), (new SkillId(315), "backstab (bs)"),
+                (new SkillId(318), "dodge"), (new SkillId(328), "parry"), (new SkillId(338), "tumble"),
+                (new SkillId(325), "rescue")
+            }.Where(skill => _skills.HasSkill(skill.Item1)).Select(skill => skill.Item2);
             var multiAttack = new[]
             {
-                (SkillType.SecondAttack, "2ndattack"), (SkillType.ThirdAttack, "3rdattack"),
-                (SkillType.FourthAttack, "4thattack"), (SkillType.DualWield, "dualwield")
-            }.Where(skill => available.ContainsKey((int)skill.Item1)).Select(skill => skill.Item2);
+                (new SkillId(304), "2ndattack"), (new SkillId(326), "3rdattack"),
+                (new SkillId(327), "4thattack"), (new SkillId(317), "dualwield")
+            }.Where(skill => _skills.HasSkill(skill.Item1)).Select(skill => skill.Item2);
             await context.Session.SendLineAsync($"Available skills: {string.Join(", ", ordinary)}", cancellationToken);
             await context.Session.SendLineAsync($"Multi-attack: {string.Join(", ", multiAttack)}", cancellationToken);
             await context.Session.SendLineAsync("Proficiency: 0-100", cancellationToken);
@@ -51,14 +50,14 @@ internal sealed class SetSkillCommandHandler : ICommandHandler
         }
 
         var skillName = parts[0].ToLowerInvariant();
-        if (!TryParseSkill(skillName, out var skillType))
+        if (!TryParseSkill(skillName, out var skillId))
         {
             await context.Session.SendLineAsync($"Unknown skill: {skillName}", cancellationToken);
             await context.Session.SendLineAsync("Use setskill without arguments to see available skills.", cancellationToken);
             return CommandOutcome.Continue;
         }
 
-        if (!_skills.HasSkill(skillType))
+        if (!_skills.HasSkill(skillId))
         {
             await context.Session.SendLineAsync($"The {skillName} skill isn't available right now.", cancellationToken);
             return CommandOutcome.Continue;
@@ -70,36 +69,36 @@ internal sealed class SetSkillCommandHandler : ICommandHandler
             return CommandOutcome.Continue;
         }
 
-        context.Player.SetSkill(skillType, proficiency);
+        context.Player.SetSkill(skillId, proficiency);
         await context.Session.SendLineAsync($"You set your {skillName} skill to {proficiency}%.", cancellationToken);
         return CommandOutcome.Continue;
     }
 
-    private static bool TryParseSkill(string skillName, out SkillType skillType)
+    private static bool TryParseSkill(string skillName, out SkillId skillId)
     {
         return skillName switch
         {
-            "kick" => Set(out skillType, SkillType.Kick),
-            "bash" => Set(out skillType, SkillType.Bash),
-            "backstab" or "bs" => Set(out skillType, SkillType.Backstab),
-            "rescue" => Set(out skillType, SkillType.Rescue),
-            "dodge" => Set(out skillType, SkillType.Dodge),
-            "parry" => Set(out skillType, SkillType.Parry),
-            "tumble" => Set(out skillType, SkillType.Tumble),
-            "2ndattack" or "2nd" => Set(out skillType, SkillType.SecondAttack),
-            "3rdattack" or "3rd" => Set(out skillType, SkillType.ThirdAttack),
-            "4thattack" or "4th" => Set(out skillType, SkillType.FourthAttack),
-            "dualwield" or "dual" => Set(out skillType, SkillType.DualWield),
-            _ => Unset(out skillType)
+            "kick" => Set(out skillId, new SkillId(323)),
+            "bash" => Set(out skillId, new SkillId(324)),
+            "backstab" or "bs" => Set(out skillId, new SkillId(315)),
+            "rescue" => Set(out skillId, new SkillId(325)),
+            "dodge" => Set(out skillId, new SkillId(318)),
+            "parry" => Set(out skillId, new SkillId(328)),
+            "tumble" => Set(out skillId, new SkillId(338)),
+            "2ndattack" or "2nd" => Set(out skillId, new SkillId(304)),
+            "3rdattack" or "3rd" => Set(out skillId, new SkillId(326)),
+            "4thattack" or "4th" => Set(out skillId, new SkillId(327)),
+            "dualwield" or "dual" => Set(out skillId, new SkillId(317)),
+            _ => Unset(out skillId)
         };
 
-        static bool Set(out SkillType skill, SkillType value)
+        static bool Set(out SkillId skill, SkillId value)
         {
             skill = value;
             return true;
         }
 
-        static bool Unset(out SkillType skill)
+        static bool Unset(out SkillId skill)
         {
             skill = default;
             return false;

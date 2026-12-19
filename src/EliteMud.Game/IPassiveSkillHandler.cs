@@ -25,9 +25,9 @@ public sealed record PassiveSkillResult(
 public interface IPassiveSkillHandler
 {
     /// <summary>
-    /// The skill type this handler implements.
+    /// The skill this handler implements.
     /// </summary>
-    SkillType SkillType { get; }
+    SkillId SkillId { get; }
     
     /// <summary>
     /// Display name of the skill (e.g., "Dodge", "Parry").

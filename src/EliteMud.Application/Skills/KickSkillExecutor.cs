@@ -14,7 +14,7 @@ public sealed class KickSkillExecutor
 
     public KickSkillExecutor(SkillRegistry skillRegistry, CombatDamage combatDamage)
     {
-        _kickSkill = skillRegistry.TryGetActiveSkill(SkillType.Kick, out var skill) ? (KickSkill)skill! : null;
+        _kickSkill = skillRegistry.TryGetActiveSkill(new SkillId(323), out var skill) ? (KickSkill)skill! : null;
         _combatDamage = combatDamage;
     }
 
@@ -62,7 +62,7 @@ public sealed class KickSkillExecutor
         messages.AddRange(outcome.Messages);
 
         // Improve skill on successful hit
-        if (attacker.TryImproveSkill(SkillType.Kick))
+        if (attacker.TryImproveSkill(kickSkill.SkillId))
         {
             // Legacy: "Your skill - kick - just improved."
             messages.Add(new SkillMessage(SkillMessageTarget.Actor, "Your skill - kick - just improved!"));

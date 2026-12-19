@@ -95,10 +95,10 @@ public class CharacterMapperPersistenceTests : IDisposable
     {
         var character = CreateCharacter("TestPlayer", accountId: 1);
         var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, NullLogger.Instance);
-        player.SetSkill(SkillType.Kick, 40);
-        player.SetSkill(SkillType.SecondAttack, 85);
+        player.SetSkill(new SkillId(323), 40);
+        player.SetSkill(new SkillId(304), 85);
         player.SetSpell(new SpellId(32), 70);
-        player.SetSkillgainTime(SkillType.Kick, Time);
+        player.SetSkillgainTime(new SkillId(323), Time);
         player.SetSpellgainTime(new SpellId(32), Time);
 
         CharacterMapper.UpdateCharacterFromPlayerState(character, player);
@@ -110,29 +110,66 @@ public class CharacterMapperPersistenceTests : IDisposable
     }
 
     [Fact]
+    public async Task HuntHasAnIdentityWithoutGameplay_AndSetSkillStillSavesTumble()
+    {
+        using var content = new SkillContent();
+        var root = content.Folder(SkillTree.Shipped(), zones: false);
+        var registry = ServerBootstrap.BuildRules(root).SkillRegistry;
+        var hunt = new SkillId(334);
+        Assert.False(registry.IsAvailable(hunt));
+        Assert.False(registry.TryGetActiveSkill(hunt, out _));
+        Assert.False(registry.TryGetPassiveSkill(hunt, out _));
+        var tumble = new SkillId(338);
+        Assert.False(registry.TryGetActiveSkill(tumble, out _));
+        Assert.False(registry.TryGetPassiveSkill(tumble, out _));
+        var character = CreateCharacter("Hero", accountId: 1);
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, NullLogger.Instance);
+        using var game = new TestGame(_worldState, new FixedRandom(20), admin: true, content: root);
+        using var connection = game.Connect(player);
+        await game.Type(connection, "setskill tumble 73");
+        CharacterMapper.UpdateCharacterFromPlayerState(character, player);
+        Assert.Equal("""{"338":73}""", character.Skills);
+        var loaded = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, NullLogger.Instance);
+        Assert.Equal(73, loaded.GetSkill(tumble));
+    }
+
+    [Fact]
+    public void LastRecognizedSkillKeyWinsInEachField()
+    {
+        var character = CreateCharacter("Hero", accountId: 1);
+        character.Skills = """{"Kick":25,"323":71,"0323":11,"+323":23,"334":87}""";
+        character.LastSkillgainTimes = """{"323":"2025-01-01T00:00:00Z","Kick":"2026-01-23T12:34:56Z","334":"2025-01-01T00:00:00Z"}""";
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, NullLogger.Instance);
+        Assert.Equal(0, player.GetSkill(new SkillId(334)));
+        Assert.False(player.GetAllSkillgainTimes().ContainsKey(new SkillId(334)));
+        CharacterMapper.UpdateCharacterFromPlayerState(character, player);
+        Assert.Equal("""{"323":71,"0323":11,"+323":23,"334":87}""", character.Skills);
+        Assert.Equal("""{"323":"2026-01-23T12:34:56Z","334":"2025-01-01T00:00:00Z"}""", character.LastSkillgainTimes);
+    }
+
+    [Fact]
     public void EverySkill_KeepsItsLegacyNumberAndGainTime_AcrossSqliteSaves()
     {
-        var expected = new (SkillType Skill, int Id)[]
+        var expected = new (string Name, int Id)[]
         {
-            (SkillType.SecondAttack, 304), (SkillType.Backstab, 315), (SkillType.DualWield, 317),
-            (SkillType.Dodge, 318), (SkillType.Kick, 323), (SkillType.Bash, 324),
-            (SkillType.Rescue, 325), (SkillType.ThirdAttack, 326), (SkillType.FourthAttack, 327),
-            (SkillType.Parry, 328), (SkillType.Track, 333), (SkillType.Tumble, 338)
+            ("SecondAttack", 304), ("Backstab", 315), ("DualWield", 317),
+            ("Dodge", 318), ("Kick", 323), ("Bash", 324),
+            ("Rescue", 325), ("ThirdAttack", 326), ("FourthAttack", 327),
+            ("Parry", 328), ("Track", 333), ("Tumble", 338)
         };
         var account = CreateAccount("testuser");
         _dbContext.Accounts.Add(account);
         _dbContext.SaveChanges();
         var character = CreateCharacter("TestPlayer", account.AccountId);
-        character.Skills = """{"SecondAttack":61,"999":42}""";
-        character.LastSkillgainTimes = """{"SecondAttack":"2026-01-23T12:34:56Z","999":"2026-01-23T12:34:56Z"}""";
+        var practice = expected.ToDictionary(e => e.Name, e => e.Id - 250);
+        var gains = expected.ToDictionary(e => e.Name, e => Time.AddSeconds(e.Id));
+        practice["999"] = 42;
+        gains["999"] = Time;
+        character.Skills = JsonSerializer.Serialize(practice);
+        character.LastSkillgainTimes = JsonSerializer.Serialize(gains);
         var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, NullLogger.Instance);
-        Assert.Equal(61, player.GetSkill(SkillType.SecondAttack));
-        Assert.Equal(Time, player.GetAllSkillgainTimes()[SkillType.SecondAttack]);
-        foreach (var (skill, id) in expected.Where(entry => entry.Skill != SkillType.SecondAttack))
-        {
-            player.SetSkill(skill, (byte)(id - 250));
-            player.SetSkillgainTime(skill, Time.AddSeconds(id));
-        }
+        Assert.Equal(12, player.GetAllSkills().Count);
+        Assert.Equal(12, player.GetAllSkillgainTimes().Count);
 
         CharacterMapper.UpdateCharacterFromPlayerState(character, player);
         _dbContext.Characters.Add(character);
@@ -150,11 +187,12 @@ public class CharacterMapperPersistenceTests : IDisposable
         Assert.Equal(Time, times.RootElement.GetProperty("999").GetDateTime());
 
         player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, NullLogger.Instance);
-        foreach (var (skill, id) in expected)
+        foreach (var (_, id) in expected)
         {
+            var skill = new SkillId(id);
             var key = id.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            var proficiency = skill == SkillType.SecondAttack ? 61 : id - 250;
-            var gainTime = skill == SkillType.SecondAttack ? Time : Time.AddSeconds(id);
+            var proficiency = id - 250;
+            var gainTime = Time.AddSeconds(id);
             Assert.Equal(proficiency, skills.RootElement.GetProperty(key).GetInt32());
             Assert.Equal(gainTime, times.RootElement.GetProperty(key).GetDateTime());
             Assert.Equal(proficiency, player.GetSkill(skill));
@@ -206,8 +244,8 @@ public class CharacterMapperPersistenceTests : IDisposable
         _worldState.Population.Enter(guard, 1);
 
         var missingRules = ServerBootstrap.BuildRules(root);
-        Assert.Null(missingRules.SkillRegistry.Metadata(SkillType.Kick));
-        Assert.Null(missingRules.SkillRegistry.Metadata(SkillType.Dodge));
+        Assert.Null(missingRules.SkillRegistry.Metadata(new SkillId(323)));
+        Assert.Null(missingRules.SkillRegistry.Metadata(new SkillId(318)));
         var unavailablePlayer = CharacterMapper.ToPlayerState(
             character, 1, _worldState, TestAffects.Definitions, NullLogger.Instance);
         using (var game = new TestGame(_worldState, new FixedRandom(20), admin: true, content: root))
@@ -229,31 +267,31 @@ public class CharacterMapperPersistenceTests : IDisposable
         character = _dbContext.Characters.Single();
         var savedWhileUnavailable = CharacterMapper.ToPlayerState(
             character, 2, _worldState, TestAffects.Definitions, NullLogger.Instance);
-        Assert.Equal(70, savedWhileUnavailable.GetSkill(SkillType.Kick));
-        Assert.Equal(43, savedWhileUnavailable.GetSkill(SkillType.Dodge));
-        Assert.Equal(kickGain, savedWhileUnavailable.GetAllSkillgainTimes()[SkillType.Kick]);
-        Assert.Equal(dodgeGain, savedWhileUnavailable.GetAllSkillgainTimes()[SkillType.Dodge]);
+        Assert.Equal(70, savedWhileUnavailable.GetSkill(new SkillId(323)));
+        Assert.Equal(43, savedWhileUnavailable.GetSkill(new SkillId(318)));
+        Assert.Equal(kickGain, savedWhileUnavailable.GetAllSkillgainTimes()[new SkillId(323)]);
+        Assert.Equal(dodgeGain, savedWhileUnavailable.GetAllSkillgainTimes()[new SkillId(318)]);
 
         tree.Add("attacks/basic/move.json", kick);
         tree.Add("defences/move.json", dodge);
         tree.WriteTo(root);
         var rules = ServerBootstrap.BuildRules(root);
         Assert.Equal("rules/skills/attacks/basic/move.json",
-            rules.SkillRegistry.Metadata(SkillType.Kick)!.Source!.File);
+            rules.SkillRegistry.Metadata(new SkillId(323))!.Source!.File);
         Assert.Equal("rules/skills/defences/move.json",
-            rules.SkillRegistry.Metadata(SkillType.Dodge)!.Source!.File);
-        Assert.True(rules.SkillRegistry.TryGetActiveSkill(SkillType.Kick, out _));
-        Assert.True(rules.SkillRegistry.TryGetPassiveSkill(SkillType.Dodge, out _));
+            rules.SkillRegistry.Metadata(new SkillId(318))!.Source!.File);
+        Assert.True(rules.SkillRegistry.TryGetActiveSkill(new SkillId(323), out _));
+        Assert.True(rules.SkillRegistry.TryGetPassiveSkill(new SkillId(318), out _));
 
         var restoredPlayer = CharacterMapper.ToPlayerState(
             character, 3, _worldState, TestAffects.Definitions, NullLogger.Instance);
         using (var game = new TestGame(_worldState, new FixedRandom(20), content: root))
         using (var connection = game.Connect(restoredPlayer))
         {
-            Assert.Equal(70, restoredPlayer.GetSkill(SkillType.Kick));
-            Assert.Equal(43, restoredPlayer.GetSkill(SkillType.Dodge));
-            Assert.Equal(kickGain, restoredPlayer.GetAllSkillgainTimes()[SkillType.Kick]);
-            Assert.Equal(dodgeGain, restoredPlayer.GetAllSkillgainTimes()[SkillType.Dodge]);
+            Assert.Equal(70, restoredPlayer.GetSkill(new SkillId(323)));
+            Assert.Equal(43, restoredPlayer.GetSkill(new SkillId(318)));
+            Assert.Equal(kickGain, restoredPlayer.GetAllSkillgainTimes()[new SkillId(323)]);
+            Assert.Equal(dodgeGain, restoredPlayer.GetAllSkillgainTimes()[new SkillId(318)]);
 
             await game.Type(connection, "skills");
             var listed = connection.Lines();
@@ -271,10 +309,10 @@ public class CharacterMapperPersistenceTests : IDisposable
             Assert.Contains(connection.Lines(), line => line.Contains("Your kick hits a guard", StringComparison.Ordinal));
             Assert.Equal(990, guard.HitPoints);
             Assert.Equal(3, restoredPlayer.WaitState);
-            Assert.Equal(70, restoredPlayer.GetSkill(SkillType.Kick));
-            Assert.Equal(43, restoredPlayer.GetSkill(SkillType.Dodge));
-            Assert.Equal(kickGain, restoredPlayer.GetAllSkillgainTimes()[SkillType.Kick]);
-            Assert.Equal(dodgeGain, restoredPlayer.GetAllSkillgainTimes()[SkillType.Dodge]);
+            Assert.Equal(70, restoredPlayer.GetSkill(new SkillId(323)));
+            Assert.Equal(43, restoredPlayer.GetSkill(new SkillId(318)));
+            Assert.Equal(kickGain, restoredPlayer.GetAllSkillgainTimes()[new SkillId(323)]);
+            Assert.Equal(dodgeGain, restoredPlayer.GetAllSkillgainTimes()[new SkillId(318)]);
 
             game.Leave(connection);
             CharacterMapper.UpdateCharacterFromPlayerState(character, restoredPlayer);
@@ -285,10 +323,10 @@ public class CharacterMapperPersistenceTests : IDisposable
         var savedAgain = _dbContext.Characters.Single();
         var reloaded = CharacterMapper.ToPlayerState(
             savedAgain, 4, _worldState, TestAffects.Definitions, NullLogger.Instance);
-        Assert.Equal(70, reloaded.GetSkill(SkillType.Kick));
-        Assert.Equal(43, reloaded.GetSkill(SkillType.Dodge));
-        Assert.Equal(kickGain, reloaded.GetAllSkillgainTimes()[SkillType.Kick]);
-        Assert.Equal(dodgeGain, reloaded.GetAllSkillgainTimes()[SkillType.Dodge]);
+        Assert.Equal(70, reloaded.GetSkill(new SkillId(323)));
+        Assert.Equal(43, reloaded.GetSkill(new SkillId(318)));
+        Assert.Equal(kickGain, reloaded.GetAllSkillgainTimes()[new SkillId(323)]);
+        Assert.Equal(dodgeGain, reloaded.GetAllSkillgainTimes()[new SkillId(318)]);
     }
 
     /// <summary>Cure critic used to be called cure serious wounds.</summary>
@@ -305,10 +343,10 @@ public class CharacterMapperPersistenceTests : IDisposable
         var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, log);
 
         Assert.Empty(log.Collector.GetSnapshot());
-        Assert.Equal(40, player.GetSkill(SkillType.Kick));
+        Assert.Equal(40, player.GetSkill(new SkillId(323)));
         Assert.Equal(65, player.GetSpell(new SpellId(15)));
         Assert.Equal(80, player.GetSpell(new SpellId(16)));
-        Assert.Equal(Time, player.GetAllSkillgainTimes()[SkillType.Kick]);
+        Assert.Equal(Time, player.GetAllSkillgainTimes()[new SkillId(323)]);
         Assert.Equal(Time, player.GetAllSpellgainTimes()[new SpellId(15)]);
 
         CharacterMapper.UpdateCharacterFromPlayerState(character, player);
@@ -340,14 +378,14 @@ public class CharacterMapperPersistenceTests : IDisposable
         var log = new FakeLogger();
 
         var player = CharacterMapper.ToPlayerState(Stored(), 1, _worldState, TestAffects.Definitions, log);
-        player.SetSkill(SkillType.Kick, 41);
+        player.SetSkill(new SkillId(323), 41);
         var character = Stored();
         CharacterMapper.UpdateCharacterFromPlayerState(character, player);
         _dbContext.SaveChanges();
         _dbContext.ChangeTracker.Clear();
         character = Stored();
 
-        Assert.Equal(41, player.GetSkill(SkillType.Kick));
+        Assert.Equal(41, player.GetSkill(new SkillId(323)));
         Assert.Equal(70, player.GetSpell(new SpellId(32)));
         var who = $"[Load] Character {stored.CharacterId} 'TestPlayer':";
         Assert.Equal(
@@ -489,7 +527,7 @@ public class CharacterMapperPersistenceTests : IDisposable
         var log = new FakeLogger();
 
         var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, log);
-        player.SetSkill(SkillType.Bash, 10);
+        player.SetSkill(new SkillId(324), 10);
         CharacterMapper.UpdateCharacterFromPlayerState(character, player);
 
         Assert.Matches(
@@ -503,11 +541,11 @@ public class CharacterMapperPersistenceTests : IDisposable
     {
         var character = CreateCharacter("TestPlayer", accountId: 1);
         var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, NullLogger.Instance);
-        player.SetSkill(SkillType.Kick, 40);
-        player.SetSkill(SkillType.Dodge, 90);
+        player.SetSkill(new SkillId(323), 40);
+        player.SetSkill(new SkillId(318), 90);
         player.SetSpell(new SpellId(15), 65);
         player.SetSpell(new SpellId(1), 12);
-        player.SetSkillgainTime(SkillType.Dodge, Time);
+        player.SetSkillgainTime(new SkillId(318), Time);
         player.SetSpellgainTime(new SpellId(15), Time.AddMinutes(1));
         var log = new FakeLogger();
 
