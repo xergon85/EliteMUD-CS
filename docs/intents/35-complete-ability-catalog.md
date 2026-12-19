@@ -50,6 +50,10 @@ and keeping `two-handed-weapon`.
    every starting skill slug in both directions, checks Track 333 separately,
    and verifies the 20 active and 179 planned entries. The move-and-rename
    architecture test uses fixture skill 999 and checks command registration.
+   `SpellRuleTests` checks numeric spell comparisons, patterns and typed ID
+   construction against the full catalog, including planned and low IDs.
+   Its controls retain the active ID and name protections and accept the
+   existing dice bounds.
 3. `CureBlindCanKeepItsNumberWithoutTakingTheCurePrefix` resolves Cure Blind
    14 for builders. `ShippedCureBlindPreservesEveryPlayableCast` casts all
    nine playable spells, including Cure Critic 15 through `cast 'cure'`. It
@@ -59,8 +63,10 @@ and keeping `two-handed-weapon`.
 4. `ShippedHuntStaysOpaqueAcrossSaveAndReconnect` checks saved Hunt 334 at
    75 and its gain timestamp. The save preserves both values and the
    reconnect restores no live Hunt proficiency. The practice list omits
-   Hunt, and a fresh Ranger gets zero Hunt proficiency before and after a
-   refused admin grant.
+   Hunt. `CreatingAndEnteringAsARangerDoesNotGrantPlannedHunt` creates a
+   Ranger through the race and class menus, reloads the saved character,
+   and enters gameplay. The stored skills have no Hunt key, the practice
+   list omits Hunt, and an admin grant is refused.
 5. The full suite compares behavior with `f020719`. The known
    `LegacyImporterTests.ImportAsync_WritesObjectData` failure is present in
    both runs. The real server also starts and accepts a Telnet connection.

@@ -46,12 +46,6 @@ public sealed class PlannedHuntPersistenceTests
             game.Leave(connection);
         }
 
-        using var fresh = game.Connect(new PlayerState(2, "Fresh", BuffFixture.Yard, 20, "ranger", "human", sex: 1));
-        Assert.Equal(0, fresh.Context.Player.GetSkill(hunt));
-        await game.Type(fresh, "setskill hunt 75");
-        Assert.Contains("Unknown skill: hunt", fresh.Lines());
-        Assert.Equal(0, fresh.Context.Player.GetSkill(hunt));
-
         PlayerState Load() => CharacterMapper.ToPlayerState(character, 1, fixture.World,
             AffectDefinitions.Of(game.Service<SpellRegistry>()), NullLogger.Instance);
     }
