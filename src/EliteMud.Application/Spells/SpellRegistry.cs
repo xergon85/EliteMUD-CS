@@ -16,15 +16,25 @@ public sealed class SpellRegistry
 {
     private readonly SortedDictionary<int, ISpellHandler> _spells = new();
     private readonly List<SpellFinding> _findings = [];
+    private readonly List<ISpellHandler> _validationSpells = [];
 
     public SpellRegistry(SpellMetadataRegistry metadataRegistry, EffectCatalog effects)
     {
         foreach (var definition in metadataRegistry.GetAll())
         {
+            if (definition.Status == AbilityStatus.Planned)
+            {
+                continue;
+            }
+
             IReadOnlyList<ContentProblem>? problems = definition.ContentProblems;
             if (problems.Count == 0 && EffectSpell.TryBind(definition, effects, out var spell, out problems))
             {
-                _spells[definition.Id] = spell;
+                _validationSpells.Add(spell);
+                if (definition.Status == AbilityStatus.Active)
+                {
+                    _spells[definition.Id] = spell;
+                }
                 continue;
             }
 
@@ -34,6 +44,9 @@ public sealed class SpellRegistry
             Refused++;
         }
     }
+
+    /// <summary>Bound spells, including those disabled, for formula validation.</summary>
+    public IReadOnlyList<ISpellHandler> ValidationSpells => _validationSpells;
 
     /// <summary>Why each spell it left out can't be cast, in the order found.</summary>
     public IReadOnlyList<SpellFinding> Findings => _findings;

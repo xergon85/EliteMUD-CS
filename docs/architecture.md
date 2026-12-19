@@ -92,7 +92,7 @@ action. A caller should get the reason for refusal without repeating the rule.
 
 | Change | What the author supplies | What stays unchanged |
 | --- | --- | --- |
-| Another spell using an existing effect | A file under `content/rules/spells/` with a fresh positive ID | C# spell classes, registration and casting |
+| Another spell using an existing effect | A file under `content/rules/spells/` with a fresh positive ID and slug | C# spell classes, registration and casting |
 | Another effect kind, helpful or hostile | Its fields, whether it takes an attack, typed behaviour and handler, registered together | `CastCommand`, `ISpellHandler`, `EffectSpell` and `SpellCasting` |
 | Another saving throw a spell can name | A stat that is an `ISavingThrow`, with any key but `none` | The damage effect, its `save` field and the spell code |
 | Another stat | A stat definition with its inputs and tests | The resolver, generated registration logic and legacy location codes |
@@ -192,6 +192,15 @@ claims and findings. Registration, casting and saves know nothing of files. Each
 document carries an integer `version`; a reader refuses one it doesn't know instead
 of guessing from its shape. Skills also use the shared `JsonFields` helpers for written-key handling, while each
 reader keeps its own content policy. Classes, races and progression keep their current readers.
+
+The individual files are also the [ability catalog](intents/34-ability-catalog.md).
+Readers check shared identities, including duplicate status-independent ID and
+slug claims. A builder lookup returns a typed ID even when the ability is
+planned or disabled. The skill and spell registries validate implementations
+and expose playable entries with active status. CombatRound owns the four
+extra attacks, including the IDs the skill registry recognizes as implemented.
+Character mapping owns compatibility with historical save keys. To add
+another planned ability, supply one identity-only file.
 
 Telling a regular file from a named pipe without opening it needs the file's type,
 which .NET doesn't give. `ContentDiscovery` calls `SystemNative_LStat` in

@@ -8,7 +8,8 @@ namespace EliteMud.Server;
 
 /// <summary>Skills read from their individual files, findings, and the number left out.</summary>
 internal sealed record SkillFile(
-    IReadOnlyDictionary<SkillId, SkillMetadata> Skills, IReadOnlyList<SkillFinding> Findings, int LeftOut);
+    IReadOnlyDictionary<SkillId, SkillMetadata> Skills, AbilityCatalog<SkillId> Catalog,
+    IReadOnlyList<SkillFinding> Findings, int LeftOut);
 
 /// <summary>Reads one skill per file under rules/skills. File paths and parsing stay in the server.</summary>
 internal static partial class ContentLoader
@@ -39,45 +40,31 @@ internal static partial class ContentLoader
                     : "isn't there, so the content defines no skill"));
         }
 
-        var skills = new Dictionary<SkillId, SkillMetadata>();
-        var claims = new List<SkillIdClaim>();
-        var leftOut = 0;
+        var entries = new List<(AbilityFileIdentity Identity, SkillMetadata? Definition)>();
+        var claims = new List<AbilityFileIdentity>();
         foreach (var file in found.Files)
         {
-            var (skill, claim, fileFindings) = ReadSkillFile(file);
+            var (skill, claim, kept, fileFindings) = ReadSkillFile(file);
             findings.AddRange(fileFindings);
             if (claim is not null)
             {
-                claims.Add(claim with { Kept = skill is not null });
+                claims.Add(claim);
+                if (kept)
+                {
+                    entries.Add((claim, skill));
+                }
             }
-
-            if (skill is null)
-            {
-                leftOut++;
-                continue;
-            }
-
-            skills[skill.Id] = skill;
         }
 
-        foreach (var claimed in claims.GroupBy(claim => claim.Id).Select(group => group.ToList())
-                     .Where(group => group.Count > 1))
-        {
-            foreach (var claim in claimed)
-            {
-                var others = claimed.Where(other => other != claim).Select(other => other.File).ToList();
-                var message = $"is {claim.Id}, as at {string.Join(", ", others.Take(3))}" +
-                              (others.Count > 3 ? $" and {others.Count - 3} more" : "") +
-                              "; no skill with this id counts until only one has it";
-                findings.Add(new SkillFinding(ContentSeverity.Error, SkillFinding.DuplicateId, claim.File,
-                    claim.IdAt, claim.Id, claim.Name, message));
-            }
-
-            skills.Remove(new SkillId(claimed[0].Id));
-            leftOut += claimed.Count(claim => claim.Kept);
-        }
-
-        return new SkillFile(skills, findings, leftOut);
+        var conflicts = ConflictingAbilities(claims, "skill", (claim, path, field, message) =>
+            findings.Add(new SkillFinding(ContentSeverity.Error,
+                field == "id" ? SkillFinding.DuplicateId : SkillFinding.DuplicateSlug,
+                claim.File, path, claim.Id, claim.Name, message)));
+        entries.RemoveAll(entry => conflicts.Contains(entry.Identity.File));
+        var skills = entries.Select(entry => entry.Definition).OfType<SkillMetadata>().ToDictionary(skill => skill.Id);
+        var catalog = new AbilityCatalog<SkillId>(
+            entries.Select(entry => entry.Identity.ToEntry(new SkillId(entry.Identity.Id!.Value))));
+        return new SkillFile(skills, catalog, findings, found.Files.Count - entries.Count);
     }
 
     /// <summary>Compatibility helper for callers outside startup; startup and --validate consume ReadSkills directly.</summary>
@@ -94,7 +81,8 @@ internal static partial class ContentLoader
         return file.Skills;
     }
 
-    private static (SkillMetadata? Skill, SkillIdClaim? Claim, List<SkillFinding> Findings) ReadSkillFile(ContentFile file)
+    private static (SkillMetadata? Skill, AbilityFileIdentity? Claim, bool Kept, List<SkillFinding> Findings)
+        ReadSkillFile(ContentFile file)
     {
         var findings = new List<SkillFinding>();
         void FileError(string message) => findings.Add(new SkillFinding(
@@ -109,13 +97,13 @@ internal static partial class ContentLoader
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             FileError($"can't be read: {error.Message}");
-            return (null, null, findings);
+            return (null, null, false, findings);
         }
         catch (JsonException error)
         {
             FileError($"isn't JSON at line {error.LineNumber + 1}, column {error.BytePositionInLine + 1}: " +
                       error.Message.Split(" LineNumber:")[0]);
-            return (null, null, findings);
+            return (null, null, false, findings);
         }
 
         using (document)
@@ -124,45 +112,44 @@ internal static partial class ContentLoader
             if (root.ValueKind != JsonValueKind.Object)
             {
                 FileError($"is {ContentProblem.Written(root)}; it takes an object, one skill");
-                return (null, null, findings);
+                return (null, null, false, findings);
             }
 
             var errors = new List<(string At, string Message)>();
             var fields = new JsonFields(root, "", "a skill", (path, message) => errors.Add((path, message)));
-            var (claimedId, idField) = ClaimedId(root);
+            var claim = ReadVersionedIdentity(fields, file.Path, "skill", SkillVersion(fields));
             SkillMetadata? skill = null;
-            int? id = claimedId;
-            string? name = null;
-            if (SkillVersion(fields))
+            if (claim.Status == AbilityStatus.Planned)
             {
-                (skill, id, name) = ReadSkill(fields);
+                fields.Unknown("is forbidden for planned entries");
+            }
+            else if (claim.Status is not null)
+            {
+                skill = ReadSkill(fields, claim.Id.GetValueOrDefault(), claim.Name ?? string.Empty);
             }
 
-            SkillFinding Found(string path, string message) =>
-                new(ContentSeverity.Error, SkillFinding.MalformedSkill, file.Path, path, id, name, message);
-
-            findings.AddRange(errors.Select(error => Found(error.At, error.Message)));
-            var claim = claimedId is { } claimed and >= 1
-                ? new SkillIdClaim(claimed, file.Path, idField, name)
-                : null;
-            if (skill is null || errors.Count > 0)
+            findings.AddRange(errors.Select(error => new SkillFinding(
+                ContentSeverity.Error, SkillFinding.MalformedSkill, file.Path, error.At, claim.Id, claim.Name, error.Message)));
+            if (claim.Status is null || errors.Count > 0)
             {
-                return (null, claim, findings);
+                return (null, claim, false, findings);
             }
 
-            if (skill.Id.Value < 1)
+            if (claim.Id is not >= 1)
             {
                 findings.Add(new SkillFinding(ContentSeverity.Warning, SkillFinding.LeftOut, file.Path,
-                    fields.At("id"), skill.Id.Value, skill.Name,
-                    $"is {skill.Id.Value}; skills are numbered from 1. Left out."));
-                return (null, claim, findings);
+                    claim.IdAt, claim.Id, claim.Name,
+                    $"is {claim.Id}; skills are numbered from 1. Left out."));
+                return (null, claim, false, findings);
             }
 
-            return (skill with { Source = new ContentSource(file.Path) }, claim, findings);
+            return (skill is null ? null : skill with
+            {
+                Source = new ContentSource(file.Path),
+                Status = claim.Status.Value
+            }, claim, true, findings);
         }
     }
-
-    private sealed record SkillIdClaim(int Id, string File, string IdAt, string? Name, bool Kept = false);
 
     private static bool SkillVersion(JsonFields fields)
     {
@@ -184,30 +171,8 @@ internal static partial class ContentLoader
         }
     }
 
-    private static (SkillMetadata Skill, int? Id, string? Name) ReadSkill(JsonFields fields)
+    private static SkillMetadata ReadSkill(JsonFields fields, int id, string name)
     {
-        if (!fields.Has("id"))
-        {
-            fields.Error("", "has no id");
-        }
-
-        if (!fields.Has("name"))
-        {
-            fields.Error("", "has no name");
-        }
-
-        var written = fields.Number("id");
-        var id = written ?? 0;
-        var name = fields.Text("name");
-        if (name is null && fields.Kind("name") == JsonValueKind.Null)
-        {
-            fields.Error(fields.At("name"), "is null; a skill needs a nonblank name");
-        }
-        if (name is not null && string.IsNullOrWhiteSpace(name))
-        {
-            fields.Error(fields.At("name"), "is blank; a skill needs a nonblank name");
-        }
-
         var aliases = ReadTextList(fields, "aliases");
         var description = fields.Text("description") ?? string.Empty;
         var type = fields.Text("type") ?? string.Empty;
@@ -217,14 +182,17 @@ internal static partial class ContentLoader
         var skillgainCooldown = fields.Number("skillgainCooldown") ?? 0;
         var classRestrictions = ReadSkillRestrictions(fields);
         var mechanics = ReadSkillMechanics(fields);
+        if (fields.Kind("mechanics") is JsonValueKind.Undefined or JsonValueKind.Null)
+        {
+            fields.Error(fields.At("mechanics"), "a skill needs mechanics");
+        }
         fields.Unknown();
 
-        var metadata = new SkillMetadata(new SkillId(id), name ?? string.Empty, aliases, description, type, category, minimumLevel,
+        return new SkillMetadata(new SkillId(id), name, aliases, description, type, category, minimumLevel,
             waitStateRounds, skillgainCooldown, classRestrictions, mechanics)
         {
             FieldNames = fields.Names()
         };
-        return (metadata, written, name);
     }
 
     private static IReadOnlyList<string> ReadTextList(JsonFields owner, string field)

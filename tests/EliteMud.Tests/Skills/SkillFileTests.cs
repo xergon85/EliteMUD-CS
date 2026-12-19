@@ -23,7 +23,10 @@ public sealed class SkillFileTests : IDisposable
         Assert.Equal(12, tree.Skills.Count);
         Assert.All(tree.Skills, skill => Assert.Equal(1, (int)skill.Value["version"]!));
         Assert.Empty(read.Findings);
-        Assert.Equal([304, 315, 317, 318, 323, 324, 325, 326, 327, 328, 333, 338], read.Skills.Keys.Select(id => id.Value).Order());
+        Assert.Equal(12, read.Catalog.Entries.Count);
+        Assert.Equal(new AbilityIdentity<SkillId>(new SkillId(338), "tumble", "tumble", AbilityStatus.Planned),
+            Assert.Single(read.Catalog.Entries, entry => entry.Status == AbilityStatus.Planned));
+        Assert.Equal([304, 315, 317, 318, 323, 324, 325, 326, 327, 328, 333], read.Skills.Keys.Select(id => id.Value).Order());
         Assert.Equal("b", Assert.Single(read.Skills[new SkillId(324)].Aliases));
         Assert.Equal("bs", Assert.Single(read.Skills[new SkillId(315)].Aliases));
         Assert.All(read.Skills.Values, skill => Assert.Equal(new ContentSource(tree.FileOf(skill.Id.Value)), skill.Source));
@@ -133,9 +136,9 @@ public sealed class SkillFileTests : IDisposable
         Assert.Equal("mechanics.effects[0].value", finding.Path);
         Assert.Contains("isn't valid Unicode", finding.Message);
         Assert.Equal(1, rules.DisabledSkills);
-        Assert.Equal(11, rules.Skills.Count);
-        Assert.False(rules.SkillRegistry.TryGetActiveSkill(SkillType.Bash, out _));
-        Assert.True(rules.SkillRegistry.TryGetActiveSkill(SkillType.Kick, out _));
+        Assert.Equal(10, rules.Skills.Count);
+        Assert.False(rules.SkillRegistry.TryGetActiveSkill(new SkillId(324), out _));
+        Assert.True(rules.SkillRegistry.TryGetActiveSkill(new SkillId(323), out _));
     }
 
     [Fact]
@@ -147,7 +150,7 @@ public sealed class SkillFileTests : IDisposable
         tree.Add("broken/no-version.json", new JsonObject { ["id"] = 900, ["name"] = "No version" });
         tree.Add("broken/text-version.json", new JsonObject { ["version"] = "1", ["id"] = 901, ["name"] = "Text version" });
         tree.Add("broken/version-99.json", new JsonObject { ["version"] = 99, ["id"] = 902, ["name"] = "Future" });
-        tree.Text("broken/repeated.json", "{\"version\":1,\"id\":903,\"ID\":903,\"name\":\"Repeated\"}");
+        tree.Text("broken/repeated.json", "{\"version\":1,\"id\":903,\"ID\":903,\"name\":\"Repeated\",\"slug\":\"repeated\",\"status\":\"active\"}");
         tree.Skill(333)["classRestrictions"]![0] = null;
         tree.Skill(323)["mechanics"]!["hitFormla"] = "return true";
         tree.Skill(323)["classRestrictions"]!.AsArray().Add(
@@ -210,7 +213,7 @@ public sealed class SkillFileTests : IDisposable
                                                        && finding.Path == "waitStateRounds");
         Assert.DoesNotContain(rules.Skills.GetAll(), skill => skill.Id.Value == 323);
         Assert.DoesNotContain(rules.Skills.GetAll(), skill => skill.Id.Value == 324);
-        Assert.Equal(10, rules.Skills.Count);
+        Assert.Equal(9, rules.Skills.Count);
     }
 
     [Fact]
@@ -237,7 +240,8 @@ public sealed class SkillFileTests : IDisposable
 
             Assert.Contains(linked.SkillFindings, finding => finding.File == "rules/skills/external"
                                                              && finding.Message == "is a link, which isn't followed");
-            Assert.Equal(12, linked.Skills.Count);
+            Assert.Equal(12, linked.Skills.Catalog.Entries.Count);
+            Assert.Equal(11, linked.Skills.Count);
             Assert.DoesNotContain(linked.Skills.GetAll(), skill => skill.Id.Value == 999);
         }
         finally

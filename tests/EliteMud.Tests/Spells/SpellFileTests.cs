@@ -233,7 +233,7 @@ public sealed class SpellFileTests : IDisposable
         spells.Move(3, "wards/divine/bless.json");
         spells.Rewrite(3, text => text.Replace("\"renewal\"", "\"renewel\""));
         spells.Text("broken/not-json.json", "{\n  \"version\": 1,\n  \"id\": 901,\n  \"name\": \"comma\",\n}");
-        spells.Text("broken/twice.json", """{"version": 1, "id": 902, "name": "twice", "manaCost": 5, "manaCost": 6}""");
+        spells.Text("broken/twice.json", """{"version": 1, "id": 902, "slug": "duplicate-field", "status": "active", "name": "twice", "manaCost": 5, "manaCost": 6}""");
         spells.Text("broken/list.json", """[{"version": 1, "id": 903, "name": "listed"}]""");
         spells.Text("broken/no-version.json", """{"id": 904, "name": "versionless"}""");
         spells.Text("broken/text-version.json", """{"version": "1", "id": 905, "name": "texted"}""");

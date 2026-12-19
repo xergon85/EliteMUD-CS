@@ -1,6 +1,8 @@
 {
   "version": 1,
   "id": 333,
+  "slug": "track",
+  "status": "active",
   "name": "track",
   "aliases": [],
   "description": "Find the path to a target creature or player",

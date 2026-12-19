@@ -1,6 +1,8 @@
 {
   "version": 1,
   "id": 16,
+  "slug": "cure-light",
+  "status": "active",
   "name": "cure light",
   "description": "Channels healing energy to restore minor wounds",
   "type": "Healing",

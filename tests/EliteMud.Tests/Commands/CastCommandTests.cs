@@ -676,8 +676,8 @@ public sealed class CastCommandTests : IDisposable
         {
             // The content's spells, and two numbered below 1
             var tree = SpellTree.Shipped();
-            tree.Add("nought.json", JsonNode.Parse("""{"version": 1, "id": 0, "name": "nought", "targetType": "Self"}""")!.AsObject());
-            tree.Add("negative.json", JsonNode.Parse("""{"version": 1, "id": -3, "name": "negative", "targetType": "Self"}""")!.AsObject());
+            tree.Add("nought.json", JsonNode.Parse("""{"version": 1, "id": 0, "slug": "nought", "status": "active", "name": "nought", "targetType": "Self"}""")!.AsObject());
+            tree.Add("negative.json", JsonNode.Parse("""{"version": 1, "id": -3, "slug": "negative", "status": "active", "name": "negative", "targetType": "Self"}""")!.AsObject());
             tree.WriteTo(content);
             var log = new FakeLogger();
 

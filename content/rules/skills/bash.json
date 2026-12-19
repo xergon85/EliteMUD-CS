@@ -1,6 +1,8 @@
 {
   "version": 1,
   "id": 324,
+  "slug": "bash",
+  "status": "active",
   "name": "bash",
   "aliases": [
     "b"

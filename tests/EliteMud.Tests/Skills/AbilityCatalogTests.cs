@@ -1,0 +1,220 @@
+using EliteMud.Tests.Server;
+using EliteMud.Tests.Ai;
+using System.Text.Json.Nodes;
+using EliteMud.Application.Affects;
+using EliteMud.Game;
+using EliteMud.Server;
+using EliteMud.Tests.Spells;
+using Microsoft.Extensions.Logging.Testing;
+
+namespace EliteMud.Tests.Skills;
+
+public sealed class AbilityCatalogTests
+{
+    [Theory]
+    [InlineData("description")]
+    [InlineData("mechanics")]
+    public void PlannedFilesRejectFieldsBeyondTheirIdentity(string field)
+    {
+        using var content = new SkillContent();
+        var skills = SkillTree.Shipped();
+        var hunt = skills.Add("future/hunt.json", Planned(334, "hunt", "Hunt"));
+        hunt[field] = field == "mechanics" ? new JsonObject() : JsonValue.Create("Follow a trail");
+
+        CheckSkillReport(content.Folder(skills), "rules/skills/future/hunt.json", field, "planned");
+
+        hunt.Remove(field);
+        Assert.Empty(ServerBootstrap.BuildRules(content.Folder(skills)).SkillFindings);
+    }
+
+    [Theory]
+    [InlineData("\"unknown\"")]
+    [InlineData("\"\"")]
+    [InlineData("\"1\"")]
+    [InlineData("1")]
+    public void StatusMustBeAnExplicitName(string written)
+    {
+        using var content = new SkillContent();
+        var skills = SkillTree.Shipped();
+        var hunt = skills.Add("hunt.json", Planned(334, "hunt", "Hunt"));
+        hunt["status"] = JsonNode.Parse(written);
+
+        CheckSkillReport(content.Folder(skills), "rules/skills/hunt.json", "status",
+            written == "1" ? "takes text" : "status must be active, planned or disabled");
+    }
+
+    [Theory]
+    [InlineData("slug")]
+    [InlineData("status")]
+    public void ExistingVersionOneFilesRequireEveryIdentityField(string field)
+    {
+        using var content = new SkillContent();
+        var skills = SkillTree.Shipped();
+        skills.Skill(323).Remove(field);
+
+        CheckSkillReport(content.Folder(skills), "rules/skills/kick.json", field,
+            field == "slug" ? "needs a nonblank slug" : "status must be active, planned or disabled");
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void DuplicateIdentityLeavesNeitherClaimAvailable(bool sameSlug, bool reverse)
+    {
+        using var content = new SkillContent();
+        var skills = SkillTree.Shipped();
+        var original = reverse ? "a/kick.json" : "z/kick.json";
+        var copy = reverse ? "z/copy.json" : "a/copy.json";
+        skills.Move(323, original);
+        skills.Add(copy, Planned(sameSlug ? 334 : 323, sameSlug ? "kick" : "hunt", "Copy"));
+
+        var rules = CheckSkillReport(content.Folder(skills), $"rules/skills/{copy}",
+            sameSlug ? "slug" : "id", $"rules/skills/{original}");
+        Assert.False(rules.SkillRegistry.IsAvailable(new SkillId(323)));
+        Assert.True(rules.SkillRegistry.IsAvailable(new SkillId(324)));
+    }
+
+    [Fact]
+    public void CureBlindCanKeepItsNumberWithoutTakingTheCurePrefix()
+    {
+        using var content = new SpellContent();
+        var spells = SpellTree.Shipped();
+        spells.Add("planned/cure-blind.json", Planned(14, "cure-blind", "cure blind"));
+
+        var rules = ServerBootstrap.BuildRules(content.Folder(spells));
+
+        Assert.Empty(rules.SpellFindings);
+        Assert.Equal(15, rules.SpellRegistry.Find("cure")!.Id.Value);
+        Assert.Null(rules.SpellRegistry.Find("14"));
+        Assert.Null(rules.SpellRegistry.Find("cure bli"));
+        Assert.Null(rules.SpellRegistry.Find("cure blind"));
+    }
+
+    [Theory]
+    [InlineData(1, "'armor'")]
+    [InlineData(3, "'bless'")]
+    [InlineData(5, "'burning hands' guard")]
+    [InlineData(15, "'cure'")]
+    [InlineData(16, "'cure light'")]
+    [InlineData(30, "'lightning bolt' guard")]
+    [InlineData(32, "'magic missile' guard")]
+    [InlineData(79, "'mind jab' guard")]
+    [InlineData(90, "'gravity focus' guard")]
+    public async Task AddingPlannedCureBlindPreservesEveryShippedCast(int id, string argument)
+    {
+        using var content = new SpellContent();
+        var spells = SpellTree.Shipped();
+        spells.Add("planned/cure-blind.json", Planned(14, "cure-blind", "cure blind"));
+        using var fixture = new BuffFixture();
+        using var game = new TestGame(fixture.World, new FixedRandom(20), admin: true,
+            content: content.Folder(spells, zones: false));
+        var caster = fixture.Player(game, "Caster", 90, id);
+        var actor = caster.Context.Player;
+        actor.HitPoints = 50;
+        actor.Mana = actor.MaxMana = 1000;
+        var guard = fixture.Guard();
+
+        foreach (var unavailable in new[] { "14", "'cure blind'", "'cure bl'" })
+        {
+            await game.Type(caster, $"cast {unavailable}");
+            Assert.Equal(["Sim Sala Bim Bam Bom???"], caster.Lines());
+            await game.Type(caster, $"setspell {unavailable} 80");
+            Assert.StartsWith("Unknown spell:", caster.Lines()[0]);
+        }
+
+        Assert.Equal(0, actor.GetSpell(new SpellId(14)));
+        await game.Type(caster, $"cast {argument}");
+        Assert.True(actor.Mana < 1000);
+        if (id is 1 or 3)
+        {
+            Assert.Contains(actor.Affects, affect => affect.Source == AffectSource.Spell(new SpellId(id)));
+        }
+        else if (id is 15 or 16)
+        {
+            Assert.True(actor.HitPoints > 50);
+        }
+        else
+        {
+            Assert.True(guard.HitPoints < guard.MaxHitPoints);
+        }
+    }
+
+    [Fact]
+    public void ActivatedIdentityNeedsMechanics()
+    {
+        using var content = new SkillContent();
+        var skills = SkillTree.Shipped();
+        skills.Remove(323);
+        var kick = skills.Add("planned/kick.json", Planned(323, "kick", "kick"));
+        var planned = ServerBootstrap.BuildRules(content.Folder(skills));
+        Assert.False(planned.SkillRegistry.IsAvailable(new SkillId(323)));
+        Assert.True(planned.Skills.Catalog.TryResolve("kick", out var id));
+
+        kick["status"] = "active";
+        CheckSkillReport(content.Folder(skills), "rules/skills/planned/kick.json", "mechanics", "mechanics");
+
+        var implemented = SkillTree.Shipped().Skill(323);
+        kick["mechanics"] = implemented["mechanics"]!.DeepClone();
+        var activated = ServerBootstrap.BuildRules(content.Folder(skills));
+        Assert.True(activated.Skills.Catalog.TryResolve("kick", out var same));
+        Assert.Equal(id, same);
+        Assert.True(activated.SkillRegistry.TryGetActiveSkill(same, out _));
+    }
+
+    [Fact]
+    public void DisabledFormulasGetTheSameValidationAsActiveFormulas()
+    {
+        using var content = new SkillContent();
+        var skills = SkillTree.Shipped();
+        var dodge = skills.Skill(318);
+        var original = dodge["mechanics"]!["activationFormula"]!.DeepClone();
+        dodge["mechanics"]!["activationFormula"] = "return noSuchVariable";
+        var activeError = CheckBrokenFormula(content.Folder(skills));
+
+        dodge["status"] = "disabled";
+        Assert.Equal(activeError, CheckBrokenFormula(content.Folder(skills)));
+
+        dodge["mechanics"]!["activationFormula"] = original;
+        var disabled = ServerBootstrap.BuildRules(content.Folder(skills));
+        ServerBootstrap.StopOnBrokenRules(disabled);
+        Assert.False(disabled.SkillRegistry.TryGetPassiveSkill(new SkillId(318), out _));
+
+        dodge["status"] = "active";
+        var reactivated = ServerBootstrap.BuildRules(content.Folder(skills));
+        ServerBootstrap.StopOnBrokenRules(reactivated);
+        Assert.True(reactivated.SkillRegistry.TryGetPassiveSkill(new SkillId(318), out _));
+    }
+
+    private static string CheckBrokenFormula(string root)
+    {
+        var rules = ServerBootstrap.BuildRules(root);
+        var error = Assert.Throws<ContentConfigurationException>(() => ServerBootstrap.StopOnBrokenRules(rules));
+        using var output = new StringWriter();
+        Assert.True(ServerBootstrap.ValidateContent(root, output) > 0);
+        const string field = "rules/skills/dodge.json, mechanics.activationFormula";
+        var line = Assert.Single(error.Message.Split('\n'), line => line.Contains(field)).Trim();
+        Assert.Contains("noSuchVariable", line);
+        Assert.Contains(line, output.ToString());
+        return line;
+    }
+
+    private static JsonObject Planned(int id, string slug, string name) =>
+        new() { ["version"] = 1, ["id"] = id, ["slug"] = slug, ["name"] = name, ["status"] = "planned" };
+
+    private static ServerBootstrap.LoadedRules CheckSkillReport(string root, string file, string field, string reason)
+    {
+        var rules = ServerBootstrap.BuildRules(root);
+        var finding = Assert.Single(rules.SkillFindings, finding => finding.File == file && finding.Path == field);
+        Assert.Contains(reason, finding.Detail);
+        var log = new FakeLogger();
+        ServerBootstrap.ReportSkills(rules, log);
+        Assert.Contains(log.Collector.GetSnapshot(), record => record.Message.Contains(finding.Detail));
+        using var output = new StringWriter();
+        Assert.True(ServerBootstrap.ValidateContent(root, output) > 0);
+        Assert.Contains($"{file}, {field}", output.ToString());
+        Assert.Contains(finding.Message, output.ToString());
+        return rules;
+    }
+}

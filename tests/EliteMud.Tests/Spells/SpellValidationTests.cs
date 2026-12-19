@@ -468,8 +468,8 @@ public sealed class SpellValidationTests : IDisposable
     [InlineData("""{"version": 2, "id": 990, "spells": []}""", "version", "is 2; a spell file is version 1")]
     [InlineData("""{"version": null, "id": 990}""", "version", "is null; a spell file is version 1")]
     [InlineData("""{"version": 1, "version": 1, "id": 990}""", "version", Twice)]
-    [InlineData("""{"version": 1, "name": "nameless"}""", "", "has no id")]
-    [InlineData("""{"version": 1, "id": 990, "name": "twice", "name": "again"}""", "name", Twice)]
+    [InlineData("""{"version": 1, "slug": "invalid", "status": "active", "name": "nameless"}""", "id", "has no id")]
+    [InlineData("""{"version": 1, "id": 990, "slug": "invalid", "status": "active", "name": "twice", "name": "again"}""", "name", Twice)]
     public void TheFile_IsChecked(string text, string path, string why)
     {
         var file = SpellTree.Shipped();
@@ -747,10 +747,10 @@ public sealed class SpellValidationTests : IDisposable
     /// and the file is out.
     /// </summary>
     [Theory]
-    [InlineData("""{"version": 1, "id": 990, "name": "\uD800"}""", "name", false)]
-    [InlineData("""{"version": 1, "id": 990, "\uD800": 1}""", "", true)]
-    [InlineData("""{"version": 1, "id": 990, "effects": [{"kind": "heal", "amount": "\uD800"}]}""", "effects[0].amount", false)]
-    [InlineData("""{"version": 1, "id": 990, "effects": [{"kind": "heal", "\uD800": 1}]}""", "effects[0]", false)]
+    [InlineData("""{"version": 1, "id": 990, "slug": "invalid", "status": "active", "name": "\uD800"}""", "name", false)]
+    [InlineData("""{"version": 1, "id": 990, "slug": "invalid", "status": "active", "name": "bad", "\uD800": 1}""", "", true)]
+    [InlineData("""{"version": 1, "id": 990, "slug": "invalid", "status": "active", "name": "bad", "effects": [{"kind": "heal", "amount": "\uD800"}]}""", "effects[0].amount", false)]
+    [InlineData("""{"version": 1, "id": 990, "slug": "invalid", "status": "active", "name": "bad", "effects": [{"kind": "heal", "\uD800": 1}]}""", "effects[0]", false)]
     public void TextThatIsNotUnicode_IsAnError_AtIt(string text, string path, bool name)
     {
         var file = SpellTree.Shipped();
@@ -793,7 +793,7 @@ public sealed class SpellValidationTests : IDisposable
         else
         {
             File.WriteAllBytes(path,
-                [.. "{\"version\": 1, \"id\": 990, \"description\": \""u8, 0xC3, 0x28, .. "\"}"u8]);
+                [.. "{\"version\": 1, \"id\": 990, \"slug\": \"invalid\", \"status\": \"active\", \"name\": \"bad\", \"description\": \""u8, 0xC3, 0x28, .. "\"}"u8]);
         }
 
         var read = ContentLoader.ReadSpells(content);
@@ -876,6 +876,7 @@ public sealed class SpellValidationTests : IDisposable
         copy.Remove("id");
         copy["Id"] = 3;
         copy["name"] = "bless copy";
+        copy["slug"] = "bless-copy";
         file.Add("copies/bless.json", copy);
         const string Again = "rules/spells/copies/bless.json";
 
@@ -891,8 +892,8 @@ public sealed class SpellValidationTests : IDisposable
     /// out.
     /// </summary>
     [Theory]
-    [InlineData("""{"version": 1, "Id": 3, "name": "\uD800"}""", "name", "is text that isn't valid Unicode, such as a lone \\uD800", "Id")]
-    [InlineData("""{"version": 1, "id": 3, "Id": 3}""", "id", Twice, "id")]
+    [InlineData("""{"version": 1, "Id": 3, "slug": "bad", "status": "active", "name": "\uD800"}""", "name", "is text that isn't valid Unicode, such as a lone \\uD800", "Id")]
+    [InlineData("""{"version": 1, "id": 3, "Id": 3, "slug": "bad", "status": "active", "name": "bad"}""", "id", Twice, "id")]
     public void ABrokenEntry_StillClaimsItsId(string text, string path, string why, string written)
     {
         var file = SpellTree.Shipped();
@@ -919,7 +920,7 @@ public sealed class SpellValidationTests : IDisposable
         var file = SpellTree.Shipped();
         for (var copy = 0; copy < 5; copy++)
         {
-            file.Add($"copy-{copy}.json", JsonNode.Parse("""{"version": 1, "id": 3, "name": "two\tparts\nof it"}""")!.AsObject());
+            file.Add($"copy-{copy}.json", JsonNode.Parse($$"""{"version": 1, "id": 3, "slug": "copy-{{copy}}", "status": "active", "name": "two\tparts\nof it"}""")!.AsObject());
         }
 
         var content = Content(file, zones: false);
@@ -945,10 +946,10 @@ public sealed class SpellValidationTests : IDisposable
     public void AnUnreadableId_IsNoId_InTheFinding()
     {
         var file = SpellTree.Shipped();
-        file.Add("x.json", JsonNode.Parse("""{"version": 1, "name": 7}""")!.AsObject());
+        file.Add("x.json", JsonNode.Parse("""{"version": 1, "slug": "bad", "status": "active", "name": 7}""")!.AsObject());
 
         var rules = Check(Content(file, zones: false),
-            [("rules/spells/x.json", "has no id"), ("rules/spells/x.json, name", "is 7; it takes text")], world: 1);
+            [("rules/spells/x.json, id", "has no id"), ("rules/spells/x.json, name", "is 7; it takes text")], world: 1);
 
         Assert.All(rules.SpellFindings, finding => Assert.Equal(At(finding), finding.Location));
     }

@@ -1,6 +1,8 @@
 {
   "version": 1,
   "id": 323,
+  "slug": "kick",
+  "status": "active",
   "name": "kick",
   "aliases": [],
   "description": "A powerful kick attack that can start or continue combat",

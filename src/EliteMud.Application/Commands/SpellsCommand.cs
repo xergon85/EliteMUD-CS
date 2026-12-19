@@ -17,11 +17,11 @@ public sealed class SpellsCommand(SpellMetadataRegistry spells) : ICommand
             return;
         }
 
-        var known = spells.GetAll()
-            .OrderBy(spell => spell.Id)
-            .Select(spell => (spell.Id, spell.Name, Percent: context.Actor.GetSpell(new SpellId(spell.Id))))
+        var known = spells.PracticeEntries()
+            .OrderBy(spell => spell.Id.Value)
+            .Select(spell => (spell.Id, spell.Name, spell.Status, Percent: context.Actor.GetSpell(spell.Id)))
             .Where(spell => spell.Percent > 0)
-            .Select(spell => $"#y{spell.Id,3} #r{spell.Name,-20} {PracticeList.HowGood(spell.Percent, 12)}")
+            .Select(spell => $"#y{spell.Id.Value,3} {PracticeList.AbilityName(spell.Name, spell.Status)} {PracticeList.HowGood(spell.Percent, 12)}")
             .ToList();
 
         PracticeList.Show(context, "These are the spells you know:", known);

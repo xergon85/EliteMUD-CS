@@ -1,6 +1,8 @@
 {
   "version": 1,
   "id": 328,
+  "slug": "parry",
+  "status": "active",
   "name": "parry",
   "aliases": [],
   "description": "Passively block incoming attacks with your shield, reducing damage taken",

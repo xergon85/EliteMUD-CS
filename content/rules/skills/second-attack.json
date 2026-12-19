@@ -1,6 +1,8 @@
 {
   "version": 1,
   "id": 304,
+  "slug": "second-attack",
+  "status": "active",
   "name": "second attack",
   "aliases": [],
   "description": "Passively attack twice per round during combat",

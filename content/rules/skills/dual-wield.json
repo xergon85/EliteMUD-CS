@@ -1,6 +1,8 @@
 {
   "version": 1,
   "id": 317,
+  "slug": "dual-wield",
+  "status": "active",
   "name": "dual wield",
   "aliases": [],
   "description": "Passively attack with your offhand weapon during combat",

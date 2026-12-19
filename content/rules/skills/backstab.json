@@ -1,6 +1,8 @@
 {
   "version": 1,
   "id": 315,
+  "slug": "backstab",
+  "status": "active",
   "name": "backstab",
   "aliases": [
     "bs"

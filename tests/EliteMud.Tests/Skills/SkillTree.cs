@@ -54,6 +54,7 @@ internal sealed class SkillTree
         var copy = Skill(id).DeepClone().AsObject();
         copy["id"] = copyId;
         copy["name"] = name;
+        copy["slug"] = "fixture-" + path.Replace("/", "-").Replace(".json", "");
         return Add(path, copy);
     }
 

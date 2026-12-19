@@ -1,6 +1,8 @@
 {
   "version": 1,
   "id": 5,
+  "slug": "burning-hands",
+  "status": "active",
   "name": "burning hands",
   "description": "A cone of searing flames erupts from your hands",
   "type": "Damage",

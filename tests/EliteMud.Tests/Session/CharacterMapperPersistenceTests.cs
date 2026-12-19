@@ -110,27 +110,34 @@ public class CharacterMapperPersistenceTests : IDisposable
     }
 
     [Fact]
-    public async Task HuntHasAnIdentityWithoutGameplay_AndSetSkillStillSavesTumble()
+    public async Task SavesPreservePlannedTumble_AndSetSkillCannotGrantIt()
     {
         using var content = new SkillContent();
         var root = content.Folder(SkillTree.Shipped(), zones: false);
         var registry = ServerBootstrap.BuildRules(root).SkillRegistry;
-        var hunt = new SkillId(334);
-        Assert.False(registry.IsAvailable(hunt));
-        Assert.False(registry.TryGetActiveSkill(hunt, out _));
-        Assert.False(registry.TryGetPassiveSkill(hunt, out _));
         var tumble = new SkillId(338);
         Assert.False(registry.TryGetActiveSkill(tumble, out _));
         Assert.False(registry.TryGetPassiveSkill(tumble, out _));
         var character = CreateCharacter("Hero", accountId: 1);
+        character.Skills = """{"338":75}""";
         var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, NullLogger.Instance);
         using var game = new TestGame(_worldState, new FixedRandom(20), admin: true, content: root);
         using var connection = game.Connect(player);
-        await game.Type(connection, "setskill tumble 73");
+        await game.Type(connection, "setskill");
+        Assert.DoesNotContain(connection.Lines(), line => line.Contains("tumble"));
+        await game.Type(connection, "setskill tumble 90");
+        Assert.Equal(["The tumble skill isn't available right now."], connection.Lines());
+        await game.Type(connection, "skills");
+        Assert.Contains(connection.Lines(), line => line.Contains("tumble*") && line.EndsWith("75%"));
+        game.Leave(connection);
+
         CharacterMapper.UpdateCharacterFromPlayerState(character, player);
-        Assert.Equal("""{"338":73}""", character.Skills);
+        Assert.Equal("""{"338":75}""", character.Skills);
         var loaded = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, NullLogger.Instance);
-        Assert.Equal(73, loaded.GetSkill(tumble));
+        Assert.Equal(75, loaded.GetSkill(tumble));
+        using var reconnected = game.Connect(loaded);
+        await game.Type(reconnected, "skills");
+        Assert.Contains(reconnected.Lines(), line => line.Contains("tumble*") && line.EndsWith("75%"));
     }
 
     [Fact]

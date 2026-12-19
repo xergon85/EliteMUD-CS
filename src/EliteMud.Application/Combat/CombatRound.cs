@@ -20,7 +20,17 @@ public sealed class CombatRound(
     SkillRegistry skills,
     ILogger<CombatRound> log)
 {
-    private const int MaxAttacks = 5;
+    private static readonly (SkillId Skill, int Difficulty, bool NeedsOffHand)[] ExtraAttacks =
+    [
+        (new SkillId(304), 120, false),
+        (new SkillId(326), 140, false),
+        (new SkillId(327), 160, false),
+        (new SkillId(317), 160, true)
+    ];
+
+    internal static IEnumerable<SkillId> ImplementedSkills => ExtraAttacks.Select(attack => attack.Skill);
+
+    private static int MaxAttacks => 1 + ExtraAttacks.Length;
 
     /// <param name="show">
     /// Called after each thing that happens and not at the end, since a later hit can move someone to another room
@@ -179,20 +189,13 @@ public sealed class CombatRound(
     /// </summary>
     private bool CanPerformExtraAttack(PlayerState player, int attackNumber)
     {
-        var (skill, difficulty) = attackNumber switch
-        {
-            2 => (new SkillId(304), 120),
-            3 => (new SkillId(326), 140),
-            4 => (new SkillId(327), 160),
-            5 => (new SkillId(317), 160),
-            _ => throw new ArgumentOutOfRangeException(nameof(attackNumber))
-        };
+        var (skill, difficulty, needsOffHand) = ExtraAttacks[attackNumber - 2];
         if (!skills.IsAvailable(skill))
         {
             return false;
         }
 
-        if (skill == new SkillId(317) && !player.Equipment.ContainsKey(EquipmentSlot.Hold))
+        if (needsOffHand && !player.Equipment.ContainsKey(EquipmentSlot.Hold))
         {
             return false;
         }

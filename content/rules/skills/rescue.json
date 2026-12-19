@@ -1,6 +1,8 @@
 {
   "version": 1,
   "id": 325,
+  "slug": "rescue",
+  "status": "active",
   "name": "rescue",
   "aliases": [],
   "description": "Heroically take over combat to protect an ally being attacked",

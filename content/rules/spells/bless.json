@@ -1,6 +1,8 @@
 {
   "version": 1,
   "id": 3,
+  "slug": "bless",
+  "status": "active",
   "name": "bless",
   "description": "Invokes divine favor to enhance combat prowess",
   "type": "Buff",

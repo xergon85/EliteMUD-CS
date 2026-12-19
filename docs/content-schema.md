@@ -349,6 +349,35 @@ Objects of type `Portal` use their `values` as: `[0]` destination room, `[1]` fl
 }
 ```
 
+## Ability identities
+
+Every skill and spell file is version 1 and requires an integer `id`, a
+nonblank `slug`, a nonblank `name` and an explicit `status`. Use the legacy
+ID for game actions and saved practice. Use the case-sensitive slug for
+builder references. Choose a stable slug such as `cure-light`. Neither the
+filename nor the display name supplies it. IDs and slugs must be unique
+within each kind, across all statuses. A conflict names both files and
+leaves both out.
+
+- `active` defines an implemented ability available for play.
+- `disabled` defines an implemented ability with the same mechanics and
+  validation as an active one. Restoring `active` makes it playable on restart.
+- `planned` accepts exactly `version`, `id`, `slug`, `name` and `status`.
+  Adding any other field is a validation error.
+
+For example, a version 1 file for an ability whose implementation is pending
+can contain only its identity.
+
+```json
+{ "version": 1, "id": 334, "slug": "hunt", "name": "Hunt", "status": "planned" }
+```
+
+Update earlier version 1 files with explicit slugs and statuses. The catalog
+resolves planned and disabled entries for builder references. Game actions,
+automatic skills and admin grants require an active implementation.
+Saved proficiency and gain times remain keyed as before. During development,
+`skills` and `spells` mark learned planned or disabled entries with a red `*`.
+
 ## Skills
 **Files:** `content/rules/skills/`, one skill per JSON file, such as `kick.json`.
 
@@ -360,7 +389,9 @@ changing that ID or the definition's meaning.
 {
   "version": 1,
   "id": 323,
+  "slug": "kick",
   "name": "kick",
+  "status": "active",
   "aliases": [],
   "description": "A powerful kick attack that can start or continue combat",
   "type": "Active",
@@ -386,7 +417,7 @@ changing that ID or the definition's meaning.
 ### Fields
 
 - `version` - Required integer `1`.
-- `id` - Required integer skill ID. IDs below 1 are warned and left out. A handler uses its existing `SkillType` ID;
+- `id` - Required integer skill ID. IDs below 1 are warned and left out. A handler uses its existing `SkillId`;
   a content file cannot add a new C# skill implementation.
 - `name` - Required nonblank canonical name. `aliases` is an optional list of alternate names. Names and aliases are
   looked up without regard to case; names take precedence over aliases, and collisions resolve by the lowest ID within
@@ -396,23 +427,27 @@ changing that ID or the definition's meaning.
 - `classRestrictions` - Optional list of class access entries. `class` is a stable class ID; `minLevel` may be `null`
   for a class that cannot learn the skill; `maxProficiency` and `difficulty` control the current training checks.
   Every named class must exist. A class may appear only once per skill.
-- `mechanics` - Optional object with the existing formulas, requirements, effects and note. Active skills can use
-  `damageFormula`, `damageMultiplierFormula` and `hitFormula`; passive skills can use `activationFormula` and
-  `effectFormula`. Formula inputs and rules are below under [Formulas](#formulas).
+- `mechanics` - Required for active and disabled skills. Include the formulas
+  used by the skill's implementation. Command skills can use `damageFormula`,
+  `damageMultiplierFormula` and `hitFormula`. Automatic skills can use
+  `activationFormula` and `effectFormula`. The four extra attacks use
+  CombatRound's legacy rolls and equipment check. Their recorded activation
+  formulas remain out of execution. See [Formulas](#formulas).
 - A requirement has `type`, `value` and `message`, and may have `implemented`. An effect has `type`, `target`,
   `effect`, `value` and `description`; current handlers own how those fields behave.
 
 ### Moving from `skills/skills.json`
 
-Move each existing entry to its own file under `content/rules/skills/`. Add integer `"version": 1` to each entry;
+Move each existing entry to its own file under `content/rules/skills/`. Add integer
+`"version": 1`, a stable slug and an explicit status to each entry;
 remove the old bundle's envelope and its description. Keep the entry's ID, names, aliases, mechanics, class
 restrictions, formulas and values. The retired `content/skills/skills.json` is reported once as an error and is never
 read, even when it is alongside the new files. It cannot supply or restore a missing or invalid skill.
 
 A missing or empty `rules/skills/` tree warns that there are no skill definitions; warnings alone pass `--validate`.
 Each missing or invalid definition is unavailable. Character saves keep their proficiency and gain time by ID, so
-restoring a file or moving it back makes the saved skill usable again without retraining. Tumble remains metadata-only;
-the four unused extra-attack activation formulas remain out of execution.
+restoring an active file makes the saved skill usable again without retraining.
+Tumble is planned. It appears in the list when already learned and cannot be granted.
 
 ### Checking the skill files
 
@@ -430,6 +465,7 @@ Error  Duplicate skill id   rules/skills/kick-copy.json, id (skill 323 'copy')  
 | `Malformed skill file` | error | The file can't be read, isn't JSON, isn't an object, or discovery found a link or inaccessible entry. That file is left out. |
 | `Malformed skill` | error | Missing or unsupported version, missing/invalid ID or name, unknown or repeated fields, wrong JSON types, repeated class restrictions, null collection items, or invalid text. The file is left out. |
 | `Duplicate skill id` | error | Every file that claims the same readable positive ID is told; none of those definitions counts, including a copy with another bad field. |
+| `Duplicate skill slug` | error | Every file that claims the same readable slug is told and left out. |
 | `Skill left out` | warning | The ID is below 1, or the tree is missing or empty. |
 
 Other readable files are still checked and loaded when one skill file is bad. A missing skill does not stop startup,
@@ -444,7 +480,9 @@ classes in loaded definitions remain fatal startup rules and are also reported b
 {
   "version": 1,
   "id": 16,
+  "slug": "cure-light",
   "name": "cure light",
+  "status": "active",
   "description": "Channels healing energy to restore minor wounds",
   "type": "Healing",
   "school": "Healing",
@@ -469,8 +507,8 @@ classes in loaded definitions remain fatal startup rules and are also reported b
 Each file is one spell, an object. Files can be in any folder under `rules/spells/` (`wards/divine/favor.json`),
 named as the builder likes: the game reads every `.json` file there, and neither the name nor the folder means
 anything to it. Moving or renaming a file changes nothing for players: a spell is its `id`. To make a new spell
-from an old one, copy its file anywhere under `rules/spells/` and give the copy a fresh positive `id` and its own
-`name`; nothing else needs to change. A link (to a folder or a file) isn't followed; it is an error at its path. A
+from an old one, copy its file anywhere under `rules/spells/` and give the copy a fresh positive `id`, its own
+`slug` and `name`. A link (to a folder or a file) isn't followed; it is an error at its path. A
 file or folder whose name starts with a dot is skipped, so the `._bless.json` files macOS leaves beside copied files
 aren't read. A `.json` name that isn't a regular file (a named pipe, a socket, a device) isn't opened; it is an
 error at its path.
@@ -482,7 +520,7 @@ error at its path.
   keeps its `id`, so characters keep knowing it. Two files with one `id` are both left out (see Checking the spell
   files).
 - `name` - legacy's name (`spells[]`, spellconst.c), which players type between quotes (`cast 'cure light'`). The start of
-  it works too; if several spells fit, the lowest `id` wins. There are no aliases.
+  it works too; if several playable spells fit, the lowest `id` wins. There are no aliases.
 - `minimumLevel` - for learning the spell. Casting it only takes knowing it.
 - `manaCost` - what a cast costs. Losing concentration costs half, rounded down.
 - `waitStateRounds` - combat rounds the caster waits, whether or not the spell works.
@@ -631,7 +669,7 @@ Through [#184](https://github.com/xergon85/EliteMUD-CS/pull/184) every spell was
 `{"version": 2, "description": ..., "spells": [...]}`. That file is no longer read: if it is there, it is one error,
 `spells/spells.json: is no longer read: each spell is a file of its own under rules/spells/ now`, and none of its
 spells counts, even one that has no file of its own. To move a spell, take its entry out of the list, add
-`"version": 1` beside its `id`, and write it as a file of its own; the fields stay as they are. Bless was:
+`"version": 1`, a stable slug and an explicit status, and write it as a file of its own. Bless was:
 
 ```json
 {
@@ -650,7 +688,9 @@ and is `content/rules/spells/bless.json`:
 {
   "version": 1,
   "id": 3,
+  "slug": "bless",
   "name": "bless",
+  "status": "active",
   "description": "Invokes divine favor to enhance combat prowess",
   ...
 }

@@ -1,6 +1,8 @@
 {
   "version": 1,
   "id": 15,
+  "slug": "cure-critic",
+  "status": "active",
   "name": "cure critic",
   "description": "Channels greater healing energy to restore critical wounds",
   "type": "Healing",
