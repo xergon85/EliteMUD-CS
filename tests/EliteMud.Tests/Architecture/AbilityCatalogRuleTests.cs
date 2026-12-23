@@ -61,7 +61,8 @@ public sealed class AbilityCatalogRuleTests
         character.Skills = """{"999":87}""";
         var loaded = CharacterMapper.ToPlayerState(
             character, 1, fixture.World, AffectDefinitions.Of(after.Service<SpellRegistry>()), NullLogger.Instance);
-        Assert.Equal(0, loaded.GetSkill(added));
+        Assert.Equal(87, loaded.GetSkill(added));
+        Assert.False(moved.SkillRegistry.IsAvailable(added));
         CharacterMapper.UpdateCharacterFromPlayerState(character, loaded);
         Assert.Equal("""{"999":87}""", character.Skills);
     }

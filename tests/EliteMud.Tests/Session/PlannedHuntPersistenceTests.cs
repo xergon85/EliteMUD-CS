@@ -1,17 +1,19 @@
 using EliteMud.Application.Affects;
 using EliteMud.Application.Session;
+using EliteMud.Application.Skills;
 using EliteMud.Application.Spells;
+using EliteMud.Data.Entities;
 using EliteMud.Game;
 using EliteMud.Tests.Server;
 using EliteMud.Tests.Spells;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging.Testing;
 
 namespace EliteMud.Tests.Session;
 
 public sealed class PlannedHuntPersistenceTests
 {
     [Fact]
-    public async Task ShippedHuntStaysOpaqueAcrossSaveAndReconnect()
+    public async Task ShippedHuntIsRememberedAndListedAcrossSaveAndReconnect_ButStaysUnavailable()
     {
         using var fixture = new BuffFixture();
         using var game = new TestGame(fixture.World, admin: true);
@@ -20,33 +22,45 @@ public sealed class PlannedHuntPersistenceTests
         Assert.Equal(334, hunt.Value);
         const string skills = """{"334":75}""";
         const string gainTimes = """{"334":"2026-01-23T12:34:56Z"}""";
+        var gained = new DateTime(2026, 1, 23, 12, 34, 56, DateTimeKind.Utc);
+        var log = new FakeLogger();
         var character = BuffFixture.Character(null);
         character.Skills = skills;
         character.LastSkillgainTimes = gainTimes;
 
-        var player = Load();
-        using (var connection = game.Connect(player))
+        for (var visit = 0; visit < 2; visit++)
         {
+            var player = Load(character);
+            Assert.Equal(75, player.GetSkill(hunt));
+            Assert.Equal(gained, player.GetAllSkillgainTimes()[hunt]);
+
+            using var connection = game.Connect(player);
             await game.Type(connection, "skills");
-            Assert.DoesNotContain(connection.Lines(), line => line.Contains("hunt"));
+            Assert.Contains(connection.Lines(), line => line.Contains("hunt*") && line.EndsWith("75%"));
+            await game.Type(connection, "setskill hunt 90");
+            Assert.Contains("Unknown skill: hunt", connection.Lines());
+            Assert.Equal(75, player.GetSkill(hunt));
             game.Leave(connection);
+
+            CharacterMapper.UpdateCharacterFromPlayerState(character, player);
+            Assert.Equal(skills, character.Skills);
+            Assert.Equal(gainTimes, character.LastSkillgainTimes);
         }
 
-        CharacterMapper.UpdateCharacterFromPlayerState(character, player);
-        Assert.Equal(skills, character.Skills);
-        Assert.Equal(gainTimes, character.LastSkillgainTimes);
+        Assert.Empty(log.Collector.GetSnapshot());
+        var registry = game.Service<SkillRegistry>();
+        Assert.False(registry.IsAvailable(hunt));
+        Assert.False(registry.TryGetActiveSkill(hunt, out _));
+        Assert.False(registry.TryGetPassiveSkill(hunt, out _));
 
-        var reloaded = Load();
-        Assert.Equal(0, reloaded.GetSkill(hunt));
-        Assert.False(reloaded.GetAllSkillgainTimes().ContainsKey(hunt));
-        using (var connection = game.Connect(reloaded))
-        {
-            await game.Type(connection, "skills");
-            Assert.DoesNotContain(connection.Lines(), line => line.Contains("hunt"));
-            game.Leave(connection);
-        }
+        var fresh = Load(BuffFixture.Character(null));
+        Assert.Equal(0, fresh.GetSkill(hunt));
+        Assert.Empty(fresh.GetAllSkills());
+        using var newcomer = game.Connect(fresh);
+        await game.Type(newcomer, "skills");
+        Assert.DoesNotContain(newcomer.Lines(), line => line.Contains("hunt"));
 
-        PlayerState Load() => CharacterMapper.ToPlayerState(character, 1, fixture.World,
-            AffectDefinitions.Of(game.Service<SpellRegistry>()), NullLogger.Instance);
+        PlayerState Load(Character saved) => CharacterMapper.ToPlayerState(saved, 1, fixture.World,
+            AffectDefinitions.Of(game.Service<SpellRegistry>()), log);
     }
 }

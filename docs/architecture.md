@@ -269,8 +269,9 @@ Control can change without changing either character. Losing the connection
 while switched releases the mob to its AI and leaves the original player
 character linkless. These are [design targets](vision/game-architecture/characters.md).
 
-Use stable IDs for [learned spells](intents/19-spell-id.md). A missing definition can
-make a spell unavailable while the character still remembers it. Keep old names and
+Use stable IDs for [learned spells](intents/19-spell-id.md) and
+[learned skills](intents/36-learned-skills-by-number.md). A missing definition can
+make either unavailable while the character still remembers it. Keep old names and
 numeric formats in the adapters that understand them.
 
 An **effect** is what happens on use. An **affect** is what remains on the character.

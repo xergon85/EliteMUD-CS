@@ -222,8 +222,9 @@ Keep class data repair separate from deciding how existing characters learn.
 
 The [shipped skill files](../../content/rules/skills/) and character saves
 use the legacy skill IDs. Files can move within that directory while
-retaining their identity. The save adapter restores the historical skill keys
-and keeps other numeric keys, including Hunt 334, in the stored data.
+retaining their identity. A character keeps any skill saved under its number,
+including planned Hunt 334. [Availability](../intents/36-learned-skills-by-number.md)
+is decided separately.
 
 | Legacy ID | Skill | Status | Gameplay path or gap |
 | ---: | --- | --- | --- |
