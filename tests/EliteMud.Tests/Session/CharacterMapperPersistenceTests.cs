@@ -140,18 +140,426 @@ public class CharacterMapperPersistenceTests : IDisposable
         Assert.Contains(reconnected.Lines(), line => line.Contains("tumble*") && line.EndsWith("75%"));
     }
 
-    [Fact]
-    public void LastRecognizedSkillKeyWinsInEachField()
+    /// <summary>The two fields hold their keys in opposite orders, so neither can borrow the other's winner.</summary>
+    [Theory]
+    [InlineData("Kick", "323")]
+    [InlineData("323", "Kick")]
+    public void LastRecognizedSkillKeyWinsInEachField(string first, string last)
     {
         var character = CreateCharacter("Hero", accountId: 1);
-        character.Skills = """{"Kick":25,"323":71,"0323":11,"+323":23,"334":87}""";
-        character.LastSkillgainTimes = """{"323":"2025-01-01T00:00:00Z","Kick":"2026-01-23T12:34:56Z","334":"2025-01-01T00:00:00Z"}""";
+        character.Skills = $$"""{"{{first}}":25,"{{last}}":71,"0323":11,"+323":23,"FireBreath":87}""";
+        character.LastSkillgainTimes =
+            $$"""{"{{last}}":"2025-01-01T00:00:00Z","{{first}}":"2026-01-23T12:34:56Z","0323":"2025-02-02T00:00:00Z","FireBreath":"2025-03-03T00:00:00Z"}""";
+
         var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, NullLogger.Instance);
-        Assert.Equal(0, player.GetSkill(new SkillId(334)));
-        Assert.False(player.GetAllSkillgainTimes().ContainsKey(new SkillId(334)));
+
+        Assert.Equal(71, Assert.Single(player.GetAllSkills()).Value);
+        Assert.Equal(71, player.GetSkill(new SkillId(323)));
+        Assert.Equal(Time, Assert.Single(player.GetAllSkillgainTimes()).Value);
         CharacterMapper.UpdateCharacterFromPlayerState(character, player);
-        Assert.Equal("""{"323":71,"0323":11,"+323":23,"334":87}""", character.Skills);
-        Assert.Equal("""{"323":"2026-01-23T12:34:56Z","334":"2025-01-01T00:00:00Z"}""", character.LastSkillgainTimes);
+        Assert.Equal("""{"323":71,"0323":11,"+323":23,"FireBreath":87}""", character.Skills);
+        Assert.Equal(
+            """{"323":"2026-01-23T12:34:56Z","0323":"2025-02-02T00:00:00Z","FireBreath":"2025-03-03T00:00:00Z"}""",
+            character.LastSkillgainTimes);
+    }
+
+    /// <summary>
+    /// A key written twice counts where it was last written, not where it first was. The fields repeat different keys,
+    /// so each has its own winner. An unrecognized key written twice is reported once and keeps its last value.
+    /// </summary>
+    [Theory]
+    [InlineData("Kick", "323")]
+    [InlineData("323", "Kick")]
+    public void ASkillKeyWrittenTwice_WinsWhereItWasLastWritten_InEachField_AcrossSqliteSaves(string one, string other)
+    {
+        var account = CreateAccount("testuser");
+        _dbContext.Accounts.Add(account);
+        _dbContext.SaveChanges();
+        var stored = CreateCharacter("TestPlayer", account.AccountId);
+        stored.Skills = $$"""{"{{one}}":25,"FireBreath":1,"{{other}}":71,"FireBreath":"2","{{one}}":90}""";
+        stored.LastSkillgainTimes =
+            $$"""{"{{other}}":"2025-01-01T00:00:00Z","FireBreath":1,"{{one}}":"2027-01-01T00:00:00Z","FireBreath":"later","{{other}}":"2026-01-23T12:34:56Z"}""";
+        _dbContext.Characters.Add(stored);
+        _dbContext.SaveChanges();
+        _dbContext.ChangeTracker.Clear();
+        var who = $"[Load] Character {stored.CharacterId} 'TestPlayer':";
+
+        for (var visit = 0; visit < 2; visit++)
+        {
+            var log = new FakeLogger();
+            var player = CharacterMapper.ToPlayerState(
+                _dbContext.Characters.Single(), 1, _worldState, TestAffects.Definitions, log);
+            _dbContext.ChangeTracker.Clear();
+
+            Assert.Equal(90, player.GetSkill(new SkillId(323)));
+            Assert.Equal(Time, player.GetAllSkillgainTimes()[new SkillId(323)]);
+            Assert.Equal(
+                [
+                    $"{who} Skills has no skill 'FireBreath'; kept as it was",
+                    $"{who} LastSkillgainTimes has no skill 'FireBreath'; kept as it was"
+                ],
+                Warnings(log));
+
+            CharacterMapper.UpdateCharacterFromPlayerState(_dbContext.Characters.Single(), player);
+            _dbContext.SaveChanges();
+            _dbContext.ChangeTracker.Clear();
+            var saved = _dbContext.Characters.Single();
+            _dbContext.ChangeTracker.Clear();
+            Assert.Equal("""{"323":90,"FireBreath":"2"}""", saved.Skills);
+            Assert.Equal("""{"323":"2026-01-23T12:34:56Z","FireBreath":"later"}""", saved.LastSkillgainTimes);
+        }
+    }
+
+    /// <summary>The order of repeated keys changes nothing about a known value that can't be read.</summary>
+    [Fact]
+    public void AMalformedKnownValue_MakesTheFieldUnreadable_EvenIfItsKeyIsWrittenAgain()
+    {
+        var character = CreateCharacter("TestPlayer", accountId: 1);
+        character.Skills = """{"Kick":"25","323":71,"Kick":90}""";
+        var log = new FakeLogger();
+
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, log);
+
+        Assert.Empty(player.GetAllSkills());
+        Assert.Contains("Skills can't be read (", Assert.Single(Warnings(log)));
+    }
+
+    /// <summary>
+    /// Hunt is no historical save name. Learning more of it after each reconnect replaces its one entry, and leaves the
+    /// others as they were.
+    /// </summary>
+    [Fact]
+    public void ASkillChangedAfterEveryReconnect_KeepsOneEntryAndItsGainTime_AcrossSqliteSaves()
+    {
+        var hunt = new SkillId(334);
+        var account = CreateAccount("testuser");
+        _dbContext.Accounts.Add(account);
+        _dbContext.SaveChanges();
+        var stored = CreateCharacter("TestPlayer", account.AccountId);
+        stored.Skills = """{"334":75,"323":40,"999":50,"FireBreath":20}""";
+        stored.LastSkillgainTimes =
+            """{"334":"2026-01-23T12:34:56Z","323":"2025-01-01T00:00:00Z","FireBreath":"2025-12-24T18:00:00+01:00"}""";
+        var gainTimes = stored.LastSkillgainTimes;
+        _dbContext.Characters.Add(stored);
+        _dbContext.SaveChanges();
+        _dbContext.ChangeTracker.Clear();
+
+        byte before = 75;
+        foreach (var percent in new byte[] { 90, 91, 60 })
+        {
+            var player = Load();
+            Assert.Equal(before, player.GetSkill(hunt));
+            Assert.Equal(Time, player.GetAllSkillgainTimes()[hunt]);
+
+            player.SetSkill(hunt, percent);
+            var character = _dbContext.Characters.Single();
+            CharacterMapper.UpdateCharacterFromPlayerState(character, player);
+            _dbContext.SaveChanges();
+            _dbContext.ChangeTracker.Clear();
+
+            var saved = _dbContext.Characters.Single();
+            _dbContext.ChangeTracker.Clear();
+            Assert.Equal($$"""{"334":{{percent}},"323":40,"999":50,"FireBreath":20}""", saved.Skills);
+            Assert.Equal(gainTimes, saved.LastSkillgainTimes);
+            before = percent;
+        }
+
+        Assert.Equal(before, Load().GetSkill(hunt));
+
+        PlayerState Load()
+        {
+            var character = _dbContext.Characters.Single();
+            _dbContext.ChangeTracker.Clear();
+            return CharacterMapper.ToPlayerState(
+                character, 1, _worldState, TestAffects.Definitions, NullLogger.Instance);
+        }
+    }
+
+    /// <summary>
+    /// The content has no skill 999. The character keeps it, and when it last improved, by its number, but can't use it
+    /// and isn't shown it.
+    /// </summary>
+    [Fact]
+    public async Task ASkillTheContentDoesntDefine_IsRemembered_ButNeitherListedNorPlayable()
+    {
+        var skill = new SkillId(999);
+        var character = CreateCharacter("TestPlayer", accountId: 1);
+        character.Skills = """{"999":80}""";
+        character.LastSkillgainTimes = """{"999":"2026-01-23T12:34:56Z"}""";
+        var log = new FakeLogger();
+
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, log);
+        CharacterMapper.UpdateCharacterFromPlayerState(character, player);
+        var loaded = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, log);
+
+        Assert.Empty(log.Collector.GetSnapshot());
+        Assert.Equal("""{"999":80}""", character.Skills);
+        Assert.Equal("""{"999":"2026-01-23T12:34:56Z"}""", character.LastSkillgainTimes);
+        foreach (var each in new[] { player, loaded })
+        {
+            Assert.Equal(80, each.GetSkill(skill));
+            Assert.Equal(Time, each.GetAllSkillgainTimes()[skill]);
+        }
+
+        using var game = new TestGame(_worldState);
+        var registry = game.Service<EliteMud.Application.Skills.SkillRegistry>();
+        Assert.False(registry.IsAvailable(skill));
+        Assert.False(registry.TryGetActiveSkill(skill, out _));
+        Assert.False(registry.TryGetPassiveSkill(skill, out _));
+        using var connection = game.Connect(loaded);
+        await game.Type(connection, "skills");
+        Assert.Equal(["These are the skills you know:"], connection.Lines());
+    }
+
+    /// <summary>Only a positive number written as a save writes it is a skill's number.</summary>
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-5")]
+    [InlineData("+323")]
+    [InlineData("0323")]
+    [InlineData(" 323")]
+    [InlineData("323.0")]
+    [InlineData("2147483648")]
+    public void ASkillKeyThatIsNoNumberAsSaved_IsWarnedAbout_AndKeptAsItWas(string key)
+    {
+        var character = CreateCharacter("TestPlayer", accountId: 1);
+        character.CharacterId = 7;
+        character.Skills = $$"""{"{{key}}":40}""";
+        character.LastSkillgainTimes = $$"""{"{{key}}":"2026-01-23T12:34:56Z"}""";
+        var log = new FakeLogger();
+
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, log);
+        CharacterMapper.UpdateCharacterFromPlayerState(character, player);
+
+        Assert.Empty(player.GetAllSkills());
+        Assert.Empty(player.GetAllSkillgainTimes());
+        Assert.Equal(
+            [
+                $"[Load] Character 7 'TestPlayer': Skills has no skill '{key}'; kept as it was",
+                $"[Load] Character 7 'TestPlayer': LastSkillgainTimes has no skill '{key}'; kept as it was"
+            ],
+            Warnings(log));
+        Assert.Equal($$"""{"{{key}}":40}""", character.Skills);
+        Assert.Equal($$"""{"{{key}}":"2026-01-23T12:34:56Z"}""", character.LastSkillgainTimes);
+    }
+
+    /// <summary>
+    /// Nobody knows a skill better than 100%. A save that says more loads as 100, and the warning says what it held.
+    /// </summary>
+    [Theory]
+    [InlineData("334", 334)]
+    [InlineData("2147483647", int.MaxValue)]
+    [InlineData("Kick", 323)]
+    public void ASkillSavedAbove100_IsWarnedAbout_AndLoadedAs100(string key, int number)
+    {
+        var character = CreateCharacter("TestPlayer", accountId: 1);
+        character.CharacterId = 7;
+        character.Skills = $$"""{"{{key}}":150}""";
+        var log = new FakeLogger();
+
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, log);
+
+        Assert.Equal(100, player.GetSkill(new SkillId(number)));
+        Assert.Equal(
+            [$"[Load] Character 7 'TestPlayer': Skills has skill {number} at 150; loaded as 100"], Warnings(log));
+        CharacterMapper.UpdateCharacterFromPlayerState(character, player);
+        Assert.Equal($$"""{"{{number}}":100}""", character.Skills);
+    }
+
+    /// <summary>
+    /// A number too large for a byte is corrected like any other above 100, and costs the character nothing else in
+    /// the field.
+    /// </summary>
+    [Theory]
+    [InlineData("256")]
+    [InlineData("300")]
+    [InlineData("123456789012345678901")]
+    public void ASkillSavedAboveAByte_IsLoadedAs100_AndTheOtherEntriesSurviveSqliteSaves(string percent)
+    {
+        var account = CreateAccount("testuser");
+        _dbContext.Accounts.Add(account);
+        _dbContext.SaveChanges();
+        var stored = CreateCharacter("TestPlayer", account.AccountId);
+        stored.Skills = $$"""{"334":{{percent}},"323":40,"FireBreath":20}""";
+        _dbContext.Characters.Add(stored);
+        _dbContext.SaveChanges();
+        _dbContext.ChangeTracker.Clear();
+        var who = $"[Load] Character {stored.CharacterId} 'TestPlayer':";
+        const string kept = "Skills has no skill 'FireBreath'; kept as it was";
+
+        var log = new FakeLogger();
+        var player = LoadAndSave(log);
+
+        Assert.Equal([$"{who} Skills has skill 334 at {percent}; loaded as 100", $"{who} {kept}"], Warnings(log));
+        AssertSkills(player);
+
+        var reloadLog = new FakeLogger();
+        AssertSkills(LoadAndSave(reloadLog));
+        Assert.Equal([$"{who} {kept}"], Warnings(reloadLog));
+
+        PlayerState LoadAndSave(FakeLogger to)
+        {
+            var loaded = CharacterMapper.ToPlayerState(
+                _dbContext.Characters.Single(), 1, _worldState, TestAffects.Definitions, to);
+            _dbContext.ChangeTracker.Clear();
+            CharacterMapper.UpdateCharacterFromPlayerState(_dbContext.Characters.Single(), loaded);
+            _dbContext.SaveChanges();
+            _dbContext.ChangeTracker.Clear();
+            return loaded;
+        }
+
+        void AssertSkills(PlayerState loaded)
+        {
+            Assert.Equal(2, loaded.GetAllSkills().Count);
+            Assert.Equal(100, loaded.GetSkill(new SkillId(334)));
+            Assert.Equal(40, loaded.GetSkill(new SkillId(323)));
+            Assert.Equal("""{"334":100,"323":40,"FireBreath":20}""", _dbContext.Characters.Single().Skills);
+            _dbContext.ChangeTracker.Clear();
+        }
+    }
+
+    /// <summary>What the number under an unrecognized key means is unknown, so it isn't corrected.</summary>
+    [Theory]
+    [InlineData("FireBreath", "300")]
+    [InlineData("0334", "256")]
+    [InlineData("FireBreath", "123456789012345678901")]
+    public void AnOversizedNumberUnderAnUnrecognizedSkillKey_IsKeptAsItWas_BesideKnownSkills(string key, string value)
+    {
+        var character = CreateCharacter("TestPlayer", accountId: 1);
+        character.CharacterId = 7;
+        character.Skills = $$"""{"323":40,"{{key}}":{{value}},"334":75}""";
+
+        for (var visit = 0; visit < 2; visit++)
+        {
+            var log = new FakeLogger();
+            var player = CharacterMapper.ToPlayerState(
+                character, 1, _worldState, TestAffects.Definitions, log);
+            CharacterMapper.UpdateCharacterFromPlayerState(character, player);
+
+            Assert.Equal(
+                [$"[Load] Character 7 'TestPlayer': Skills has no skill '{key}'; kept as it was"], Warnings(log));
+            Assert.Equal(2, player.GetAllSkills().Count);
+            Assert.Equal(40, player.GetSkill(new SkillId(323)));
+            Assert.Equal(75, player.GetSkill(new SkillId(334)));
+            Assert.Equal($$"""{"323":40,"334":75,"{{key}}":{{value}}}""", character.Skills);
+        }
+    }
+
+    /// <summary>
+    /// What an unrecognized key holds is never interpreted, so a value that is no percentage or time costs the
+    /// character nothing: the known entries load, and it is written back as it was.
+    /// </summary>
+    [Theory]
+    [InlineData("\"20\"", "\"later\"")]
+    [InlineData("-1", "20")]
+    [InlineData("null", "null")]
+    [InlineData("""  "\ud800\u0041"  """, """  "2025-12-24T18:00:00\u002B01:00"  """)]
+    [InlineData("""{"level":[20.50,"high"]}""", """{"at":[1,"later"]}""")]
+    public void AnUnrecognizedSkillKey_KeepsAnyValue_BesideKnownEntries_AcrossSqliteSaves(string value, string time)
+    {
+        (value, time) = (value.Trim(), time.Trim());
+        var account = CreateAccount("testuser");
+        _dbContext.Accounts.Add(account);
+        _dbContext.SaveChanges();
+        var stored = CreateCharacter("TestPlayer", account.AccountId);
+        stored.Skills = $$"""{"334":150,"323":40,"FireBreath":{{value}}}""";
+        stored.LastSkillgainTimes =
+            $$"""{"334":"2026-01-23T12:34:56Z","Kick":"2026-01-23T12:34:57Z","FireBreath":{{time}}}""";
+        _dbContext.Characters.Add(stored);
+        _dbContext.SaveChanges();
+        _dbContext.ChangeTracker.Clear();
+        var who = $"[Load] Character {stored.CharacterId} 'TestPlayer':";
+        string[] kept =
+        [
+            $"{who} Skills has no skill 'FireBreath'; kept as it was",
+            $"{who} LastSkillgainTimes has no skill 'FireBreath'; kept as it was"
+        ];
+
+        LoadSaveAndCheck([$"{who} Skills has skill 334 at 150; loaded as 100", .. kept]);
+        LoadSaveAndCheck(kept);
+
+        void LoadSaveAndCheck(string[] warnings)
+        {
+            var log = new FakeLogger();
+            var player = CharacterMapper.ToPlayerState(
+                _dbContext.Characters.Single(), 1, _worldState, TestAffects.Definitions, log);
+            _dbContext.ChangeTracker.Clear();
+
+            Assert.Equal(warnings, Warnings(log));
+            Assert.Equal(2, player.GetAllSkills().Count);
+            Assert.Equal(100, player.GetSkill(new SkillId(334)));
+            Assert.Equal(40, player.GetSkill(new SkillId(323)));
+            Assert.Equal(2, player.GetAllSkillgainTimes().Count);
+            Assert.Equal(Time, player.GetAllSkillgainTimes()[new SkillId(334)]);
+            Assert.Equal(Time.AddSeconds(1), player.GetAllSkillgainTimes()[new SkillId(323)]);
+
+            CharacterMapper.UpdateCharacterFromPlayerState(_dbContext.Characters.Single(), player);
+            _dbContext.SaveChanges();
+            _dbContext.ChangeTracker.Clear();
+            var saved = _dbContext.Characters.Single();
+            _dbContext.ChangeTracker.Clear();
+            Assert.Equal($$"""{"334":100,"323":40,"FireBreath":{{value}}}""", saved.Skills);
+            Assert.Equal(
+                $$"""{"334":"2026-01-23T12:34:56Z","323":"2026-01-23T12:34:57Z","FireBreath":{{time}}}""",
+                saved.LastSkillgainTimes);
+        }
+    }
+
+    /// <summary>A known skill's time that is no time still makes its field unreadable, and only that field.</summary>
+    [Fact]
+    public void AKnownSkillsGainTimeThatIsNoTime_MakesTheFieldUnreadable()
+    {
+        var character = CreateCharacter("TestPlayer", accountId: 1);
+        character.Skills = """{"334":75}""";
+        character.LastSkillgainTimes = """{"323":"2026-01-23T12:34:56Z","334":"later","FireBreath":"later"}""";
+        var log = new FakeLogger();
+
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, log);
+        CharacterMapper.UpdateCharacterFromPlayerState(character, player);
+
+        Assert.Empty(player.GetAllSkillgainTimes());
+        var warning = Assert.Single(Warnings(log));
+        Assert.Contains("LastSkillgainTimes can't be read (", warning);
+        Assert.Contains("$.334", warning);
+        Assert.Null(character.LastSkillgainTimes);
+        Assert.Equal("""{"334":75}""", character.Skills);
+    }
+
+    /// <summary>Only a whole number above 100 is corrected. Anything else that is no percentage can't be read.</summary>
+    [Theory]
+    [InlineData("-1")]
+    [InlineData("40.5")]
+    [InlineData("3e2")]
+    [InlineData("\"40\"")]
+    [InlineData("null")]
+    public void ASkillValueThatIsNoWholeNumber_MakesTheFieldUnreadable(string value)
+    {
+        var character = CreateCharacter("TestPlayer", accountId: 1);
+        character.Skills = $$"""{"334":{{value}},"323":40}""";
+        var log = new FakeLogger();
+
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, log);
+
+        Assert.Empty(player.GetAllSkills());
+        Assert.Contains("Skills can't be read (", Assert.Single(Warnings(log)));
+    }
+
+    [Fact]
+    public void SkillsSavedFrom0To100_LoadAndSaveAsTheyWere()
+    {
+        const string skills = """{"334":0,"335":1,"323":99,"336":100}""";
+        var character = CreateCharacter("TestPlayer", accountId: 1);
+        character.Skills = skills;
+        var log = new FakeLogger();
+
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, log);
+        CharacterMapper.UpdateCharacterFromPlayerState(character, player);
+
+        Assert.Empty(log.Collector.GetSnapshot());
+        Assert.Equal(4, player.GetAllSkills().Count);
+        Assert.Equal(0, player.GetAllSkills()[new SkillId(334)]);
+        Assert.Equal(100, player.GetSkill(new SkillId(336)));
+        Assert.Equal(skills, character.Skills);
     }
 
     [Fact]
@@ -175,8 +583,8 @@ public class CharacterMapperPersistenceTests : IDisposable
         character.Skills = JsonSerializer.Serialize(practice);
         character.LastSkillgainTimes = JsonSerializer.Serialize(gains);
         var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, NullLogger.Instance);
-        Assert.Equal(12, player.GetAllSkills().Count);
-        Assert.Equal(12, player.GetAllSkillgainTimes().Count);
+        Assert.Equal(13, player.GetAllSkills().Count);
+        Assert.Equal(13, player.GetAllSkillgainTimes().Count);
 
         CharacterMapper.UpdateCharacterFromPlayerState(character, player);
         _dbContext.Characters.Add(character);
@@ -375,7 +783,7 @@ public class CharacterMapperPersistenceTests : IDisposable
         _dbContext.SaveChanges();
         var stored = CreateCharacter("TestPlayer", account.AccountId);
         stored.Skills = """{"Kick":40,"999":50,"FireBreath":20}""";
-        stored.LastSkillgainTimes = """{"323":"2026-01-23T12:34:56Z","999":"2025-12-24T18:00:00Z"}""";
+        stored.LastSkillgainTimes = """{"323":"2026-01-23T12:34:56Z","FireBreath":"2025-12-24T18:00:00+01:00"}""";
         stored.Spells = """{"32":70,"Fireball":40}""";
         stored.LastSpellgainTimes =
             """{"Fireball":"2025-12-24T18:00:00+01:00","MagicMissile":"2026-01-23T12:34:56Z"}""";
@@ -397,15 +805,15 @@ public class CharacterMapperPersistenceTests : IDisposable
         var who = $"[Load] Character {stored.CharacterId} 'TestPlayer':";
         Assert.Equal(
             [
-                $"{who} Skills has no skill '999'; kept as it was",
                 $"{who} Skills has no skill 'FireBreath'; kept as it was",
-                $"{who} LastSkillgainTimes has no skill '999'; kept as it was",
+                $"{who} LastSkillgainTimes has no skill 'FireBreath'; kept as it was",
                 $"{who} Spells has no spell 'Fireball'; kept as it was",
                 $"{who} LastSpellgainTimes has no spell 'Fireball'; kept as it was"
             ],
             Warnings(log));
         Assert.Equal("""{"323":41,"999":50,"FireBreath":20}""", character.Skills);
-        Assert.Equal("""{"323":"2026-01-23T12:34:56Z","999":"2025-12-24T18:00:00Z"}""", character.LastSkillgainTimes);
+        Assert.Equal("""{"323":"2026-01-23T12:34:56Z","FireBreath":"2025-12-24T18:00:00+01:00"}""",
+            character.LastSkillgainTimes);
         Assert.Equal("""{"32":70,"Fireball":40}""", character.Spells);
         Assert.Equal("""{"32":"2026-01-23T12:34:56Z","Fireball":"2025-12-24T18:00:00+01:00"}""",
             character.LastSpellgainTimes);
@@ -496,6 +904,22 @@ public class CharacterMapperPersistenceTests : IDisposable
         Assert.Equal(
             [$"[Load] Character 7 'TestPlayer': Spells has spell {number} at 150; loaded as 100"], Warnings(log));
         Assert.Equal($$"""{"{{number}}":100}""", character.Spells);
+    }
+
+    /// <summary>Only skills correct a number too large for a byte. For spells it makes the field unreadable.</summary>
+    [Fact]
+    public void ASpellSavedAboveAByte_MakesTheFieldUnreadable()
+    {
+        var character = CreateCharacter("TestPlayer", accountId: 1);
+        character.Spells = """{"32":300,"Fireball":40}""";
+        var log = new FakeLogger();
+
+        var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, log);
+        CharacterMapper.UpdateCharacterFromPlayerState(character, player);
+
+        Assert.Empty(player.GetAllSpells());
+        Assert.Contains("Spells can't be read (", Assert.Single(Warnings(log)));
+        Assert.Null(character.Spells);
     }
 
     /// <summary>The names spells were saved under before they were saved by number.</summary>

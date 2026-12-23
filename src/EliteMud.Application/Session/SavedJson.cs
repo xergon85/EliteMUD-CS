@@ -12,7 +12,13 @@ internal sealed class SavedJson(Character character, ILogger log)
 {
     /// <summary>The field as <typeparamref name="T"/>; null if it is empty, or can't be read.</summary>
     /// <param name="instead">What loads instead, for the warning</param>
-    public T? Read<T>(string? json, string field, string instead = "none") where T : class
+    public T? Read<T>(string? json, string field, string instead = "none") where T : class =>
+        Read(json, field, text => JsonSerializer.Deserialize<T>(text), instead);
+
+    /// <summary>The field as <paramref name="parse"/> reads it; null if it is empty, or can't be read.</summary>
+    /// <param name="parse">Throws a <see cref="JsonException"/> for what can't be read</param>
+    /// <param name="instead">What loads instead, for the warning</param>
+    public T? Read<T>(string? json, string field, Func<string, T?> parse, string instead = "none") where T : class
     {
         if (string.IsNullOrWhiteSpace(json))
         {
@@ -21,7 +27,7 @@ internal sealed class SavedJson(Character character, ILogger log)
 
         try
         {
-            return JsonSerializer.Deserialize<T>(json);
+            return parse(json);
         }
         catch (JsonException error)
         {
