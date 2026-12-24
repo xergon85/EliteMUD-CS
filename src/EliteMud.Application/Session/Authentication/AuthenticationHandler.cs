@@ -9,6 +9,7 @@ namespace EliteMud.Application.Session.Authentication;
 /// <summary>
 /// Handles the complete authentication and character creation flow
 /// Manages state transitions from login through character selection/creation
+/// One per connection: its repositories hold that connection's database context
 /// </summary>
 public class AuthenticationHandler
 {
@@ -21,6 +22,9 @@ public class AuthenticationHandler
     private readonly ILogger<AuthenticationHandler> _log;
     private const int MaxCharactersPerAccount = 10;
     private const int MaxPasswordAttempts = 3;
+
+    /// <summary>The same for a living and a held name, so strangers don't learn that a character was deleted.</summary>
+    private const string NameTaken = "That name is already taken.\n";
 
     public AuthenticationHandler(
         IAccountRepository accountRepository,
@@ -76,8 +80,8 @@ public class AuthenticationHandler
     {
         var username = input.Trim();
         
-        // Validate username (3-16 characters, letters only)
-        if (username.Length < 3 || username.Length > 16 || !username.All(char.IsLetter))
+        // Validate username (3-16 characters, A to Z only: the letters the database compares ignoring case)
+        if (username.Length < 3 || username.Length > 16 || !username.All(char.IsAsciiLetter))
         {
             return (ConnectionState.GetAccountName, 
                 "Account name must be 3-16 letters only.\n" + _prompts.GetAccountNamePrompt(), 
@@ -91,8 +95,9 @@ public class AuthenticationHandler
         
         if (account != null)
         {
-            // Existing account - ask for password
+            // Existing account - ask for password. It is known by its stored spelling, however it was typed
             session.AccountId = account.AccountId;
+            session.AccountUsername = account.Username;
             return (ConnectionState.GetPassword, _prompts.GetPasswordPrompt(), session);
         }
         else
@@ -243,9 +248,16 @@ public class AuthenticationHandler
             PasswordHash = passwordHash
         };
 
-        account = await _accountRepository.CreateAsync(account, cancellationToken);
-        session.AccountId = account.AccountId;
+        var creation = await _accountRepository.CreateAsync(account, cancellationToken);
         session.PendingPassword = null;
+        if (creation is not AccountCreation.Created created)
+        {
+            // Someone registered the name while this player chose a password
+            session.AccountUsername = null;
+            return (ConnectionState.GetAccountName, NameTaken + _prompts.GetAccountNamePrompt(), session);
+        }
+
+        session.AccountId = created.Account.AccountId;
         session.Characters = new List<CharacterListItem>();
 
         return (ConnectionState.CharacterSelection, 
@@ -342,21 +354,18 @@ public class AuthenticationHandler
     {
         var name = input.Trim();
         
-        // Validate character name (3-16 letters only)
-        if (name.Length < 3 || name.Length > 16 || !name.All(char.IsLetter))
+        // Validate character name (3-16 letters, A to Z only as for accounts)
+        if (name.Length < 3 || name.Length > 16 || !name.All(char.IsAsciiLetter))
         {
             return (ConnectionState.GetCharacterName, 
                 "Character name must be 3-16 letters only.\n" + _prompts.GetCharacterNamePrompt(), 
                 session);
         }
 
-        // Check if character name is already taken
-        var existing = await _characterRepository.GetByNameAsync(name, cancellationToken);
-        if (existing != null)
+        // Say early that a name is taken; creating the character asks again
+        if (!await _characterRepository.IsNameFreeAsync(name, session.AccountId!.Value, cancellationToken))
         {
-            return (ConnectionState.GetCharacterName, 
-                "That name is already taken.\n" + _prompts.GetCharacterNamePrompt(), 
-                session);
+            return (ConnectionState.GetCharacterName, NameTaken + _prompts.GetCharacterNamePrompt(), session);
         }
 
         session.PendingCharacterName = name;
@@ -490,14 +499,21 @@ public class AuthenticationHandler
             BankGold = 0
         };
 
-        character = await _characterRepository.CreateAsync(character, cancellationToken);
-        session.SelectedCharacterId = character.CharacterId;
+        var creation = await _characterRepository.CreateAsync(character, cancellationToken);
 
         // Clear pending character creation data
         session.PendingCharacterName = null;
         session.PendingSex = null;
         session.PendingRace = null;
         session.PendingClass = null;
+
+        if (creation is not CharacterCreation.Created created)
+        {
+            // Someone took the name while this player chose sex, race and class
+            return (ConnectionState.GetCharacterName, NameTaken + _prompts.GetCharacterNamePrompt(), session);
+        }
+
+        session.SelectedCharacterId = created.Character.CharacterId;
 
         return (ConnectionState.ShowMotd, 
             _prompts.GetCharacterCreated() + _prompts.GetMotd(), 

@@ -44,7 +44,8 @@ namespace EliteMud.Data.Migrations
                     b.Property<string>("Username")
                         .IsRequired()
                         .HasMaxLength(16)
-                        .HasColumnType("TEXT");
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
 
                     b.HasKey("AccountId");
 
@@ -98,6 +99,9 @@ namespace EliteMud.Data.Migrations
                     b.Property<int>("Damroll")
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Description")
                         .HasColumnType("TEXT");
 
@@ -128,11 +132,6 @@ namespace EliteMud.Data.Migrations
 
                     b.Property<string>("InventoryJson")
                         .HasColumnType("TEXT");
-
-                    b.Property<bool>("IsDeleted")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER")
-                        .HasDefaultValue(false);
 
                     b.Property<DateTime?>("LastPlayed")
                         .HasColumnType("TEXT");
@@ -166,7 +165,8 @@ namespace EliteMud.Data.Migrations
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(16)
-                        .HasColumnType("TEXT");
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
 
                     b.Property<int>("PlayTimeMinutes")
                         .ValueGeneratedOnAdd()
@@ -210,7 +210,8 @@ namespace EliteMud.Data.Migrations
                     b.HasIndex("AccountId");
 
                     b.HasIndex("Name")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"DeletedAt\" IS NULL");
 
                     b.ToTable("Characters");
                 });

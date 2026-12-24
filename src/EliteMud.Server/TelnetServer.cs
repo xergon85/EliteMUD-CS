@@ -22,7 +22,6 @@ internal sealed class TelnetServer
     private readonly GameStateGate _gate;
     private int _nextConnectionId;
     private readonly ConnectionRegistry _connectionRegistry;
-    private readonly AuthenticationHandler _authHandler;
     private readonly IServiceProvider _serviceProvider;
     private readonly IpBanService _ipBanService;
     private readonly IWorldState _worldState;
@@ -37,7 +36,6 @@ internal sealed class TelnetServer
         PromptCatalog promptCatalog,
         CommandRouter commandRouter,
         ConnectionRegistry connectionRegistry,
-        AuthenticationHandler authHandler,
         IServiceProvider serviceProvider,
         IpBanService ipBanService,
         IWorldState worldState,
@@ -54,13 +52,15 @@ internal sealed class TelnetServer
         _promptCatalog = promptCatalog;
         _commandRouter = commandRouter;
         _connectionRegistry = connectionRegistry;
-        _authHandler = authHandler;
         _serviceProvider = serviceProvider;
         _ipBanService = ipBanService;
         _worldState = worldState;
         _affects = affects;
         _saveQueue = saveQueue;
     }
+
+    /// <summary>The port it listens on once running, also when it was given port 0 (tests).</summary>
+    internal int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
 
     public async Task RunAsync(CancellationToken cancellationToken)
     {
@@ -144,8 +144,10 @@ internal sealed class TelnetServer
         ConnectionContext? context = null;
         var sessionData = new SessionData { IpAddress = clientIp };
 
-        // Create a scope for this client connection to get scoped services
+        // Create a scope for this client connection to get scoped services: its own database context, which the login
+        // and the character repository use
         await using var scope = _serviceProvider.CreateAsyncScope();
+        var authHandler = scope.ServiceProvider.GetRequiredService<AuthenticationHandler>();
         var characterRepository = scope.ServiceProvider.GetRequiredService<ICharacterRepository>();
 
         try
@@ -184,7 +186,7 @@ internal sealed class TelnetServer
                     await session.SendAsync("\r\n", cancellationToken);
                 }
 
-                var (nextState, message, updatedSession) = await _authHandler.ProcessInputAsync(
+                var (nextState, message, updatedSession) = await authHandler.ProcessInputAsync(
                     line, 
                     sessionData, 
                     cancellationToken);

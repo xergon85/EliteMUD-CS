@@ -24,9 +24,8 @@ internal sealed class AdminPolicy
 
     public AdminPolicy(IEnumerable<string> adminAccounts)
     {
-        // Exact match, as logins identify accounts today: "Xergon" is a different account from "xergon", so
-        // ignoring case would let anyone register a look-alike and get admin. Revisit with #46.
-        _adminAccounts = new HashSet<string>(adminAccounts, StringComparer.Ordinal);
+        // Ignoring case, as account names are unique ignoring case: nobody can register a look-alike (#46)
+        _adminAccounts = new HashSet<string>(adminAccounts, StringComparer.OrdinalIgnoreCase);
     }
 
     public IReadOnlyCollection<string> AdminAccounts => _adminAccounts;

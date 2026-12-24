@@ -15,7 +15,8 @@ namespace EliteMud.Tests.Session;
 public sealed class LegacySkillResetTests : IDisposable
 {
     private const string Previous = "20261211182758_AddAliases";
-    private const string GainTime = "2026-01-23T12:34:56Z";
+    private const string Reset = "20261218120000_ResetLegacySkillIds";
+    private const string GainTime= "2026-01-23T12:34:56Z";
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("elitemud-skill-reset-");
 
     private readonly string _contentRoot;
@@ -34,7 +35,7 @@ public sealed class LegacySkillResetTests : IDisposable
     public void Upgrade_RemovesOnlyTheOldSkillsAndTimes_AndRunsOnlyOnce()
     {
         using var db = Open();
-        db.Database.Migrate(Previous);
+        MigrateTo(Previous);
         var numberKeys = new[] { "326", "327", "328", "329", "330", "360", "361", "362" };
         var nameKeys = new[] { "SecondAttack", "ThirdAttack", "FourthAttack", "DualWield", "Track", "Dodge", "Parry", "Tumble" };
         var keep = new[] { "315", "323", "324", "325", "999", "dodge", "0330" };
@@ -108,7 +109,7 @@ public sealed class LegacySkillResetTests : IDisposable
     public void Upgrade_PreservesKeysThatOnlyShareAnOldKeyPrefix(string key, bool unknownFirst)
     {
         using var db = Open();
-        db.Database.Migrate(Previous);
+        MigrateTo(Previous);
 
         var unknownSkill = $"\"{key}\\u0000more\":77";
         var oldSkill = $"\"{key}\":1";
@@ -135,7 +136,7 @@ public sealed class LegacySkillResetTests : IDisposable
     public void Upgrade_LeavesWhitespaceOnlyFieldsExactlyAsSaved(string skills, string times)
     {
         using var db = Open();
-        db.Database.Migrate(Previous);
+        MigrateTo(Previous);
         Row(db, "Whitespace", skills, times);
         db.SaveChanges();
         db.ChangeTracker.Clear();
@@ -160,7 +161,7 @@ public sealed class LegacySkillResetTests : IDisposable
     public void Upgrade_RefusesUnsafeData_AndPreservesBothRowsAndHistory(string field, string input, string reason)
     {
         using var db = Open();
-        db.Database.Migrate(Previous);
+        MigrateTo(Previous);
         var good = Row(db, "Good", """{"328":93}""", Fields(["Dodge"], GainTime));
         var bad = Row(db, "Bad", field == "Skills" ? input : "{}", field == "LastSkillgainTimes" ? input : null);
         db.SaveChanges();
@@ -210,13 +211,13 @@ public sealed class LegacySkillResetTests : IDisposable
     public void Downgrade_ToAddAliases_RequiresBackupAndLeavesDataAndHistoryIntact()
     {
         using var db = Open();
-        Start();
+        MigrateTo(Reset);
         var learned = Row(db, "Learned", """{"328":82}""", Fields(["328"], GainTime));
         db.SaveChanges();
         db.ChangeTracker.Clear();
         var history = db.Database.GetAppliedMigrations().ToArray();
 
-        var error = Assert.Throws<NotSupportedException>(() => db.Database.Migrate(Previous));
+        var error = Assert.Throws<NotSupportedException>(() => MigrateTo(Previous));
 
         Assert.Contains("Restore the database backup", error.Message);
         Assert.Equal(history, db.Database.GetAppliedMigrations());
@@ -232,8 +233,28 @@ public sealed class LegacySkillResetTests : IDisposable
     private static PlayerState Load(Character row) =>
         CharacterMapper.ToPlayerState(row, 1, RealWorld.State, TestAffects.Definitions, NullLogger.Instance);
 
-    private EliteMudDbContext Open() => new(new DbContextOptionsBuilder<EliteMudDbContext>()
-        .UseSqlite($"Data Source={Path.Combine(_folder.FullName, "elitemud.db")};Pooling=False").Options);
+    private EliteMudDbContext Open() => new RowsOfAnyVersion(Options);
+
+    private void MigrateTo(string migration)
+    {
+        using var db = new EliteMudDbContext(Options);
+        db.Database.Migrate(migration);
+    }
+
+    private DbContextOptions<EliteMudDbContext> Options => new DbContextOptionsBuilder<EliteMudDbContext>()
+        .UseSqlite($"Data Source={Path.Combine(_folder.FullName, "elitemud.db")};Pooling=False").Options;
+
+    /// <summary>
+    /// Reads and writes characters before and after the upgrade: it leaves out the column a later migration adds.
+    /// </summary>
+    private sealed class RowsOfAnyVersion(DbContextOptions<EliteMudDbContext> options) : EliteMudDbContext(options)
+    {
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+            modelBuilder.Entity<Character>().Ignore(character => character.DeletedAt);
+        }
+    }
 
     private static string Fields<T>(IEnumerable<string> keys, T value) =>
         JsonSerializer.Serialize(keys.ToDictionary(key => key, _ => value));

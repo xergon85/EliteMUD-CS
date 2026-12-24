@@ -70,7 +70,8 @@ public class Character
     public DateTime CreatedAt { get; set; }
     public DateTime? LastPlayed { get; set; }
     public int PlayTimeMinutes { get; set; } = 0;
-    public bool IsDeleted { get; set; } = false;
+    /// <summary>When the character was deleted (UTC), or null while it lives.</summary>
+    public DateTime? DeletedAt { get; set; }
 
     // Navigation properties
     public Account Account { get; set; } = null!;
