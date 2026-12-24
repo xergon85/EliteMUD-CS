@@ -51,18 +51,24 @@ A table, `CharacterAbilities`, replaces `Skills`, `LastSkillgainTimes`, `Spells`
   ability row has its key from the start, and `Update` would take it for a stored one.
 - **A save that meets another reads the character again,** also when both added the same
   ability. It forgets everything it had read first, then stores what the character knows now.
+  It does so once. If the second try fails too, the error reaches the save queue, which logs
+  it, answers that the save failed and doesn't skip a request that was already waiting. A
+  character deleted meanwhile is nothing to save, and no error.
 - **The database refuses bad values:** a proficiency outside 0 to 100, a kind that is
   neither skill nor spell, a number below 1, and a second row for the same ability. SQLite
-  keeps text in a number's column, so the type is checked too. A time that is no time is also
-  refused, since reading it would fail the whole login.
+  keeps text in a number's column, so the type is checked too. A time must be one the
+  game reads back as the same UTC time, since one it can't read would fail the whole login:
+  `yyyy-MM-dd HH:mm:ss` as EF Core writes it, with or without up to seven decimals, from year
+  1 to 9999. SQLite alone would also take year 0, a time without a date, a number and 30
+  February.
 - **An index on every character's name.** The check for a free name read every stored
   character, because the unique index covers only living ones. That unique index stays.
 
 ## Tests
 
 - `AbilityRowsTests`: quitting and logging in, the rows a save writes, skill 333 beside
-  spell 333, and an ability the content no longer has.
-- `AbilityRowsDatabaseTests`: refused values, saves that meet, and the query plan for names.
+  spell 333, an ability the content no longer has, and a save whose second try fails.
+- `AbilityRowsDatabaseTests`: refused values, accepted times, saves that meet, and the query plan for names.
 - `AbilityRowsMigrationTests`: the schema, the refusal, and the hand-written model.
 - `AbilityRowsStartupTests`: old and new databases at startup.
 

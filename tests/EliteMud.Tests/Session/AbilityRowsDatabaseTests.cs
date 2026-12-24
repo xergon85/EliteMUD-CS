@@ -52,6 +52,7 @@ public sealed class AbilityRowsDatabaseTests : IDisposable
     [InlineData("'skill', 'track', 50, NULL")]
     [InlineData("'skill', 333, 50, NULL")] // a second row for Track
     [InlineData("'skill', 334, 50, 'later'")]
+    [InlineData("'skill', 334, 50, 'now'")] // SQLite itself refuses to work this out in a check
     public void ABadRow_IsRefused_AndTheRowsThereAreUnchanged(string values)
     {
         Assert.Throws<SqliteException>(() => Execute(
@@ -80,6 +81,73 @@ public sealed class AbilityRowsDatabaseTests : IDisposable
                 $"({_thor}, 'skill', 1, 100, '2026-12-24 18:10:00'), ({_thor}, 'spell', 333, 0, NULL)");
 
         Assert.Equal("skill 1 100% 2026-12-24 18:10:00, skill 318 0%, skill 333 75%, spell 333 0%", Stored().AbilityRows());
+    }
+
+    /// <summary>SQLite can read many of these as a time, but the game can't, or not as the same one.</summary>
+    [Theory]
+    [InlineData("'0000-01-01 00:00:00'")]
+    [InlineData("'-001-01-01 00:00:00'")]
+    [InlineData("'10000-01-01 00:00:00'")]
+    [InlineData("'2026-02-30 12:00:00'")]
+    [InlineData("'2027-02-29 12:00:00'")]
+    [InlineData("'2026-13-01 12:00:00'")]
+    [InlineData("'2026-12-24 24:00:00'")]
+    [InlineData("'2026-12-24 18:10:60'")]
+    [InlineData("'18:10:00'")]
+    [InlineData("'2026-12-24'")]
+    [InlineData("'2026-12-24 18:10'")]
+    [InlineData("'2026-12-24T18:10:00'")]
+    [InlineData("'2026-12-24 18:10:00Z'")]
+    [InlineData("'2026-12-24 18:10:00+01:00'")]
+    [InlineData("'2026-12-24 18:10:00.'")]
+    [InlineData("'2026-12-24 18:10:00.12x'")]
+    [InlineData("'2026-12-24 18:10:00.12345678'")]
+    [InlineData("'2026-12-24 18:10:00' || char(0) || 'x'")]
+    [InlineData("'2026-12-24 18:10:00.5' || char(0) || 'x'")]
+    [InlineData("CAST('2026-12-24 18:10:00' AS BLOB)")]
+    [InlineData("0")]
+    [InlineData("2461033.5")]
+    [InlineData("''")]
+    public void ATimeTheGameCantReadBack_IsRefused(string time)
+    {
+        var added = Assert.Throws<SqliteException>(() => Execute(
+            "INSERT INTO CharacterAbilities (CharacterId, Kind, Number, Proficiency, ImprovedAt) " +
+            $"VALUES ({_thor}, 'skill', 334, 50, {time})"));
+        var changed = Assert.Throws<SqliteException>(() => Execute(
+            $"UPDATE CharacterAbilities SET ImprovedAt = {time} WHERE Number = 333"));
+
+        Assert.Contains("CK_CharacterAbilities_ImprovedAt", added.Message);
+        Assert.Contains("CK_CharacterAbilities_ImprovedAt", changed.Message);
+        Assert.Equal("skill 318 0%, skill 333 75%", Stored().AbilityRows());
+    }
+
+    [Fact]
+    public void EveryTimeTheGameWrites_IsAccepted_AndReadBackTheSame()
+    {
+        var second = new DateTime(2026, 12, 24, 18, 10, 0, DateTimeKind.Utc);
+        var times = new List<DateTime>
+        {
+            DateTime.MinValue, DateTime.MinValue.AddTicks(1), DateTime.MaxValue, DateTime.UtcNow, second,
+            new(2028, 2, 29, 23, 59, 59, DateTimeKind.Utc), new(2026, 12, 31, 0, 0, 0, DateTimeKind.Utc)
+        };
+        // One to seven decimals
+        for (var ticks = TimeSpan.TicksPerSecond / 10; ticks > 0; ticks /= 10)
+        {
+            times.Add(second.AddTicks(ticks));
+        }
+
+        var db = Open();
+        db.CharacterAbilities.AddRange(times.Select((time, index) => new CharacterAbility
+        {
+            CharacterId = _thor, Kind = CharacterAbility.Spell, Number = index + 1, Proficiency = 50, ImprovedAt = time
+        }));
+        db.SaveChanges();
+
+        Assert.Equal(14, times.Count);
+        Assert.Equal(
+            times.Select(time => (DateTime?)time),
+            Stored().Abilities.Where(row => row.Kind == CharacterAbility.Spell).OrderBy(row => row.Number)
+                .Select(row => row.ImprovedAt));
     }
 
     /// <summary>Both add Bash. The first save has it stored when the second comes to add it.</summary>

@@ -8,6 +8,7 @@ using EliteMud.Server;
 using EliteMud.Tests.Server;
 using EliteMud.Tests.Spells;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -25,6 +26,7 @@ public sealed class AbilityRowsTests : IDisposable
 
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("elitemud-ability-rows-");
     private readonly BuffFixture _fixture = new();
+    private readonly OtherWriter _meanwhile = new();
     private readonly TestGame _game;
     private readonly int _thor;
 
@@ -44,7 +46,7 @@ public sealed class AbilityRowsTests : IDisposable
         _thor = thor.CharacterId;
 
         _game = new TestGame(_fixture.World, new Ai.FixedRandom(50), admin: true, configure: services => services
-            .AddDbContext<EliteMudDbContext>(options => options.UseSqlite(Source))
+            .AddDbContext<EliteMudDbContext>(options => options.UseSqlite(Source).AddInterceptors(_meanwhile))
             .AddScoped<ICharacterRepository>(provider =>
                 new CharacterRepository(provider.GetRequiredService<EliteMudDbContext>())));
     }
@@ -164,6 +166,95 @@ public sealed class AbilityRowsTests : IDisposable
         Assert.False(_game.Service<SkillRegistry>().IsAvailable(unknown));
         Assert.False(_game.Service<SkillRegistry>().TryGetActiveSkill(unknown, out _));
         Assert.Equal(["These are the skills you know:"], (await ListedAsync(player)).Skills);
+    }
+
+    /// <summary>
+    /// Another writer removes Dodge before the save, and Track after the save has read Thor again. Both requests are made
+    /// before the first one's snapshot, so the second would be skipped if that snapshot counted as stored.
+    /// </summary>
+    [Fact]
+    public async Task ASaveWhoseSecondTryFails_AnswersFalse_AndTheWaitingRequestStillSaves()
+    {
+        var player = await KnowingTrackAndDodgeAsync();
+        _meanwhile.BeforeEachSave.Enqueue(() => Forget(Dodge.Value));
+        _meanwhile.BeforeEachSave.Enqueue(() =>
+        {
+            Forget(Track.Value);
+            player.SetProficiency(MagicMissile, 60); // learned after the failing save's snapshot
+        });
+        var queue = _game.Service<CharacterSaveQueue>();
+        Task<bool> failing, waiting;
+        using (await _game.Service<GameStateGate>().EnterAsync(CancellationToken.None))
+        {
+            failing = queue.QueueSaveAndWaitAsync(_thor, player);
+            waiting = queue.QueueSaveAndWaitAsync(_thor, player);
+        }
+
+        Assert.False(await failing);
+        Assert.True(await waiting);
+
+        Assert.Empty(_meanwhile.BeforeEachSave);
+        Assert.Single(SaveErrors());
+        Assert.Equal("skill 318 1%, skill 333 76%, spell 32 60%", Rows());
+    }
+
+    [Fact]
+    public async Task ACharacterDeletedBeforeTheSecondTryFails_IsNoError_AndStaysDeleted()
+    {
+        var player = await KnowingTrackAndDodgeAsync();
+        _meanwhile.BeforeEachSave.Enqueue(() => Forget(Dodge.Value));
+        _meanwhile.BeforeEachSave.Enqueue(() =>
+        {
+            Forget(Track.Value);
+            Execute("UPDATE Characters SET DeletedAt = '2026-12-24 12:00:00'");
+        });
+
+        await SaveAsync(player);
+
+        Assert.Empty(_meanwhile.BeforeEachSave);
+        Assert.Empty(SaveErrors());
+        using var database = Database();
+        Assert.NotNull(database.Characters.Single().DeletedAt);
+    }
+
+    /// <summary>Thor, saved with Track at 75% and Dodge at 0%, and since then 1% better at both.</summary>
+    private async Task<PlayerState> KnowingTrackAndDodgeAsync()
+    {
+        var player = Load();
+        player.SetProficiency(Track, 75);
+        player.SetProficiency(Dodge, 0);
+        await SaveAsync(player);
+        player.SetProficiency(Track, 76);
+        player.SetProficiency(Dodge, 1);
+        return player;
+    }
+
+    private string[] SaveErrors() => _game.Log.GetSnapshot()
+        .Select(line => line.Message).Where(line => line.StartsWith("[SaveQueue] Saving character")).ToArray();
+
+    private void Forget(int number) => Execute($"DELETE FROM CharacterAbilities WHERE Number = {number}");
+
+    private void Execute(string sql)
+    {
+        using var database = Database();
+        Assert.Equal(1, database.Database.ExecuteSqlRaw(sql));
+    }
+
+    /// <summary>What someone else writes to the file just before each of the save queue's writes, one for each.</summary>
+    private sealed class OtherWriter : SaveChangesInterceptor
+    {
+        public Queue<Action> BeforeEachSave { get; } = new();
+
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (BeforeEachSave.TryDequeue(out var write))
+            {
+                write();
+            }
+
+            return ValueTask.FromResult(result);
+        }
     }
 
     /// <summary>What <c>skills</c> and <c>spells</c> show the player, who is in the game only for that.</summary>

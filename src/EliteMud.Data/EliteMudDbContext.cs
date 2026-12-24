@@ -79,7 +79,10 @@ public class EliteMudDbContext : DbContext
             entity.Property(e => e.Number).ValueGeneratedNever();
 
             // SQLite keeps text in a number's column, and counts it as more than any number, so the type is checked too.
-            // One time that can't be read would fail the whole character's login
+            // One time that can't be read would fail the whole character's login, so only the form EF Core writes is
+            // taken: yyyy-MM-dd HH:mm:ss, with up to seven decimals. '+0 days' makes SQLite work the date out, so that
+            // 30 February comes back as another day. IS, since a check that comes to NULL passes. The two lengths
+            // differ for text with a NUL character in it
             entity.ToTable("CharacterAbilities", table =>
             {
                 table.HasCheckConstraint("CK_CharacterAbilities_Kind", "\"Kind\" IN ('skill', 'spell')");
@@ -88,7 +91,7 @@ public class EliteMudDbContext : DbContext
                 table.HasCheckConstraint("CK_CharacterAbilities_Proficiency",
                     "typeof(\"Proficiency\") = 'integer' AND \"Proficiency\" BETWEEN 0 AND 100");
                 table.HasCheckConstraint("CK_CharacterAbilities_ImprovedAt",
-                    "\"ImprovedAt\" IS NULL OR datetime(\"ImprovedAt\") IS NOT NULL");
+                    "\"ImprovedAt\" IS NULL OR (typeof(\"ImprovedAt\") = 'text' AND length(\"ImprovedAt\") = length(CAST(\"ImprovedAt\" AS BLOB)) AND substr(\"ImprovedAt\", 1, 4) >= '0001' AND datetime(substr(\"ImprovedAt\", 1, 19), '+0 days') IS substr(\"ImprovedAt\", 1, 19) AND (length(\"ImprovedAt\") = 19 OR (length(\"ImprovedAt\") BETWEEN 21 AND 27 AND substr(\"ImprovedAt\", 20, 1) = '.' AND substr(\"ImprovedAt\", 21) NOT GLOB '*[^0-9]*')))");
             });
         });
 

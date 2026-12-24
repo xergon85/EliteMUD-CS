@@ -46,7 +46,7 @@ namespace EliteMud.Data.Migrations
                 {
                     table.PrimaryKey("PK_CharacterAbilities", x => new { x.CharacterId, x.Kind, x.Number });
                     table.CheckConstraint("CK_CharacterAbilities_ImprovedAt",
-                        "\"ImprovedAt\" IS NULL OR datetime(\"ImprovedAt\") IS NOT NULL");
+                        "\"ImprovedAt\" IS NULL OR (typeof(\"ImprovedAt\") = 'text' AND length(\"ImprovedAt\") = length(CAST(\"ImprovedAt\" AS BLOB)) AND substr(\"ImprovedAt\", 1, 4) >= '0001' AND datetime(substr(\"ImprovedAt\", 1, 19), '+0 days') IS substr(\"ImprovedAt\", 1, 19) AND (length(\"ImprovedAt\") = 19 OR (length(\"ImprovedAt\") BETWEEN 21 AND 27 AND substr(\"ImprovedAt\", 20, 1) = '.' AND substr(\"ImprovedAt\", 21) NOT GLOB '*[^0-9]*')))");
                     table.CheckConstraint("CK_CharacterAbilities_Kind", "\"Kind\" IN ('skill', 'spell')");
                     table.CheckConstraint("CK_CharacterAbilities_Number",
                         "typeof(\"Number\") = 'integer' AND \"Number\" BETWEEN 1 AND 2147483647");

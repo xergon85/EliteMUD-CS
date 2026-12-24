@@ -144,10 +144,14 @@ public class CharacterRepository : ICharacterRepository
             {
                 await _context.SaveChangesAsync(cancellationToken);
             }
-            catch (DbUpdateConcurrencyException)
+            catch (DbUpdateException again) when (ChangedMeanwhile(again))
             {
-                // If it fails again, just give up to avoid infinite loops
-                // The next auto-save will catch it
+                // One retry is enough. Nothing was stored, so the caller has to know, unless the character was deleted
+                if (await _context.Characters.AnyAsync(
+                        c => c.CharacterId == character.CharacterId && c.DeletedAt == null, cancellationToken))
+                {
+                    throw;
+                }
             }
         }
     }
