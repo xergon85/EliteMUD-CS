@@ -11,7 +11,7 @@ public sealed class PlayerNameValidator
 
         foreach (var character in name)
         {
-            if (!char.IsLetter(character))
+            if (!char.IsAsciiLetter(character))
             {
                 return false;
             }

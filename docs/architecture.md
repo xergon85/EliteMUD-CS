@@ -274,6 +274,10 @@ Use stable IDs for [learned spells](intents/19-spell-id.md) and
 make either unavailable while the character still remembers it. Keep old names and
 numeric formats in the adapters that understand them.
 
+A name means one account or one living character, whatever its case. `CharacterNameRule`
+owns who may use a character's name, also after it is deleted
+([unique names](intents/37-unique-names.md)). Each connection has its own database context.
+
 An **effect** is what happens on use. An **affect** is what remains on the character.
 Bless contributes two bonuses with one timer. Its source identifies what is active.
 Its origin records what last gave it. Gear and affects each supply their own bonuses.

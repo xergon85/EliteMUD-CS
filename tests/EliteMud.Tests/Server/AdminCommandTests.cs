@@ -57,17 +57,21 @@ public sealed class AdminCommandTests : IDisposable
         Assert.True(secret.Ran);
     }
 
-    [Fact]
-    public async Task LookAlikeAccount_IsNotAdmin()
+    [Theory]
+    [InlineData("xergon", true)]
+    [InlineData("Xergon", true)]
+    [InlineData("xergonn", false)]
+    [InlineData("xergo", false)]
+    public async Task TheAdminList_IgnoresCase_ButNotAnotherName(string account, bool admin)
     {
-        // Accounts are told apart by case today (#46): "Xergon" is someone else's account, not the admin's
+        // Account names are unique ignoring case (#46), so "Xergon" can only be the admin's own account
         var secret = new SecretHandler();
-        var router = new CommandRouter(new ICommandHandler[] { secret }, new AdminPolicy(new[] { "xergon" }));
+        var router = new CommandRouter(new ICommandHandler[] { secret }, new AdminPolicy(new[] { "XERGON" }));
 
-        var outcome = await router.HandleAsync(new CommandRequest("secret", null, null), Context("Xergon"), CancellationToken.None);
+        var outcome = await router.HandleAsync(new CommandRequest("secret", null, null), Context(account), CancellationToken.None);
 
-        Assert.Equal(CommandOutcome.Unknown, outcome);
-        Assert.False(secret.Ran);
+        Assert.Equal(admin ? CommandOutcome.Continue : CommandOutcome.Unknown, outcome);
+        Assert.Equal(admin, secret.Ran);
     }
 
     [Fact]

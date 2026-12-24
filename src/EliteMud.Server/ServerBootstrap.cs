@@ -150,14 +150,15 @@ internal static class ServerBootstrap
             .AddDbContext<EliteMudDbContext>(options =>
                 options.UseSqlite(connectionString))
 
-            // Repositories
+            // Repositories, and the clock that decides how long a deleted character's name is held
+            .AddSingleton(TimeProvider.System)
             .AddScoped<IAccountRepository, AccountRepository>()
             .AddScoped<ICharacterRepository, CharacterRepository>()
 
             // Services
             .AddSingleton<IPasswordService, PasswordServiceAdapter>()
             .AddSingleton<IpBanService>(new IpBanService(banDurationMinutes: 15, maxFailedAttempts: 3))
-            .AddSingleton<AuthenticationHandler>()
+            .AddScoped<AuthenticationHandler>() // one per connection, as the database context it uses
             .AddSingleton<ActMessageService>()
             .AddSingleton<ActMessenger>()
             .AddSingleton<PathfindingService>()
@@ -168,7 +169,8 @@ internal static class ServerBootstrap
 
             // Commands and other services
             .AddCommandHandlers()
-            .BuildServiceProvider();
+            // Refuses a singleton that holds a scoped service, such as a database context every connection would share
+            .BuildServiceProvider(validateScopes: true);
 
         // Ensure database is created and migrated
         using (var scope = services.CreateScope())
@@ -181,13 +183,12 @@ internal static class ServerBootstrap
         var commandRouter = services.GetRequiredService<CommandRouter>();
         var promptCatalog = services.GetRequiredService<PromptCatalog>();
         var connectionRegistry = services.GetRequiredService<ConnectionRegistry>();
-        var authHandler = services.GetRequiredService<AuthenticationHandler>();
         var ipBanService = services.GetRequiredService<IpBanService>();
         var tickService = services.GetRequiredService<GameTickService>();
         var saveQueue = services.GetRequiredService<CharacterSaveQueue>();
 
         var server = new TelnetServer(IPAddress.Any, port, promptCatalog, commandRouter, connectionRegistry,
-            authHandler, services, ipBanService, worldState, services.GetRequiredService<AffectDefinitions>(), saveQueue,
+            services, ipBanService, worldState, services.GetRequiredService<AffectDefinitions>(), saveQueue,
             services.GetRequiredService<GameStateGate>(),
             services.GetRequiredService<ILogger<TelnetServer>>(), services.GetRequiredService<ILogger<TelnetSession>>());
         return (server, tickService, services.GetRequiredService<InputPulse>());

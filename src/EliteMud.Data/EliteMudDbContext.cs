@@ -5,6 +5,9 @@ namespace EliteMud.Data;
 
 public class EliteMudDbContext : DbContext
 {
+    /// <summary>SQLite's comparison ignoring case, for A to Z only: the letters a name may have.</summary>
+    private const string IgnoreCase = "NOCASE";
+
     public DbSet<Account> Accounts => Set<Account>();
     public DbSet<Character> Characters => Set<Character>();
     public DbSet<CharacterEquipmentItem> CharacterEquipment => Set<CharacterEquipmentItem>();
@@ -22,7 +25,7 @@ public class EliteMudDbContext : DbContext
         {
             entity.HasKey(e => e.AccountId);
             entity.HasIndex(e => e.Username).IsUnique();
-            entity.Property(e => e.Username).HasMaxLength(16).IsRequired();
+            entity.Property(e => e.Username).HasMaxLength(16).IsRequired().UseCollation(IgnoreCase);
             entity.Property(e => e.PasswordHash).IsRequired();
             entity.Property(e => e.CreatedAt).IsRequired();
             entity.Property(e => e.IsActive).HasDefaultValue(true);
@@ -38,9 +41,10 @@ public class EliteMudDbContext : DbContext
         modelBuilder.Entity<Character>(entity =>
         {
             entity.HasKey(e => e.CharacterId);
-            entity.HasIndex(e => e.Name).IsUnique();
+            // Living characters only: CharacterNameRule decides about the names of deleted ones
+            entity.HasIndex(e => e.Name).IsUnique().HasFilter("\"DeletedAt\" IS NULL");
             entity.HasIndex(e => e.AccountId);
-            entity.Property(e => e.Name).HasMaxLength(16).IsRequired();
+            entity.Property(e => e.Name).HasMaxLength(16).IsRequired().UseCollation(IgnoreCase);
             entity.Property(e => e.Race).IsRequired();
             entity.Property(e => e.CharacterClass).IsRequired();
             entity.Property(e => e.Level).HasDefaultValue(1);
@@ -49,7 +53,6 @@ public class EliteMudDbContext : DbContext
             entity.Property(e => e.BankGold).HasDefaultValue(0);
             entity.Property(e => e.Alignment).HasDefaultValue(0);
             entity.Property(e => e.PlayTimeMinutes).HasDefaultValue(0);
-            entity.Property(e => e.IsDeleted).HasDefaultValue(false);
             entity.Property(e => e.CreatedAt).IsRequired();
 
             // One-to-many relationship with Equipment

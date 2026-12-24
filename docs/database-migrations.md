@@ -72,3 +72,10 @@ character progress back to the time of the backup.
 ```sh
 sqlite3 elitemud.db '.restore /path/to/backup/elitemud-before-skill-ids.db'
 ```
+
+## Back up before names ignore case
+
+The [unique names](intents/37-unique-names.md) migration can't be undone either. Back up,
+check and restore as above, with a file name of its own. If two accounts or two living
+characters have names that differ only by case, the first startup stops with
+`UNIQUE constraint failed` and leaves the data and migration history intact.

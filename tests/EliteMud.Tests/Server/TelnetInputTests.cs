@@ -56,13 +56,15 @@ public sealed class TelnetInputTests : IDisposable
         Assert.Equal("north", await reading);
     }
 
-    [Fact]
-    public async Task AccountNameAndPassword_InOneWrite_LogIn()
+    [Theory]
+    [InlineData("tester")]
+    [InlineData("TESTER")] // the same account, known by its stored spelling
+    public async Task AccountNameAndPassword_InOneWrite_LogIn(string typed)
     {
         await ConnectAsync();
         await using var login = new Login();
 
-        await SendAsync("tester\r\nsecret\r\n");
+        await SendAsync($"{typed}\r\nsecret\r\n");
 
         // As TelnetServer's login loop does: one line per call, each to the authentication handler
         var session = new SessionData { State = ConnectionState.GetAccountName };
