@@ -16,7 +16,7 @@ A legacy catalog entry can represent unfinished or immortal-only content.
 
 Spell files use legacy spell IDs. The snapshot predates the move to individual files in [#185](https://github.com/xergon85/EliteMUD-CS/pull/185).
 The [spell registry](../../src/EliteMud.Application/Spells/SpellRegistry.cs) exposes castable entries
-to `cast` and `setspell`. For proposed jobs, see [mechanic coverage](../plans/spell-jobs.md#which-mechanics-cover-the-most-spells).
+to `cast`. The admin command `skillset` also finds planned and disabled entries. For proposed jobs, see [mechanic coverage](../plans/spell-jobs.md#which-mechanics-cover-the-most-spells).
 
 For planned spells the last column describes **legacy behavior or a porting question**.
 Implementation stays empty until the port exists. Check registrations in
@@ -261,7 +261,7 @@ is decided separately.
 | 330 | Two-Handed Weapon | Planned | — |
 | 331 | Poison Blade | Planned | — |
 | 332 | Battle Tactics | Planned | — |
-| 333 | Track | Playable | `track` command finds the next direction toward a named target. Current `setskill` name lookup omits Track. |
+| 333 | Track | Playable | `track` command finds the next direction toward a named target. |
 | 334 | Hunt | Planned | — |
 | 335 | Archery | Planned | — |
 | 336 | Sail | Planned | — |

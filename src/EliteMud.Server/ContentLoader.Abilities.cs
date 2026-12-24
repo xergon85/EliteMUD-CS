@@ -1,12 +1,23 @@
 using System.Text.Json;
+using EliteMud.Application.Skills;
+using EliteMud.Application.Spells;
+using EliteMud.Application.World.Validation;
 using EliteMud.Game;
 
 namespace EliteMud.Server;
 
 internal static partial class ContentLoader
 {
-    private sealed record AbilityFileIdentity(
-        int? Id, string? Slug, string? Name, AbilityStatus? Status, string File, string IdAt, string SlugAt)
+    /// <summary>Two abilities, of one kind or of both, that share a number, slug or name: the server doesn't start.</summary>
+    internal const string AbilityClash = "Abilities clash";
+
+    /// <summary>
+    /// What a skill or spell file says it is, as far as it can be read, and where. A file left out for another mistake
+    /// still claims it.
+    /// </summary>
+    internal sealed record AbilityFileIdentity(
+        int? Id, string? Slug, string? Name, AbilityStatus? Status, string Kind, string File,
+        string IdAt, string SlugAt, string NameAt)
     {
         public AbilityIdentity<TId> ToEntry<TId>(TId id) where TId : struct =>
             new(id, Slug!, Name!, Status!.Value);
@@ -20,7 +31,8 @@ internal static partial class ContentLoader
             return ReadAbilityIdentity(fields, file, kind);
         }
 
-        return new AbilityFileIdentity(fields.AbilityId(report: false), null, null, null, file, fields.At("id"), "slug");
+        return new AbilityFileIdentity(
+            fields.AbilityId(report: false), null, null, null, kind, file, fields.At("id"), "slug", "name");
     }
 
     private static AbilityFileIdentity ReadAbilityIdentity(JsonFields fields, string file, string kind)
@@ -48,44 +60,66 @@ internal static partial class ContentLoader
             fields.Error(fields.At("status"), "status must be active, planned or disabled");
         }
 
-        return new AbilityFileIdentity(claimedId, slug, name, status, file, fields.At("id"), fields.At("slug"));
+        return new AbilityFileIdentity(claimedId, slug, name, status, kind, file,
+            fields.At("id"), fields.At("slug"), fields.At("name"));
     }
 
-    private static HashSet<string> ConflictingAbilities(
-        IEnumerable<AbilityFileIdentity> claims, string kind,
-        Action<AbilityFileIdentity, string, string, string> report)
+    /// <summary>
+    /// The files of one kind that share an id or a slug, which its catalog can hold once. None of them is loaded, so
+    /// --validate can go on; <see cref="AbilityClashes"/> tells them, and startup stops.
+    /// </summary>
+    private static HashSet<string> RepeatedFiles(IReadOnlyList<AbilityFileIdentity> claims)
     {
-        var files = new HashSet<string>(StringComparer.Ordinal);
-        Check("id", claims.Where(claim => claim.Id is >= 1).GroupBy(claim => claim.Id!.Value),
-            claim => claim.IdAt, id => id.ToString());
-        Check("slug", claims.Where(claim => !string.IsNullOrWhiteSpace(claim.Slug))
-            .GroupBy(claim => claim.Slug!, StringComparer.Ordinal), claim => claim.SlugAt, slug => $"'{slug}'");
-        return files;
+        var sameId = claims.Where(claim => claim.Id is >= 1)
+            .GroupBy(claim => claim.Id!.Value)
+            .Where(group => group.Count() > 1)
+            .SelectMany(group => group);
+        var sameSlug = claims.Where(claim => !string.IsNullOrWhiteSpace(claim.Slug))
+            .GroupBy(claim => claim.Slug!, StringComparer.Ordinal)
+            .Where(group => group.Count() > 1)
+            .SelectMany(group => group);
+        return sameId.Concat(sameSlug).Select(claim => claim.File).ToHashSet(StringComparer.Ordinal);
+    }
 
-        void Check<T>(string field, IEnumerable<IGrouping<T, AbilityFileIdentity>> groups,
-            Func<AbilityFileIdentity, string> at, Func<T, string> written)
+    /// <summary>
+    /// Every skill or spell file that something typed would find beside another: they share a number, slug or name,
+    /// whatever the case, or one's name is another's slug. Each file is told once for each text it shares, at the first
+    /// field that has it. An ability's own name and slug may be the same.
+    /// </summary>
+    internal static IReadOnlyList<ContentFinding> AbilityClashes(IEnumerable<AbilityFileIdentity> claims) =>
+        claims
+            .SelectMany(claim => Typed(claim)
+                .DistinctBy(typed => typed.Text, StringComparer.OrdinalIgnoreCase)
+                .Select(typed => (Claim: claim, typed.Text, typed.At, typed.Written)))
+            .GroupBy(typed => typed.Text, StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.ToArray())
+            .Where(group => group.Length > 1)
+            .SelectMany(group => group.Select(typed => Clash(typed.Claim, typed.At, typed.Written,
+                group.Select(other => other.Claim.File).Where(file => file != typed.Claim.File).ToArray())))
+            .ToList();
+
+    private static IEnumerable<(string Text, string At, string Written)> Typed(AbilityFileIdentity claim)
+    {
+        var texts = AbilityLookup.Texts(claim.Id, claim.Slug, claim.Name);
+        var places = new[] { claim.IdAt, claim.SlugAt, claim.NameAt };
+        for (var field = 0; field < places.Length; field++)
         {
-            foreach (var group in groups)
+            if (texts[field] is { } text)
             {
-                var entries = group.ToArray();
-                if (entries.Length < 2)
-                {
-                    continue;
-                }
-
-                foreach (var entry in entries)
-                {
-                    var others = string.Join(", ", entries.Where(other => other != entry).Take(3).Select(other => other.File));
-                    if (entries.Length > 4)
-                    {
-                        others += $" and {entries.Length - 4} more";
-                    }
-
-                    report(entry, at(entry), field,
-                        $"is {written(group.Key)}, as at {others}; no {kind} with this {field} counts until only one has it");
-                    files.Add(entry.File);
-                }
+                yield return (text, places[field], field == 0 ? text : $"'{text}'");
             }
         }
+    }
+
+    private static ContentFinding Clash(AbilityFileIdentity claim, string at, string written, string[] others)
+    {
+        var where = string.Join(", ", others.Take(3)) + (others.Length > 3 ? $" and {others.Length - 3} more" : "");
+        var message = $"is {written}, as at {where}; " +
+                      "the server doesn't start while two abilities share a number, name or slug";
+        return claim.Kind == "skill"
+            ? new SkillFinding(ContentSeverity.Error, AbilityClash, claim.File, at, claim.Id, claim.Name, message)
+                .ToContentFinding()
+            : new SpellFinding(ContentSeverity.Error, AbilityClash, claim.File, at, claim.Id, claim.Name, message)
+                .ToContentFinding();
     }
 }

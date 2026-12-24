@@ -50,11 +50,20 @@ internal sealed class SkillContent(string? repository = null) : IDisposable
     }
 
     /// <summary>What the skill reader, startup report and --validate say about this disposable content tree.</summary>
-    public static ServerBootstrap.LoadedRules Check(string content, int world = 0)
+    /// <param name="clashes">How many findings of abilities that share a number, name or slug, which stop startup</param>
+    public static ServerBootstrap.LoadedRules Check(string content, int world = 0, int clashes = 0)
     {
         var read = ContentLoader.ReadSkills(content);
         var rules = ServerBootstrap.BuildRules(content);
-        ServerBootstrap.StopOnBrokenRules(rules);
+        Assert.Equal(clashes, rules.AbilityClashes.Count);
+        if (clashes == 0)
+        {
+            ServerBootstrap.StopOnBrokenRules(rules);
+        }
+        else
+        {
+            Assert.Throws<ContentConfigurationException>(() => ServerBootstrap.StopOnBrokenRules(rules));
+        }
 
         Assert.Equal(read.Findings, rules.SkillFindings);
         Assert.Equal(read.Findings, ContentLoader.ReadSkills(content).Findings);
@@ -69,7 +78,7 @@ internal sealed class SkillContent(string? repository = null) : IDisposable
 
         var output = new StringWriter();
         var verified = ServerBootstrap.ValidateContent(content, output);
-        Assert.Equal(world + rules.SkillFindings.Count(finding => finding.Severity == ContentSeverity.Error), verified);
+        Assert.Equal(world + clashes + rules.SkillFindings.Count(finding => finding.Severity == ContentSeverity.Error), verified);
         var printed = output.ToString().Split(Environment.NewLine);
         Assert.All(rules.SkillFindings, finding => Assert.Equal(1, printed.Count(line =>
             line == $"{finding.Severity}\t{finding.Category}\t{finding.Location}\t{finding.Message}")));

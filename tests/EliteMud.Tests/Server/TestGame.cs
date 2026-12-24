@@ -31,21 +31,22 @@ internal sealed class TestGame : IDisposable
     /// <param name="random">Dice for skill rolls, melee and the commands' own (default: real ones)</param>
     /// <param name="attackRules">What every attack must pass (default: the server's own rules)</param>
     /// <param name="spells">The spells there are, by id (default: the content's)</param>
-    /// <param name="admin">Whether players may use admin commands such as setspell</param>
+    /// <param name="admin">Whether players may use admin commands such as skillset</param>
     /// <param name="effects">Kinds of effect to add to the game's own, for the test</param>
     /// <param name="renewals">The renewal policies content can name (default: the game's own)</param>
     /// <param name="content">The content folder skills, rules and spells come from (default: the repository's)</param>
+    /// <param name="configure">Adds services, such as a database to save to; the last registration wins</param>
     public TestGame(
         WorldState world, Random? random = null, AttackRules? attackRules = null,
         IReadOnlyDictionary<int, SpellMetadata>? spells = null, bool admin = false,
         Action<EffectCatalog>? effects = null, RenewalPolicies? renewals = null,
-        ICombatListener? listener = null, string? content = null)
+        ICombatListener? listener = null, string? content = null, Action<IServiceCollection>? configure = null)
     {
         _world = world;
         content ??= Content;
         _services = BuildServices(
             world, random ?? Random.Shared, attackRules, spells, admin,
-            effects ?? (_ => { }), renewals, listener, content);
+            effects ?? (_ => { }), renewals, listener, content, configure);
     }
 
     /// <summary>One of the game's services, such as <see cref="SpellCasting"/>.</summary>
@@ -120,12 +121,16 @@ internal sealed class TestGame : IDisposable
     // What ServerBootstrap registers, without the database and the network
     private static ServiceProvider BuildServices(
         WorldState world, Random random, AttackRules? attackRules, IReadOnlyDictionary<int, SpellMetadata>? spellsById,
-        bool admin, Action<EffectCatalog> effects, RenewalPolicies? renewals, ICombatListener? listener, string content)
+        bool admin, Action<EffectCatalog> effects, RenewalPolicies? renewals, ICombatListener? listener, string content,
+        Action<IServiceCollection>? configure)
     {
         var skillFile = ContentLoader.ReadSkills(content);
         var skills = new SkillMetadataRegistry(skillFile.Skills, skillFile.Catalog);
         var spellFile = spellsById is null ? ContentLoader.ReadSpells(content) : null;
-        var spells = new SpellMetadataRegistry(spellsById ?? spellFile!.Spells, spellFile?.Catalog);
+        // Spells a test makes have no slug, so they get one by their number
+        var spells = new SpellMetadataRegistry(spellsById ?? spellFile!.Spells, spellFile?.Catalog
+            ?? new AbilityCatalog<SpellId>(spellsById!.Select(spell => new AbilityIdentity<SpellId>(
+                new SpellId(spell.Key), $"spell-{spell.Key}", spell.Value.Name, spell.Value.Status))));
         var formulas = new FormulaEvaluator(random);
         var rules = RulesContentLoader.Load(content).Rules;
         var stats = new EffectiveStats(rules, random);
@@ -179,6 +184,7 @@ internal sealed class TestGame : IDisposable
             services.AddSingleton(listener);
         }
 
+        configure?.Invoke(services);
         provider = services.BuildServiceProvider();
         return provider;
     }

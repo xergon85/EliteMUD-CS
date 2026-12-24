@@ -46,13 +46,8 @@ public sealed class SkillAvailabilityTests : IDisposable
         hero.SetSkill(new SkillId(304), 100);
         hero.SetSkill(new SkillId(326), 100);
 
-        await game.Type(connection, "setskill");
-        var help = connection.Lines();
-        Assert.DoesNotContain(help, line => line.Contains("kick", StringComparison.OrdinalIgnoreCase));
-        Assert.DoesNotContain(help, line => line.Contains("bash", StringComparison.OrdinalIgnoreCase));
-
-        await game.Type(connection, "setskill kick 30");
-        Assert.Equal(["The kick skill isn't available right now."], connection.Lines());
+        await game.Type(connection, "skillset me kick 30");
+        Assert.StartsWith("There is no skill or spell 'kick'.", Assert.Single(connection.Lines()));
         Assert.Equal(80, hero.GetSkill(new SkillId(323)));
 
         await game.Type(connection, "skills");
@@ -192,9 +187,12 @@ public sealed class SkillAvailabilityTests : IDisposable
                 {
                     await game.Type(connection, $"cast {argument}");
                     Assert.Equal(["Sim Sala Bim Bam Bom???"], connection.Lines());
-                    await game.Type(connection, $"setspell {argument} 50");
-                    Assert.StartsWith("Unknown spell:", connection.Lines()[0]);
                 }
+
+                await game.Type(connection, "skillset me armor 100");
+                Assert.Equal(
+                    ["You set Hero's armor to 100% (was 100%).", "Warning: armor is disabled, so nobody can use it for now."],
+                    connection.Lines());
             }
 
             Assert.Equal(enabled, game.Service<CombatCalculator>().DefendAgainstMelee(hero, 1).Dodged);

@@ -6,17 +6,21 @@ using Microsoft.Extensions.Logging;
 
 namespace EliteMud.Server;
 
-/// <summary>The spells the spell files define that can be used, every finding about them, and how many files they left out.</summary>
+/// <summary>
+/// The spells the spell files define that can be used, every finding about them, how many files they left out, and what
+/// every file says it is.
+/// </summary>
 internal sealed record SpellFile(
     IReadOnlyDictionary<int, SpellMetadata> Spells, AbilityCatalog<SpellId> Catalog,
-    IReadOnlyList<SpellFinding> Findings, int LeftOut);
+    IReadOnlyList<SpellFinding> Findings, int LeftOut, IReadOnlyList<ContentLoader.AbilityFileIdentity> Claims);
 
 /// <summary>
 /// The reader of content/rules/spells: one spell per file, in any folder (<see cref="ContentDiscovery"/>). It checks
 /// each file's version and shape, each field's JSON type, and fields nothing reads or written twice, in class
 /// restrictions and mechanics too. An effect is kept as written, for its kind to bind (<see cref="SpellEffect"/>); the
 /// old ways to write a heal or a timed affect go through their adapters. A file with an error is left out, and so is
-/// every file whose id another file has. The old file of every spell, spells/spells.json, is no longer read.
+/// every file whose id or slug another spell has, which stops the server (<see cref="AbilityClashes"/>). The old file
+/// of every spell, spells/spells.json, is no longer read.
 /// </summary>
 internal static partial class ContentLoader
 {
@@ -81,15 +85,12 @@ internal static partial class ContentLoader
             }
         }
 
-        var conflicts = ConflictingAbilities(claims, "spell", (claim, path, field, message) =>
-            findings.Add(new SpellFinding(ContentSeverity.Error,
-                field == "id" ? SpellFinding.DuplicateId : SpellFinding.DuplicateSlug,
-                claim.File, path, claim.Id, claim.Name, message)));
-        entries.RemoveAll(entry => conflicts.Contains(entry.Identity.File));
+        var repeated = RepeatedFiles(claims);
+        entries.RemoveAll(entry => repeated.Contains(entry.Identity.File));
         var spells = entries.Select(entry => entry.Definition).OfType<SpellMetadata>().ToDictionary(spell => spell.Id);
         var catalog = new AbilityCatalog<SpellId>(
             entries.Select(entry => entry.Identity.ToEntry(new SpellId(entry.Identity.Id!.Value))));
-        return new SpellFile(spells, catalog, findings, found.Files.Count - entries.Count);
+        return new SpellFile(spells, catalog, findings, found.Files.Count - entries.Count, claims);
     }
 
     /// <summary>

@@ -160,7 +160,8 @@ while keeping the item and its other bonuses. Disable an entire spell if a requi
 effect or defense is invalid. Preserve learned spell IDs through save and reload.
 Continue checking other files when one cannot be parsed. Keep fatal configuration
 checks where safe recovery has yet to be established. In particular, broken startup
-formula checks and required class, race and progression checks remain fatal.
+formula checks and required class, race and progression checks remain fatal, and so are
+two abilities that share a number, name or slug: neither file is the wrong one to keep.
 
 This is the target policy. The spell files follow it
 ([spell content validation](intents/26-spell-content-validation.md)): their reader owns
@@ -198,9 +199,12 @@ of guessing from its shape. Skills also use the shared `JsonFields` helpers for 
 reader keeps its own content policy. Classes, races and progression keep their current readers.
 
 The individual files are also the [ability catalog](intents/34-ability-catalog.md).
-Readers check shared identities, including duplicate status-independent ID and
-slug claims. A builder lookup returns a typed ID even when the ability is
-planned or disabled. The skill and spell registries validate implementations
+A builder lookup (`AbilityCatalog`, one per kind, slugs as written) returns a typed
+ID even when the ability is planned or disabled. What an administrator types goes
+through `AbilityLookup`, over both catalogs: a number, slug or full name, in any case,
+gives one entry with an `AbilityId`, whatever the kind. `ContentLoader.AbilityClashes`
+checks every file's claims by the same texts (`AbilityLookup.Texts`), so startup
+allows nothing the lookup can't tell apart ([skillset](intents/40-skillset.md)). The skill and spell registries validate implementations
 and expose playable entries with active status. CombatRound owns the four
 extra attacks, including the IDs the skill registry recognizes as implemented.
 Character mapping owns compatibility with historical save keys. To add
@@ -268,7 +272,8 @@ improved, the limit of 100 and the rule for improving
 ([one ability store](intents/39-one-ability-store.md)). It takes an `AbilityId`, a union
 that a `SkillId` or a `SpellId` becomes by itself, so a command that grants or lists
 abilities needs no branch per kind. Casting still takes a `SpellId` and a skill its
-`SkillId`. Skill 333 and spell 333 are two abilities. An empty `AbilityId` is refused.
+`SkillId`. Skill 333 and spell 333 are two abilities to the store, though the content
+may not define both. An empty `AbilityId` is refused.
 
 Only two places ask which kind an ability is: `CharacterMapper`, since a save has fields
 for each, and `MobInstance`, since a mob knows every spell and no skill.

@@ -37,8 +37,10 @@ public sealed class PlannedHuntPersistenceTests
             using var connection = game.Connect(player);
             await game.Type(connection, "skills");
             Assert.Contains(connection.Lines(), line => line.Contains("hunt*") && line.EndsWith("75%"));
-            await game.Type(connection, "setskill hunt 90");
-            Assert.Contains("Unknown skill: hunt", connection.Lines());
+            await game.Type(connection, "skillset me hunt 75");
+            Assert.Equal(
+                ["You set Hero's hunt to 75% (was 75%).", "Warning: hunt is planned, so nobody can use it for now."],
+                connection.Lines());
             Assert.Equal(75, player.GetSkill(hunt));
             game.Leave(connection);
 

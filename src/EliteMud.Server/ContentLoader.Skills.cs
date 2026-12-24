@@ -6,10 +6,10 @@ using Microsoft.Extensions.Logging;
 
 namespace EliteMud.Server;
 
-/// <summary>Skills read from their individual files, findings, and the number left out.</summary>
+/// <summary>Skills read from their individual files, findings, the number left out, and what every file says it is.</summary>
 internal sealed record SkillFile(
     IReadOnlyDictionary<SkillId, SkillMetadata> Skills, AbilityCatalog<SkillId> Catalog,
-    IReadOnlyList<SkillFinding> Findings, int LeftOut);
+    IReadOnlyList<SkillFinding> Findings, int LeftOut, IReadOnlyList<ContentLoader.AbilityFileIdentity> Claims);
 
 /// <summary>Reads one skill per file under rules/skills. File paths and parsing stay in the server.</summary>
 internal static partial class ContentLoader
@@ -56,15 +56,12 @@ internal static partial class ContentLoader
             }
         }
 
-        var conflicts = ConflictingAbilities(claims, "skill", (claim, path, field, message) =>
-            findings.Add(new SkillFinding(ContentSeverity.Error,
-                field == "id" ? SkillFinding.DuplicateId : SkillFinding.DuplicateSlug,
-                claim.File, path, claim.Id, claim.Name, message)));
-        entries.RemoveAll(entry => conflicts.Contains(entry.Identity.File));
+        var repeated = RepeatedFiles(claims);
+        entries.RemoveAll(entry => repeated.Contains(entry.Identity.File));
         var skills = entries.Select(entry => entry.Definition).OfType<SkillMetadata>().ToDictionary(skill => skill.Id);
         var catalog = new AbilityCatalog<SkillId>(
             entries.Select(entry => entry.Identity.ToEntry(new SkillId(entry.Identity.Id!.Value))));
-        return new SkillFile(skills, catalog, findings, found.Files.Count - entries.Count);
+        return new SkillFile(skills, catalog, findings, found.Files.Count - entries.Count, claims);
     }
 
     /// <summary>Compatibility helper for callers outside startup; startup and --validate consume ReadSkills directly.</summary>

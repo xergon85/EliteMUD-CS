@@ -124,7 +124,7 @@ public sealed class CharacterCreationRulesTests : IDisposable
     public async Task CreatingAndEnteringAsARangerDoesNotGrantPlannedHunt()
     {
         using var fixture = new BuffFixture();
-        using var game = new TestGame(fixture.World, admin: true);
+        using var game = new TestGame(fixture.World);
         var catalog = game.Service<SkillMetadataRegistry>().Catalog;
         Assert.True(catalog.TryResolve("hunt", out var hunt));
         Assert.Equal(334, hunt.Value);
@@ -156,9 +156,6 @@ public sealed class CharacterCreationRulesTests : IDisposable
         Assert.Equal(0, player.GetSkill(hunt));
         await game.Type(connection, "skills");
         Assert.DoesNotContain(connection.Lines(), line => line.Contains("hunt"));
-        await game.Type(connection, "setskill hunt 75");
-        Assert.Contains("Unknown skill: hunt", connection.Lines());
-        Assert.Equal(0, player.GetSkill(hunt));
     }
 
     [Fact]

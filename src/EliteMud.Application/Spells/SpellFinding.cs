@@ -22,10 +22,6 @@ public sealed record SpellFinding(
     /// <summary>A spell file of another version, or with a field of the wrong type, one it doesn't take or takes once: it is left out.</summary>
     public const string MalformedSpell = "Malformed spell";
 
-    /// <summary>Two or more files with one id: all are left out.</summary>
-    public const string DuplicateId = "Duplicate spell id";
-    public const string DuplicateSlug = "Duplicate spell slug";
-
     /// <summary>A spell that was read but can't be cast, such as one whose effect doesn't bind.</summary>
     public const string CantBeCast = "Spell can't be cast";
 

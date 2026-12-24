@@ -28,7 +28,7 @@ public sealed class AdminCommandTests : IDisposable
             .Select(attribute => attribute!.Name)
             .Order(StringComparer.Ordinal);
 
-        Assert.Equal(new[] { "goto", "load", "setlevel", "setskill", "setspell", "zreset" }, adminCommands);
+        Assert.Equal(new[] { "goto", "load", "setlevel", "skillset", "zreset" }, adminCommands);
     }
 
     [Theory]

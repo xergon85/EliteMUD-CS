@@ -34,6 +34,13 @@ public sealed class WorldPopulation
 
     public bool IsInGame(PlayerState player) => _players.Contains(player);
 
+    /// <summary>
+    /// The player in the game with that full name, whatever its case, in any room and whoever can see them; null if
+    /// there is none. One who has left and is still being saved isn't in the game.
+    /// </summary>
+    public PlayerState? FindPlayer(string name) =>
+        _players.FirstOrDefault(player => player.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>Every mob in the world, room by room.</summary>
     public IEnumerable<MobInstance> Mobs => _roomMobs.Values.SelectMany(mobs => mobs);
 

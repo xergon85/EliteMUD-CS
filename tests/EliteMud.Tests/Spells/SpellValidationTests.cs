@@ -271,7 +271,7 @@ public sealed class SpellValidationTests : IDisposable
 
     /// <summary>
     /// Two files with bless's id, the copy's path before or after bless's, one of them broken too: both places are
-    /// told, and neither bless counts.
+    /// told, the server doesn't start, and neither bless is read.
     /// </summary>
     [Theory]
     [InlineData(false, false)]
@@ -288,18 +288,15 @@ public sealed class SpellValidationTests : IDisposable
         }
 
         var rules = Check(Content(file),
-        [
-            ($"{Bless}, id", $"is 3, as at {again}; no spell with this id counts until only one has it"),
-            ($"{again}, id", $"is 3, as at {Bless}; no spell with this id counts until only one has it"),
-            .. broken ? new[] { ($"{again}, manaCost", "is text; it takes a whole number") } : []
-        ]);
+            broken ? [($"{again}, manaCost", "is text; it takes a whole number")] : [],
+            clashes: [($"{Bless}, id", SpellContent.Shared(3, again)), ($"{again}, id", SpellContent.Shared(3, Bless))]);
 
         Assert.Null(rules.SpellRegistry.Find("3"));
         Assert.Null(rules.Spells.Get(new SpellId(3)));
         Assert.Equal([1, 5, 15, 16, 30, 32, 79, 90], rules.SpellRegistry.GetAllSpells().Select(spell => spell.Id.Value));
     }
 
-    /// <summary>Two magic missiles, or none: the game starts without it, and the rest cast.</summary>
+    /// <summary>Two magic missiles, which stop the server, or none: neither is read, and the rest cast.</summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -318,12 +315,8 @@ public sealed class SpellValidationTests : IDisposable
         var content = Content(file);
         const string Missile = "rules/spells/magic-missile.json";
         const string Other = "rules/spells/missile-copy.json";
-        var rules = Check(content, twice
-            ?
-            [
-                ($"{Missile}, id", $"is 32, as at {Other}; no spell with this id counts until only one has it"),
-                ($"{Other}, id", $"is 32, as at {Missile}; no spell with this id counts until only one has it")
-            ]
+        var rules = Check(content, [], clashes: twice
+            ? [($"{Missile}, id", SpellContent.Shared(32, Other)), ($"{Other}, id", SpellContent.Shared(32, Missile))]
             : []);
 
         Assert.DoesNotContain(rules.SpellFindings, finding => finding.Severity == ContentSeverity.Warning);
@@ -337,8 +330,8 @@ public sealed class SpellValidationTests : IDisposable
     // ===== Scenario 5: what survives =====
 
     /// <summary>
-    /// A copy known at 80% with its gain time, broken and then repaired: while broken neither cast nor setspell has
-    /// it, spells still shows it, and the save keeps it; repaired, it returns as it was, and casts.
+    /// A copy known at 80% with its gain time, broken and then repaired: while broken cast doesn't have it, even once
+    /// skillset sets it, spells still shows it, and the save keeps it; repaired, it returns as it was, and casts.
     /// </summary>
     [Fact]
     public async Task ASpellBrokenAndRepaired_ComesBackAsItWas()
@@ -362,12 +355,12 @@ public sealed class SpellValidationTests : IDisposable
         ]);
         var game = _fixture.Game(ContentLoader.LoadSpells(brokenContent).ToDictionary(), admin: true);
         var hero = _fixture.Join(game, Load(character, game));
+        await game.Type(hero, "skillset me 'test blessing' 80");
         await game.Type(hero, "cast 'test blessing'");
-        await game.Type(hero, "setspell 'test blessing' 50");
         await game.Type(hero, "spells");
 
         var lines = hero.Lines();
-        Assert.Equal([Unknown, "Unknown spell: test blessing"], lines.Take(2));
+        Assert.Equal(["You set Hero's test blessing to 80% (was 80%).", Unknown], lines.Take(2));
         Assert.Contains(lines, line => line.Contains("test blessing"));
         Assert.Empty(hero.Context.Player.Affects);
         game.Leave(hero);
@@ -649,11 +642,11 @@ public sealed class SpellValidationTests : IDisposable
     }
 
     /// <summary>
-    /// Magic missile written for the caster: neither setspell nor cast, by number or name, at a guard or none, has it.
-    /// No mana, no wait, no gain, no fight, and the player stays.
+    /// Magic missile written for the caster: cast, by number or name, at a guard or none, doesn't have it, however well
+    /// skillset says it is known. No mana, no wait, no gain, no fight, and the player stays.
     /// </summary>
     [Fact]
-    public async Task ASpellWithTheWrongTarget_CantBeGrantedOrCast()
+    public async Task ASpellWithTheWrongTarget_CantBeCast()
     {
         var file = SpellTree.Shipped();
         file.Spell(32)["targetType"] = "Self";
@@ -661,19 +654,16 @@ public sealed class SpellValidationTests : IDisposable
         var guard = _fixture.Guard();
         var hero = _fixture.Player(game, "Hero", 10, 32);
         var player = hero.Context.Player;
-        player.SetSpell(new SpellId(32), 60);
         var hitPoints = guard.HitPoints;
 
-        var outcomes = new List<object>();
+        var outcomes = new List<object> { await game.Type(hero, "skillset me 'magic missile' 60") };
         foreach (var line in new[] { "cast 32 guard", "cast 'magic missile' guard", "cast 32", "cast 'magic missile'" })
         {
             outcomes.Add(await game.Type(hero, line));
         }
 
-        outcomes.Add(await game.Type(hero, "setspell 'magic missile' 90"));
-
         Assert.All(outcomes, outcome => Assert.Equal("Continue", outcome.ToString()));
-        Assert.Equal([Unknown, Unknown, Unknown, Unknown, "Unknown spell: magic missile"], hero.Lines().Take(5));
+        Assert.Equal(["You set Hero's magic missile to 60% (was 100%).", Unknown, Unknown, Unknown, Unknown], hero.Lines());
         Assert.Equal((100, 0, 60), (player.Mana, player.WaitState, player.GetSpell(new SpellId(32))));
         Assert.Equal((null, null, hitPoints), (player.Fighting, guard.Fighting, guard.HitPoints));
     }
@@ -880,11 +870,8 @@ public sealed class SpellValidationTests : IDisposable
         file.Add("copies/bless.json", copy);
         const string Again = "rules/spells/copies/bless.json";
 
-        Check(Content(file),
-        [
-            ($"{Bless}, id", $"is 3, as at {Again}; no spell with this id counts until only one has it"),
-            ($"{Again}, Id", $"is 3, as at {Bless}; no spell with this id counts until only one has it")
-        ]);
+        Check(Content(file), [],
+            clashes: [($"{Bless}, id", SpellContent.Shared(3, Again)), ($"{Again}, Id", SpellContent.Shared(3, Bless))]);
     }
 
     /// <summary>
@@ -900,18 +887,17 @@ public sealed class SpellValidationTests : IDisposable
         file.Text("x.json", text);
         const string Broken = "rules/spells/x.json";
 
-        var rules = Check(Content(file, zones: false),
-        [
-            ($"{Broken}, {path}", why),
-            ($"{Bless}, id", $"is 3, as at {Broken}; no spell with this id counts until only one has it"),
-            ($"{Broken}, {written}", $"is 3, as at {Bless}; no spell with this id counts until only one has it")
-        ], world: 1);
+        var rules = Check(Content(file, zones: false), [($"{Broken}, {path}", why)], world: 1,
+            clashes:
+            [
+                ($"{Bless}, id", SpellContent.Shared(3, Broken)), ($"{Broken}, {written}", SpellContent.Shared(3, Bless))
+            ]);
 
         Assert.Null(rules.SpellRegistry.Find("bless"));
     }
 
     /// <summary>
-    /// A name with a tab and a line break is one line of the report and of startup's log, and many copies of one id
+    /// A name with a tab and a line break is one line of the report and of why startup stops, and many copies of one id
     /// each name at most three of the others.
     /// </summary>
     [Fact]
@@ -926,18 +912,17 @@ public sealed class SpellValidationTests : IDisposable
         var content = Content(file, zones: false);
         var output = new StringWriter();
         ServerBootstrap.ValidateContent(content, output);
-        var log = new FakeLogger();
-        ServerBootstrap.ReportSpells(ServerBootstrap.BuildRules(content), log);
-
-        Assert.Contains(log.Collector.GetSnapshot(), record => record.Message ==
-            "Spell content: rules/spells/copy-0.json, id (spell 3 'two\\tparts\\nof it'): is 3, as at " +
-            "rules/spells/bless.json, rules/spells/copy-1.json, rules/spells/copy-2.json and 2 more; no spell with this " +
-            "id counts until only one has it");
+        var stopped = Assert.Throws<ContentConfigurationException>(
+            () => ServerBootstrap.StopOnBrokenRules(ServerBootstrap.BuildRules(content)));
 
         Assert.Contains(
-            "Error\tDuplicate spell id\trules/spells/bless.json, id (spell 3 'bless')\tis 3, as at " +
-            "rules/spells/copy-0.json, rules/spells/copy-1.json, rules/spells/copy-2.json and 2 more; no spell with this " +
-            "id counts until only one has it",
+            "  rules/spells/copy-0.json, id (spell 3 'two\\tparts\\nof it'): " + SpellContent.Shared(3,
+                "rules/spells/bless.json, rules/spells/copy-1.json, rules/spells/copy-2.json and 2 more"),
+            stopped.Message.Split('\n'));
+
+        Assert.Contains(
+            "Error\tAbilities clash\trules/spells/bless.json, id (spell 3 'bless')\t" + SpellContent.Shared(3,
+                "rules/spells/copy-0.json, rules/spells/copy-1.json, rules/spells/copy-2.json and 2 more"),
             output.ToString().Split(Environment.NewLine));
     }
 
@@ -957,8 +942,9 @@ public sealed class SpellValidationTests : IDisposable
     private static string At(SpellFinding finding) => SpellContent.At(finding);
 
     private static ServerBootstrap.LoadedRules Check(
-        string content, IReadOnlyList<(string At, string Message)> errors, int world = 0) =>
-        SpellContent.Check(content, errors, world);
+        string content, IReadOnlyList<(string At, string Message)> errors, int world = 0,
+        IReadOnlyList<(string At, string Message)>? clashes = null) =>
+        SpellContent.Check(content, errors, world, clashes);
 
     private string Content(SpellTree spells, bool zones = true) => _content.Folder(spells, zones);
 

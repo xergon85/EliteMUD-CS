@@ -6,8 +6,8 @@ namespace EliteMud.Application.Spells;
 
 /// <summary>
 /// The spells that can be cast: those the content makes of effects the game has (<see cref="EffectSpell"/>). A spell
-/// the content defines but that can't be cast is left out, so neither cast nor setspell offers it; characters keep
-/// knowing it. Each reason is a finding (<see cref="Findings"/>), which is all it tells: startup logs them, and
+/// the content defines but that can't be cast is left out, so cast doesn't offer it; characters keep knowing it, and
+/// skillset can still set how well. Each reason is a finding (<see cref="Findings"/>), which is all it tells: startup logs them, and
 /// --validate prints them.
 ///
 /// Thread-safety: Dictionary is built once in constructor and never modified.

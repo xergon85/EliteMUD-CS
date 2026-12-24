@@ -58,14 +58,22 @@ internal sealed class SpellContent(string? repository = null) : IDisposable
     public static string At(SpellFinding finding) =>
         string.Join(", ", new[] { finding.File, finding.Path }.Where(part => !string.IsNullOrEmpty(part)));
 
+    /// <summary>What is told of a file whose number, name or slug the files at <paramref name="others"/> have too.</summary>
+    public static string Shared(object written, string others) =>
+        $"is {written}, as at {others}; the server doesn't start while two abilities share a number, name or slug";
+
     /// <summary>
     /// What the reader, the rules startup builds, startup's report and --validate tell: the same errors, these and no
     /// others, each by <see cref="At"/>; startup doesn't stop over them. <paramref name="world"/> is how many world
-    /// errors --validate adds.
+    /// errors --validate adds. <paramref name="clashes"/> are the abilities that share a number, name or slug, which
+    /// startup does stop over.
     /// </summary>
     public static ServerBootstrap.LoadedRules Check(
-        string content, IReadOnlyList<(string At, string Message)> errors, int world = 0)
+        string content, IReadOnlyList<(string At, string Message)> errors, int world = 0,
+        IReadOnlyList<(string At, string Message)>? clashes = null)
     {
+        clashes ??= [];
+
         static IEnumerable<(string, string)> Errors(IEnumerable<SpellFinding> findings) => findings
             .Where(finding => finding.Severity == ContentSeverity.Error)
             .Select(finding => (At(finding), finding.Message))
@@ -73,7 +81,19 @@ internal sealed class SpellContent(string? repository = null) : IDisposable
 
         var read = ContentLoader.ReadSpells(content);
         var rules = ServerBootstrap.BuildRules(content);
-        ServerBootstrap.StopOnBrokenRules(rules);
+        Assert.Equal(clashes.Order(),
+            rules.AbilityClashes.Select(clash => (clash.Location.Split(" (")[0], clash.Message)).Order());
+        if (clashes.Count == 0)
+        {
+            ServerBootstrap.StopOnBrokenRules(rules);
+        }
+        else
+        {
+            var stopped = Assert.Throws<ContentConfigurationException>(() => ServerBootstrap.StopOnBrokenRules(rules));
+            Assert.All(rules.AbilityClashes,
+                clash => Assert.Contains($"{clash.Location}: {clash.Message}", stopped.Message));
+        }
+
         var log = new FakeLogger();
         ServerBootstrap.ReportSpells(rules, log);
         Assert.Equal(
@@ -85,8 +105,10 @@ internal sealed class SpellContent(string? repository = null) : IDisposable
 
         Assert.Equal(errors.Order(), Errors(rules.SpellFindings));
         Assert.Equal(read.Findings, rules.SpellFindings.Take(read.Findings.Count));
-        Assert.Equal(errors.Count + world, verified);
+        Assert.Equal(errors.Count + clashes.Count + world, verified);
         var printed = output.ToString().Split(Environment.NewLine);
+        Assert.All(rules.AbilityClashes, clash => Assert.Contains(
+            $"Error\tAbilities clash\t{clash.Location}\t{clash.Message}", printed));
         Assert.All(rules.SpellFindings, finding => Assert.Contains(
             $"{finding.Severity}\t{finding.Category}\t{finding.Location}\t{finding.Message}", printed));
         var summary = log.Collector.GetSnapshot()[^1];

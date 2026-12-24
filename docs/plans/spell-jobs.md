@@ -167,7 +167,7 @@ Keep the first sample small. Quick Fix heals 1d6 and reuses Cure Light wording.
 Vorpal Plating grants −30 AC with a starting counter of 12. Phase Knife tests a mental save at
 level 1 and Shocking Grasp tests a physical save with flat damage dice plus 5.
 Activate the existing definitions for IDs 68, 67, 94 and 37. Run `--validate`, teach each with
-`setspell`, cast it and check the messages, cost and results. A builder should
+`skillset`, cast it and check the messages, cost and results. A builder should
 need no edits to casting or combat. Add the rest in batches as useful.
 
 **Then choose the next rules job.** For the black vial and mixed spells, keep

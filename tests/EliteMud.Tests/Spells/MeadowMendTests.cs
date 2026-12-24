@@ -26,9 +26,6 @@ public sealed class MeadowMendTests : IDisposable
     private const int Yard = 1;
     private const string Unknown = "Sim Sala Bim Bam Bom???";
 
-    private const string TheSeven = "Available spells: armor (1), bless (3), burning hands (5), cure critic (15), " +
-                                    "cure light (16), lightning bolt (30), magic missile (32), mind jab (79), gravity focus (90)";
-
     private static readonly SpellId MeadowMend = new(999);
     private static readonly DateTime Time = new(2026, 1, 23, 12, 34, 56, DateTimeKind.Utc);
 
@@ -55,7 +52,7 @@ public sealed class MeadowMendTests : IDisposable
         _folders.ForEach(folder => Directory.Delete(folder, recursive: true));
     }
 
-    /// <summary>Scenario 1: granted with setspell and cast by name; the amount is changed in the content alone.</summary>
+    /// <summary>Scenario 1: granted with skillset and cast by name; the amount is changed in the content alone.</summary>
     [Theory]
     [InlineData("return 7", 57)]
     [InlineData("return 12", 62)]
@@ -65,8 +62,8 @@ public sealed class MeadowMendTests : IDisposable
         var immortal = Player(game, "Immortal");
         immortal.Context.Player.HitPoints = 50;
 
-        await game.Type(immortal, "setspell 999 80");
-        Assert.Equal(["You set your 'meadow mend' spell to 80%."], immortal.Lines());
+        await game.Type(immortal, "skillset me 999 80");
+        Assert.Equal(["You set Immortal's meadow mend to 80% (was 0%)."], immortal.Lines());
 
         await game.Type(immortal, "cast 'meadow mend'");
 
@@ -276,11 +273,9 @@ public sealed class MeadowMendTests : IDisposable
         caster.Context.Player.SetSpell(new SpellId(16), 100);
         caster.Context.Player.HitPoints = 50;
 
-        foreach (var line in new[] { "setspell 999 50", "setspell 'meadow mend' 50", "setspell meadow 50" })
-        {
-            await game.Type(caster, line);
-            Assert.Equal([$"Unknown spell: {line[9..^3].Trim('\'')}", TheSeven], caster.Lines());
-        }
+        // Still an ability an administrator can set, but granting it makes it no more castable
+        await game.Type(caster, "skillset me 'meadow mend' 80");
+        Assert.Equal(["You set Caster's meadow mend to 80% (was 80%)."], caster.Lines());
 
         foreach (var line in new[] { "cast 'meadow mend'", "cast 999", "cast 999 caster" })
         {
@@ -317,11 +312,11 @@ public sealed class MeadowMendTests : IDisposable
         var caster = Player(game, "Caster");
         caster.Context.Player.HitPoints = 50;
 
-        await game.Type(caster, "setspell cure 100");
+        await game.Type(caster, "skillset me 'cure critic' 100");
         await game.Type(caster, "cast 'cure'");
 
         Assert.Equal(
-            ["You set your 'cure critic' spell to 100%.", "You cast cure critic and heal yourself for 6 hit points."],
+            ["You set Caster's cure critic to 100% (was 0%).", "You cast cure critic and heal yourself for 6 hit points."],
             caster.Lines());
     }
 
