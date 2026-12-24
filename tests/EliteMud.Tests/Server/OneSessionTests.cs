@@ -122,7 +122,10 @@ public sealed class OneSessionTests : IAsyncLifetime
         var freya = await EnterAsync("watcher", "Freya");
         var thor = await PlayerAsync("Thor");
         var mob = Rat();
-        var affect = new Affect { Source = new AffectSource("spell", 1), Name = "Armor", DurationHours = 7 };
+        var affect = new Affect
+        {
+            Source = new AffectSource("spell", 1), Name = "Armor", DurationHours = 7, InvocationLevel = 10
+        };
         await InGameAsync(() =>
         {
             // Another room than the one he was saved in

@@ -99,17 +99,11 @@ public sealed class Affect
     /// </summary>
     public required int DurationHours { get; set; }
 
-    /// <summary>The level it was given at, which its bonuses may depend on; null when an old save didn't say.</summary>
-    public int? InvocationLevel { get; init; }
+    /// <summary>The level it was given at, which its bonuses may depend on.</summary>
+    public required int InvocationLevel { get; init; }
 
-    /// <summary>What last gave it, such as a cast of bless or a potion; null when an old save didn't say.</summary>
+    /// <summary>What last gave it, such as a cast of bless or a potion; null when its save doesn't say.</summary>
     public AffectOrigin? Origin { get; init; }
-
-    /// <summary>
-    /// Bonuses an old save held whose amount depends on a level it didn't hold: kept as saved, until the affect ends or
-    /// is given again. Also in <see cref="Modifiers"/>.
-    /// </summary>
-    public IReadOnlyList<IStatModifier> SavedAmounts { get; init; } = [];
 
     /// <summary>The legacy affected_by flag it sets (AFF_*), such as "sanctuary"; null if it only changes stats.</summary>
     public string? Flag { get; init; }
@@ -139,40 +133,6 @@ public readonly record struct AffectOrigin(string Kind, int Id)
 
     public override string ToString() => $"{Kind} {Id}";
 }
-
-/// <summary>
-/// A player's saved affects that the game can't use now, kept as they were saved so the next save writes them back
-/// once: entries it can't read or whose source it doesn't know (in the format they were saved in), and a whole field it
-/// couldn't read. None of them grants anything or counts down. An entry of an affect that has been on since is
-/// retired: kept as it was for repair by hand, but never restored, so it can't bring back an affect that ended.
-/// </summary>
-public sealed record KeptAffects(
-    IReadOnlyList<KeptAffect> Entries, IReadOnlyList<KeptAffect> OldEntries, string? Unreadable)
-{
-    /// <summary>Retired entries, in the format they were saved in.</summary>
-    public IReadOnlyList<string> RetiredEntries { get; init; } = [];
-
-    /// <summary>Retired old rows.</summary>
-    public IReadOnlyList<string> RetiredOldEntries { get; init; } = [];
-
-    public bool IsEmpty => Entries.Count == 0 && OldEntries.Count == 0 && Unreadable is null
-                           && RetiredEntries.Count == 0 && RetiredOldEntries.Count == 0;
-
-    /// <summary>With the entries of that source retired: an affect of it is on, and whenever it ends, it has ended.</summary>
-    public KeptAffects Retire(AffectSource source) => this with
-    {
-        Entries = [.. Entries.Where(entry => entry.Source != source)],
-        OldEntries = [.. OldEntries.Where(entry => entry.Source != source)],
-        RetiredEntries = [.. RetiredEntries, .. Entries.Where(entry => entry.Source == source).Select(entry => entry.Raw)],
-        RetiredOldEntries =
-        [
-            .. RetiredOldEntries, .. OldEntries.Where(entry => entry.Source == source).Select(entry => entry.Raw)
-        ]
-    };
-}
-
-/// <summary>A saved entry kept as it was, and its source when it could be read.</summary>
-public sealed record KeptAffect(string Raw, AffectSource? Source = null);
 
 public sealed record StatBlock(
     int Strength,
@@ -579,24 +539,13 @@ public sealed class PlayerState : ICombatant
 
     public IReadOnlyList<Affect> Affects => _affects.All;
 
-    /// <summary>Adds an affect, replacing the one of its source, and retires any kept from a save of that source.</summary>
-    public void AddAffect(Affect affect)
-    {
-        _affects.Add(affect);
-        KeptAffects = KeptAffects?.Retire(affect.Source);
-    }
+    /// <summary>Adds an affect, replacing the one of its source.</summary>
+    public void AddAffect(Affect affect) => _affects.Add(affect);
 
     public bool RemoveAffect(AffectSource source) => _affects.Remove(source);
 
     public List<Affect> TickAffects() => _affects.Tick();
 
-    /// <summary>Saved affects that couldn't be used, written back by the next save.</summary>
-    public KeptAffects? KeptAffects { get; set; }
-    
-    
-    
-    
-    
     // ===== Combat Lag (WAIT_STATE) =====
     
     /// <summary>

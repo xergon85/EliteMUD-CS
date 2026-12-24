@@ -43,7 +43,7 @@ public sealed class ApplyAffectEffect : EffectKind<FriendlyUse, ApplyAffect, Aff
         new ObjectField<AffectBonus>("bonus", "stat and the amount it changes",
             bonus => Bonus(bonus.Get(Stat), bonus.Get(Amount)), Stat, Amount))
     {
-        // Each stat once: a save of bonuses without their level tells them apart by their stat
+        // Each stat once, so what the affect gives a stat is written in one place
         AtLeastOne = true, UniqueBy = (Stat, bonus => bonus.Stat.Key)
     };
 
@@ -88,9 +88,9 @@ public sealed class ApplyAffectEffect : EffectKind<FriendlyUse, ApplyAffect, Aff
     protected override IEnumerable<SkillMessage> Tell(AffectGiven given, FriendlyUse use, EffectOwner owner) =>
         AffectMessages.Cast(given.Affect, owner.Name, use.Actor, use.Target);
 
-    /// <summary>A bonus to the stat the content names: the catalog's stat makes it, by the level given or none.</summary>
+    /// <summary>A bonus to the stat the content names: the catalog's stat makes it, by the level given.</summary>
     private static AffectBonus Bonus(StatInfo stat, BoundNumber<LevelInputs> amount) =>
-        stat.Bonus(level => level is { } known ? amount.At(new LevelInputs(known)) : amount.WithoutInputs())
+        stat.Bonus(level => amount.At(new LevelInputs(level)))
         ?? throw new InvalidOperationException($"Stat '{stat.Key}' takes no modifier, so no affect can change it.");
 
     private static string? Text(string written) => written.Length == 0 ? null : written;

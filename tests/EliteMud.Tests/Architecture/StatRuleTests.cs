@@ -21,9 +21,8 @@ namespace EliteMud.Tests.Architecture;
 /// <summary>
 /// A stat describes itself; nothing shared knows one (docs/intents/21-stat-foundation.md). The generator, the reader
 /// that resolves every stat and the sum of the modifiers gear and affects bring know stats only through IStat and
-/// IModifiableStat, so a new stat changes none of them. Location codes are gone from the game: only the reader of old
-/// saved affects knows them (docs/intents/23-active-affects.md). The stats are found through the generated catalog,
-/// not by name.
+/// IModifiableStat, so a new stat changes none of them. Location codes are gone from the game. The stats are found
+/// through the generated catalog, not by name.
 /// </summary>
 public sealed class StatRuleTests
 {

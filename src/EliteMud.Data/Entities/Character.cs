@@ -40,7 +40,7 @@ public class Character
     public string Position { get; set; } = "Standing";  // Position enum as string for DB
     public int GainCount { get; set; } = 0;  // Accumulator for position-based regen
 
-    // Affects (buffs/debuffs) - stored as JSON string: [{"Type":"Armor","Location":"ArmorClass","Modifier":-20,"DurationHours":25}]
+    // Affects (buffs/debuffs) - stored as JSON string: {"Version":2,"Affects":[{"Source":{"Kind":"spell","Id":3},"Hours":5,"Level":10,"Origin":{"Kind":"cast","Id":3}}]}
     public string? Affects { get; set; }
 
     // The character's own aliases, in the order they were made - stored as JSON string: [{"Name":"k","Text":"kill"}]

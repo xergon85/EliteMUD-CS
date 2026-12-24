@@ -12,7 +12,14 @@ namespace EliteMud.Server;
 /// </summary>
 internal sealed record SpellFile(
     IReadOnlyDictionary<int, SpellMetadata> Spells, AbilityCatalog<SpellId> Catalog,
-    IReadOnlyList<SpellFinding> Findings, int LeftOut, IReadOnlyList<ContentLoader.AbilityFileIdentity> Claims);
+    IReadOnlyList<SpellFinding> Findings, int LeftOut, IReadOnlyList<ContentLoader.AbilityFileIdentity> Claims)
+{
+    /// <summary>What each file calls its spell, by number, those of the files left out too.</summary>
+    public IReadOnlyDictionary<SpellId, string> Names { get; } = Claims
+        .Where(claim => claim.Id is >= 1 && !string.IsNullOrWhiteSpace(claim.Name))
+        .DistinctBy(claim => claim.Id)
+        .ToDictionary(claim => new SpellId(claim.Id!.Value), claim => claim.Name!);
+}
 
 /// <summary>
 /// The reader of content/rules/spells: one spell per file, in any folder (<see cref="ContentDiscovery"/>). It checks

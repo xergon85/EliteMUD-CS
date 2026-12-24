@@ -840,6 +840,10 @@ Strength, so temporarily wearing gear that reaches the cap cannot erase the earn
 and a racial cap of 20, equipping +7 STR gear gives 20. Remove the gear before expiry and STR
 returns to 18. If the buff expires while the gear is on, removing the gear leaves 13.
 
+**Superseded.** The next three rules no longer hold: a saved affect the game can't use at
+login is dropped with a warning, and the old formats are no longer read
+([unusable affects](../intents/42-unusable-affects-dropped.md)).
+
 **Agreed recovery rule (C).** If a saved affect's definition is unavailable, warn and
 preserve the entry across saves. It grants no benefit and its timer stays frozen even
 while the character is online. Resume on the first login that can resolve the definition.

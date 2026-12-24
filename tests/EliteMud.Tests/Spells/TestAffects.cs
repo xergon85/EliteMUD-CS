@@ -39,6 +39,7 @@ internal static class TestAffects
         Name = "Armor",
         Modifiers = [new StatModifier<ArmorClass>(armorClass)],
         DurationHours = hours,
+        InvocationLevel = 10,
         WearOffMessage = "You feel less protected."
     };
 
@@ -49,6 +50,7 @@ internal static class TestAffects
         Name = "Bless",
         Modifiers = [new StatModifier<Hitroll>(2), new StatModifier<SavingMagic>(5)],
         DurationHours = hours,
+        InvocationLevel = 10,
         WearOffMessage = "You feel less righteous."
     };
 
@@ -61,7 +63,8 @@ internal static class TestAffects
         Source = new AffectSource("test", Interlocked.Increment(ref _ids)),
         Name = "Test",
         Modifiers = modifiers,
-        DurationHours = hours
+        DurationHours = hours,
+        InvocationLevel = 10
     };
 
     /// <summary>A bonus to the stat with that key.</summary>

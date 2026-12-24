@@ -38,8 +38,7 @@ public interface IAffectDefinition
     {
         Source = Source,
         Name = Name,
-        Modifiers = Bonuses.Select(bonus => bonus.At(level)
-            ?? throw new InvalidOperationException($"{Name} has no amount at level {level}")).ToList(),
+        Modifiers = Bonuses.Select(bonus => bonus.At(level)).ToList(),
         DurationHours = Duration(level),
         InvocationLevel = level,
         Origin = origin,
@@ -49,43 +48,19 @@ public interface IAffectDefinition
 
     /// <summary>
     /// A saved affect as it is now, with nothing told and nothing spent: its bonuses by today's rules at the level it
-    /// was given at. A bonus whose rule needs a level the save doesn't have keeps the amount the save held for it
-    /// (<paramref name="savedAmounts"/>); null if the save holds neither.
+    /// was given at.
     /// </summary>
-    Affect? Restore(int hours, int? level, AffectOrigin? origin, IReadOnlyList<IStatModifier> savedAmounts)
+    Affect Restore(int hours, int level, AffectOrigin? origin) => new()
     {
-        var modifiers = new List<IStatModifier>();
-        var kept = new List<IStatModifier>();
-        foreach (var bonus in Bonuses)
-        {
-            if (bonus.At(level) is { } modifier)
-            {
-                modifiers.Add(modifier);
-            }
-            else if (savedAmounts.FirstOrDefault(bonus.Stat.Makes) is { } saved)
-            {
-                modifiers.Add(saved);
-                kept.Add(saved);
-            }
-            else
-            {
-                return null;
-            }
-        }
-
-        return new Affect
-        {
-            Source = Source,
-            Name = Name,
-            Modifiers = modifiers,
-            DurationHours = hours,
-            InvocationLevel = level,
-            Origin = origin,
-            SavedAmounts = kept,
-            Flag = Flag,
-            WearOffMessage = WearOffMessage
-        };
-    }
+        Source = Source,
+        Name = Name,
+        Modifiers = Bonuses.Select(bonus => bonus.At(level)).ToList(),
+        DurationHours = hours,
+        InvocationLevel = level,
+        Origin = origin,
+        Flag = Flag,
+        WearOffMessage = WearOffMessage
+    };
 }
 
 /// <summary>
@@ -95,17 +70,17 @@ public interface IAffectDefinition
 /// </summary>
 public sealed class AffectBonus
 {
-    private readonly Func<int?, int?> _amount;
+    private readonly Func<int, int> _amount;
 
-    private AffectBonus(StatInfo stat, Func<int?, int?> amount) => (Stat, _amount) = (stat, amount);
+    private AffectBonus(StatInfo stat, Func<int, int> amount) => (Stat, _amount) = (stat, amount);
 
     /// <summary>The stat it changes.</summary>
     public StatInfo Stat { get; }
 
-    /// <param name="amount">The amount at a level; with no level (null), null if it depends on one</param>
-    public static AffectBonus Of<T>(Func<int?, int?> amount) where T : IModifiableStat =>
+    /// <param name="amount">The amount at a level</param>
+    public static AffectBonus Of<T>(Func<int, int> amount) where T : IModifiableStat =>
         new(new ModifiableStatInfo<T>(T.Key), amount);
 
-    /// <summary>The modifier at that level; null if it depends on a level and there is none.</summary>
-    public IStatModifier? At(int? level) => _amount(level) is { } amount ? Stat.Modifier(amount) : null;
+    /// <summary>The modifier at that level.</summary>
+    public IStatModifier At(int level) => Stat.Modifier(_amount(level))!; // never null: its stat takes modifiers
 }

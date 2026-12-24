@@ -234,8 +234,8 @@ that the cast failed and be able to issue the next command.
 interpreter instructions and a depth of calls, checked inside the interpreter, so the work
 itself stops and the next evaluation starts clean. A failed formula is a `FormulaEvaluationException`
 with its name and reason; a fault of the game's own while one runs stays what it was. Each
-caller decides what a failure leaves: casting keeps only the wait, a saved affect is kept as
-it was, a kill gives no experience, a fight's swing ends, and any other command tells the
+caller decides what a failure leaves: casting keeps only the wait, a saved affect is
+dropped, a kill gives no experience, a fight's swing ends, and any other command tells the
 player and goes on (`InputPulse`). A new formula slot needs none of this written again
 ([formula limit](intents/29-formula-limit.md)).
 
@@ -324,14 +324,18 @@ Save the remaining time and the inputs needed to reconstruct the affect. Use tod
 definition for fixed bonuses and messages. Login must work before the first cast,
 without spending mana, rolling again or announcing a cast.
 
+A saved affect loads if the game can use it, and is dropped with a warning otherwise
+([unusable affects](intents/42-unusable-affects-dropped.md)). An affect ends by itself, so
+keeping one for later isn't worth the code that must then stop it from returning after it
+was replaced. What a character learned took long and is kept, even without a definition.
+
 Apply balance changes prospectively. A new gain formula affects the next level-up.
 Keep points already earned. Apply caps when reading effective values so a temporary
 limit never overwrites a character's stored abilities.
 
-Test a sequence that could bring old data back by mistake. Load a damaged entry with
-a known source, replace it, let the replacement expire, save, repair the old data and
-reload. The superseded entry must stay retired. Also try a missing definition with
-no replacement. When it returns, its saved time should resume once.
+Test a sequence that could bring old data back by mistake. Load an affect the game can't
+use, give a new one from the same source, let it end, save and reload with the definition
+mended. Nothing may come back.
 
 ## Reviews behind these examples
 

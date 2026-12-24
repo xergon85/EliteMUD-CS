@@ -20,8 +20,8 @@ namespace EliteMud.Tests.Architecture;
 
 /// <summary>
 /// An affect goes the same way whatever its source (docs/intents/23-active-affects.md): giving it, reading its
-/// bonuses, showing it, ticking it and saving it know no spell. What armor and bless are is in their definitions, and
-/// what their old saved rows were only in the reader of old saves, so an affect of a new source changes none of this.
+/// bonuses, showing it, ticking it and saving it know no spell. What armor and bless are is in their definitions, so an
+/// affect of a new source changes none of this.
 /// </summary>
 public sealed class AffectRuleTests
 {
@@ -61,19 +61,14 @@ public sealed class AffectRuleTests
             .Select(System.Text.RegularExpressions.Regex.Escape))})(?:[+`].*)?$";
 
     [Fact]
-    public void ThePath_DependsOnNoSpell_AndNotOnTheOldRows()
+    public void ThePath_DependsOnNoSpell()
     {
         IArchRule rule = Types().That().HaveFullNameMatching(PathTypes)
             .Should().NotDependOnAny(typeof(ApplyAffectEffect), typeof(ApplyAffectHandler), typeof(ContentAffect),
                 typeof(IRenewalPolicy), typeof(AverageRenewal), typeof(RenewalPolicies))
             .Because("what an affect gives, and how a recast renews it, is its definition's");
-        IArchRule oldRows = Types().That().HaveFullNameMatching(PathTypes)
-            .And().DoNotHaveFullNameMatching($"^{System.Text.RegularExpressions.Regex.Escape(SavedAffects)}")
-            .Should().NotDependOnAny(Types().That().HaveFullName("EliteMud.Application.Session.OldAffectRows"))
-            .Because("old saved types and location codes are only for reading old saves");
 
         rule.Check(Game);
-        oldRows.Check(Game);
     }
 
     /// <summary>What every spell is cast through, which takes a spell's number as its identity, and names no other.</summary>

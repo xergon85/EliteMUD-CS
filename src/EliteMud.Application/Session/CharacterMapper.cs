@@ -108,10 +108,8 @@ public static class CharacterMapper
             }
         }
 
-        // Only affects that haven't worn off yet (0 hours is the last), restored from their definitions
-        var (affects, keptAffects) = SavedAffects.Load(character.Affects, affectDefinitions, saved.Warn);
-        affects.ForEach(player.AddAffect);
-        player.KeptAffects = keptAffects;
+        // Only affects that haven't worn off yet (0 hours is the last) and that the game can use now
+        SavedAffects.Load(character.Affects, affectDefinitions, saved.Warn).ForEach(player.AddAffect);
 
         foreach (var alias in saved.Read<List<Alias?>>(character.Aliases, nameof(character.Aliases)) ?? [])
         {
@@ -225,7 +223,7 @@ public static class CharacterMapper
         character.SetAbilities(abilities.Proficiencies.Keys.Union(abilities.ImprovedAt.Keys)
             .Select(ability => RowOf(ability, abilities)));
 
-        character.Affects = SavedAffects.Save(playerState.Affects, playerState.KeptAffects);
+        character.Affects = SavedAffects.Save(playerState.Affects);
 
         character.Aliases = playerState.Aliases.All.Count > 0
             ? JsonSerializer.Serialize(playerState.Aliases.All)
