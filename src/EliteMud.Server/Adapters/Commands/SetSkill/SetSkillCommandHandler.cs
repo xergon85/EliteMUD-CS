@@ -70,7 +70,7 @@ internal sealed class SetSkillCommandHandler : ICommandHandler
             return CommandOutcome.Continue;
         }
 
-        context.Player.SetSkill(skillId, proficiency);
+        context.Player.SetProficiency(skillId, proficiency);
         await context.Session.SendLineAsync($"You set your {skillName} skill to {proficiency}%.", cancellationToken);
         return CommandOutcome.Continue;
     }

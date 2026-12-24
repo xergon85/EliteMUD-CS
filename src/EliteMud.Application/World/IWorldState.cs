@@ -118,31 +118,24 @@ public sealed class MobInstance : ICombatant
     public int Alignment => Definition.Alignment;
     
     /// <summary>
-    /// Get skill proficiency for this mob.
-    /// TODO: Parse Definition.Skills list and return actual proficiency.
-    /// For now, mobs don't have skills - returns 0.
+    /// A mob knows every spell at 100% and, for now, no skill.
+    /// TODO: Parse the Definition.Skills list and return the actual proficiency (#72).
     /// </summary>
-    public byte GetSkill(SkillId skillId)
+    public byte GetProficiency(AbilityId ability)
     {
-        // TODO: Parse Definition.Skills string list to SkillId and proficiency
-        return 0;
+        ability.ThrowIfEmpty();
+        return ability switch
+        {
+            SpellId => (byte)100,
+            _ => (byte)0
+        };
     }
-    
-    /// <summary>
-    /// Check if mob has a skill.
-    /// TODO: Parse Definition.Skills list.
-    /// For now, mobs don't have skills - returns false.
-    /// </summary>
-    public bool HasSkill(SkillId skillId)
+
+    public bool TryImprove(AbilityId ability)
     {
+        ability.ThrowIfEmpty();
         return false;
     }
-
-    public bool TryImproveSkill(SkillId skillId) => false;
-
-    public bool TryImproveSpell(SpellId spell) => false;
-
-    public byte GetSpell(SpellId spell) => 100;
 
     public bool HasMana(int amount) => true;
 

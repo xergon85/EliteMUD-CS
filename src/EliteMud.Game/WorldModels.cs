@@ -364,10 +364,6 @@ public sealed class PlayerState : ICombatant
 {
     private readonly List<ObjectInstance> _inventory = new();
     private readonly Dictionary<EquipmentSlot, ObjectInstance> _equipment = new();
-    private readonly Dictionary<SkillId, byte> _skills = new(); // skill -> proficiency (0-100)
-    private readonly Dictionary<SkillId, DateTime> _lastSkillgainTime = new(); // skill -> last improvement time
-    private readonly Dictionary<SpellId, byte> _spells = new(); // spell -> proficiency (0-100)
-    private readonly Dictionary<SpellId, DateTime> _lastSpellgainTime = new(); // spell -> last improvement time
     private readonly AffectList _affects = new();
 
     public PlayerState(
@@ -568,187 +564,17 @@ public sealed class PlayerState : ICombatant
     }
 
     // ===== Skills & Spells =====
-    
-    /// <summary>
-    /// Get skill proficiency (0-100 percentage).
-    /// Legacy: GET_SKILL(ch, skill) macro
-    /// </summary>
-    public byte GetSkill(SkillId skillId)
-    {
-        if (_skills.TryGetValue(skillId, out var proficiency))
-        {
-            return proficiency;
-        }
-        return 0;
-    }
 
-    /// <summary>
-    /// Set skill proficiency (0-100 percentage).
-    /// Legacy: SET_SKILL(ch, skill, percent) macro
-    /// </summary>
-    public void SetSkill(SkillId skillId, byte proficiency)
-    {
-        _skills[skillId] = Math.Min((byte)100, proficiency);
-    }
+    /// <summary>Everything the character knows, for loading and saving. Playing goes through the methods below.</summary>
+    public AbilityStore Abilities { get; } = new();
 
-    /// <summary>
-    /// Checks if the character has learned a specific skill (proficiency > 0).
-    /// Part of ICombatant interface.
-    /// </summary>
-    public bool HasSkill(SkillId skillId)
-    {
-        return GetSkill(skillId) > 0;
-    }
+    public byte GetProficiency(AbilityId ability) => Abilities.GetProficiency(ability);
 
-    /// <summary>
-    /// Get all learned skills as a read-only dictionary.
-    /// Used for persistence and skill display.
-    /// </summary>
-    public IReadOnlyDictionary<SkillId, byte> GetAllSkills()
-    {
-        return _skills;
-    }
+    /// <summary>Sets how well the character knows a skill or a spell; more than 100 becomes 100.</summary>
+    public void SetProficiency(AbilityId ability, byte proficiency) => Abilities.SetProficiency(ability, proficiency);
 
-    /// <summary>
-    /// Improve skill by 1% if improvement check passes.
-    /// Legacy: improve_skill(ch, skill) - act.other.c:52-74
-    /// 
-    /// Improvement conditions:
-    /// 1. Skill must not be maxed (100%)
-    /// 2. Skillgain cooldown must have passed (60 seconds since last improvement)
-    /// 3. Random roll must succeed (harder at higher proficiency)
-    /// </summary>
-    public bool TryImproveSkill(SkillId skillId)
-    {
-        var currentPercent = GetSkill(skillId);
-        if (currentPercent >= 100) return false; // Already maxed
-        
-        // Check skillgain cooldown
-        if (_lastSkillgainTime.TryGetValue(skillId, out var lastImprovement))
-        {
-            var timeSinceLastGain = DateTime.UtcNow - lastImprovement;
-            if (timeSinceLastGain.TotalSeconds < CombatConstants.SkillgainCooldownSeconds)
-            {
-                return false; // Still on cooldown
-            }
-        }
-        
-        // Legacy: if (number(0, 99) > percent) { percent++; SET_SKILL(ch, skill, percent); }
-        if (Random.Shared.Next(0, 100) > currentPercent)
-        {
-            SetSkill(skillId, (byte)(currentPercent + 1));
-            _lastSkillgainTime[skillId] = DateTime.UtcNow;
-            return true;
-        }
-        
-        return false;
-    }
-    
-    /// <summary>
-    /// Get all skillgain timestamps as a read-only dictionary.
-    /// Used for persistence and skill cooldown tracking.
-    /// </summary>
-    public IReadOnlyDictionary<SkillId, DateTime> GetAllSkillgainTimes()
-    {
-        return _lastSkillgainTime;
-    }
-    
-    /// <summary>
-    /// Set skillgain timestamp for a specific skill.
-    /// Used when loading character data from database.
-    /// </summary>
-    public void SetSkillgainTime(SkillId skillId, DateTime timestamp)
-    {
-        _lastSkillgainTime[skillId] = timestamp;
-    }
-    
-    // ===== Spell Proficiency =====
-    
-    /// <summary>
-    /// Get spell proficiency (0-100 percentage).
-    /// </summary>
-    public byte GetSpell(SpellId spell)
-    {
-        if (_spells.TryGetValue(spell, out var proficiency))
-        {
-            return proficiency;
-        }
-        return 0;
-    }
+    public bool TryImprove(AbilityId ability) => Abilities.TryImprove(ability);
 
-    /// <summary>
-    /// Set spell proficiency (0-100 percentage).
-    /// </summary>
-    public void SetSpell(SpellId spell, byte proficiency)
-    {
-        _spells[spell] = Math.Min((byte)100, proficiency);
-    }
-
-    /// <summary>
-    /// Checks if the character has learned a specific spell (proficiency > 0).
-    /// </summary>
-    public bool HasSpell(SpellId spell)
-    {
-        return GetSpell(spell) > 0;
-    }
-
-    /// <summary>
-    /// Get all learned spells as a read-only dictionary.
-    /// Used for persistence and spell display.
-    /// </summary>
-    public IReadOnlyDictionary<SpellId, byte> GetAllSpells()
-    {
-        return _spells;
-    }
-
-    /// <summary>
-    /// Improve spell by 1% if improvement check passes.
-    /// Same logic as skill improvement - harder at higher proficiency.
-    /// </summary>
-    public bool TryImproveSpell(SpellId spell)
-    {
-        var currentPercent = GetSpell(spell);
-        if (currentPercent >= 100) return false; // Already maxed
-        
-        // Check spellgain cooldown
-        if (_lastSpellgainTime.TryGetValue(spell, out var lastImprovement))
-        {
-            var timeSinceLastGain = DateTime.UtcNow - lastImprovement;
-            if (timeSinceLastGain.TotalSeconds < CombatConstants.SkillgainCooldownSeconds)
-            {
-                return false; // Still on cooldown
-            }
-        }
-        
-        // Same improvement logic as skills
-        if (Random.Shared.Next(0, 100) > currentPercent)
-        {
-            SetSpell(spell, (byte)(currentPercent + 1));
-            _lastSpellgainTime[spell] = DateTime.UtcNow;
-            return true;
-        }
-        
-        return false;
-    }
-    
-    /// <summary>
-    /// Get all spellgain timestamps as a read-only dictionary.
-    /// Used for persistence and spell cooldown tracking.
-    /// </summary>
-    public IReadOnlyDictionary<SpellId, DateTime> GetAllSpellgainTimes()
-    {
-        return _lastSpellgainTime;
-    }
-    
-    /// <summary>
-    /// Set spellgain timestamp for a specific spell.
-    /// Used when loading character data from database.
-    /// </summary>
-    public void SetSpellgainTime(SpellId spell, DateTime timestamp)
-    {
-        _lastSpellgainTime[spell] = timestamp;
-    }
-    
     // ===== Affects (Buffs/Debuffs) =====
 
     public IReadOnlyList<Affect> Affects => _affects.All;

@@ -96,7 +96,7 @@ public sealed class BashSkillExecutor
         messages.AddRange(outcome.Messages);
 
         // Improve skill on successful hit
-        if (attacker.TryImproveSkill(bashSkill.SkillId))
+        if (attacker.TryImprove(bashSkill.SkillId))
         {
             messages.Add(new SkillMessage(SkillMessageTarget.Actor, "Your skill - bash - just improved!"));
         }

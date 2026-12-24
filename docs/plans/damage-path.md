@@ -125,7 +125,7 @@ Oct 14 (step 6; options compared in the "Combat Tick Options" page, claude.ai/ar
 11. **Every melee victim goes through `DefendAgainstMelee`; to-hit rolls stay with #48.** One call for players and mobs,
     as in legacy `hit()`, instead of a player-only branch that #48 would remove again. Step 7 rewrites the damage
     roll, not the defense, so this isn't redone. **Note:** in play this changes almost nothing yet. Mobs have no
-    skills (`MobInstance.GetSkill` always returns 0; #72), so no mob dodges or parries
+    skills (`MobInstance.GetProficiency` returns 0 for every skill; #72), so no mob dodges or parries
     until that's done; the only visible change is the position multiplier on a mob that's sitting, sleeping or
     stunned. Players still never miss mobs and mobs never miss players until #48.
 12. **At least two PRs:** 6a restructures with no behavior change (tick tests, `ICombatant` attacker, pipeline split);

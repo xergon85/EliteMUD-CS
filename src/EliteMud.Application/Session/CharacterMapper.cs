@@ -101,27 +101,27 @@ public static class CharacterMapper
         LoadSkills<SavedSkillPercent>(saved, character.Skills, nameof(character.Skills),
             (skill, percent) =>
             {
-                player.SetSkill(skill, percent.Value);
-                if (player.GetSkill(skill) != percent.Value)
+                player.SetProficiency(skill, percent.Value);
+                if (player.GetProficiency(skill) != percent.Value)
                 {
                     saved.Warn($"{nameof(character.Skills)} has skill {skill.Value} at {percent.Text}; " +
-                               $"loaded as {player.GetSkill(skill)}");
+                               $"loaded as {player.GetProficiency(skill)}");
                 }
             });
         LoadSkills<DateTime>(saved, character.LastSkillgainTimes, nameof(character.LastSkillgainTimes),
-            player.SetSkillgainTime);
+            (skill, time) => player.Abilities.SetImprovedAt(skill, time));
         LoadByNumber<SpellId, byte>(saved, character.Spells, nameof(character.Spells), "spell", ReadSpell,
             (spell, percent) =>
             {
-                player.SetSpell(spell, percent);
-                if (player.GetSpell(spell) != percent)
+                player.SetProficiency(spell, percent);
+                if (player.GetProficiency(spell) != percent)
                 {
                     saved.Warn($"{nameof(character.Spells)} has spell {spell.Value} at {percent}; " +
-                               $"loaded as {player.GetSpell(spell)}");
+                               $"loaded as {player.GetProficiency(spell)}");
                 }
             });
         LoadByNumber<SpellId, DateTime>(saved, character.LastSpellgainTimes, nameof(character.LastSpellgainTimes),
-            "spell", ReadSpell, player.SetSpellgainTime);
+            "spell", ReadSpell, (spell, time) => player.Abilities.SetImprovedAt(spell, time));
 
         // Only affects that haven't worn off yet (0 hours is the last), restored from their definitions
         var (affects, keptAffects) = SavedAffects.Load(character.Affects, affectDefinitions, saved.Warn);
@@ -236,13 +236,15 @@ public static class CharacterMapper
         character.Position = playerState.Position.ToString();
         character.GainCount = playerState.GainCount;
 
-        character.Skills = SaveByNumber(playerState.GetAllSkills(),
+        var (skills, spells) = ByKind(playerState.Abilities.Proficiencies);
+        var (skillTimes, spellTimes) = ByKind(playerState.Abilities.ImprovedAt);
+        character.Skills = SaveByNumber(skills,
             ReadableEntries(character.Skills, SkillEntries<SavedSkillPercent>), ReadSkill, Number);
-        character.LastSkillgainTimes = SaveByNumber(playerState.GetAllSkillgainTimes(),
+        character.LastSkillgainTimes = SaveByNumber(skillTimes,
             ReadableEntries(character.LastSkillgainTimes, SkillEntries<DateTime>), ReadSkill, Number);
-        character.Spells = SaveByNumber(playerState.GetAllSpells(),
+        character.Spells = SaveByNumber(spells,
             ReadableEntries(character.Spells, SpellEntries<byte>), ReadSpell, Number);
-        character.LastSpellgainTimes = SaveByNumber(playerState.GetAllSpellgainTimes(),
+        character.LastSpellgainTimes = SaveByNumber(spellTimes,
             ReadableEntries(character.LastSpellgainTimes, SpellEntries<DateTime>), ReadSpell, Number);
 
         character.Affects = SavedAffects.Save(playerState.Affects, playerState.KeptAffects);
@@ -364,6 +366,28 @@ public static class CharacterMapper
                 saved.Warn($"{field} has no {what} '{key}'; kept as it was");
             }
         }
+    }
+
+    /// <summary>The save has a field for skills and one for spells. Each keeps the order the character has them in.</summary>
+    private static (Dictionary<SkillId, TValue> Skills, Dictionary<SpellId, TValue> Spells) ByKind<TValue>(
+        IReadOnlyDictionary<AbilityId, TValue> abilities)
+    {
+        var skills = new Dictionary<SkillId, TValue>();
+        var spells = new Dictionary<SpellId, TValue>();
+        foreach (var (ability, value) in abilities)
+        {
+            switch (ability)
+            {
+                case SkillId skill:
+                    skills.Add(skill, value);
+                    break;
+                case SpellId spell:
+                    spells.Add(spell, value);
+                    break;
+            }
+        }
+
+        return (skills, spells);
     }
 
     /// <summary>

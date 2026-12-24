@@ -135,7 +135,7 @@ public sealed class RescueSkillExecutor : ISkillExecutor
 
         // Improve skill on successful rescue
         // Legacy: improve_skill(ch, SKILL_RESCUE) at end
-        if (rescuer.TryImproveSkill(rescueSkill.SkillId))
+        if (rescuer.TryImprove(rescueSkill.SkillId))
         {
             messages.Add(new SkillMessage(SkillMessageTarget.Actor, "Your skill - rescue - just improved!"));
         }

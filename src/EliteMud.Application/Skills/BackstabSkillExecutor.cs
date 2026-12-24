@@ -102,7 +102,7 @@ public sealed class BackstabSkillExecutor
         messages.AddRange(outcome.Messages);
 
         // Improve skill on successful hit
-        if (attacker.TryImproveSkill(backstabSkill.SkillId))
+        if (attacker.TryImprove(backstabSkill.SkillId))
         {
             messages.Add(new SkillMessage(SkillMessageTarget.Actor, "Your skill - backstab - just improved!"));
         }

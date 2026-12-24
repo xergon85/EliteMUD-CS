@@ -19,7 +19,7 @@ public sealed class SkillsCommand(SkillMetadataRegistry skills) : ICommand
 
         var known = skills.PracticeEntries()
             .OrderBy(skill => skill.Id.Value)
-            .Select(skill => (skill.Name, skill.Status, Percent: context.Actor.GetSkill(skill.Id)))
+            .Select(skill => (skill.Name, skill.Status, Percent: context.Actor.GetProficiency(skill.Id)))
             .Where(skill => skill.Percent > 0)
             .Select(skill => $"{PracticeList.AbilityName(skill.Name, skill.Status)} {PracticeList.HowGood(skill.Percent, 14)}")
             .ToList();

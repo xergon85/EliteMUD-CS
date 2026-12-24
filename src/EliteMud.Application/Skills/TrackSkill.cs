@@ -43,7 +43,7 @@ public sealed class TrackSkill : ISkillHandler, IFormulaSource
     public bool CanUse(ICombatant user)
     {
         // Must have skill proficiency
-        if (user.GetSkill(SkillId) == 0)
+        if (user.GetProficiency(SkillId) == 0)
             return false;
 
         // Must be conscious (standing, fighting, or resting - not sleeping/unconscious)
@@ -55,7 +55,7 @@ public sealed class TrackSkill : ISkillHandler, IFormulaSource
 
     public string GetCannotUseMessage(ICombatant user)
     {
-        if (user.GetSkill(SkillId) == 0)
+        if (user.GetProficiency(SkillId) == 0)
             return "You don't know how to track.";
 
         if (user.Position < Position.Resting)
@@ -76,10 +76,10 @@ public sealed class TrackSkill : ISkillHandler, IFormulaSource
         {
             // Fallback to legacy hardcoded logic
             var roll = Random.Shared.Next(1, 102);
-            return roll <= tracker.GetSkill(SkillId);
+            return roll <= tracker.GetProficiency(SkillId);
         }
 
-        var context = new SkillCheckInputs(SkillPercent: tracker.GetSkill(SkillId));
+        var context = new SkillCheckInputs(SkillPercent: tracker.GetProficiency(SkillId));
 
         return _formulaEvaluator.EvaluateBool(hitFormula, context, $"{_metadata.Name}.hitFormula");
     }
@@ -92,7 +92,7 @@ public sealed class TrackSkill : ISkillHandler, IFormulaSource
     /// </summary>
     public int CalculateMaxDistance(ICombatant tracker)
     {
-        var skillPercent = tracker.GetSkill(SkillId);
+        var skillPercent = tracker.GetProficiency(SkillId);
         var level = tracker.Level;
         
         // Base distance of 50, plus skill bonus, plus level bonus, capped at 200

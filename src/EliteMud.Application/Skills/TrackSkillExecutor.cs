@@ -123,7 +123,7 @@ public sealed class TrackSkillExecutor : ISkillExecutor
         };
 
         // Improve skill on successful tracking
-        if (tracker.TryImproveSkill(trackSkill.SkillId))
+        if (tracker.TryImprove(trackSkill.SkillId))
         {
             messages.Add(new SkillMessage(SkillMessageTarget.Actor, "Your skill - track - just improved!"));
         }

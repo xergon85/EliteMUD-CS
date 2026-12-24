@@ -12,7 +12,7 @@ namespace EliteMud.Application.Session;
 [JsonConverter(typeof(Converter))]
 internal readonly record struct SavedSkillPercent(string Text)
 {
-    /// <summary>The number, or the most a byte holds if it is larger; <c>SetSkill</c> applies the limit of 100.</summary>
+    /// <summary>The number, or the most a byte holds if it is larger; <c>AbilityStore</c> applies the limit of 100.</summary>
     public byte Value =>
         byte.TryParse(Text, NumberStyles.None, CultureInfo.InvariantCulture, out var value) ? value : byte.MaxValue;
 

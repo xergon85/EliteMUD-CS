@@ -38,7 +38,7 @@ public sealed class DodgeSkill : IPassiveSkillHandler, IFormulaSource
     public bool CanActivate(ICombatant user)
     {
         // Must have the skill
-        if (!user.HasSkill(SkillId))
+        if (user.GetProficiency(SkillId) == 0)
         {
             return false;
         }
@@ -71,7 +71,7 @@ public sealed class DodgeSkill : IPassiveSkillHandler, IFormulaSource
         }
 
         int damage = inputValue;
-        int dodgeSkillLevel = user.GetSkill(SkillId);
+        int dodgeSkillLevel = user.GetProficiency(SkillId);
 
         // Check if dodge activates using Lua formula
         var activationFormula = _metadata.Mechanics?.ActivationFormula;

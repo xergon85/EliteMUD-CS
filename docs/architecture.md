@@ -261,6 +261,21 @@ Retire `ICombatant` when `Character` can serve its callers. Preserve the
 intent of `CharacterRuleTests` throughout. Shared commands, skills and spells
 must work without depending on either concrete subclass or a connection.
 
+### What a character knows is one store
+
+`AbilityStore` owns how well a character knows each skill and spell, when each last
+improved, the limit of 100 and the rule for improving
+([one ability store](intents/39-one-ability-store.md)). It takes an `AbilityId`, a union
+that a `SkillId` or a `SpellId` becomes by itself, so a command that grants or lists
+abilities needs no branch per kind. Casting still takes a `SpellId` and a skill its
+`SkillId`. Skill 333 and spell 333 are two abilities. An empty `AbilityId` is refused.
+
+Only two places ask which kind an ability is: `CharacterMapper`, since a save has fields
+for each, and `MobInstance`, since a mob knows every spell and no skill.
+`AbilityStoreRuleTests` fails if another does, or if a character gets a skill or spell
+version of these methods again. Players have a store today; mobs get one with
+[#81](https://github.com/xergon85/EliteMUD-CS/issues/81).
+
 ## Keep identity across time
 
 Each live character is an individual. Two guards spawned from one definition
