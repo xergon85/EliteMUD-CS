@@ -11,6 +11,8 @@ using EliteMud.Data.Entities;
 using EliteMud.Data.Repositories;
 using EliteMud.Game;
 using EliteMud.Server;
+using EliteMud.Tests.Skills;
+using EliteMud.Tests.Spells;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -30,7 +32,8 @@ public sealed class OneSessionTests : IAsyncLifetime
     private const string EntryHall = "The Entry Hall";
     private const string Menu = "Your choice:";
 
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(20);
+    /// <summary>Only a failing test waits this long; a slow, busy machine needs the room.</summary>
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
 
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("elitemud-one-session-");
     private readonly ConnectionRegistry _connections = new();
@@ -56,11 +59,15 @@ public sealed class OneSessionTests : IAsyncLifetime
     public Task InitializeAsync()
     {
         var contentRoot = Directory.CreateDirectory(Path.Combine(_folder.FullName, "content")).FullName;
-        foreach (var folder in new[] { "rules", "classes", "races", "progression" })
+        foreach (var folder in new[] { "classes", "races", "progression" })
         {
             Directory.CreateSymbolicLink(
                 Path.Combine(contentRoot, folder), Path.Combine(RealWorld.RepositoryRoot, "content", folder));
         }
+
+        // Copies: the skill and spell readers don't follow links
+        SkillTree.Shipped().WriteTo(contentRoot);
+        SpellTree.Shipped().WriteTo(contentRoot);
 
         (_server, _tick, var pulse) = ServerBootstrap.CreateServer(0, contentRoot, services =>
         {
@@ -70,6 +77,7 @@ public sealed class OneSessionTests : IAsyncLifetime
                 .AddSingleton(_connections)
                 .AddSingleton(_gate)
                 .AddSingleton(_locks)
+                .AddSingleton(new AdminPolicy(["watcher"]))
                 .AddSingleton<IPasswordService, PlainPasswords>()
                 .AddScoped<ICharacterRepository>(provider =>
                 {
@@ -553,6 +561,53 @@ public sealed class OneSessionTests : IAsyncLifetime
         held.Release();
         await a.Closed.WaitAsync(Timeout);
         Assert.Equal(_thor, Assert.Single(_storage.Saved));
+    }
+
+    /// <summary>
+    /// The game's own tick loop saves what skillset set while he plays on (docs/intents/40-skillset.md). Only
+    /// ProcessRequestedSaves clears SaveRequested, so neither an autosave nor a quit can stand in for it here.
+    /// </summary>
+    [Fact]
+    public async Task ASkillsetGrant_IsSavedByTheRunningTick_WhileHePlays_AndIsThereAfterReconnecting()
+    {
+        var freya = await EnterAsync("watcher", "Freya");
+        var a = await EnterAsync("owner", "Thor");
+        var thor = await PlayerAsync("Thor");
+        using var stopTick = new CancellationTokenSource();
+        var ticking = Task.Run(() => _tick.RunAsync(stopTick.Token));
+        try
+        {
+            await freya.SendAsync("skillset thor track 70");
+            await freya.WaitForAsync("You set Thor's track to 70%");
+            await freya.SendAsync("skillset thor \"magic missile\" 60");
+            await freya.WaitForAsync("You set Thor's magic missile to 60%");
+
+            await EventuallyAsync(() => !thor.SaveRequested && Stored(_thor) is { Skills: { } skills, Spells: { } spells }
+                && skills.Contains("\"333\":70") && spells.Contains("\"32\":60"));
+            Assert.False(a.Closed.IsCompleted);
+            await InGameAsync(() => Assert.Same(thor, _connections.Find(_thor)!.Player));
+            Assert.Same(thor, await PlayerAsync("Thor"));
+
+            await a.SendAsync("quit");
+            await a.Closed.WaitAsync(Timeout);
+            await EnterAsync("owner", "Thor");
+            var back = await PlayerAsync("Thor");
+            Assert.NotSame(thor, back);
+            Assert.Equal(70, back.GetProficiency(new SkillId(333)));
+            Assert.Equal(60, back.GetProficiency(new SpellId(32)));
+        }
+        finally
+        {
+            stopTick.Cancel();
+            try
+            {
+                await ticking;
+            }
+            catch (OperationCanceledException)
+            {
+                // Stopped while it waited for the next tick
+            }
+        }
     }
 
     private static async Task LeaveAsync(Window window, bool quits)

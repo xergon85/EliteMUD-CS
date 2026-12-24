@@ -64,6 +64,8 @@ Warning: tumble is planned, so nobody can use it for now.
 
 - `SkillsetCommandTests`: targets, access, lookup, refusals, warnings and the log.
 - `SkillsetPersistenceTests`: saved by the next tick and kept after reconnecting.
+- `OneSessionTests.ASkillsetGrant_...`: the same on the real server, with its own tick loop
+  running and a login over a socket.
 - `SkillsetAbilityClashTests`: clashes within and across kinds, and startup.
 
 ## Not this time
