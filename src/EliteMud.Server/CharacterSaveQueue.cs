@@ -20,6 +20,12 @@ internal sealed class CharacterSaveQueue : IDisposable
     private readonly GameStateGate _gate;
     private readonly ILogger<CharacterSaveQueue> _log;
 
+    /// <summary>
+    /// The number last given out. Requests and snapshots share one count, so their numbers tell which came first; the
+    /// computer's clock can't, since it can be set back.
+    /// </summary>
+    private long _lastNumber;
+
     public CharacterSaveQueue(IServiceProvider serviceProvider, GameStateGate gate, ILogger<CharacterSaveQueue> log)
     {
         _log = log;
@@ -34,12 +40,14 @@ internal sealed class CharacterSaveQueue : IDisposable
         _processingTask = Task.Run(() => ProcessSavesAsync(_cts.Token));
     }
 
+    private long NextNumber() => Interlocked.Increment(ref _lastNumber);
+
     /// <summary>
     /// Queue a character save operation. Returns immediately without blocking.
     /// </summary>
     public async ValueTask QueueSaveAsync(int characterId, PlayerState playerState, CancellationToken cancellationToken = default)
     {
-        var request = new SaveRequest(characterId, playerState, DateTime.UtcNow);
+        var request = new SaveRequest(characterId, playerState, NextNumber());
         await _channel.Writer.WriteAsync(request, cancellationToken);
     }
 
@@ -51,15 +59,15 @@ internal sealed class CharacterSaveQueue : IDisposable
     {
         // Whoever waits goes on by themselves, not on the queue's worker
         var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var request = new SaveRequest(characterId, playerState, DateTime.UtcNow, tcs);
+        var request = new SaveRequest(characterId, playerState, NextNumber(), tcs);
         await _channel.Writer.WriteAsync(request, cancellationToken);
         return await tcs.Task;
     }
 
     private async Task ProcessSavesAsync(CancellationToken cancellationToken)
     {
-        // When the last successful save of each character started (deduplication)
-        var lastSaveStart = new Dictionary<int, DateTime>();
+        // The number of the last snapshot of each character that was stored (deduplication)
+        var lastStored = new Dictionary<int, long>();
 
         while (!cancellationToken.IsCancellationRequested)
         {
@@ -67,9 +75,9 @@ internal sealed class CharacterSaveQueue : IDisposable
             {
                 var request = await _channel.Reader.ReadAsync(cancellationToken);
 
-                // Deduplicate: a save reads the live PlayerState, so one that started after this request was made
+                // Deduplicate: a save reads the live PlayerState, so a snapshot taken after this request was made
                 // already stored everything the request wanted. Anything older could miss changes, so save again.
-                if (lastSaveStart.TryGetValue(request.CharacterId, out var lastStart) && lastStart >= request.RequestTime)
+                if (lastStored.TryGetValue(request.CharacterId, out var stored) && stored > request.Number)
                 {
                     _log.LogDebug(
                         "[SaveQueue] Skipping save for character {CharacterId}: a later save already covered it",
@@ -89,16 +97,17 @@ internal sealed class CharacterSaveQueue : IDisposable
                     {
                         // Read the live player under the gate (#61), so the game isn't changing it mid-copy;
                         // the database work stays outside
-                        DateTime saveStart;
+                        long snapshot;
                         using (await _gate.EnterAsync(cancellationToken))
                         {
-                            saveStart = DateTime.UtcNow;
+                            // Numbered before the copy: a request made during it counts as later, and is saved again
+                            snapshot = NextNumber();
                             CharacterMapper.UpdateCharacterFromPlayerState(character, request.PlayerState);
                         }
 
                         await repository.UpdateAsync(character, cancellationToken);
                         
-                        lastSaveStart[request.CharacterId] = saveStart;
+                        lastStored[request.CharacterId] = snapshot;
                         request.Complete(true);
                     }
                     else
@@ -142,7 +151,7 @@ internal sealed class CharacterSaveQueue : IDisposable
     private record SaveRequest(
         int CharacterId, 
         PlayerState PlayerState, 
-        DateTime RequestTime,
+        long Number,
         TaskCompletionSource<bool>? CompletionSource = null)
     {
         public void Complete(bool success)

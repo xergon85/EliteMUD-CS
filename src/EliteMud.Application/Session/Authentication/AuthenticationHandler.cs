@@ -567,11 +567,10 @@ public class AuthenticationHandler
             if (!await _characterDeletion.TryDeleteAsync(charToDelete.CharacterId, cancellationToken))
             {
                 return (ConnectionState.CharacterSelection,
-                    $"{charToDelete.Name} is in the game. Log him out first.\n" +
+                    $"{charToDelete.Name} is in the game. Quit there first.\n" +
                     _prompts.GetCharacterSelectionMenu(session.Characters),
                     session);
             }
-
 
             // Reload character list
             var characters = await _characterRepository.GetByAccountIdAsync(

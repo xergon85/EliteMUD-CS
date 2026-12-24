@@ -17,7 +17,7 @@ fight, and a name should mean one online player.
 | Situation | What happens |
 |---|---|
 | Window B enters with Thor, who is played in window A | B gets the live Thor. A is told and disconnected |
-| Window B deletes Thor while he is online | Refused: "Thor is in the game. Log him out first." |
+| Window B deletes Thor while he is online | Refused: "Thor is in the game. Quit there first." |
 | Thor quits and logs straight back in before he is saved | He is still online until the save is done, so the new window takes over the live Thor |
 | Two windows enter with Thor at the same moment | One brings him in, the other takes him over |
 
@@ -55,6 +55,13 @@ fight, and a name should mean one online player.
   ordinary takeover, with nothing read from the database.
 - **If the leaving save fails,** it is logged and the character goes offline. A save
   queue that stops answers everyone who waits, so nobody stays online for good.
+- **The save queue goes by order, never by the computer's clock.** Requests and
+  snapshots are numbered from one count as they happen. A request is skipped only if a
+  stored snapshot was taken after it; one made after a snapshot is always written. With
+  timestamps, a clock set back could pass off a quit's save as done without writing it.
+  The owner decided this in review.
+- **"Quit there first."** The owner chose this in review over "Log him out first.",
+  which the job first asked for. It fits every character.
 - **A shutdown saves through the same leaving.** Shutdown used to queue a save of its
   own beside each connection's, and told players they were saved before they were.
   Now it waits, at most 5 seconds, for the connections to leave and close.
@@ -66,7 +73,9 @@ fight, and a name should mean one online player.
 - `OneSessionTests`: the real server over sockets, with a database whose saves, loads
   and deletions the test holds up. Takeover, the old window, windows at the same
   moment, deletion, coming straight back, failed saves and shutdown.
-- `CharacterSaveQueueTests.StoppingTheQueue_AnswersEveryoneWhoWaits`.
+  `ASaveAskedForAfterASnapshot_IsAlwaysWritten_AndOneFromBeforeItIsNot` covers the order.
+- `CharacterSaveQueueTests.StoppingTheQueue_AnswersEveryoneWhoWaits` and
+  `TheQueue_NeverAsksAClock`.
 
 ## Not this time
 

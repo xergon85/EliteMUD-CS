@@ -26,7 +26,7 @@ public sealed class OneSessionTests : IAsyncLifetime
     private const string MultipleLogin = "Multiple login detected -- disconnecting.";
     private const string OwnBody = "You take over your own body, already in use!";
     private const string WhiteAura = "surrounded by a white aura";
-    private const string InTheGame = "Thor is in the game. Log him out first.";
+    private const string InTheGame = "Thor is in the game. Quit there first.";
     private const string EntryHall = "The Entry Hall";
     private const string Menu = "Your choice:";
 
@@ -399,6 +399,42 @@ public sealed class OneSessionTests : IAsyncLifetime
         await InGameAsync(() => Assert.Null(_connections.FindOnline(_thor)));
         _storage.SavingFails = false;
         await EnterAsync("owner", "Thor");
+    }
+
+    /// <summary>
+    /// Requests and snapshots count in the order they happen: what was asked for before a snapshot is covered by it, and
+    /// what was asked for after it is always written, here the gold earned while an autosave was being stored.
+    /// </summary>
+    [Fact]
+    public async Task ASaveAskedForAfterASnapshot_IsAlwaysWritten_AndOneFromBeforeItIsNot()
+    {
+        var a = await EnterAsync("owner", "Thor");
+        var thor = await PlayerAsync("Thor");
+        await InGameAsync(() => thor.Gold = 100);
+        var first = _storage.Saving.Hold();
+        await InGameAsync(() => _tick.ProcessAutoSaveAsync(CancellationToken.None));
+        await first.Reached.WaitAsync(Timeout); // the snapshot is taken
+
+        // Both asked for before the next snapshot, which covers them
+        var second = _storage.Saving.Hold();
+        await InGameAsync(async () =>
+        {
+            await _tick.ProcessAutoSaveAsync(CancellationToken.None);
+            await _tick.ProcessAutoSaveAsync(CancellationToken.None);
+        });
+        first.Release();
+        await second.Reached.WaitAsync(Timeout);
+        Assert.Equal(100, Stored(_thor).Gold);
+
+        // Earned and asked for after that snapshot, before it is stored
+        await InGameAsync(() => thor.Gold = 150);
+        await a.SendAsync("quit");
+        await EventuallyAsync(() => !_world.Population.IsInGame(thor));
+        second.Release();
+        await a.Closed.WaitAsync(Timeout);
+
+        Assert.Equal(150, Stored(_thor).Gold);
+        Assert.Equal(3, _storage.Saved.Count); // two autosaves and the quit; the third autosave was covered
     }
 
     /// <summary>His last save is queued already; another could still run after he is offline.</summary>
