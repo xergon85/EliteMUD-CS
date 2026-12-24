@@ -42,7 +42,7 @@ public sealed class MissingArmorTests : IDisposable
 
         var character = BuffFixture.Character(
             $$"""{"Version":2,"Affects":[{"Source":{"Kind":"spell","Id":3},"Hours":2,"Level":10},{{SavedArmor}}]}""");
-        character.Spells = """{"1":80}""";
+        character.WithSpell(1, 80);
         var log = new FakeLogger();
         var player = CharacterMapper.ToPlayerState(character, 7, _fixture.World, withoutArmor, log);
         Assert.Equal(

@@ -1,17 +1,17 @@
 using System.Text.Json;
-using EliteMud.Application.Session;
-using EliteMud.Game;
 using EliteMud.Server;
 using EliteMud.Tests.Server;
-using EliteMud.Tests.Spells;
 using EliteMud.Data;
 using EliteMud.Data.Entities;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace EliteMud.Tests.Session;
 
+/// <summary>
+/// The reset of the old skill numbers. The server no longer starts on a database with characters from then
+/// (docs/intents/41-ability-rows.md), so these migrate up to the reset themselves.
+/// </summary>
 public sealed class LegacySkillResetTests : IDisposable
 {
     private const string Previous = "20261211182758_AddAliases";
@@ -49,7 +49,7 @@ public sealed class LegacySkillResetTests : IDisposable
         db.SaveChanges();
         db.ChangeTracker.Clear();
 
-        Start();
+        Upgrade();
 
         var rows = db.Characters.ToDictionary(row => row.Name);
         Assert.Equal(Fields(keep, 57), rows["Numbers"].Skills);
@@ -71,34 +71,15 @@ public sealed class LegacySkillResetTests : IDisposable
         Assert.Equal(numbers.Gold, rows["Numbers"].Gold);
         Assert.Equal(numbers.Aliases, rows["Numbers"].Aliases);
 
-        foreach (var name in new[] { "Numbers", "Names", "Mixed", "Lone", "TimeOnly" })
-        {
-            var player = Load(rows[name]);
-            foreach (var skill in new[]
-            {
-                new SkillId(304), new SkillId(326), new SkillId(327), new SkillId(317),
-                new SkillId(333), new SkillId(318), new SkillId(328), new SkillId(338)
-            })
-            {
-                Assert.False(player.HasSkill(skill));
-                Assert.DoesNotContain(skill, player.GetAllSkillgainTimes().Keys);
-            }
-        }
-
-        var lone = Load(rows["Lone"]);
-        var gain = DateTime.Parse(GainTime, null, System.Globalization.DateTimeStyles.RoundtripKind);
-        lone.SetSkill(new SkillId(328), 82);
-        lone.SetSkillgainTime(new SkillId(328), gain);
-        CharacterMapper.UpdateCharacterFromPlayerState(rows["Lone"], lone);
+        // What is learned under a new number stays
+        rows["Lone"].Skills = """{"328":82}""";
+        rows["Lone"].LastSkillgainTimes = Fields(["328"], GainTime);
         db.SaveChanges();
         using var restarted = Open();
-        Start();
+        Upgrade();
         var learned = restarted.Characters.Single(row => row.Name == "Lone");
         Assert.Equal("""{"328":82}""", learned.Skills);
         Assert.Equal(Fields(["328"], GainTime), learned.LastSkillgainTimes);
-        var reloaded = Load(learned);
-        Assert.Equal(82, reloaded.GetSkill(new SkillId(328)));
-        Assert.Equal(gain, reloaded.GetAllSkillgainTimes()[new SkillId(328)]);
     }
 
     [Theory]
@@ -123,7 +104,7 @@ public sealed class LegacySkillResetTests : IDisposable
         db.SaveChanges();
         db.ChangeTracker.Clear();
 
-        Start();
+        Upgrade();
 
         var row = db.Characters.Single();
         Assert.Equal($"{{{unknownSkill},{otherSkills}}}", row.Skills);
@@ -141,7 +122,7 @@ public sealed class LegacySkillResetTests : IDisposable
         db.SaveChanges();
         db.ChangeTracker.Clear();
 
-        Start();
+        Upgrade();
 
         var row = db.Characters.Single();
         Assert.Equal(skills, row.Skills);
@@ -168,7 +149,7 @@ public sealed class LegacySkillResetTests : IDisposable
         var history = db.Database.GetAppliedMigrations().ToArray();
         db.ChangeTracker.Clear();
 
-        var error = Assert.Throws<SqliteException>(Start);
+        var error = Assert.Throws<SqliteException>(Upgrade);
 
         Assert.Contains($"Character {bad.CharacterId}", error.Message);
         Assert.Contains(field, error.Message);
@@ -191,7 +172,7 @@ public sealed class LegacySkillResetTests : IDisposable
         }
         db.SaveChanges();
         db.ChangeTracker.Clear();
-        Start();
+        Upgrade();
         Assert.Contains(db.Database.GetAppliedMigrations(), id => id.EndsWith("_ResetLegacySkillIds", StringComparison.Ordinal));
         var afterRetry = db.Characters.Single(row => row.Name == "Good");
         Assert.Equal("{}", afterRetry.Skills);
@@ -202,9 +183,9 @@ public sealed class LegacySkillResetTests : IDisposable
     public void FreshDatabase_AppliesTheResetMigration()
     {
         using var db = Open();
-        Start();
+        ServerBootstrap.CreateServer(0, _contentRoot);
         Assert.Contains(db.Database.GetAppliedMigrations(), id => id.EndsWith("_ResetLegacySkillIds", StringComparison.Ordinal));
-        Assert.Empty(db.Characters);
+        Assert.False(db.Characters.Any());
     }
 
     [Fact]
@@ -228,45 +209,28 @@ public sealed class LegacySkillResetTests : IDisposable
         Assert.Equal(learned.Gold, row.Gold);
     }
 
-    private void Start() => ServerBootstrap.CreateServer(0, _contentRoot);
+    private string DatabaseFile => Path.Combine(_folder.FullName, "elitemud.db");
 
-    private static PlayerState Load(Character row) =>
-        CharacterMapper.ToPlayerState(row, 1, RealWorld.State, TestAffects.Definitions, NullLogger.Instance);
+    private void Upgrade() => MigrateTo(Reset);
 
-    private EliteMudDbContext Open() => new RowsOfAnyVersion(Options);
+    private OldDatabase Open() => OldDatabase.In(DatabaseFile);
 
     private void MigrateTo(string migration)
     {
-        using var db = new EliteMudDbContext(Options);
+        using var db = new EliteMudDbContext(new DbContextOptionsBuilder<EliteMudDbContext>()
+            .UseSqlite($"Data Source={DatabaseFile};Pooling=False").Options);
         db.Database.Migrate(migration);
-    }
-
-    private DbContextOptions<EliteMudDbContext> Options => new DbContextOptionsBuilder<EliteMudDbContext>()
-        .UseSqlite($"Data Source={Path.Combine(_folder.FullName, "elitemud.db")};Pooling=False").Options;
-
-    /// <summary>
-    /// Reads and writes characters before and after the upgrade: it leaves out the column a later migration adds.
-    /// </summary>
-    private sealed class RowsOfAnyVersion(DbContextOptions<EliteMudDbContext> options) : EliteMudDbContext(options)
-    {
-        protected override void OnModelCreating(ModelBuilder modelBuilder)
-        {
-            base.OnModelCreating(modelBuilder);
-            modelBuilder.Entity<Character>().Ignore(character => character.DeletedAt);
-        }
     }
 
     private static string Fields<T>(IEnumerable<string> keys, T value) =>
         JsonSerializer.Serialize(keys.ToDictionary(key => key, _ => value));
 
-    private static Character Row(EliteMudDbContext db, string name, string? skills, string? times)
+    private static OldCharacter Row(OldDatabase db, string name, string? skills, string? times)
     {
-        var row = new Character
+        var row = new OldCharacter
         {
             Account = new Account { Username = name, PasswordHash = "test" },
             Name = name,
-            Race = "Human",
-            CharacterClass = "Warrior",
             Skills = skills,
             LastSkillgainTimes = times,
             Spells = """{"32":77}""",

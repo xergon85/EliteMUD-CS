@@ -40,18 +40,6 @@ public class Character
     public string Position { get; set; } = "Standing";  // Position enum as string for DB
     public int GainCount { get; set; } = 0;  // Accumulator for position-based regen
 
-    // Skills - stored as JSON string by skill number: {"323":75,"318":90} (older saves by name: {"Kick":75})
-    public string? Skills { get; set; }
-    
-    // Skillgain cooldown - stored as JSON string by skill number: {"323":"2026-01-23T12:34:56Z"}
-    public string? LastSkillgainTimes { get; set; }
-    
-    // Spells - stored as JSON string by spell number: {"32":75,"16":90} (older saves by name: {"MagicMissile":75})
-    public string? Spells { get; set; }
-    
-    // Spellgain cooldown - stored as JSON string by spell number: {"32":"2026-01-23T12:34:56Z"}
-    public string? LastSpellgainTimes { get; set; }
-    
     // Affects (buffs/debuffs) - stored as JSON string: [{"Type":"Armor","Location":"ArmorClass","Modifier":-20,"DurationHours":25}]
     public string? Affects { get; set; }
 
@@ -76,4 +64,33 @@ public class Character
     // Navigation properties
     public Account Account { get; set; } = null!;
     public ICollection<CharacterEquipmentItem> Equipment { get; set; } = new List<CharacterEquipmentItem>();
+
+    /// <summary>The skills and spells the character knows, one row each. Change them with <see cref="SetAbilities"/>.</summary>
+    public ICollection<CharacterAbility> Abilities { get; set; } = new List<CharacterAbility>();
+
+    /// <summary>
+    /// Makes these the abilities the character knows. A row that is there already is changed in place, so that a save
+    /// writes only the rows that differ.
+    /// </summary>
+    /// <param name="known">Copied, so they may be another character object's rows</param>
+    public void SetAbilities(IEnumerable<CharacterAbility> known)
+    {
+        var rows = Abilities.ToDictionary(row => (row.Kind, row.Number));
+        foreach (var ability in known)
+        {
+            if (!rows.Remove((ability.Kind, ability.Number), out var row))
+            {
+                row = new CharacterAbility { CharacterId = CharacterId, Kind = ability.Kind, Number = ability.Number };
+                Abilities.Add(row);
+            }
+
+            row.Proficiency = ability.Proficiency;
+            row.ImprovedAt = ability.ImprovedAt;
+        }
+
+        foreach (var forgotten in rows.Values)
+        {
+            Abilities.Remove(forgotten);
+        }
+    }
 }

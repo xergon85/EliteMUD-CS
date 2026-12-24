@@ -1,5 +1,3 @@
-using System.Globalization;
-using System.Text.Encodings.Web;
 using System.Text.Json;
 using EliteMud.Application.Affects;
 using EliteMud.Application.Progression;
@@ -98,30 +96,17 @@ public static class CharacterMapper
 
         var saved = new SavedJson(character, log);
 
-        LoadSkills<SavedSkillPercent>(saved, character.Skills, nameof(character.Skills),
-            (skill, percent) =>
+        // Whether or not the content defines the ability; whether it can be used is the game's to say
+        foreach (var row in character.Abilities)
+        {
+            var ability = AbilityOf(row);
+            player.SetProficiency(ability, row.Proficiency);
+            if (row.ImprovedAt is { } time)
             {
-                player.SetProficiency(skill, percent.Value);
-                if (player.GetProficiency(skill) != percent.Value)
-                {
-                    saved.Warn($"{nameof(character.Skills)} has skill {skill.Value} at {percent.Text}; " +
-                               $"loaded as {player.GetProficiency(skill)}");
-                }
-            });
-        LoadSkills<DateTime>(saved, character.LastSkillgainTimes, nameof(character.LastSkillgainTimes),
-            (skill, time) => player.Abilities.SetImprovedAt(skill, time));
-        LoadByNumber<SpellId, byte>(saved, character.Spells, nameof(character.Spells), "spell", ReadSpell,
-            (spell, percent) =>
-            {
-                player.SetProficiency(spell, percent);
-                if (player.GetProficiency(spell) != percent)
-                {
-                    saved.Warn($"{nameof(character.Spells)} has spell {spell.Value} at {percent}; " +
-                               $"loaded as {player.GetProficiency(spell)}");
-                }
-            });
-        LoadByNumber<SpellId, DateTime>(saved, character.LastSpellgainTimes, nameof(character.LastSpellgainTimes),
-            "spell", ReadSpell, (spell, time) => player.Abilities.SetImprovedAt(spell, time));
+                // SQLite gives it back without saying that it is UTC
+                player.Abilities.SetImprovedAt(ability, DateTime.SpecifyKind(time, DateTimeKind.Utc));
+            }
+        }
 
         // Only affects that haven't worn off yet (0 hours is the last), restored from their definitions
         var (affects, keptAffects) = SavedAffects.Load(character.Affects, affectDefinitions, saved.Warn);
@@ -236,16 +221,9 @@ public static class CharacterMapper
         character.Position = playerState.Position.ToString();
         character.GainCount = playerState.GainCount;
 
-        var (skills, spells) = ByKind(playerState.Abilities.Proficiencies);
-        var (skillTimes, spellTimes) = ByKind(playerState.Abilities.ImprovedAt);
-        character.Skills = SaveByNumber(skills,
-            ReadableEntries(character.Skills, SkillEntries<SavedSkillPercent>), ReadSkill, Number);
-        character.LastSkillgainTimes = SaveByNumber(skillTimes,
-            ReadableEntries(character.LastSkillgainTimes, SkillEntries<DateTime>), ReadSkill, Number);
-        character.Spells = SaveByNumber(spells,
-            ReadableEntries(character.Spells, SpellEntries<byte>), ReadSpell, Number);
-        character.LastSpellgainTimes = SaveByNumber(spellTimes,
-            ReadableEntries(character.LastSpellgainTimes, SpellEntries<DateTime>), ReadSpell, Number);
+        var abilities = playerState.Abilities;
+        character.SetAbilities(abilities.Proficiencies.Keys.Union(abilities.ImprovedAt.Keys)
+            .Select(ability => RowOf(ability, abilities)));
 
         character.Affects = SavedAffects.Save(playerState.Affects, playerState.KeptAffects);
 
@@ -290,228 +268,38 @@ public static class CharacterMapper
         }
     }
 
-    /// <summary>
-    /// Loads a field of skills. What isn't one the game knows is reported, whatever its value, and
-    /// <see cref="SaveByNumber"/> writes it back.
-    /// </summary>
-    private static void LoadSkills<TValue>(SavedJson saved, string? json, string field, Action<SkillId, TValue> set)
+    /// <summary>The skill or spell a row is about. The database refuses any other kind.</summary>
+    private static AbilityId AbilityOf(CharacterAbility row)
     {
-        foreach (var (key, value) in saved.Read(json, field, SkillEntries<TValue>) ?? [])
+        switch (row.Kind)
         {
-            if (ReadSkill(key) is { } skill)
-            {
-                set(skill, JsonSerializer.Deserialize<TValue>(value.Text)!);
-            }
-            else
-            {
-                saved.Warn($"{field} has no skill '{key}'; kept as it was");
-            }
+            case CharacterAbility.Skill:
+                return new SkillId(row.Number);
+            case CharacterAbility.Spell:
+                return new SpellId(row.Number);
+            default:
+                throw new InvalidOperationException($"Ability {row.Number} is a '{row.Kind}', neither a skill nor a spell.");
         }
     }
 
-    /// <summary>
-    /// A field of skills, entry by entry. Which keys are skills is settled first: only their values have to be
-    /// <typeparamref name="TValue"/>, or the field can't be read. The entries are in the order they were written; a key
-    /// written twice is one entry, with its last value and where that was written, so that the last skill key wins.
-    /// </summary>
-    private static List<KeyValuePair<string, RawJson>>? SkillEntries<TValue>(string json)
+    /// <summary>The row for one ability, with how well it is known and when it last improved.</summary>
+    private static CharacterAbility RowOf(AbilityId ability, AbilityStore abilities)
     {
-        var lastValues = JsonSerializer.Deserialize<Dictionary<string, RawJson>>(json);
-        if (lastValues is null)
+        var (kind, number) = ability switch
         {
-            return null;
-        }
+            SkillId skill => (CharacterAbility.Skill, skill.Value),
+            SpellId spell => (CharacterAbility.Spell, spell.Value),
+            _ => throw new ArgumentException("The ability is neither a skill nor a spell.", nameof(ability))
+        };
 
-        // The dictionary has a key written twice where it was first written, and only its last value
-        var keys = new List<string>();
-        foreach (var written in JsonSerializer.Deserialize<JsonElement>(json).EnumerateObject())
+        return new CharacterAbility
         {
-            keys.Add(written.Name);
-            if (ReadSkill(written.Name) is null)
-            {
-                continue;
-            }
-
-            try
-            {
-                written.Value.Deserialize<TValue>();
-            }
-            catch (JsonException error)
-            {
-                throw new JsonException($"$.{written.Name}: {error.Message}", error);
-            }
-        }
-
-        keys.Reverse();
-        var entries = keys.Distinct().Select(key => KeyValuePair.Create(key, lastValues[key])).ToList();
-        entries.Reverse();
-        return entries;
+            Kind = kind,
+            Number = number,
+            Proficiency = abilities.GetProficiency(ability),
+            ImprovedAt = abilities.ImprovedAt.TryGetValue(ability, out var time) ? time : null
+        };
     }
-
-    /// <summary>
-    /// Loads a field of spells. What isn't one the game knows is reported, and <see cref="SaveByNumber"/>
-    /// writes it back.
-    /// </summary>
-    private static void LoadByNumber<TKey, TValue>(SavedJson saved, string? json, string field, string what,
-        Func<string, TKey?> read, Action<TKey, TValue> set) where TKey : struct
-    {
-        foreach (var (key, value) in saved.Read<Dictionary<string, TValue>>(json, field) ?? [])
-        {
-            if (read(key) is { } known)
-            {
-                set(known, value);
-            }
-            else
-            {
-                saved.Warn($"{field} has no {what} '{key}'; kept as it was");
-            }
-        }
-    }
-
-    /// <summary>The save has a field for skills and one for spells. Each keeps the order the character has them in.</summary>
-    private static (Dictionary<SkillId, TValue> Skills, Dictionary<SpellId, TValue> Spells) ByKind<TValue>(
-        IReadOnlyDictionary<AbilityId, TValue> abilities)
-    {
-        var skills = new Dictionary<SkillId, TValue>();
-        var spells = new Dictionary<SpellId, TValue>();
-        foreach (var (ability, value) in abilities)
-        {
-            switch (ability)
-            {
-                case SkillId skill:
-                    skills.Add(skill, value);
-                    break;
-                case SpellId spell:
-                    spells.Add(spell, value);
-                    break;
-            }
-        }
-
-        return (skills, spells);
-    }
-
-    /// <summary>
-    /// The known skills or spells by their number, and what the stored field holds that isn't one the game knows, as it
-    /// was. Null if there is nothing.
-    /// </summary>
-    private static string? SaveByNumber<TKey, TValue, TKept>(
-        IReadOnlyDictionary<TKey, TValue> known, IEnumerable<KeyValuePair<string, TKept>> stored,
-        Func<string, TKey?> read, Func<TKey, string> number) where TKey : struct where TKept : struct
-    {
-        var saved = known.ToDictionary(
-            entry => number(entry.Key), entry => (object)JsonSerializer.SerializeToElement(entry.Value));
-        foreach (var (key, value) in stored)
-        {
-            if (read(key) is null)
-            {
-                saved.Add(key, value);
-            }
-        }
-
-        return saved.Count > 0 ? JsonSerializer.Serialize(saved, KeepsTheText) : null;
-    }
-
-    /// <summary>Writes what was kept without escaping more than JSON needs, so that a date such as
-    /// <c>2025-12-24T18:00:00+01:00</c> isn't written back as <c>2025-12-24T18:00:00\u002B01:00</c>.</summary>
-    private static readonly JsonSerializerOptions KeepsTheText =
-        new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
-
-    /// <summary>The stored field's entries as they are, if loading could read it; none if it couldn't.</summary>
-    private static IEnumerable<KeyValuePair<string, TKept>> ReadableEntries<TKept>(
-        string? stored, Func<string, IEnumerable<KeyValuePair<string, TKept>>?> entries)
-    {
-        if (string.IsNullOrWhiteSpace(stored))
-        {
-            return [];
-        }
-
-        try
-        {
-            return entries(stored) ?? [];
-        }
-        catch (JsonException)
-        {
-            return [];
-        }
-    }
-
-    /// <summary>A field of spells, entry by entry. Every value has to be <typeparamref name="TValue"/>.</summary>
-    private static Dictionary<string, JsonElement>? SpellEntries<TValue>(string json) =>
-        JsonSerializer.Deserialize<Dictionary<string, TValue>>(json) is null
-            ? null
-            : JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json);
-
-    /// <summary>The names skills were saved under before they were saved by number.</summary>
-    private static readonly Dictionary<string, SkillId> SkillsByOldName = new()
-    {
-        ["SecondAttack"] = new(304),
-        ["Backstab"] = new(315),
-        ["DualWield"] = new(317),
-        ["Dodge"] = new(318),
-        ["Kick"] = new(323),
-        ["Bash"] = new(324),
-        ["Rescue"] = new(325),
-        ["ThirdAttack"] = new(326),
-        ["FourthAttack"] = new(327),
-        ["Parry"] = new(328),
-        ["Track"] = new(333),
-        ["Tumble"] = new(338),
-    };
-
-    /// <summary>
-    /// The skill saved under its number, or under its name in saves from before skills were saved by number. A number is
-    /// the skill's whether or not the content defines it; whether it can be used is the game's to say.
-    /// </summary>
-    private static SkillId? ReadSkill(string key)
-    {
-        if (ReadNumber(key) is { } number)
-        {
-            return new SkillId(number);
-        }
-
-        return SkillsByOldName.TryGetValue(key, out var skill) ? skill : null;
-    }
-
-    /// <summary>
-    /// The spell saved under its number, or under its name in saves from before spells were saved by number. A number is
-    /// the spell's whether or not the content defines it.
-    /// </summary>
-    private static SpellId? ReadSpell(string key)
-    {
-        if (ReadNumber(key) is { } number)
-        {
-            return new SpellId(number);
-        }
-
-        return SpellsByOldName.TryGetValue(key, out var spell) ? spell : null;
-    }
-
-    /// <summary>The positive number a save writes as this key. Not 0, and not 016: nothing is saved under those.</summary>
-    private static int? ReadNumber(string key) =>
-        int.TryParse(key, NumberStyles.None, CultureInfo.InvariantCulture, out var number)
-        && number > 0 && number.ToString(CultureInfo.InvariantCulture) == key
-            ? number
-            : null;
-
-    /// <summary>
-    /// The names spells were saved under before they were saved by number. Cure critic used to be called cure serious
-    /// wounds.
-    /// </summary>
-    private static readonly Dictionary<string, SpellId> SpellsByOldName = new()
-    {
-        ["Armor"] = new(1),
-        ["Bless"] = new(3),
-        ["BurningHands"] = new(5),
-        ["CureCritic"] = new(15),
-        ["CureSeriousWounds"] = new(15),
-        ["CureLightWounds"] = new(16),
-        ["LightningBolt"] = new(30),
-        ["MagicMissile"] = new(32)
-    };
-
-    private static string Number(SkillId skill) => skill.Value.ToString(CultureInfo.InvariantCulture);
-
-    private static string Number(SpellId spell) => spell.Value.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>
     /// Recursively loads an inventory item and its container contents from JSON.

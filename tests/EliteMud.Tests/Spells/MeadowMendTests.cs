@@ -328,9 +328,8 @@ public sealed class MeadowMendTests : IDisposable
         {
             AccountId = 1, Name = "Caster", Race = "Human", CharacterClass = "Cleric", Sex = "Male", Level = 10,
             RoomId = Yard, HitPoints = 50, MaxHitPoints = 100, Mana = 100, MaxMana = 100, Movement = 100,
-            MaxMovement = 100, CreatedAt = Time,
-            Spells = """{"999":80}""", LastSpellgainTimes = """{"999":"2026-01-23T12:34:56Z"}"""
-        };
+            MaxMovement = 100, CreatedAt = Time
+        }.WithSpell(999, 80, Time);
 
         foreach (var spells in new[] { Spells("""{"kind": "sparkle"}"""), RealSpells() })
         {
@@ -343,8 +342,7 @@ public sealed class MeadowMendTests : IDisposable
             Assert.Equal([Unknown], caster.Lines());
             game.Leave(caster);
             CharacterMapper.UpdateCharacterFromPlayerState(character, player);
-            Assert.Equal("""{"999":80}""", character.Spells);
-            Assert.Equal("""{"999":"2026-01-23T12:34:56Z"}""", character.LastSpellgainTimes);
+            Assert.Equal("spell 999 80% 2026-01-23 12:34:56", character.AbilityRows());
         }
 
         var restored = CharacterMapper.ToPlayerState(character, 1, _world, TestAffects.Definitions, NullLogger.Instance);

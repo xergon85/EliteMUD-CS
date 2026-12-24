@@ -1,4 +1,3 @@
-using System.Text.Json;
 using EliteMud.Application.Affects;
 using EliteMud.Application.Session;
 using EliteMud.Application.Session.Authentication;
@@ -147,8 +146,7 @@ public sealed class CharacterCreationRulesTests : IDisposable
         var character = await new CharacterRepository(_db).GetByIdAsync(session.SelectedCharacterId.Value);
         Assert.NotNull(character);
         Assert.Equal("ranger", character.CharacterClass);
-        using var storedSkills = JsonDocument.Parse(character.Skills ?? "{}");
-        Assert.False(storedSkills.RootElement.TryGetProperty("334", out _));
+        Assert.DoesNotContain(character.Abilities, row => row.Number == 334);
 
         var player = CharacterMapper.ToPlayerState(character, 1, fixture.World,
             AffectDefinitions.Of(game.Service<SpellRegistry>()), NullLogger.Instance);

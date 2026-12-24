@@ -207,8 +207,7 @@ checks every file's claims by the same texts (`AbilityLookup.Texts`), so startup
 allows nothing the lookup can't tell apart ([skillset](intents/40-skillset.md)). The skill and spell registries validate implementations
 and expose playable entries with active status. CombatRound owns the four
 extra attacks, including the IDs the skill registry recognizes as implemented.
-Character mapping owns compatibility with historical save keys. To add
-another planned ability, supply one identity-only file.
+To add another planned ability, supply one identity-only file.
 
 Telling a regular file from a named pipe without opening it needs the file's type,
 which .NET doesn't give. `ContentDiscovery` calls `SystemNative_LStat` in
@@ -275,11 +274,18 @@ abilities needs no branch per kind. Casting still takes a `SpellId` and a skill 
 `SkillId`. Skill 333 and spell 333 are two abilities to the store, though the content
 may not define both. An empty `AbilityId` is refused.
 
-Only two places ask which kind an ability is: `CharacterMapper`, since a save has fields
-for each, and `MobInstance`, since a mob knows every spell and no skill.
+Only two places ask which kind an ability is: `CharacterMapper`, since a saved row says its
+kind, and `MobInstance`, since a mob knows every spell and no skill.
 `AbilityStoreRuleTests` fails if another does, or if a character gets a skill or spell
 version of these methods again. Players have a store today; mobs get one with
 [#81](https://github.com/xergon85/EliteMUD-CS/issues/81).
+
+The database keeps the store as one row per ability, `CharacterAbilities`
+([ability rows](intents/41-ability-rows.md)). The database refuses a bad row, so loading has
+no code for one. A save changes the rows it read (`Character.SetAbilities`) and writes only
+those that differ. Never call `Update` on a character the same context has read: it would take
+a new ability row for a stored one. The server doesn't start on a database with characters
+from before these rows (`OldCharacters`).
 
 ## Keep identity across time
 
@@ -303,8 +309,7 @@ character linkless. These are [design targets](vision/game-architecture/characte
 
 Use stable IDs for [learned spells](intents/19-spell-id.md) and
 [learned skills](intents/36-learned-skills-by-number.md). A missing definition can
-make either unavailable while the character still remembers it. Keep old names and
-numeric formats in the adapters that understand them.
+make either unavailable while the character still remembers it.
 
 A name means one account or one living character, whatever its case. `CharacterNameRule`
 owns who may use a character's name, also after it is deleted

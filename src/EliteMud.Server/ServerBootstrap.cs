@@ -120,6 +120,12 @@ internal static class ServerBootstrap
         var dbPath = Path.Combine(contentRoot, "..", "elitemud.db");
         var connectionString = $"Data Source={dbPath}";
 
+        // Before anything can change the file: also the older migrations would
+        if (OldCharacters.AreIn(dbPath))
+        {
+            throw new OldDatabaseException(Path.GetFullPath(dbPath));
+        }
+
         var adminPolicy = AdminPolicy.Load(Path.Combine(contentRoot, "..", AdminPolicy.ConfigFileName));
 
         var registrations = new ServiceCollection()

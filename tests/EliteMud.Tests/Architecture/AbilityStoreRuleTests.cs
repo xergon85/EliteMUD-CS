@@ -16,7 +16,7 @@ namespace EliteMud.Tests.Architecture;
 public sealed class AbilityStoreRuleTests
 {
     /// <summary>
-    /// Who may ask which kind an ability is: the save has a field for each, and a mob knows every spell and no skill.
+    /// Who may ask which kind an ability is: a saved row says its kind, and a mob knows every spell and no skill.
     /// Casting, using a skill and the two lists differ as well, but start from a typed ID and have no need to ask.
     /// </summary>
     private static readonly string[] MayAsk =
