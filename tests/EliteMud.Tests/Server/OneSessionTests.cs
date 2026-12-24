@@ -776,7 +776,9 @@ public sealed class OneSessionTests : IAsyncLifetime
             var buffer = new byte[4096];
             try
             {
-                while (await _client.GetStream().ReadAsync(buffer) is var read and > 0)
+                // Once: after LoseConnection .NET refuses GetStream, though the server can still send until it closes
+                var stream = _client.GetStream();
+                while (await stream.ReadAsync(buffer) is var read and > 0)
                 {
                     lock (_received)
                     {
