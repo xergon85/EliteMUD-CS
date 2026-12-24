@@ -98,9 +98,9 @@ public sealed class StatModifierCompilationTests
         "CS1729 AffectBonus: 'AffectBonus' does not contain a constructor that takes 0 arguments",
         "CS0200 Stat: Property or indexer 'AffectBonus.Stat' cannot be assigned to -- it is read only")]
     [InlineData("AffectBonus.Of<ToHit>(_ => 3)",
-        "CS0311 Of<ToHit>: The type 'EliteMud.Application.Stats.ToHit' cannot be used as type parameter 'T' in the generic type or method 'AffectBonus.Of<T>(Func<int?, int?>)'. There is no implicit reference conversion from 'EliteMud.Application.Stats.ToHit' to 'EliteMud.Application.Stats.IModifiableStat'.")]
+        "CS0311 Of<ToHit>: The type 'EliteMud.Application.Stats.ToHit' cannot be used as type parameter 'T' in the generic type or method 'AffectBonus.Of<T>(Func<int, int>)'. There is no implicit reference conversion from 'EliteMud.Application.Stats.ToHit' to 'EliteMud.Application.Stats.IModifiableStat'.")]
     [InlineData("AffectBonus.Of<string>(_ => 3)",
-        "CS0311 Of<string>: The type 'string' cannot be used as type parameter 'T' in the generic type or method 'AffectBonus.Of<T>(Func<int?, int?>)'. There is no implicit reference conversion from 'string' to 'EliteMud.Application.Stats.IModifiableStat'.")]
+        "CS0311 Of<string>: The type 'string' cannot be used as type parameter 'T' in the generic type or method 'AffectBonus.Of<T>(Func<int, int>)'. There is no implicit reference conversion from 'string' to 'EliteMud.Application.Stats.IModifiableStat'.")]
     public void AnAffectBonusOfAnythingElse_DoesntCompile(string expression, params string[] errors)
     {
         var build = Build($"AffectBonus bonus = {expression};");

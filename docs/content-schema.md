@@ -598,13 +598,14 @@ error at its path.
   down: bless with 2 hours left is renewed to (2 + 6) / 2 = 4, and with 6 left stays 6. Two spells that change the
   same stat both count. A save keeps the affect's spell, hours left and level, never its bonuses or its lines: they
   are the content's when the character logs in, so a changed bonus reaches everyone who has it, for the time they
-  had left. A save of an affect whose spell the content no longer has, or can't cast, grants nothing and is kept as
-  it was, with a warning, until the spell is back.
+  had left. A saved affect whose spell the content no longer has, or can't cast, is dropped when the character logs
+  in, with a warning that has what was saved. Once the spell is back it has to be cast again; how well the character
+  knows it is kept.
 
   **Each stat once.** One effect changes a stat once: a second `armor_class` in the same `modifiers` leaves the spell
   out (`effects[0].modifiers[1].stat (apply_affect) is 'armor_class' a second time; an effect changes each stat
-  once`), since a save that holds a bonus's amount without its level tells the bonuses apart by their stat. Two
-  spells that change the same stat still both count.
+  once`), so what a spell gives a stat is written in one place. Two spells that change the same stat still both
+  count.
 
   **A duration that comes to no number of hours.** A `duration` formula is checked as it is worked out, before it is
   made whole: below 0 (`-0.5` included), not a number (`0/0`, `1/0`) or beyond what a whole number can hold
@@ -654,8 +655,7 @@ error at its path.
 - `mechanics` - a `note` for builders, and the fields of content written before effects, below. A damage spell's
   `damageFormula` was one and is no longer read: it is an unknown field, which leaves the spell out. Write a `damage`
   effect with that `amount`, and the `save` the spell's class used to choose.
-  Whether a cast fails is no formula: it is the same roll for every spell (`SpellCasting`). An affect saved before
-  saves held the level keeps its saved amount for a bonus whose formula reads `level`.
+  Whether a cast fails is no formula: it is the same roll for every spell (`SpellCasting`).
 - A spell without `effects` can't be cast, and is left out with an error.
 
 **Content written before effects.** Before `effects`, a heal was `mechanics.healingFormula`. A spell written that way, without
@@ -773,7 +773,7 @@ told at its file and field, as a spell finding is: `rules/spells/magic-missile.j
   false or a success. Where it fails is as for any formula error: at startup and in `--validate` it is a broken formula;
   in a cast the spell does nothing but cost its wait; in any other command the player is told `Something is wrong
   with that, and it stops here.` and can go on; in a fight that swing ends, logged; in a kill's experience the killer gains
-  nothing from that kill, logged; in a saved affect at login the entry is kept as it was. Steps are counted, not time or
+  nothing from that kill, logged; a saved affect at login is dropped, logged, and the others load. Steps are counted, not time or
   memory: a formula building a long string, and the time it takes to compile the text, aren't limited. The depth is
   read every 100 steps, and a formula fails when it is found deeper than 200: calls that go a little past 200 and come
   back between two reads pass, and none gets far past it.

@@ -227,8 +227,11 @@ public class WorldPopulationMobTests
         new List<string>(), new StatBlock(10, 10, 10, 10, 10, 10),
         new List<string>(), 10, 10, 0, new List<MobAttack>(), null);
 
-    private static Affect Sanctuary() =>
-        new() { Source = new AffectSource("spell", 36), Name = "Sanctuary", Flag = "sanctuary", DurationHours = 5 };
+    private static Affect Sanctuary() => new()
+    {
+        Source = new AffectSource("spell", 36), Name = "Sanctuary", Flag = "sanctuary", DurationHours = 5,
+        InvocationLevel = 10
+    };
 
     private static PlayerState Player() => new(1, "Tester", Temple, level: 5, "warrior", "human", sex: 1);
 }

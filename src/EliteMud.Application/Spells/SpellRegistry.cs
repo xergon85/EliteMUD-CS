@@ -20,6 +20,7 @@ public sealed class SpellRegistry
 
     public SpellRegistry(SpellMetadataRegistry metadataRegistry, EffectCatalog effects)
     {
+        Names = metadataRegistry.Names;
         foreach (var definition in metadataRegistry.GetAll())
         {
             if (definition.Status == AbilityStatus.Planned)
@@ -44,6 +45,9 @@ public sealed class SpellRegistry
             Refused++;
         }
     }
+
+    /// <summary>What spells are called, those that can't be cast too (<see cref="SpellMetadataRegistry.Names"/>).</summary>
+    public IReadOnlyDictionary<SpellId, string> Names { get; }
 
     /// <summary>Bound spells, including those disabled, for formula validation.</summary>
     public IReadOnlyList<ISpellHandler> ValidationSpells => _validationSpells;

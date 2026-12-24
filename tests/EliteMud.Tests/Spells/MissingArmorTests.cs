@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using EliteMud.Application.Affects;
 using EliteMud.Application.Session;
 using EliteMud.Application.Spells;
@@ -11,9 +12,9 @@ using Microsoft.Extensions.Logging.Testing;
 namespace EliteMud.Tests.Spells;
 
 /// <summary>
-/// Scenario 6 of docs/intents/25-armor-and-bless.md: armor taken out of a copy of the spell file, through the rules,
-/// spell registry and definition lookup startup builds. The game starts; a saved armor waits, frozen, until the content
-/// has it again.
+/// Scenario 2 of docs/intents/42-unusable-affects-dropped.md: armor taken out of a copy of the spell files, or broken
+/// there, through the rules, spell registry and definition lookup startup builds. The game starts; a saved armor is
+/// dropped, and has to be cast again once the content has it.
 /// </summary>
 public sealed class MissingArmorTests : IDisposable
 {
@@ -24,11 +25,38 @@ public sealed class MissingArmorTests : IDisposable
 
     public void Dispose() => _fixture.Dispose();
 
-    [Fact]
-    public void WithoutArmor_TheGameStarts_AndASavedArmorWaits_UntilItIsBack()
+    /// <summary>
+    /// The warning names a spell whose file is broken, in its effect, which is refused when bound, or in a field of the
+    /// spell, which leaves the file out when read. Of one with no file only the number is known.
+    /// </summary>
+    [Theory]
+    [InlineData("effect", "spell 1 'armor'")]
+    [InlineData("malformed field", "spell 1 'armor'")]
+    [InlineData("misspelled field", "spell 1 'armor'")]
+    [InlineData("target", "spell 1 'armor'")]
+    [InlineData("no file", "spell 1")]
+    public async Task WithoutArmor_TheGameStarts_AndASavedArmorIsDropped_UntilItIsCastAgain(string wrong, string named)
     {
         var file = SpellTree.Shipped();
-        file.Remove(1);
+        switch (wrong)
+        {
+            case "effect":
+                file.Spell(1)["effects"]![0]!["modifiers"]![0]!["stat"] = "luck";
+                break;
+            case "malformed field":
+                file.Spell(1)["manaCost"] = new JsonObject();
+                break;
+            case "misspelled field":
+                file.Spell(1)["manaCots"] = 8;
+                break;
+            case "target":
+                file.Spell(1)["targetType"] = "Nobody";
+                break;
+            default:
+                file.Remove(1);
+                break;
+        }
+
         var content = _fixture.Folder(file, skills: true);
 
         var rules = ServerBootstrap.BuildRules(content);
@@ -46,8 +74,8 @@ public sealed class MissingArmorTests : IDisposable
         var log = new FakeLogger();
         var player = CharacterMapper.ToPlayerState(character, 7, _fixture.World, withoutArmor, log);
         Assert.Equal(
-            ["[Load] Character 7 'Hero': Affects[1] (spell 1) is an affect the game doesn't have now; kept as it was, " +
-             "granting nothing, with its 11 hours"],
+            [$"[Load] Character 7 'Hero': Affects[1] ({named}) is an affect the game can't use now; dropped; " +
+             $"it held: {SavedArmor}"],
             log.Collector.GetSnapshot().Select(record => record.Message));
         Assert.Equal(0, _stats.Breakdown<ArmorClass>(player).Affects);
 
@@ -61,34 +89,33 @@ public sealed class MissingArmorTests : IDisposable
         Assert.Equal(["You feel less righteous."], hero.Lines());
         Assert.Empty(player.Affects);
         CharacterMapper.UpdateCharacterFromPlayerState(character, player);
-        Assert.Equal($$"""{"Version":2,"Affects":[{{SavedArmor}}]}""", character.Affects);
+        Assert.Null(character.Affects);
         game.Leave(hero);
-        CharacterMapper.UpdateCharacterFromPlayerState(character,
-            CharacterMapper.ToPlayerState(character, 7, _fixture.World, withoutArmor, new FakeLogger()));
-        Assert.Equal($$"""{"Version":2,"Affects":[{{SavedArmor}}]}""", character.Affects);
 
         // The content has armor again
         var real = ServerBootstrap.BuildRules(Path.Combine(RealWorld.RepositoryRoot, "content"));
         log = new FakeLogger();
         var back = CharacterMapper.ToPlayerState(
             character, 7, _fixture.World, AffectDefinitions.Of(real.SpellRegistry), log);
-        var again = _fixture.Join(_fixture.Game(), back);
+        var mended = _fixture.Game();
+        var again = _fixture.Join(mended, back);
 
         Assert.Empty(log.Collector.GetSnapshot());
-        var armor = Assert.Single(back.Affects);
-        Assert.Equal((11, 10, AffectOrigin.Cast(new SpellId(1))), (armor.DurationHours, armor.InvocationLevel, armor.Origin));
-        Assert.Equal(-20, _stats.Breakdown<ArmorClass>(back).Affects);
+        Assert.Empty(back.Affects);
         Assert.Equal((100, 80), (back.Mana, back.GetSpell(new SpellId(1))));
         Assert.Empty(back.GetAllSpellgainTimes());
         Assert.Empty(again.Lines());
+
+        await mended.Type(again, "cast 'armor'");
+
+        var armor = Assert.Single(back.Affects);
+        Assert.Equal((24, 10, AffectOrigin.Cast(new SpellId(1))), (armor.DurationHours, armor.InvocationLevel, armor.Origin));
+        Assert.Equal(-20, _stats.Breakdown<ArmorClass>(back).Affects);
     }
 
-    /// <summary>
-    /// A retired armor entry stays retired when armor is back: kept as it was, never restored, though nothing of armor
-    /// is on.
-    /// </summary>
+    /// <summary>An armor entry the last version had retired isn't restored, and the next save no longer has it.</summary>
     [Fact]
-    public void ARetiredArmor_StaysRetired_WhenArmorIsBack()
+    public void ARetiredArmor_IsDropped()
     {
         var character = BuffFixture.Character(
             $$$"""{"Version":2,"Affects":[],"Retired":{"Affects":[{{{SavedArmor}}}]}}""");
@@ -97,10 +124,8 @@ public sealed class MissingArmorTests : IDisposable
         var player = CharacterMapper.ToPlayerState(character, 7, _fixture.World, TestAffects.Definitions, log);
 
         Assert.Empty(player.Affects);
-        Assert.Contains(log.Collector.GetSnapshot(), record => record.Message.Contains("1 retired entry"));
+        Assert.Contains(SavedArmor, Assert.Single(log.Collector.GetSnapshot()).Message);
         CharacterMapper.UpdateCharacterFromPlayerState(character, player);
-        Assert.Contains(SavedArmor, character.Affects);
-        Assert.Empty(CharacterMapper.ToPlayerState(character, 7, _fixture.World, TestAffects.Definitions,
-            new FakeLogger()).Affects);
+        Assert.Null(character.Affects);
     }
 }

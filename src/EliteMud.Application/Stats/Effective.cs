@@ -37,7 +37,7 @@ public record StatInfo(string Key, Type Stat)
     /// <see cref="ModifiableStatInfo{T}"/> makes one, through <see cref="AffectBonus.Of{T}"/>: internal, so no other
     /// stat can.
     /// </summary>
-    internal virtual AffectBonus? Bonus(Func<int?, int?> amount) => null;
+    internal virtual AffectBonus? Bonus(Func<int, int> amount) => null;
 
     /// <summary>The save against this stat; null when it is no saving throw.</summary>
     public virtual SavingThrow? Save => null;
@@ -52,7 +52,7 @@ public record ModifiableStatInfo<T>(string Key) : StatInfo(Key, typeof(T)) where
 
     public override bool Makes(IStatModifier modifier) => modifier is StatModifier<T>;
 
-    internal override AffectBonus Bonus(Func<int?, int?> amount) => AffectBonus.Of<T>(amount);
+    internal override AffectBonus Bonus(Func<int, int> amount) => AffectBonus.Of<T>(amount);
 }
 
 /// <summary>A saving throw as the catalog lists it: a modifiable stat that can be saved with.</summary>

@@ -1,11 +1,9 @@
 using System.Collections.Immutable;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using EliteMud.Application.Formulas;
 using EliteMud.Application.Stats;
 using EliteMud.Game;
 using EliteMud.Scripting;
-using MoonSharp.Interpreter;
 
 namespace EliteMud.Application.Effects;
 
@@ -137,43 +135,14 @@ public sealed class BoundNumber<TInputs> where TInputs : notnull
     internal BoundNumber(int written, FormulaSlot? formula, FormulaEvaluator formulas) =>
         (_written, _formula, _formulas) = (written, formula, formulas);
 
-    /// <summary>The number for these inputs; a formula that may roll rolls afresh at each call.</summary>
+    /// <summary>
+    /// The number for these inputs, checked as its slot says, as at the check; a formula that may roll rolls once at
+    /// each call.
+    /// </summary>
     /// <exception cref="FormulaEvaluationException">
     /// If the formula fails, comes to no number or beyond a whole number, or comes below its field's least value
     /// </exception>
-    public int At(TInputs inputs) => _formula is { } slot ? Evaluate(slot, inputs) : _written;
-
-    /// <summary>
-    /// The number when there are no inputs to give, as for a saved affect whose level an old save didn't hold: as
-    /// written, or what a formula that reads none of its inputs comes to; null for a formula that reads one.
-    /// </summary>
-    public int? WithoutInputs()
-    {
-        if (_formula is not { } slot)
-        {
-            return _written;
-        }
-
-        if (FormulaNames.FindUnknown(slot.Formula!, FormulaChecker.AllowedNames(typeof(NoInputs))).Count > 0)
-        {
-            return null;
-        }
-
-        // A name the formula declares can still be read before that, as in `local level = math.min(level, 30)`; a
-        // formula that fails for another reason fails here too
-        try
-        {
-            return Evaluate(slot, new NoInputs());
-        }
-        catch (FormulaEvaluationException error) when (error.InnerException is ScriptRuntimeException
-                                                       && error.Message.Contains("unknown variable"))
-        {
-            return null;
-        }
-    }
-
-    /// <summary>Worked out once, so a formula that rolls rolls once, and checked as its slot says, as at the check.</summary>
-    private int Evaluate(FormulaSlot slot, object inputs) => _formulas.EvaluateInt(slot, inputs);
+    public int At(TInputs inputs) => _formula is { } slot ? _formulas.EvaluateInt(slot, inputs) : _written;
 }
 
 /// <summary>Text, as written: a message is a template its delivery fills in, not something read here.</summary>

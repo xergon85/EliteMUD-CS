@@ -205,7 +205,8 @@ public sealed class InformationCommandTests : IDisposable
     {
         Hero.AddAffect(new Affect
         {
-            Source = TestAffects.BlessSource, Name = "Bless", Modifiers = [new StatModifier<Hitroll>(2)], DurationHours = 6
+            Source = TestAffects.BlessSource, Name = "Bless", Modifiers = [new StatModifier<Hitroll>(2)], DurationHours = 6,
+            InvocationLevel = 10
         });
         Hero.AddAffect(TestAffects.Armor(hours: 1));
     }

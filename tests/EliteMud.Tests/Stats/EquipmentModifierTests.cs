@@ -91,7 +91,7 @@ public sealed class EquipmentModifierTests : IDisposable
             hitroll.Modifiers.Where(modifier => modifier.Source is WornItem));
     }
 
-    /// <summary>Scenario 2: a Bless saved before this change (location code 18 in the save) still counts.</summary>
+    /// <summary>Scenario 2: a saved Bless still counts.</summary>
     [Fact]
     public void ASavedBless_StillCounts_WithANewRing()
     {
@@ -105,7 +105,7 @@ public sealed class EquipmentModifierTests : IDisposable
         {
             Name = "Tester", Race = "human", CharacterClass = "warrior", Sex = "Male", Level = 30, RoomId = Room,
             Hitroll = 1, HitPoints = 100, MaxHitPoints = 100, CreatedAt = DateTime.UtcNow,
-            Affects = $$"""[{"Type":16,"Location":18,"Modifier":2,"DurationHours":5}]"""
+            Affects = """{"Version":2,"Affects":[{"Source":{"Kind":"spell","Id":3},"Hours":5,"Level":10}]}"""
         };
 
         var player = CharacterMapper.ToPlayerState(character, 1, world, TestAffects.Definitions, NullLogger.Instance);

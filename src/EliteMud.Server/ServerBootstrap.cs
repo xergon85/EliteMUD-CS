@@ -453,7 +453,7 @@ internal static class ServerBootstrap
         var skillFile = ContentLoader.ReadSkills(contentRoot);
         var skillMetadataRegistry = new SkillMetadataRegistry(skillFile.Skills, skillFile.Catalog);
         var spellFile = ContentLoader.ReadSpells(contentRoot);
-        var spellMetadataRegistry = new SpellMetadataRegistry(spellFile.Spells, spellFile.Catalog);
+        var spellMetadataRegistry = new SpellMetadataRegistry(spellFile.Spells, spellFile.Catalog, spellFile.Names);
         var formulaEvaluator = new FormulaEvaluator();
         var skillRegistry = new Application.Skills.SkillRegistry(skillMetadataRegistry, formulaEvaluator);
 

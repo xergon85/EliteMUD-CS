@@ -20,11 +20,16 @@ public sealed class SpellMetadataRegistry
 
     public AbilityCatalog<SpellId> Catalog { get; }
 
+    /// <summary>What spells are called, for telling of one: also those whose file was left out for an error.</summary>
+    public IReadOnlyDictionary<SpellId, string> Names { get; }
+
+    /// <param name="names">What the files call their spells (default: the names of the spells given)</param>
     public SpellMetadataRegistry(IReadOnlyDictionary<int, SpellMetadata> spellsById,
-        AbilityCatalog<SpellId>? catalog = null)
+        AbilityCatalog<SpellId>? catalog = null, IReadOnlyDictionary<SpellId, string>? names = null)
     {
         _byId = spellsById;
         Catalog = catalog ?? new AbilityCatalog<SpellId>([]);
+        Names = names ?? spellsById.ToDictionary(spell => new SpellId(spell.Key), spell => spell.Value.Name);
     }
 
     /// <summary>What the content says about a spell, or null if it doesn't define it.</summary>
