@@ -35,6 +35,7 @@ public sealed class OneSessionTests : IAsyncLifetime
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("elitemud-one-session-");
     private readonly ConnectionRegistry _connections = new();
     private readonly GameStateGate _gate = new();
+    private readonly CharacterLocks _locks = new();
     private readonly Storage _storage = new();
     private readonly CancellationTokenSource _shutdown = new();
     private readonly CancellationTokenSource _stopPulse = new();
@@ -68,6 +69,7 @@ public sealed class OneSessionTests : IAsyncLifetime
             services
                 .AddSingleton(_connections)
                 .AddSingleton(_gate)
+                .AddSingleton(_locks)
                 .AddSingleton<IPasswordService, PlainPasswords>()
                 .AddScoped<ICharacterRepository>(provider =>
                 {
@@ -128,11 +130,13 @@ public sealed class OneSessionTests : IAsyncLifetime
 
         var b = await LogInAsync("owner", "Thor");
         Assert.False(a.Closed.IsCompleted); // looking at the menu disturbs nobody
+        var loading = _storage.Loading.Hold();
         await b.SendAsync("1");
         await b.WaitForAsync(OwnBody);
         Assert.DoesNotContain(WhiteAura, await b.WaitForAsync("The Training Yard"));
 
         await a.Closed.WaitAsync(Timeout);
+        Assert.False(loading.Reached.IsCompleted, "The takeover loaded the character");
         Assert.Contains(Usurped, a.Unread);
         Assert.Contains(MultipleLogin, a.Unread);
 
@@ -285,7 +289,7 @@ public sealed class OneSessionTests : IAsyncLifetime
         await deletes.SendAsync(number);
         await held.Reached.WaitAsync(Timeout);
         await enters.SendAsync("1");
-        await Task.Delay(200); // time enough to get in, if nothing kept him out
+        await EventuallyAsync(() => _locks.Waiting(_thor) == 1);
         await InGameAsync(() => Assert.Null(_connections.FindOnline(_thor)));
         held.Release();
 
@@ -306,7 +310,7 @@ public sealed class OneSessionTests : IAsyncLifetime
         await enters.SendAsync("1");
         await held.Reached.WaitAsync(Timeout);
         await deletes.SendAsync(number);
-        await Task.Delay(200); // time enough to delete him, if nothing kept him
+        await EventuallyAsync(() => _locks.Waiting(_thor) == 1);
         Assert.Null(Stored(_thor).DeletedAt);
         held.Release();
 

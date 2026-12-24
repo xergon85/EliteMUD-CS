@@ -10,14 +10,38 @@ namespace EliteMud.Server;
 internal sealed class CharacterLocks
 {
     // Kept for as long as the server runs: one small object for each character someone entered with or deleted
-    private readonly ConcurrentDictionary<int, SemaphoreSlim> _locks = new();
+    private readonly ConcurrentDictionary<int, CharacterLock> _locks = new();
 
     /// <summary>Wait for the character's lock; dispose the result to let the next one in.</summary>
     public async Task<Releaser> EnterAsync(int characterId, CancellationToken cancellationToken)
     {
-        var semaphore = _locks.GetOrAdd(characterId, _ => new SemaphoreSlim(1, 1));
-        await semaphore.WaitAsync(cancellationToken);
-        return new Releaser(semaphore);
+        var characterLock = _locks.GetOrAdd(characterId, _ => new CharacterLock());
+
+        // Whoever finds it free doesn't wait, and isn't counted
+        if (!characterLock.Semaphore.Wait(0, cancellationToken))
+        {
+            Interlocked.Increment(ref characterLock.Waiting);
+            try
+            {
+                await characterLock.Semaphore.WaitAsync(cancellationToken);
+            }
+            finally
+            {
+                Interlocked.Decrement(ref characterLock.Waiting);
+            }
+        }
+
+        return new Releaser(characterLock.Semaphore);
+    }
+
+    /// <summary>How many are waiting for the character's lock while someone else has it (tests).</summary>
+    internal int Waiting(int characterId) =>
+        _locks.TryGetValue(characterId, out var characterLock) ? Volatile.Read(ref characterLock.Waiting) : 0;
+
+    private sealed class CharacterLock
+    {
+        public readonly SemaphoreSlim Semaphore = new(1, 1);
+        public int Waiting;
     }
 
     public readonly struct Releaser : IDisposable

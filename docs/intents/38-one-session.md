@@ -74,6 +74,9 @@ fight, and a name should mean one online player.
   and deletions the test holds up. Takeover, the old window, windows at the same
   moment, deletion, coming straight back, failed saves and shutdown.
   `ASaveAskedForAfterASnapshot_IsAlwaysWritten_AndOneFromBeforeItIsNot` covers the order.
+- `OneSessionLocksTests`: `CharacterLocks` counts who waits for a character's lock, so
+  the tests of entering against deleting know that the second is held up. Nothing in the
+  game uses the count.
 - `CharacterSaveQueueTests.StoppingTheQueue_AnswersEveryoneWhoWaits` and
   `TheQueue_NeverAsksAClock`.
 
