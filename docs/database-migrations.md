@@ -48,6 +48,25 @@ protected override void Up(MigrationBuilder migrationBuilder)
 - Keep backup before applying destructive migrations
 
 
+## Clear the database before abilities as rows
+
+The [ability rows](intents/41-ability-rows.md) migration, `20261224180000_AddCharacterAbilities`,
+drops `Skills`, `LastSkillgainTimes`, `Spells` and `LastSpellgainTimes` without converting them.
+It loses data on purpose: the game had no players, and the owner agreed to clear the database.
+
+The server doesn't start on a database that has characters from before it, also deleted ones. It
+names the file and leaves it as it was. To clear it:
+
+1. Stop the server.
+2. Move `elitemud.db`, and `elitemud.db-wal` and `elitemud.db-shm` if they are there, to another
+   folder, or delete them. Moving them keeps a copy the previous version can still use.
+3. Start the server. It creates a new database, without accounts or characters.
+
+A database without characters needs nothing: it is migrated and keeps its accounts.
+
+The two sections below are about older versions. A database with characters that has yet to go
+through those migrations is refused before they run.
+
 ## Back up before the legacy skill ID reset
 
 Stop the old server. The server stores `elitemud.db` beside its `content/` folder.

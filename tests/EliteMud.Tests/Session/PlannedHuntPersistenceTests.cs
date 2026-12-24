@@ -20,13 +20,9 @@ public sealed class PlannedHuntPersistenceTests
         var catalog = game.Service<SkillMetadataRegistry>().Catalog;
         Assert.True(catalog.TryResolve("hunt", out var hunt));
         Assert.Equal(334, hunt.Value);
-        const string skills = """{"334":75}""";
-        const string gainTimes = """{"334":"2026-01-23T12:34:56Z"}""";
         var gained = new DateTime(2026, 1, 23, 12, 34, 56, DateTimeKind.Utc);
         var log = new FakeLogger();
-        var character = BuffFixture.Character(null);
-        character.Skills = skills;
-        character.LastSkillgainTimes = gainTimes;
+        var character = BuffFixture.Character(null).WithSkill(334, 75, gained);
 
         for (var visit = 0; visit < 2; visit++)
         {
@@ -45,8 +41,7 @@ public sealed class PlannedHuntPersistenceTests
             game.Leave(connection);
 
             CharacterMapper.UpdateCharacterFromPlayerState(character, player);
-            Assert.Equal(skills, character.Skills);
-            Assert.Equal(gainTimes, character.LastSkillgainTimes);
+            Assert.Equal("skill 334 75% 2026-01-23 12:34:56", character.AbilityRows());
         }
 
         Assert.Empty(log.Collector.GetSnapshot());

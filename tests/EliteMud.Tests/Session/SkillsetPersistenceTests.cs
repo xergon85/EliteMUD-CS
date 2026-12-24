@@ -42,9 +42,8 @@ public sealed class SkillsetPersistenceTests : IDisposable
         {
             AccountId = account.AccountId, Name = "Thor", Race = "human", CharacterClass = "cleric", Sex = "Male",
             Level = 30, RoomId = BuffFixture.Yard, HitPoints = 100, MaxHitPoints = 100, Mana = 100, MaxMana = 100,
-            Movement = 100, MaxMovement = 100, CreatedAt = DateTime.UtcNow,
-            Skills = """{"318":75,"334":10,"999":50}"""
-        };
+            Movement = 100, MaxMovement = 100, CreatedAt = DateTime.UtcNow
+        }.WithSkill(318, 75).WithSkill(334, 10).WithSkill(999, 50);
         database.Characters.Add(thor);
         database.SaveChanges();
         _thor = thor.CharacterId;
@@ -66,11 +65,12 @@ public sealed class SkillsetPersistenceTests : IDisposable
 
         await game.Type(freya, "skillset thor \"magic missile\" 60");
         Tick(game);
-        await EventuallyAsync(() => Stored().Spells == """{"32":60}""");
+        await EventuallyAsync(() => Stored().AbilityRows() == "skill 318 75%, skill 334 10%, skill 999 50%, spell 32 60%");
 
         await game.Type(freya, "skillset thor track 70");
         Tick(game);
-        await EventuallyAsync(() => Stored().Skills == """{"318":75,"334":10,"999":50,"333":70}""");
+        await EventuallyAsync(() => Stored().AbilityRows() ==
+            "skill 318 75%, skill 333 70%, skill 334 10%, skill 999 50%, spell 32 60%");
 
         game.Leave(thor);
         var back = Load(game);
@@ -97,7 +97,8 @@ public sealed class SkillsetPersistenceTests : IDisposable
             ],
             freya.Lines());
         Tick(game);
-        await EventuallyAsync(() => Stored().Spells == """{"3":85}""");
+        await EventuallyAsync(() => Stored().AbilityRows() ==
+            "skill 318 75%, skill 334 80%, skill 338 75%, skill 999 50%, spell 3 85%");
         game.Leave(thor);
 
         var back = Load(game);
@@ -116,7 +117,7 @@ public sealed class SkillsetPersistenceTests : IDisposable
     {
         var game = Game();
         var (freya, thor) = Connect(game);
-        var before = Stored().Skills;
+        var before = Stored().AbilityRows();
 
         foreach (var refused in new[] { "999 60", "dodge", "dodge abc", "dodge 75.5", "dodge -10", "dodge 150", "mag 5" })
         {
@@ -127,7 +128,7 @@ public sealed class SkillsetPersistenceTests : IDisposable
         }
 
         Assert.True(await game.Service<CharacterSaveQueue>().QueueSaveAndWaitAsync(_thor, thor.Context.Player));
-        Assert.Equal(before, Stored().Skills);
+        Assert.Equal(before, Stored().AbilityRows());
         game.Leave(thor);
         Assert.Equal(75, Load(game).GetProficiency(new SkillId(318)));
     }
@@ -163,7 +164,8 @@ public sealed class SkillsetPersistenceTests : IDisposable
     private Character Stored()
     {
         using var database = Database();
-        return database.Characters.AsNoTracking().Single(character => character.CharacterId == _thor);
+        return database.Characters.AsNoTracking().Include(character => character.Abilities)
+            .Single(character => character.CharacterId == _thor);
     }
 
     private string Source => $"Data Source={Path.Combine(_folder.FullName, "elitemud.db")}";

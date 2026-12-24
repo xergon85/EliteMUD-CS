@@ -45,7 +45,7 @@ internal static class Program
         {
             (server, tickService, inputPulse) = ServerBootstrap.CreateServer(port);
         }
-        catch (ContentConfigurationException ex)
+        catch (Exception ex) when (ex is ContentConfigurationException or OldDatabaseException)
         {
             // Fail fast with a clear message instead of a stack trace
             log.LogCritical("Server not started: {Reason}", ex.Message);

@@ -582,8 +582,8 @@ public sealed class OneSessionTests : IAsyncLifetime
             await freya.SendAsync("skillset thor \"magic missile\" 60");
             await freya.WaitForAsync("You set Thor's magic missile to 60%");
 
-            await EventuallyAsync(() => !thor.SaveRequested && Stored(_thor) is { Skills: { } skills, Spells: { } spells }
-                && skills.Contains("\"333\":70") && spells.Contains("\"32\":60"));
+            await EventuallyAsync(() => !thor.SaveRequested && Stored(_thor).AbilityRows() is var rows
+                && rows.Contains("skill 333 70%") && rows.Contains("spell 32 60%"));
             Assert.False(a.Closed.IsCompleted);
             await InGameAsync(() => Assert.Same(thor, _connections.Find(_thor)!.Player));
             Assert.Same(thor, await PlayerAsync("Thor"));
@@ -740,7 +740,8 @@ public sealed class OneSessionTests : IAsyncLifetime
     private Character Stored(int id)
     {
         using var database = Database();
-        return database.Characters.AsNoTracking().Single(character => character.CharacterId == id);
+        return database.Characters.AsNoTracking().Include(character => character.Abilities)
+            .Single(character => character.CharacterId == id);
     }
 
     /// <summary>A new character of the owner's.</summary>

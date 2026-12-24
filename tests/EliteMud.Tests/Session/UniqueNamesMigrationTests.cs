@@ -32,20 +32,12 @@ public sealed class UniqueNamesMigrationTests : IDisposable
         _connection.Dispose();
     }
 
-    /// <summary>The migration, its designer file and the snapshot are written by hand.</summary>
+    /// <summary>
+    /// The snapshot is written by hand. That the newest migration's designer file has the same model is
+    /// <see cref="AbilityRowsMigrationTests"/>'s to check.
+    /// </summary>
     [Fact]
     public void TheModel_HasNoChangesTheSnapshotLacks() => Assert.False(_db.Database.HasPendingModelChanges());
-
-    [Fact]
-    public void TheMigrationsOwnModel_IsTheSnapshots()
-    {
-        var migrations = _db.GetService<IMigrationsAssembly>();
-        var migration = migrations.CreateMigration(migrations.Migrations[Target], _db.Database.ProviderName!);
-
-        Assert.Equal(
-            migrations.ModelSnapshot!.Model.ToDebugString(MetadataDebugStringOptions.LongDefault),
-            migration.TargetModel.ToDebugString(MetadataDebugStringOptions.LongDefault));
-    }
 
     [Fact]
     public void Up_KeepsEveryRow_AndHoldsADeletedCharactersNameFromNow()

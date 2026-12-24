@@ -136,12 +136,6 @@ namespace EliteMud.Data.Migrations
                     b.Property<DateTime?>("LastPlayed")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("LastSkillgainTimes")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("LastSpellgainTimes")
-                        .HasColumnType("TEXT");
-
                     b.Property<int>("Level")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER")
@@ -187,12 +181,6 @@ namespace EliteMud.Data.Migrations
                     b.Property<string>("Sex")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Skills")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Spells")
-                        .HasColumnType("TEXT");
-
                     b.Property<int>("Strength")
                         .HasColumnType("INTEGER");
 
@@ -213,7 +201,40 @@ namespace EliteMud.Data.Migrations
                         .IsUnique()
                         .HasFilter("\"DeletedAt\" IS NULL");
 
+                    b.HasIndex(new[] { "Name" }, "IX_Characters_Name_All");
+
                     b.ToTable("Characters");
+                });
+
+            modelBuilder.Entity("EliteMud.Data.Entities.CharacterAbility", b =>
+                {
+                    b.Property<int>("CharacterId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Kind")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("ImprovedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<byte>("Proficiency")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("CharacterId", "Kind", "Number");
+
+                    b.ToTable("CharacterAbilities", t =>
+                        {
+                            t.HasCheckConstraint("CK_CharacterAbilities_ImprovedAt", "\"ImprovedAt\" IS NULL OR datetime(\"ImprovedAt\") IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_CharacterAbilities_Kind", "\"Kind\" IN ('skill', 'spell')");
+
+                            t.HasCheckConstraint("CK_CharacterAbilities_Number", "typeof(\"Number\") = 'integer' AND \"Number\" BETWEEN 1 AND 2147483647");
+
+                            t.HasCheckConstraint("CK_CharacterAbilities_Proficiency", "typeof(\"Proficiency\") = 'integer' AND \"Proficiency\" BETWEEN 0 AND 100");
+                        });
                 });
 
             modelBuilder.Entity("EliteMud.Data.Entities.CharacterEquipmentItem", b =>
@@ -254,6 +275,17 @@ namespace EliteMud.Data.Migrations
                     b.Navigation("Account");
                 });
 
+            modelBuilder.Entity("EliteMud.Data.Entities.CharacterAbility", b =>
+                {
+                    b.HasOne("EliteMud.Data.Entities.Character", "Character")
+                        .WithMany("Abilities")
+                        .HasForeignKey("CharacterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Character");
+                });
+
             modelBuilder.Entity("EliteMud.Data.Entities.CharacterEquipmentItem", b =>
                 {
                     b.HasOne("EliteMud.Data.Entities.Character", "Character")
@@ -272,6 +304,8 @@ namespace EliteMud.Data.Migrations
 
             modelBuilder.Entity("EliteMud.Data.Entities.Character", b =>
                 {
+                    b.Navigation("Abilities");
+
                     b.Navigation("Equipment");
                 });
 #pragma warning restore 612, 618

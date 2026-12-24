@@ -11,6 +11,7 @@ public class EliteMudDbContext : DbContext
     public DbSet<Account> Accounts => Set<Account>();
     public DbSet<Character> Characters => Set<Character>();
     public DbSet<CharacterEquipmentItem> CharacterEquipment => Set<CharacterEquipmentItem>();
+    public DbSet<CharacterAbility> CharacterAbilities => Set<CharacterAbility>();
 
     public EliteMudDbContext(DbContextOptions<EliteMudDbContext> options) : base(options)
     {
@@ -43,6 +44,8 @@ public class EliteMudDbContext : DbContext
             entity.HasKey(e => e.CharacterId);
             // Living characters only: CharacterNameRule decides about the names of deleted ones
             entity.HasIndex(e => e.Name).IsUnique().HasFilter("\"DeletedAt\" IS NULL");
+            // Deleted ones too, for asking whether a name is free
+            entity.HasIndex(e => e.Name, "IX_Characters_Name_All");
             entity.HasIndex(e => e.AccountId);
             entity.Property(e => e.Name).HasMaxLength(16).IsRequired().UseCollation(IgnoreCase);
             entity.Property(e => e.Race).IsRequired();
@@ -60,6 +63,33 @@ public class EliteMudDbContext : DbContext
                 .WithOne(e => e.Character)
                 .HasForeignKey(e => e.CharacterId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            // One-to-many relationship with Abilities
+            entity.HasMany(e => e.Abilities)
+                .WithOne(e => e.Character)
+                .HasForeignKey(e => e.CharacterId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // CharacterAbility configuration
+        modelBuilder.Entity<CharacterAbility>(entity =>
+        {
+            entity.HasKey(e => new { e.CharacterId, e.Kind, e.Number });
+            entity.Property(e => e.Kind).ValueGeneratedNever();
+            entity.Property(e => e.Number).ValueGeneratedNever();
+
+            // SQLite keeps text in a number's column, and counts it as more than any number, so the type is checked too.
+            // One time that can't be read would fail the whole character's login
+            entity.ToTable("CharacterAbilities", table =>
+            {
+                table.HasCheckConstraint("CK_CharacterAbilities_Kind", "\"Kind\" IN ('skill', 'spell')");
+                table.HasCheckConstraint("CK_CharacterAbilities_Number",
+                    "typeof(\"Number\") = 'integer' AND \"Number\" BETWEEN 1 AND 2147483647");
+                table.HasCheckConstraint("CK_CharacterAbilities_Proficiency",
+                    "typeof(\"Proficiency\") = 'integer' AND \"Proficiency\" BETWEEN 0 AND 100");
+                table.HasCheckConstraint("CK_CharacterAbilities_ImprovedAt",
+                    "\"ImprovedAt\" IS NULL OR datetime(\"ImprovedAt\") IS NOT NULL");
+            });
         });
 
         // CharacterEquipmentItem configuration

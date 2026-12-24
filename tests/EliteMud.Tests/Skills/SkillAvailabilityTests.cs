@@ -147,11 +147,9 @@ public sealed class SkillAvailabilityTests : IDisposable
         var disabled = _content.Folder(skills, zones: false, spells: spells);
         var active = _content.Folder(SkillTree.Shipped(), zones: false);
         var date = new DateTime(2026, 12, 10, 12, 0, 0, DateTimeKind.Utc);
-        var character = BuffFixture.Character(null, 20);
-        character.Skills = """{"304":100,"318":100,"323":90,"338":75}""";
-        character.Spells = """{"1":100,"3":100}""";
-        character.LastSkillgainTimes = """{"304":"2026-12-10T12:00:00Z"}""";
-        character.LastSpellgainTimes = """{"1":"2026-12-10T12:00:00Z"}""";
+        var character = BuffFixture.Character(null, 20)
+            .WithSkill(304, 100, date).WithSkill(318, 100).WithSkill(323, 90).WithSkill(338, 75)
+            .WithSpell(1, 100, date).WithSpell(3, 100);
 
         foreach (var (root, enabled) in new[] { (disabled, false), (active, true) })
         {

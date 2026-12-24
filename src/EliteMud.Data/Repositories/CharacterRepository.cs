@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using EliteMud.Data.Entities;
 
@@ -19,17 +20,22 @@ public class CharacterRepository : ICharacterRepository
 
     public async Task<Character?> GetByIdAsync(int characterId, CancellationToken cancellationToken = default)
     {
-        return await _context.Characters
-            .Include(c => c.Equipment)
+        return await WithEverythingTheyHave()
             .FirstOrDefaultAsync(c => c.CharacterId == characterId && c.DeletedAt == null, cancellationToken);
     }
 
     public async Task<Character?> GetByNameAsync(string name, CancellationToken cancellationToken = default)
     {
-        return await _context.Characters
-            .Include(c => c.Equipment)
+        return await WithEverythingTheyHave()
             .FirstOrDefaultAsync(c => c.Name == name && c.DeletedAt == null, cancellationToken);
     }
+
+    /// <summary>Characters with their equipment and abilities, each read by a query of its own: one join would give
+    /// every ability once for each piece of equipment.</summary>
+    private IQueryable<Character> WithEverythingTheyHave() => _context.Characters
+        .Include(c => c.Equipment)
+        .Include(c => c.Abilities)
+        .AsSplitQuery();
 
     public async Task<IReadOnlyList<Character>> GetByAccountIdAsync(int accountId, CancellationToken cancellationToken = default)
     {
@@ -82,23 +88,32 @@ public class CharacterRepository : ICharacterRepository
         
         try
         {
-            _context.Characters.Update(character);
+            var entry = _context.Entry(character);
+            if (entry.State == EntityState.Detached)
+            {
+                _context.Characters.Update(character);
+            }
+            else
+            {
+                // Only the character's own row. Which equipment and ability rows changed shows against what was read;
+                // Update could take a new ability row, which has its key from the start, for a stored one
+                entry.State = EntityState.Modified;
+            }
+
             // Only DeleteAsync decides this: a save that read the character before it was deleted must not revive it
-            _context.Entry(character).Property(c => c.DeletedAt).IsModified = false;
+            entry.Property(c => c.DeletedAt).IsModified = false;
             await _context.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateConcurrencyException)
+        catch (DbUpdateException error) when (ChangedMeanwhile(error))
         {
-            // Character was modified or deleted by another process
-            // Detach the stale entity and re-fetch
-            var entry = _context.Entry(character);
-            entry.State = EntityState.Detached;
-            
+            // Another save changed or removed the character's rows, or added the same ones. Forget everything that was
+            // read, also the rows to add and delete, which would fail the same way again
+            _context.ChangeTracker.Clear();
+
             // Re-fetch the latest version
-            var freshCharacter = await _context.Characters
-                .Include(c => c.Equipment)
+            var freshCharacter = await WithEverythingTheyHave()
                 .FirstOrDefaultAsync(c => c.CharacterId == character.CharacterId, cancellationToken);
-                
+
             if (freshCharacter == null)
             {
                 // Character was deleted - nothing to update
@@ -110,13 +125,21 @@ public class CharacterRepository : ICharacterRepository
             _context.Entry(freshCharacter).CurrentValues.SetValues(character);
             freshCharacter.DeletedAt = deletedAt;
 
-            // Clear and rebuild equipment navigation property
+            // Clear and rebuild equipment navigation property, from copies: the items belong to the stale character
             freshCharacter.Equipment.Clear();
             foreach (var item in character.Equipment)
             {
-                freshCharacter.Equipment.Add(item);
+                freshCharacter.Equipment.Add(new CharacterEquipmentItem
+                {
+                    CharacterId = character.CharacterId,
+                    Slot = item.Slot,
+                    ObjectDefinitionId = item.ObjectDefinitionId,
+                    ItemData = item.ItemData
+                });
             }
-            
+
+            freshCharacter.SetAbilities(character.Abilities);
+
             try
             {
                 await _context.SaveChangesAsync(cancellationToken);
@@ -128,6 +151,14 @@ public class CharacterRepository : ICharacterRepository
             }
         }
     }
+
+    /// <summary>
+    /// Whether a save failed because the rows weren't as they were read: one to change or delete is gone, or one to add
+    /// is there already (SQLITE_CONSTRAINT_PRIMARYKEY for an ability, SQLITE_CONSTRAINT_UNIQUE for an equipment slot).
+    /// </summary>
+    private static bool ChangedMeanwhile(DbUpdateException error) =>
+        error is DbUpdateConcurrencyException
+        || error.InnerException is SqliteException { SqliteExtendedErrorCode: 1555 or 2067 };
 
     public async Task DeleteAsync(int characterId, CancellationToken cancellationToken = default)
     {
