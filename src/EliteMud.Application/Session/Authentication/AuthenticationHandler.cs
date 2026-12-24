@@ -15,6 +15,7 @@ public class AuthenticationHandler
 {
     private readonly IAccountRepository _accountRepository;
     private readonly ICharacterRepository _characterRepository;
+    private readonly ICharacterDeletion _characterDeletion;
     private readonly IPasswordService _passwordService;
     private readonly IpBanService _ipBanService;
     private readonly PromptCatalog _prompts;
@@ -29,6 +30,7 @@ public class AuthenticationHandler
     public AuthenticationHandler(
         IAccountRepository accountRepository,
         ICharacterRepository characterRepository,
+        ICharacterDeletion characterDeletion,
         IPasswordService passwordService,
         IpBanService ipBanService,
         PromptCatalog prompts,
@@ -39,6 +41,7 @@ public class AuthenticationHandler
         _log = log;
         _accountRepository = accountRepository;
         _characterRepository = characterRepository;
+        _characterDeletion = characterDeletion;
         _passwordService = passwordService;
         _ipBanService = ipBanService;
         _prompts = prompts;
@@ -561,8 +564,14 @@ public class AuthenticationHandler
             charIndex <= session.Characters!.Count)
         {
             var charToDelete = session.Characters[charIndex - 1];
-            await _characterRepository.DeleteAsync(charToDelete.CharacterId, cancellationToken);
-            
+            if (!await _characterDeletion.TryDeleteAsync(charToDelete.CharacterId, cancellationToken))
+            {
+                return (ConnectionState.CharacterSelection,
+                    $"{charToDelete.Name} is in the game. Quit there first.\n" +
+                    _prompts.GetCharacterSelectionMenu(session.Characters),
+                    session);
+            }
+
             // Reload character list
             var characters = await _characterRepository.GetByAccountIdAsync(
                 session.AccountId!.Value, cancellationToken);

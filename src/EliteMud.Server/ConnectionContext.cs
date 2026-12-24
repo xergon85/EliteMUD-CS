@@ -5,6 +5,7 @@ namespace EliteMud.Server;
 internal sealed class ConnectionContext : IDisposable
 {
     private readonly CancellationTokenSource _ended = new();
+    private readonly TaskCompletionSource _takenOver = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public ConnectionContext(int id, TelnetSession session, PlayerState player, int characterId, string accountName)
     {
@@ -32,10 +33,23 @@ internal sealed class ConnectionContext : IDisposable
     /// <summary>The rest of a line of several commands, cut at ';'; the <see cref="InputPulse"/> runs it.</summary>
     public CommandChain Chain { get; } = new();
 
-    /// <summary>Cancelled when the player quits or the session stops: nothing more they typed runs.</summary>
+    /// <summary>
+    /// Cancelled when the player quits, the session stops or another connection takes the character over: nothing more
+    /// they typed runs.
+    /// </summary>
     public CancellationToken Ended => _ended.Token;
 
     public void End() => _ended.Cancel();
+
+    /// <summary>Done when another connection has taken the character over.</summary>
+    public Task TakenOver => _takenOver.Task;
+
+    /// <summary>Ends the connection because another one has the character now.</summary>
+    public void EndTakenOver()
+    {
+        End();
+        _takenOver.TrySetResult();
+    }
 
     /// <summary>Once the connection has left the game.</summary>
     public void Dispose() => _ended.Dispose();

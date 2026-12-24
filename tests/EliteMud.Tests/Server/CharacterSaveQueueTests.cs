@@ -164,6 +164,44 @@ public sealed class CharacterSaveQueueTests : IDisposable
         Assert.Equal(new[] { "Your character wasn't saved: the server is shutting down." }, lines);
     }
 
+    /// <summary>
+    /// A clock set back between a save and a later request would make the request look covered, and lose what it was
+    /// for. The queue has no clock a test could set back, so this keeps one from returning.
+    /// </summary>
+    [Theory]
+    [InlineData("DateTime")]
+    [InlineData("TimeProvider")]
+    [InlineData("Stopwatch")]
+    [InlineData("TickCount")]
+    public void TheQueue_NeverAsksAClock(string clock)
+    {
+        var source = File.ReadAllText(
+            Path.Combine(RealWorld.RepositoryRoot, "src", "EliteMud.Server", "CharacterSaveQueue.cs"));
+
+        Assert.DoesNotContain(clock, source);
+    }
+
+    /// <summary>A leaving character stays online until their save is done, so a queue that stops must answer everyone.</summary>
+    [Fact]
+    public async Task StoppingTheQueue_AnswersEveryoneWhoWaits()
+    {
+        var player = new PlayerState(_characterId, "Tester", 3001, level: 1, "warrior", "human", sex: 1);
+        var queue = new CharacterSaveQueue(_services, _gate, _log);
+        Task<bool> running;
+        Task<bool> waiting;
+
+        using (await _gate.EnterAsync(CancellationToken.None))
+        {
+            running = queue.QueueSaveAndWaitAsync(_characterId, player);
+            waiting = queue.QueueSaveAndWaitAsync(_characterId, player);
+            queue.Dispose();
+        }
+
+        Assert.False(await running.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.False(await waiting.WaitAsync(TimeSpan.FromSeconds(5)));
+        await Assert.ThrowsAnyAsync<Exception>(() => queue.QueueSaveAndWaitAsync(_characterId, player));
+    }
+
     private int StoredLevel()
     {
         using var scope = _services.CreateScope();

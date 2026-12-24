@@ -40,7 +40,7 @@ Based on work through [damage in spell content](intents/28-content-driven-damage
 | Magic | Cast attacks, cures and timed buffs. Characters can resist magic, hear magic words and lose buffs as time passes. | More ways to combine effects, harmful spells that last, area spells and utility magic. |
 | Mobs | Wander, pursue enemies, help allies and scavenge. Shared character actions work for mobs. | AI that chooses and uses learned skills and spells. |
 | Other players | Talk in a room, send private messages and use public channels. | Groups, socials, clans, boards and mail. |
-| Accounts and saves | Select characters, save progress and return with equipment, proficiencies and active affects. | Reliable reconnects and protection against overlapping sessions. |
+| Accounts and saves | Select characters, save progress and return with equipment, proficiencies and active affects. A second login takes over the live character. | Characters that stay in the world when the connection is lost. |
 | Building and running | Import the legacy world, validate content, reset zones manually and use admin commands for testing. | Immortal permissions, in-game building tools and live reload. |
 
 ### What builders can change today
@@ -72,9 +72,10 @@ The order after the next content jobs is open. Two questions matter for a
 playable game from level 1.
 
 **Can I trust the game to keep my character?** The [session and saving review](reports/architecture-review-2026-11-15.md#f2-one-live-character-per-login-and-saving-behind-a-port)
-identified risks around concurrent logins and queued saves. A second login should
-never create two live copies of a character. Quitting and immediately reconnecting
-should bring back the inventory the player just saved.
+identified risks around concurrent logins and queued saves. A second login now takes
+over the live character, and quitting and immediately reconnecting brings back the same
+one ([one session](intents/38-one-session.md)). Staying in the world after a lost
+connection remains ([#69](https://github.com/xergon85/EliteMUD-CS/issues/69)).
 
 **Is there a reason to keep exploring?** A player should be able to defeat a mob,
 find its intended loot, open a stocked chest and return after the area resets.

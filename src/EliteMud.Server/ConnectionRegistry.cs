@@ -4,22 +4,45 @@ using EliteMud.Game;
 namespace EliteMud.Server;
 
 /// <summary>
-/// The Telnet connections of the players in the game, by player. Only the server uses it: to send output
-/// (<see cref="SessionCharacterOutput"/>), to show a player a room down their connection, and to save each
-/// character under its id. Game code finds players through the population (#79).
+/// The players who are online, by character id, and the Telnet connection of each. A player is online from entering
+/// the game until their leaving is saved, so for a moment also when they are in no room. Only the server uses it: to
+/// send output (<see cref="SessionCharacterOutput"/>), to show a player a room down their connection, and to save each
+/// character under its id. Game code finds players through the population (#79). Changed only under the
+/// <see cref="GameStateGate"/>.
 /// </summary>
 internal sealed class ConnectionRegistry
 {
     private readonly ConcurrentDictionary<PlayerState, ConnectionContext> _connections =
         new(ReferenceEqualityComparer.Instance);
 
+    private readonly ConcurrentDictionary<int, PlayerState> _online = new();
+
     public IEnumerable<ConnectionContext> GetConnections() => _connections.Values;
 
     public int Count => _connections.Count;
 
-    public void Add(ConnectionContext connection) => _connections[connection.Player] = connection;
+    /// <summary>Gives the connection's player that connection, instead of the one they may have had.</summary>
+    public void Add(ConnectionContext connection)
+    {
+        _connections[connection.Player] = connection;
+        _online[connection.CharacterId] = connection.Player;
+    }
 
-    public void Remove(ConnectionContext connection) => _connections.TryRemove(connection.Player, out _);
+    /// <summary>The connection's player goes offline, unless another connection has taken them over since.</summary>
+    public void Remove(ConnectionContext connection)
+    {
+        if (_connections.TryRemove(KeyValuePair.Create(connection.Player, connection)))
+        {
+            _online.TryRemove(KeyValuePair.Create(connection.CharacterId, connection.Player));
+        }
+    }
+
+    /// <summary>The live character with that id, or null if they aren't online.</summary>
+    public PlayerState? FindOnline(int characterId) => _online.GetValueOrDefault(characterId);
+
+    /// <summary>The connection of the character with that id, or null if there is none.</summary>
+    public ConnectionContext? Find(int characterId) =>
+        FindOnline(characterId) is { } player ? Find(player) : null;
 
     /// <summary>The character's connection, or null for a mob or a player without one.</summary>
     public ConnectionContext? Find(ICombatant character) =>

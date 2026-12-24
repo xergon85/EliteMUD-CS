@@ -43,6 +43,10 @@ like who may enter a room, check both player movement and AI movement.
 share `GameStateGate`. Take the snapshot under the gate and do database work outside
 it. Sessions can queue output while the gate is held.
 
+**One lock per character for entering and deleting.** `CharacterLocks` covers entering,
+from checking whether the character is online to being in the world, and deleting. It may
+be held during database work. Take it before `GameStateGate`, never while holding the gate.
+
 **Two kinds of data.** Versioned files define the world and its rules. SQLite keeps
 accounts and character progress. For a saved spell, the character remembers what
 they know and the loaded content determines what the spell does today.
@@ -264,6 +268,14 @@ have separate memories. A guard remembers an attacker by persistent player
 character ID across logout and login. A replacement guard starts with no
 such memory. Reconnecting before extraction restores control of the same
 live character, including changes made while linkless.
+
+A character is in the game once ([one session](intents/38-one-session.md)). A new login
+takes over the live `PlayerState`: only its connection changes, and nothing is loaded.
+Leaving is out of the room, save, then offline. Until the save is done the character is
+online but in no room, so code that wants someone in the world asks `WorldPopulation`, not
+`ConnectionRegistry`. A connection cleans up only while the character is still its own.
+An online character can't be deleted. Characters staying without a connection are
+[#69](https://github.com/xergon85/EliteMUD-CS/issues/69).
 
 Control can change without changing either character. Losing the connection
 while switched releases the mob to its AI and leaves the original player

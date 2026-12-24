@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
 using EliteMud.Application.Affects;
@@ -16,7 +17,18 @@ namespace EliteMud.Server;
 
 internal sealed class TelnetServer
 {
+    /// <summary>What a room sees when one of its players is taken over by another connection, as in legacy.</summary>
+    private const string TakenOverInRoom =
+        "$n suddenly keels over in pain, surrounded by a white aura...\r\n" +
+        "$n's body has been taken over by a new spirit!";
+
+    /// <summary>How long a shutdown waits for the connections to save their characters and close.</summary>
+    private static readonly TimeSpan ShutdownTimeout = TimeSpan.FromSeconds(5);
+
     private readonly TcpListener _listener;
+    private readonly ConcurrentDictionary<Task, bool> _openConnections = new();
+    private readonly CharacterLocks _characterLocks;
+    private readonly ActMessenger _act;
     private readonly PromptCatalog _promptCatalog;
     private readonly CommandRouter _commandRouter;
     private readonly GameStateGate _gate;
@@ -42,9 +54,13 @@ internal sealed class TelnetServer
         AffectDefinitions affects,
         CharacterSaveQueue saveQueue,
         GameStateGate gate,
+        CharacterLocks characterLocks,
+        ActMessenger act,
         ILogger<TelnetServer> log,
         ILogger<TelnetSession> sessionLog)
     {
+        _characterLocks = characterLocks;
+        _act = act;
         _log = log;
         _sessionLog = sessionLog;
         _gate = gate;
@@ -68,20 +84,34 @@ internal sealed class TelnetServer
 
         try
         {
-            while (!cancellationToken.IsCancellationRequested)
-            {
-                var client = await _listener.AcceptTcpClientAsync(cancellationToken);
-                _ = HandleClientAsync(client, cancellationToken);
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            // Graceful shutdown initiated
+            await AcceptAsync(cancellationToken);
             await ShutdownGracefullyAsync();
         }
         finally
         {
             _listener.Stop();
+        }
+    }
+
+    /// <summary>
+    /// Takes connections until the shutdown, whether it comes during the wait for one or just after one arrived.
+    /// </summary>
+    private async Task AcceptAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            while (!cancellationToken.IsCancellationRequested)
+            {
+                var client = await _listener.AcceptTcpClientAsync(cancellationToken);
+                var connection = HandleClientAsync(client, cancellationToken);
+                _openConnections[connection] = true;
+                _ = connection.ContinueWith(
+                    closed => _openConnections.TryRemove(closed, out _), TaskScheduler.Default);
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Shutdown
         }
     }
     
@@ -90,45 +120,14 @@ internal sealed class TelnetServer
         _log.LogInformation("=== Server shutdown initiated ===");
         _log.LogInformation("Saving {Count} connected players...", _connectionRegistry.Count);
         
-        // Notify all connected players
-        var disconnectTasks = new List<Task>();
-        foreach (var context in _connectionRegistry.GetConnections())
-        {
-            disconnectTasks.Add(NotifyAndDisconnectAsync(context.Id, context));
-        }
-        
-        // Wait for all players to be notified and saved (with timeout)
-        var timeoutTask = Task.Delay(5000); // 5 second timeout
-        var completedTask = await Task.WhenAny(Task.WhenAll(disconnectTasks), timeoutTask);
-        
-        if (completedTask == timeoutTask)
+        // The shutdown ends every connection's reading, and a player's leaving tells them and saves them, once
+        var closing = Task.WhenAll(_openConnections.Keys);
+        if (await Task.WhenAny(closing, Task.Delay(ShutdownTimeout)) != closing)
         {
             _log.LogWarning("Shutdown timeout reached, some players may not have been saved");
         }
-        else
-        {
-            _log.LogInformation("All {Count} players saved successfully", _connectionRegistry.Count);
-        }
-        
+
         _log.LogInformation("Server shutdown complete");
-    }
-    
-    private async Task NotifyAndDisconnectAsync(int connectionId, ConnectionContext context)
-    {
-        try
-        {
-            // Notify player of shutdown
-            await context.Session.SendLineAsync("\n\n*** SERVER SHUTTING DOWN ***", CancellationToken.None);
-            await context.Session.SendLineAsync("Your character has been saved. Goodbye!", CancellationToken.None);
-            
-            // Save player state using the save queue
-            await _saveQueue.QueueSaveAndWaitAsync(context.CharacterId, context.Player, CancellationToken.None);
-            _log.LogInformation("[Session {ConnectionId}] Saved character: {Player}", connectionId, context.Player.Name);
-        }
-        catch (Exception ex)
-        {
-            _log.LogError(ex, "[Session {ConnectionId}] Error during graceful disconnect", connectionId);
-        }
     }
 
     private async Task HandleClientAsync(TcpClient client, CancellationToken cancellationToken)
@@ -220,33 +219,48 @@ internal sealed class TelnetServer
                 }
             }
 
-            // Load the selected character from database and create player state
             if (sessionData.SelectedCharacterId == null)
             {
                 await session.SendLineAsync("Error: No character selected.", cancellationToken);
                 return;
             }
 
-            var character = await characterRepository.GetByIdAsync(sessionData.SelectedCharacterId.Value, cancellationToken);
-            if (character == null)
+            // From here until they are in the world, nobody else can enter with the character or delete them
+            var characterId = sessionData.SelectedCharacterId.Value;
+            using (await _characterLocks.EnterAsync(characterId, cancellationToken))
             {
-                await session.SendLineAsync("Error: Character not found.", cancellationToken);
-                return;
-            }
+                // Entering the game changes game state: one thing at a time (#61)
+                using (await _gate.EnterAsync(cancellationToken))
+                {
+                    if (_connectionRegistry.FindOnline(characterId) is { } live)
+                    {
+                        context = new ConnectionContext(
+                            connectionId, session, live, characterId, sessionData.AccountUsername!);
+                        TakeOver(context);
+                        await LookAroundAsync(context, cancellationToken);
+                    }
+                }
 
-            // Entering the game changes game state: one thing at a time (#61)
-            using (await _gate.EnterAsync(cancellationToken))
-            {
-                var player = CharacterMapper.ToPlayerState(character, connectionId, _worldState, _affects, _log);
-                _worldState.Population.Enter(player, player.RoomId);
+                if (context is null)
+                {
+                    var character = await characterRepository.GetByIdAsync(characterId, cancellationToken);
+                    if (character == null)
+                    {
+                        await session.SendLineAsync("Error: Character not found.", cancellationToken);
+                        return;
+                    }
 
-                context = new ConnectionContext(
-                    connectionId, session, player, sessionData.SelectedCharacterId.Value, sessionData.AccountUsername!);
-                _connectionRegistry.Add(context);
+                    using (await _gate.EnterAsync(cancellationToken))
+                    {
+                        var player = CharacterMapper.ToPlayerState(character, connectionId, _worldState, _affects, _log);
+                        _worldState.Population.Enter(player, player.RoomId);
 
-                // Auto-execute look command on entry
-                var entryCommand = new CommandRequest("look", null, null);
-                await _commandRouter.HandleAsync(entryCommand, context, cancellationToken);
+                        context = new ConnectionContext(
+                            connectionId, session, player, characterId, sessionData.AccountUsername!);
+                        _connectionRegistry.Add(context);
+                        await LookAroundAsync(context, cancellationToken);
+                    }
+                }
             }
 
             // What the player types is run by the InputPulse, until they quit or disconnect
@@ -266,7 +280,7 @@ internal sealed class TelnetServer
         }
         catch (OperationCanceledException) when (context?.Ended.IsCancellationRequested == true)
         {
-            // The quit, or a command that failed, ended the connection; the pulse has logged which
+            // The quit, a command that failed or a takeover ended the connection, and has been logged
         }
         catch (Exception ex)
         {
@@ -278,28 +292,105 @@ internal sealed class TelnetServer
             {
                 // Whatever stopped the reading, nothing more the player typed may run while they leave
                 context.End();
-
-                // Leaving changes game state too; not cancellable, so a shutdown still saves and removes (#61)
-                using (await _gate.EnterAsync(CancellationToken.None))
-                {
-                    // Save character state to database using the save queue (fire-and-forget, don't wait);
-                    // the queue deduplicates saves
-                    if (sessionData.SelectedCharacterId.HasValue)
-                    {
-                        await _saveQueue.QueueSaveAsync(
-                            sessionData.SelectedCharacterId.Value, context.Player, CancellationToken.None);
-                    }
-
-                    _worldState.Population.Leave(context.Player);
-                    _connectionRegistry.Remove(context);
-                }
-
+                await LeaveAsync(context, shuttingDown: cancellationToken.IsCancellationRequested);
                 context.Dispose();
             }
 
             // Last words (goodbye, ban message) are still queued; send them before the socket closes
             await session.CloseAsync();
             client.Close();
+        }
+    }
+
+    /// <summary>
+    /// Gives the live character of this connection to it: whoever played them is told and disconnected, and the
+    /// character stays as they are. One who was leaving, and so in no room, comes back to theirs. The character may have
+    /// no connection. Under the gate. Legacy: interpreter.c:1460-1552
+    /// </summary>
+    private void TakeOver(ConnectionContext context)
+    {
+        var player = context.Player;
+        var old = _connectionRegistry.Find(context.CharacterId);
+        _connectionRegistry.Add(context);
+        if (old is not null)
+        {
+            // One who quit has said goodbye already
+            if (!old.Ended.IsCancellationRequested)
+            {
+                old.Session.SendLine("This body has been usurped!");
+                old.Session.SendLine("Multiple login detected -- disconnecting.");
+            }
+
+            old.EndTakenOver();
+        }
+
+        if (!_worldState.Population.IsInGame(player))
+        {
+            _worldState.Population.Enter(player, player.RoomId);
+        }
+
+        _log.LogInformation(
+            "[Session {ConnectionId}] {Player} taken over from session {OldConnectionId}",
+            context.Id, player.Name, old?.Id);
+        context.Session.SendLine("You take over your own body, already in use!");
+        _act.ToNotChar(player, TakenOverInRoom);
+    }
+
+    private async Task LookAroundAsync(ConnectionContext context, CancellationToken cancellationToken) =>
+        await _commandRouter.HandleAsync(new CommandRequest("look", null, null), context, cancellationToken);
+
+    /// <summary>
+    /// The connection's character leaves: out of the room and any fight at once, then saved, and only then offline. A
+    /// connection that was taken over, before this or during the save, leaves the character alone. Not cancellable, so a
+    /// shutdown still saves (#61).
+    /// </summary>
+    private async Task LeaveAsync(ConnectionContext context, bool shuttingDown)
+    {
+        try
+        {
+            Task<bool> saving;
+            using (await _gate.EnterAsync(CancellationToken.None))
+            {
+                if (_connectionRegistry.Find(context.Player) != context)
+                {
+                    return;
+                }
+
+                if (shuttingDown)
+                {
+                    context.Session.SendLine("\n\n*** SERVER SHUTTING DOWN ***");
+                }
+
+                _worldState.Population.Leave(context.Player);
+                saving = _saveQueue.QueueSaveAndWaitAsync(context.CharacterId, context.Player, CancellationToken.None);
+            }
+
+            // Outside the gate, which the save needs. The queue logs a save that fails. Once taken over, the character is
+            // the new connection's to save, and this one closes without waiting for the storage
+            if (await Task.WhenAny(saving, context.TakenOver) != saving)
+            {
+                return;
+            }
+
+            var saved = await saving;
+            if (shuttingDown)
+            {
+                context.Session.SendLine(saved
+                    ? "Your character has been saved. Goodbye!"
+                    : "Your character could not be saved. Goodbye!");
+            }
+        }
+        catch (Exception ex)
+        {
+            _log.LogError(ex, "[Session {ConnectionId}] Error while {Player} left", context.Id, context.Player.Name);
+        }
+        finally
+        {
+            // Whatever became of the save, the character must not stay online for good
+            using (await _gate.EnterAsync(CancellationToken.None))
+            {
+                _connectionRegistry.Remove(context);
+            }
         }
     }
 
