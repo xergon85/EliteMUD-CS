@@ -271,6 +271,8 @@ public sealed class TelnetInputTests : IDisposable
             Handler = new AuthenticationHandler(
                 new AccountRepository(_db),
                 new CharacterRepository(_db),
+                new CharacterDeletion(
+                    new CharacterRepository(_db), new ConnectionRegistry(), new CharacterLocks(), new GameStateGate()),
                 new PlainPasswords(),
                 new IpBanService(),
                 new PromptCatalog(Rules),

@@ -41,6 +41,10 @@ public sealed class UniqueNamesTests : IDisposable
             .AddSingleton(Rules)
             .AddSingleton<PromptCatalog>()
             .AddScoped<AuthenticationHandler>()
+            .AddScoped<ICharacterDeletion, CharacterDeletion>()
+            .AddSingleton<ConnectionRegistry>()
+            .AddSingleton<CharacterLocks>()
+            .AddSingleton<GameStateGate>()
             .BuildServiceProvider(validateScopes: true);
 
         using var scope = _services.CreateScope();

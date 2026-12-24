@@ -44,6 +44,8 @@ public sealed class CharacterCreationRulesTests : IDisposable
         _handler = new AuthenticationHandler(
             new AccountRepository(_db),
             new CharacterRepository(_db),
+            new CharacterDeletion(
+                new CharacterRepository(_db), new ConnectionRegistry(), new CharacterLocks(), new GameStateGate()),
             new PlainPasswords(),
             new IpBanService(),
             _prompts,

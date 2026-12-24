@@ -36,8 +36,9 @@ internal static class ServerBootstrap
     public static (TelnetServer Server, GameTickService TickService, InputPulse InputPulse) CreateServer(int port) =>
         CreateServer(port, ResolveContentRoot());
 
+    /// <param name="configure">Changes the services before the server is built (tests); the last registration wins</param>
     internal static (TelnetServer Server, GameTickService TickService, InputPulse InputPulse) CreateServer(
-        int port, string contentRoot)
+        int port, string contentRoot, Action<IServiceCollection>? configure = null)
     {
         WorldDefinition? world;
         IReadOnlyList<MobDefinition> mobs;
@@ -55,7 +56,7 @@ internal static class ServerBootstrap
             if (world is not null)
             {
                 PrintValidationSummary(world, mobs, objects, zones, itemFindings);
-                return CreateServerFromContent(port, world, mobs, objects, zones, contentRoot);
+                return CreateServerFromContent(port, world, mobs, objects, zones, contentRoot, configure);
             }
         }
 
@@ -84,7 +85,7 @@ internal static class ServerBootstrap
             "Loaded {Mobs} mobs, {Objects} objects, {Zones} zones from {Path}.",
             mobs.Count, objects.Count, zones.Count, contentRoot);
 
-        return CreateServerFromContent(port, world, mobs, objects, zones, contentRoot);
+        return CreateServerFromContent(port, world, mobs, objects, zones, contentRoot, configure);
     }
 
     private static (TelnetServer Server, GameTickService TickService, InputPulse InputPulse) CreateServerFromContent(
@@ -93,7 +94,8 @@ internal static class ServerBootstrap
         IReadOnlyList<MobDefinition> mobs,
         IReadOnlyList<ObjectDefinition> objects,
         IReadOnlyList<ZoneDefinition> zones,
-        string contentRoot)
+        string contentRoot,
+        Action<IServiceCollection>? configure)
     {
         var scripts = ContentLoader.LoadScripts(contentRoot);
         if (scripts.Count == 0)
@@ -120,7 +122,7 @@ internal static class ServerBootstrap
 
         var adminPolicy = AdminPolicy.Load(Path.Combine(contentRoot, "..", AdminPolicy.ConfigFileName));
 
-        services = new ServiceCollection()
+        var registrations = new ServiceCollection()
             // Logging: Serilog, set up in ServerLogging
             .AddSingleton(ServerLogging.Factory)
             .AddLogging()
@@ -159,6 +161,8 @@ internal static class ServerBootstrap
             .AddSingleton<IPasswordService, PasswordServiceAdapter>()
             .AddSingleton<IpBanService>(new IpBanService(banDurationMinutes: 15, maxFailedAttempts: 3))
             .AddScoped<AuthenticationHandler>() // one per connection, as the database context it uses
+            .AddScoped<ICharacterDeletion, CharacterDeletion>()
+            .AddSingleton<CharacterLocks>()
             .AddSingleton<ActMessageService>()
             .AddSingleton<ActMessenger>()
             .AddSingleton<PathfindingService>()
@@ -168,9 +172,11 @@ internal static class ServerBootstrap
             .AddSingleton<CharacterSaveQueue>()
 
             // Commands and other services
-            .AddCommandHandlers()
-            // Refuses a singleton that holds a scoped service, such as a database context every connection would share
-            .BuildServiceProvider(validateScopes: true);
+            .AddCommandHandlers();
+        configure?.Invoke(registrations);
+
+        // Refuses a singleton that holds a scoped service, such as a database context every connection would share
+        services = registrations.BuildServiceProvider(validateScopes: true);
 
         // Ensure database is created and migrated
         using (var scope = services.CreateScope())
@@ -189,7 +195,8 @@ internal static class ServerBootstrap
 
         var server = new TelnetServer(IPAddress.Any, port, promptCatalog, commandRouter, connectionRegistry,
             services, ipBanService, worldState, services.GetRequiredService<AffectDefinitions>(), saveQueue,
-            services.GetRequiredService<GameStateGate>(),
+            services.GetRequiredService<GameStateGate>(), services.GetRequiredService<CharacterLocks>(),
+            services.GetRequiredService<ActMessenger>(),
             services.GetRequiredService<ILogger<TelnetServer>>(), services.GetRequiredService<ILogger<TelnetSession>>());
         return (server, tickService, services.GetRequiredService<InputPulse>());
     }

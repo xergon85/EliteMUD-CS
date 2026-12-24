@@ -239,9 +239,16 @@ internal sealed class GameTickService
         }
     }
 
-    private void ProcessRequestedSaves(CancellationToken cancellationToken)
+    /// <summary>
+    /// The connections whose character is in the world. One who has left and is still online has their last save queued
+    /// already, and nobody can change them since. Under the gate.
+    /// </summary>
+    private List<ConnectionContext> ConnectionsInWorld() =>
+        _connectionRegistry.GetConnections().Where(c => _worldState.Population.IsInGame(c.Player)).ToList();
+
+    internal void ProcessRequestedSaves(CancellationToken cancellationToken)
     {
-        foreach (var connection in _connectionRegistry.GetConnections().Where(c => c.Player.SaveRequested).ToList())
+        foreach (var connection in ConnectionsInWorld().Where(c => c.Player.SaveRequested))
         {
             connection.Player.SaveRequested = false;
             var player = connection.Player;
@@ -281,9 +288,9 @@ internal sealed class GameTickService
         }
     }
 
-    private async Task ProcessAutoSaveAsync(CancellationToken cancellationToken)
+    internal async Task ProcessAutoSaveAsync(CancellationToken cancellationToken)
     {
-        var connections = _connectionRegistry.GetConnections().ToList();
+        var connections = ConnectionsInWorld();
         
         if (connections.Count == 0)
         {

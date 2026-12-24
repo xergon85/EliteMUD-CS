@@ -44,11 +44,13 @@ internal sealed class CharacterSaveQueue : IDisposable
     }
 
     /// <summary>
-    /// Queue a character save and wait for it to complete.
+    /// Queue a character save and wait for it to complete: false if it failed, also because the queue stopped first.
+    /// Never wait for it while holding the <see cref="GameStateGate"/>, which the save needs.
     /// </summary>
     public async Task<bool> QueueSaveAndWaitAsync(int characterId, PlayerState playerState, CancellationToken cancellationToken = default)
     {
-        var tcs = new TaskCompletionSource<bool>();
+        // Whoever waits goes on by themselves, not on the queue's worker
+        var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var request = new SaveRequest(characterId, playerState, DateTime.UtcNow, tcs);
         await _channel.Writer.WriteAsync(request, cancellationToken);
         return await tcs.Task;
@@ -76,12 +78,12 @@ internal sealed class CharacterSaveQueue : IDisposable
                     continue;
                 }
 
-                // Process the save in a new scope
-                using var scope = _serviceProvider.CreateScope();
-                var repository = scope.ServiceProvider.GetRequiredService<ICharacterRepository>();
-
                 try
                 {
+                    // Process the save in a new scope
+                    using var scope = _serviceProvider.CreateScope();
+                    var repository = scope.ServiceProvider.GetRequiredService<ICharacterRepository>();
+
                     var character = await repository.GetByIdAsync(request.CharacterId, cancellationToken);
                     if (character != null)
                     {
@@ -120,6 +122,12 @@ internal sealed class CharacterSaveQueue : IDisposable
                 // Dispose() completed the channel: shut down without faulting the processing task
                 break;
             }
+        }
+
+        // Nobody may wait forever for a save that won't come: a leaving character stays online until theirs is done
+        while (_channel.Reader.TryRead(out var unsaved))
+        {
+            unsaved.Complete(false);
         }
     }
 
