@@ -14,7 +14,7 @@ Dead players were attacking in the next combat tick after dying from kick.
 
 ### Test Steps
 1. **Session A**: `setlevel 10` (attacker)
-2. **Session A**: `setskill kick 95` (ensure kick hits)
+2. **Session A**: `skillset me kick 95` (ensure kick hits)
 3. **Session B**: `setlevel 1` (victim - low HP to die quickly)
 4. **Session A**: `kick PlayerB` (initiate combat)
 5. **Session A**: `kick` (attack again)
@@ -51,7 +51,7 @@ Same as Scenario 1
 
 ### Test Steps
 1. **Session A**: `setlevel 5`
-2. **Session A**: `setskill kick 95`
+2. **Session A**: `skillset me kick 95`
 3. **Session B**: `setlevel 3`
 4. **Session A**: `kill PlayerB` (start auto-combat)
 5. Wait for combat ticks to process until one player dies
@@ -67,7 +67,7 @@ Same as Scenario 1
 
 ### Test Steps
 1. **Session A**: `setlevel 10`
-2. **Session A**: `setskill kick 95`
+2. **Session A**: `skillset me kick 95`
 3. **Session A**: Find a low-level mob (e.g., in Midgaard)
 4. **Session A**: `kick <mob>` repeatedly until mob dies
 

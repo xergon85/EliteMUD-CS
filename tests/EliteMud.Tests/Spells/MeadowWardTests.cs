@@ -56,8 +56,8 @@ public sealed class MeadowWardTests : IDisposable
         var hero = immortal.Context.Player;
         var guard = _fixture.Guard();
 
-        await game.Type(immortal, "setspell 998 100");
-        Assert.Equal(["You set your 'meadow ward' spell to 100%."], immortal.Lines());
+        await game.Type(immortal, "skillset me 998 100");
+        Assert.Equal(["You set Immortal's meadow ward to 100% (was 0%)."], immortal.Lines());
 
         await game.Type(immortal, "cast 'meadow ward'");
         Assert.Equal(["You feel the meadow guarding you."], immortal.Lines());

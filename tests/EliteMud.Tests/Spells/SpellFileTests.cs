@@ -141,12 +141,12 @@ public sealed class SpellFileTests : IDisposable
         var immortal = _fixture.Player(game, "Immortal", 10);
         var friend = _fixture.Player(game, "Friend");
 
-        await game.Type(immortal, "setspell 'minor favor' 100");
+        await game.Type(immortal, "skillset me 'minor favor' 100");
         await game.Type(immortal, "cast 'minor favor'");
         immortal.Context.Player.WaitState = 0;
         await game.Type(immortal, "cast 991 friend");
 
-        Assert.Equal(["You set your 'minor favor' spell to 100%.", "You feel righteous.", "You cast minor favor on Friend."],
+        Assert.Equal(["You set Immortal's minor favor to 100% (was 0%).", "You feel righteous.", "You cast minor favor on Friend."],
             immortal.Lines());
         Assert.Contains("You feel righteous.", friend.Lines());
         Assert.All(new[] { immortal, friend }, player => Assert.Equal(AffectSource.Spell(new SpellId(991)),
@@ -157,8 +157,8 @@ public sealed class SpellFileTests : IDisposable
 
     /// <summary>
     /// A copy of bless, or of magic missile, with its id, under the same name in another folder, before or after the
-    /// original and broken or not: both places are told, neither counts, and the others cast. Removed, the original
-    /// comes back with what a character knew of it.
+    /// original and broken or not: both places are told, the server doesn't start, and neither is read. Removed, the
+    /// original comes back with what a character knew of it.
     /// </summary>
     [Theory]
     [InlineData(3, false, false)]
@@ -186,11 +186,12 @@ public sealed class SpellFileTests : IDisposable
 
         var content = _content.Folder(spells);
         var rules = SpellContent.Check(content,
-        [
-            ($"{original}, id", $"is {id}, as at {again}; no spell with this id counts until only one has it"),
-            ($"{again}, id", $"is {id}, as at {original}; no spell with this id counts until only one has it"),
-            .. broken ? new[] { ($"{again}, manaCost", "is text; it takes a whole number") } : []
-        ]);
+            broken ? [($"{again}, manaCost", "is text; it takes a whole number")] : [],
+            clashes:
+            [
+                ($"{original}, id", SpellContent.Shared(id, again)),
+                ($"{again}, id", SpellContent.Shared(id, original))
+            ]);
 
         Assert.Null(rules.Spells.Get(new SpellId(id)));
         Assert.Equal(new[] { 1, 3, 5, 15, 16, 30, 32, 79, 90 }.Where(other => other != id),

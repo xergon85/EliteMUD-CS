@@ -110,7 +110,7 @@ public class CharacterMapperPersistenceTests : IDisposable
     }
 
     [Fact]
-    public async Task SavesPreservePlannedTumble_AndSetSkillCannotGrantIt()
+    public async Task SavesPreservePlannedTumble_AndWhatAnAdministratorSetsItTo()
     {
         using var content = new SkillContent();
         var root = content.Folder(SkillTree.Shipped(), zones: false);
@@ -123,21 +123,21 @@ public class CharacterMapperPersistenceTests : IDisposable
         var player = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, NullLogger.Instance);
         using var game = new TestGame(_worldState, new FixedRandom(20), admin: true, content: root);
         using var connection = game.Connect(player);
-        await game.Type(connection, "setskill");
-        Assert.DoesNotContain(connection.Lines(), line => line.Contains("tumble"));
-        await game.Type(connection, "setskill tumble 90");
-        Assert.Equal(["The tumble skill isn't available right now."], connection.Lines());
         await game.Type(connection, "skills");
         Assert.Contains(connection.Lines(), line => line.Contains("tumble*") && line.EndsWith("75%"));
+        await game.Type(connection, "skillset me tumble 90");
+        Assert.Equal(
+            ["You set Hero's tumble to 90% (was 75%).", "Warning: tumble is planned, so nobody can use it for now."],
+            connection.Lines());
         game.Leave(connection);
 
         CharacterMapper.UpdateCharacterFromPlayerState(character, player);
-        Assert.Equal("""{"338":75}""", character.Skills);
+        Assert.Equal("""{"338":90}""", character.Skills);
         var loaded = CharacterMapper.ToPlayerState(character, 1, _worldState, TestAffects.Definitions, NullLogger.Instance);
-        Assert.Equal(75, loaded.GetSkill(tumble));
+        Assert.Equal(90, loaded.GetSkill(tumble));
         using var reconnected = game.Connect(loaded);
         await game.Type(reconnected, "skills");
-        Assert.Contains(reconnected.Lines(), line => line.Contains("tumble*") && line.EndsWith("75%"));
+        Assert.Contains(reconnected.Lines(), line => line.Contains("tumble*") && line.EndsWith("90%"));
     }
 
     /// <summary>The two fields hold their keys in opposite orders, so neither can borrow the other's winner.</summary>

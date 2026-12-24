@@ -23,8 +23,10 @@ This file guides agentic coding assistants working in this repository.
 - Optional port override: `dotnet run --project src/EliteMud.Server -- 7600`
 - Logs go to the console and to `log/elitemud-YYYYMMDD.log` at the repo root (gitignored). Classes take an
   `ILogger<T>`; Serilog is set up only in `ServerLogging`. Debug is off.
-- Admin commands (`zreset`, `goto`, `load`, `setlevel`, `setskill`, `setspell`) only work for accounts listed in
+- Admin commands (`zreset`, `goto`, `load`, `setlevel`, `skillset`) only work for accounts listed in
   `elitemud.config.json` at the repo root (gitignored; copy `elitemud.config.example.json`). No file = no admins.
+  `skillset <online-player|me> <ability> <proficiency>` sets a skill or a spell, by full name, slug or number:
+  `skillset me "second attack" 75`.
 
 ## Code Style Guidelines
 ### General

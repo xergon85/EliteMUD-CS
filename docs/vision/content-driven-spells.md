@@ -286,7 +286,7 @@ test and try a declaration that would bypass validation, such as a key reassigne
   character remembers proficiency separately. A rename preserves knowledge. Class content should own
   teaching and proficiency rules. Granting a spell for testing tells us nothing about who can learn it.
 - **Keep readable definitions with unsupported mechanics.** Warn builders with the number, name and reason.
-  Let the rest of the world load. Exclude the spell from casting and `setspell`. Preserve existing knowledge.
+  Let the rest of the world load. Exclude the spell from casting. Preserve existing knowledge.
 - **Builders reuse mechanics.** Ordinary spells and supported combinations belong in content. New mechanics
   can require code. Builders edit formulas for balance. The engine enforces rules such as HP caps and the
   existing `Attack` requirements for hostile actions.
@@ -1074,9 +1074,10 @@ validation and evaluation. The catalog pairs the handler at load time. The cast 
 
 ## What the merged game does
 
-`SpellRegistry.Find` resolves numbers and prefixes among playable spells for both `cast` and
-`setspell`. The lowest playable number wins. `spells` still shows a known spell if its definition
-exists but is unavailable. A missing definition stays out of the list.
+`SpellRegistry.Find` resolves numbers and prefixes among playable spells for `cast`. The lowest
+playable number wins. The admin command `skillset` takes the full name, slug or number of any skill
+or spell instead. `spells` still shows a known spell if its definition exists but is unavailable.
+A missing definition stays out of the list.
 
 The [SpellId job](https://github.com/xergon85/EliteMUD-CS/pull/177) fixed persistence. Save and reload
 preserve 80% and the last gain time even with the definition absent. Old save names still resolve.

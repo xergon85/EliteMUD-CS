@@ -1,5 +1,6 @@
 using EliteMud.Application.Combat;
 using EliteMud.Application.Commands.Shared;
+using EliteMud.Application.Progression;
 using EliteMud.Application.Session;
 using EliteMud.Application.Skills;
 using EliteMud.Application.Spells;
@@ -34,7 +35,13 @@ internal static class CommandServiceCollectionExtensions
             .AddSingleton<BackstabSkillExecutor>()
             .AddSingleton<MagicWords>()
             .AddSingleton<SpellCasting>()
-            
+
+            // What administrators find and set
+            .AddSingleton(provider => new AbilityLookup(
+                provider.GetRequiredService<SkillMetadataRegistry>().Catalog,
+                provider.GetRequiredService<SpellMetadataRegistry>().Catalog))
+            .AddSingleton<ProficiencyGrants>()
+
             // Infrastructure
             .AddSingleton<CommandCatalog>()
             .AddSingleton<PromptCatalog>()

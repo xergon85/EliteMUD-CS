@@ -9,8 +9,6 @@ public sealed record SkillFinding(
     public const string MalformedFile = "Malformed skill file";
     public const string OldSkillFile = "Old skill file";
     public const string MalformedSkill = "Malformed skill";
-    public const string DuplicateId = "Duplicate skill id";
-    public const string DuplicateSlug = "Duplicate skill slug";
     public const string LeftOut = "Skill left out";
 
     public string Location => string.Join(", ", new[] { File, Path }.Where(part => !string.IsNullOrEmpty(part)))

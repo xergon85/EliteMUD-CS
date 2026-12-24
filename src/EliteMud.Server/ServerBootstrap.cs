@@ -287,12 +287,19 @@ internal static class ServerBootstrap
     }
 
     /// <summary>
-    /// What startup refuses to start with: a broken class/race file or formula, which would otherwise only show up in
-    /// the middle of play.
+    /// What startup refuses to start with: abilities that clash, so that nobody could say which is meant, and a broken
+    /// class/race file or formula, which would otherwise only show up in the middle of play.
     /// </summary>
     /// <exception cref="ContentConfigurationException">If there is any</exception>
     internal static void StopOnBrokenRules(LoadedRules rules)
     {
+        if (rules.AbilityClashes.Count > 0)
+        {
+            throw new ContentConfigurationException(
+                "Skills and spells share a number, name or slug:\n  " + string.Join("\n  ",
+                    rules.AbilityClashes.Select(clash => $"{clash.Location}: {clash.Message}")));
+        }
+
         var rulesErrors = rules.LoadErrors
             .Concat(RulesContentLoader.CheckClassReferences(rules.Rules, rules.Skills.GetAll(), rules.Spells.GetAll()))
             .ToList();
@@ -334,6 +341,7 @@ internal static class ServerBootstrap
         var rules = BuildRules(contentRoot);
         findings.AddRange(rules.SpellFindings.Select(finding => finding.ToContentFinding()));
         findings.AddRange(rules.SkillFindings.Select(finding => finding.ToContentFinding()));
+        findings.AddRange(rules.AbilityClashes);
         output.WriteLine();
         foreach (var line in ContentValidationReport.Details(findings))
         {
@@ -470,6 +478,10 @@ internal static class ServerBootstrap
         SkillFile SkillFile,
         SpellFile SpellFile)
     {
+        /// <summary>Every skill and spell file that shares a number, slug or name with another, of either kind.</summary>
+        public IReadOnlyList<ContentFinding> AbilityClashes { get; } =
+            ContentLoader.AbilityClashes(SkillFile.Claims.Concat(SpellFile.Claims));
+
         /// <summary>Every skill finding, from file discovery and reading.</summary>
         public IReadOnlyList<SkillFinding> SkillFindings { get; } = [.. SkillFile.Findings, .. SkillRegistry.Findings];
 

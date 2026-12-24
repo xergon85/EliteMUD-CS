@@ -355,9 +355,20 @@ Every skill and spell file is version 1 and requires an integer `id`, a
 nonblank `slug`, a nonblank `name` and an explicit `status`. Use the legacy
 ID for game actions and saved practice. Use the case-sensitive slug for
 builder references. Choose a stable slug such as `cure-light`. Neither the
-filename nor the display name supplies it. IDs and slugs must be unique
-within each kind, across all statuses. A conflict names both files and
-leaves both out.
+filename nor the display name supplies it.
+
+**No two abilities may share an ID, slug or name**, skills and spells together,
+whatever their status, and whatever the case. Nor may one's name be another's
+slug. Its own name and slug may be the same. Administrators type any of the
+three (`skillset thor track 75`), so each must mean one ability. Abilities that
+clash stop the server, and `--validate` reports each file, with the others:
+
+```
+Error  Abilities clash  rules/skills/shield.json, name (skill 900 'BLESS')  is 'BLESS', as at rules/spells/bless.json; the server doesn't start while two abilities share a number, name or slug
+```
+
+A file left out for another mistake still claims the ID, slug and name that can
+be read from it. A file of another version claims only its ID.
 
 - `active` defines an implemented ability available for play.
 - `disabled` defines an implemented ability with the same mechanics and
@@ -373,8 +384,10 @@ can contain only its identity.
 ```
 
 Update earlier version 1 files with explicit slugs and statuses. The catalog
-resolves planned and disabled entries for builder references. Game actions,
-automatic skills and admin grants require an active implementation.
+resolves planned and disabled entries for builder references. Game actions and
+automatic skills require an active implementation. An administrator can set a
+character's proficiency in a planned or disabled ability with `skillset`, which
+warns that nobody can use it for now.
 Saved proficiency and gain times remain keyed as before. During development,
 `skills` and `spells` mark learned planned or disabled entries with a red `*`.
 
@@ -420,8 +433,8 @@ changing that ID or the definition's meaning.
 - `id` - Required integer skill ID. IDs below 1 are warned and left out. A handler uses its existing `SkillId`;
   a content file cannot add a new C# skill implementation.
 - `name` - Required nonblank canonical name. `aliases` is an optional list of alternate names. Names and aliases are
-  looked up without regard to case; names take precedence over aliases, and collisions resolve by the lowest ID within
-  each index.
+  looked up without regard to case; names take precedence over aliases, and an alias of two skills is the lowest ID's.
+  Two skills can't share a name (see Ability identities).
 - `description`, `type`, `category`, `minimumLevel`, `waitStateRounds` and `skillgainCooldown` - The existing optional
   display and gameplay metadata. Missing optional fields retain their current defaults.
 - `classRestrictions` - Optional list of class access entries. `class` is a stable class ID; `minLevel` may be `null`
@@ -447,7 +460,7 @@ read, even when it is alongside the new files. It cannot supply or restore a mis
 A missing or empty `rules/skills/` tree warns that there are no skill definitions; warnings alone pass `--validate`.
 Each missing or invalid definition is unavailable. Character saves keep their proficiency and gain time by ID, so
 restoring an active file makes the saved skill usable again without retraining.
-Tumble is planned. It appears in the list when already learned and cannot be granted.
+Tumble is planned. It appears in the list once learned or set by an administrator, and does nothing yet.
 
 ### Checking the skill files
 
@@ -456,7 +469,6 @@ written and the skill ID and name when they can be read:
 
 ```
 Error  Malformed skill      rules/skills/defences/roll.json, mechanics.activatonFormula (skill 318 'dodge')  isn't a field of skill mechanics
-Error  Duplicate skill id   rules/skills/kick-copy.json, id (skill 323 'copy')                 is 323, as at rules/skills/kick.json; no skill with this id counts until only one has it
 ```
 
 | Finding | Severity | What it means |
@@ -464,8 +476,7 @@ Error  Duplicate skill id   rules/skills/kick-copy.json, id (skill 323 'copy')  
 | `Old skill file` | error | `skills/skills.json` exists. It is not read; move each entry under `rules/skills/`. |
 | `Malformed skill file` | error | The file can't be read, isn't JSON, isn't an object, or discovery found a link or inaccessible entry. That file is left out. |
 | `Malformed skill` | error | Missing or unsupported version, missing/invalid ID or name, unknown or repeated fields, wrong JSON types, repeated class restrictions, null collection items, or invalid text. The file is left out. |
-| `Duplicate skill id` | error | Every file that claims the same readable positive ID is told; none of those definitions counts, including a copy with another bad field. |
-| `Duplicate skill slug` | error | Every file that claims the same readable slug is told and left out. |
+| `Abilities clash` | error | The file shares an ID, slug or name with another skill or a spell. Stops the server; see Ability identities. |
 | `Skill left out` | warning | The ID is below 1, or the tree is missing or empty. |
 
 Other readable files are still checked and loaded when one skill file is bad. A missing skill does not stop startup,
@@ -517,8 +528,8 @@ error at its path.
   `2`, `99`), is an error at it, and nothing else in the file is read.
 - `id` - the spell's legacy number (spells.h). Players can type it (`cast 16`), scrolls,
   wands and potions refer to it, and a character's spells are saved by it. Renaming a spell, or moving its file,
-  keeps its `id`, so characters keep knowing it. Two files with one `id` are both left out (see Checking the spell
-  files).
+  keeps its `id`, so characters keep knowing it. Two files with one `id` stop the server (see Ability
+  identities).
 - `name` - legacy's name (`spells[]`, spellconst.c), which players type between quotes (`cast 'cure light'`). The start of
   it works too; if several playable spells fit, the lowest `id` wins. There are no aliases.
 - `minimumLevel` - for learning the spell. Casting it only takes knowing it.
@@ -623,8 +634,8 @@ error at its path.
   out (`effects[0] (heal) has amount twice`), and so does `kind` written twice (`effects[0] has kind twice`). A field
   a kind lets the content leave out takes the kind's default, which is read like a written value and checked when the
   game starts. The rest of the content loads. A spell left out is
-  still defined: `spells` shows it to those who know it, and characters keep knowing it, but neither `cast` nor
-  `setspell` offers it. A broken `amount` formula on a spell that can be cast stops the server, as any formula does.
+  still defined: `spells` shows it to those who know it, and characters keep knowing it, but `cast`
+  doesn't offer it. A broken `amount` formula on a spell that can be cast stops the server, as any formula does.
 
   **Numbers.** A number field, such as `amount`, takes either form:
 
@@ -713,7 +724,7 @@ Error	Spell can't be cast	rules/spells/wards/divine/bless.json, effects[0].renew
 | `Old spell file` | error | `spells/spells.json` is there. It isn't read; see Moving from `spells/spells.json`. |
 | `Malformed spell file` | error | A file that can't be read, isn't JSON (with the parser's line and column) or isn't an object, or a folder under `rules/spells/` that can't be listed, a link there, or a `.json` name there that isn't a regular file. The file is left out; the other files are read. |
 | `Malformed spell` | error | A file without `version` or of another version, without `id`, with a `targetType` that names no target, a class restriction whose `class` is missing, null or blank, or a field of the spell, of a class restriction or of `mechanics` that is of the wrong JSON type, that it doesn't take, or that is written twice (names match without regard to case, as always, and the path names the field as written), a class restricted twice in one spell (matched as written, as classes are looked up), or text that isn't valid Unicode (`"\uD800"`). The file is left out; the others are read. |
-| `Duplicate spell id` | error | Two or more files with one `id`, broken ones included: each is told, with where the others are, and none of them counts, whatever their names or folders. |
+| `Abilities clash` | error | The file shares an `id`, `slug` or `name` with another spell or a skill, broken files included: each is told, with where the others are. Stops the server; see Ability identities. |
 | `Spell can't be cast` | error | A spell that was read, but that has no effects, or whose effects don't bind or aren't for its `targetType` (each problem at its path, `effects[0]...`, or for content written before effects at the `mechanics` field it came from), or that writes a heal or timed affect two ways. It is left out of play as described above. |
 | `Spell left out` | warning | An `id` below 1, or no spell file at all (`rules/spells` missing or empty, and no `spells/spells.json`). |
 | `Spell default used` | warning | A missing or misspelled `minimumPosition`, read as `Standing`. |
@@ -721,7 +732,7 @@ Error	Spell can't be cast	rules/spells/wards/divine/bless.json, effects[0].renew
 An effect's fields are its kind's: the reader keeps them as written and the kind's declaration binds them, so a
 misspelled optional field (`renewel`) is an error, never its default. A spell left out by any error is still
 known to characters who learned it: a save keeps its number, proficiency and gain time, and a repaired file
-gives them back. A spell left out when read, or for a duplicate id, isn't in `spells`; one left out when bound
+gives them back. A spell left out when read isn't in `spells`; one left out when bound
 is, as before. Each file left out, or refused when bound, is one disabled spell in the summary below.
 
 At startup each finding is logged once, at its severity, then a summary: `*** Spell content: 4 error(s), 2 warning(s), 4 spell(s)

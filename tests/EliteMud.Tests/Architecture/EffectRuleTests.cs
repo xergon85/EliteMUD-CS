@@ -7,7 +7,6 @@ using EliteMud.Application.Spells;
 using EliteMud.Application.World.Validation;
 using EliteMud.Game;
 using EliteMud.Server;
-using EliteMud.Server.Adapters.Commands.SetSpell;
 using EliteMud.Tests.Effects;
 using EliteMud.Tests.Server;
 using Microsoft.CodeAnalysis;
@@ -37,7 +36,7 @@ public sealed class EffectRuleTests
         typeof(SpellEffect), typeof(ContentLoader), typeof(EffectCatalog), typeof(EffectKind<,,>), typeof(EffectField),
         typeof(EffectField<>), typeof(NumberField<>), typeof(BoundNumber<>), typeof(TextField), typeof(StatField), typeof(SavingThrowField),
         typeof(ObjectField<>), typeof(ListField<>), typeof(BoundFields), typeof(SpellRegistry), typeof(SpellFinding),
-        typeof(ContentValidationReport), typeof(SpellsCommand), typeof(SetSpellCommandHandler)
+        typeof(ContentValidationReport), typeof(SpellsCommand), typeof(SkillsetCommand)
     ];
 
     private const string FieldReader = "EliteMud.Application.Effects.FieldReader";
@@ -48,12 +47,11 @@ public sealed class EffectRuleTests
                 "Effects/Effect.cs", "Effects/EffectCatalog.cs", "Effects/EffectFields.cs", "Effects/EffectKind.cs",
                 "Spells/EffectSpell.cs", "Spells/ISpellHandler.cs", "Spells/SpellCasting.cs", "Commands/CastCommand.cs",
                 "Spells/SpellRegistry.cs", "Spells/SpellFinding.cs", "World/Validation/ContentValidationReport.cs",
-                "Commands/SpellsCommand.cs"
+                "Commands/SpellsCommand.cs", "Commands/SkillsetCommand.cs"
             }
             .Select(file => Path.Combine(RealWorld.RepositoryRoot, "src", "EliteMud.Application", file))
             .Append(Path.Combine(RealWorld.RepositoryRoot, "src", "EliteMud.Game", "SpellMetadata.cs"))
-            .Concat(new[] { "ServerBootstrap.cs", "Adapters/Commands/SetSpell/SetSpellCommandHandler.cs" }
-                .Select(file => Path.Combine(RealWorld.RepositoryRoot, "src", "EliteMud.Server", file)))
+            .Append(Path.Combine(RealWorld.RepositoryRoot, "src", "EliteMud.Server", "ServerBootstrap.cs"))
             .ToArray();
 
     private static readonly System.Reflection.Assembly[] Assemblies =

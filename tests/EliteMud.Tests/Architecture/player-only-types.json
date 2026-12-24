@@ -48,8 +48,6 @@
       "EliteMud.Server.Adapters.Commands.Shared.ICommandHandler",
       "EliteMud.Server.Adapters.Commands.Shared.PositionChangeCommandHandler",
       "EliteMud.Server.Adapters.Commands.Shared.SkillMessageSender",
-      "EliteMud.Server.Adapters.Commands.SetSpell.SetSpellCommandHandler",
-      "EliteMud.Server.Adapters.Commands.SetSkill.SetSkillCommandHandler",
       "EliteMud.Server.Adapters.Commands.SetLevel.SetLevelCommandHandler",
       "EliteMud.Server.Adapters.Commands.Search.SearchCommandHandler",
       "EliteMud.Server.Adapters.Commands.Say.SayCommandHandler",

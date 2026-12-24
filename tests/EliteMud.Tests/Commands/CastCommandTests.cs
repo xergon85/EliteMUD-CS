@@ -8,7 +8,6 @@ using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Scripting;
 using EliteMud.Server;
-using EliteMud.Server.Adapters.Commands.SetSpell;
 using EliteMud.Tests.Ai;
 using EliteMud.Tests.Effects;
 using EliteMud.Tests.Server;
@@ -644,29 +643,6 @@ public sealed class CastCommandTests : IDisposable
     [InlineData(32, "magic missile")]
     public void ASpell_HasLegacysNumber(int number, string name) => Assert.Equal(name, Spells()[number].Name);
 
-    [Fact]
-    public async Task SetSpell_TakesTheSameNamesAndNumbers_AndListsWhatThereIs()
-    {
-        const string list = "Available spells: armor (1), bless (3), burning hands (5), cure critic (15), " +
-                            "cure light (16), lightning bolt (30), magic missile (32), mind jab (79), gravity focus (90)";
-        var player = Player(Game(), "Admin");
-        var setSpell = SetSpell(Spells());
-
-        async Task<List<string>> Set(string? argument)
-        {
-            await setSpell.HandleAsync(
-                new CommandRequest("setspell", argument, null), player.Context, CancellationToken.None);
-            return player.Lines().ToList();
-        }
-
-        Assert.Equal(new[] { "You set your 'magic missile' spell to 75%." }, await Set("'magic missile' 75"));
-        Assert.Equal(new[] { "You set your 'magic missile' spell to 76%." }, await Set("mag 76"));
-        Assert.Equal(new[] { "You set your 'magic missile' spell to 77%." }, await Set("32 77"));
-        Assert.Equal(77, player.Context.Player.GetSpell(new SpellId(32)));
-        Assert.Equal(new[] { "Unknown spell: mm", list }, await Set("mm 75"));
-        Assert.Contains(list, await Set(null));
-    }
-
     /// <summary>Spells are numbered from 1: a definition numbered 0 or below is left out, so nobody can know it.</summary>
     [Fact]
     public async Task ASpellNumberedBelow1InTheContent_IsLeftOut_AndNeverKnown()
@@ -693,13 +669,12 @@ public sealed class CastCommandTests : IDisposable
                     .Where(record => record.Level == LogLevel.Warning)
                     .Select(record => record.Message));
 
-            var game = Game(spells.ToDictionary());
+            var game = Game(spells.ToDictionary(), admin: true);
             var admin = Player(game, "Admin");
-            var setSpell = SetSpell(spells.ToDictionary());
-            foreach (var argument in new[] { "nought 50", "0 50", "negative 50", "-3 50" })
+            foreach (var ability in new[] { "nought", "0", "negative", "-3" })
             {
-                await setSpell.HandleAsync(
-                    new CommandRequest("setspell", argument, null), admin.Context, CancellationToken.None);
+                await game.Type(admin, $"skillset me {ability} 50");
+                Assert.StartsWith($"There is no skill or spell '{ability}'.", Assert.Single(admin.Lines()));
             }
 
             foreach (var line in new[] { "cast 'nought'", "cast 0", "cast 'negative'" })
@@ -798,14 +773,6 @@ public sealed class CastCommandTests : IDisposable
     private static Dictionary<int, SpellMetadata> Spells() =>
         ContentLoader.LoadSpells(Path.Combine(RealWorld.RepositoryRoot, "content")).ToDictionary();
 
-    private static SetSpellCommandHandler SetSpell(Dictionary<int, SpellMetadata> spells)
-    {
-        var formulas = new FormulaEvaluator();
-        return new SetSpellCommandHandler(new SpellRegistry(
-            new SpellMetadataRegistry(spells),
-            GameEffects.Catalog(formulas, new EffectiveStats(RulesContent.Empty), NoCombat.Here)));
-    }
-
     private static void AssertPaidFor(TestConnection caster, SpellId spell)
     {
         var metadata = Spells()[spell.Value];
@@ -825,9 +792,10 @@ public sealed class CastCommandTests : IDisposable
 
     /// <param name="roll">What every roll gives, or the nearest number it can</param>
     private TestGame Game(
-        IReadOnlyDictionary<int, SpellMetadata>? spells = null, int roll = 1, Action<EffectCatalog>? effects = null)
+        IReadOnlyDictionary<int, SpellMetadata>? spells = null, int roll = 1, Action<EffectCatalog>? effects = null,
+        bool admin = false)
     {
-        var game = new TestGame(_world, new FixedRandom(roll), spells: spells, effects: effects);
+        var game = new TestGame(_world, new FixedRandom(roll), spells: spells, effects: effects, admin: admin);
         _disposables.Add(game);
         return game;
     }

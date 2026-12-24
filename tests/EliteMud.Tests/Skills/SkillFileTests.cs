@@ -108,12 +108,11 @@ public sealed class SkillFileTests : IDisposable
         tree.Text("bash.json", text.Replace("\"id\":324", "\"id\":324,\"ID\":324", StringComparison.Ordinal));
 
         var content = _content.Folder(tree);
-        var rules = SkillContent.Check(content);
+        var rules = SkillContent.Check(content, clashes: 2);
 
-        Assert.Equal(new[] { $"rules/skills/{originalPath}", $"rules/skills/{copyPath}" }
+        Assert.Equal(new[] { $"rules/skills/{originalPath}, id", $"rules/skills/{copyPath}, id" }
                 .Order(StringComparer.Ordinal),
-            rules.SkillFindings.Where(finding => finding.Category == SkillFinding.DuplicateId)
-                .Select(finding => finding.File).Order(StringComparer.Ordinal));
+            rules.AbilityClashes.Select(clash => clash.Location.Split(" (")[0]).Order(StringComparer.Ordinal));
         Assert.Contains(rules.SkillFindings, finding => finding.File == $"rules/skills/{copyPath}"
                                                        && finding.Path == "waitStateRounds");
         Assert.Contains(rules.SkillFindings, finding => finding.File == "rules/skills/bash.json"

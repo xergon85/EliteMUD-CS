@@ -70,10 +70,16 @@ public sealed class AbilityCatalogTests
         skills.Move(323, original);
         skills.Add(copy, Planned(sameSlug ? 999 : 323, sameSlug ? "kick" : "fixture-skill", "Copy"));
 
-        var rules = CheckSkillReport(content.Folder(skills), $"rules/skills/{copy}",
-            sameSlug ? "slug" : "id", $"rules/skills/{original}");
-        Assert.Equal(2, rules.SkillFindings.Count);
-        Assert.All(rules.SkillFindings, finding => Assert.Equal(sameSlug ? "slug" : "id", finding.Path));
+        var rules = SkillContent.Check(content.Folder(skills), clashes: 2);
+        var field = sameSlug ? "slug" : "id";
+        Assert.Empty(rules.SkillFindings);
+        foreach (var (file, other) in new[] { (original, copy), (copy, original) })
+        {
+            var clash = Assert.Single(rules.AbilityClashes,
+                clash => clash.Location.StartsWith($"rules/skills/{file}, {field} ("));
+            Assert.Contains($"as at rules/skills/{other};", clash.Message);
+        }
+
         Assert.False(rules.SkillRegistry.IsAvailable(new SkillId(323)));
         Assert.True(rules.SkillRegistry.IsAvailable(new SkillId(324)));
     }
@@ -117,11 +123,16 @@ public sealed class AbilityCatalogTests
         {
             await game.Type(caster, $"cast {unavailable}");
             Assert.Equal(["Sim Sala Bim Bam Bom???"], caster.Lines());
-            await game.Type(caster, $"setspell {unavailable} 80");
-            Assert.StartsWith("Unknown spell:", caster.Lines()[0]);
         }
 
         Assert.Equal(0, actor.GetSpell(new SpellId(14)));
+
+        // Knowing it, as an administrator can make them, makes it no more castable
+        await game.Type(caster, "skillset me 14 80");
+        Assert.Equal(80, actor.GetSpell(new SpellId(14)));
+        caster.Lines();
+        await game.Type(caster, "cast 14");
+        Assert.Equal(["Sim Sala Bim Bam Bom???"], caster.Lines());
         await game.Type(caster, $"cast {argument}");
         Assert.True(actor.Mana < 1000);
         if (id is 1 or 3)

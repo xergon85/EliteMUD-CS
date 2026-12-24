@@ -325,11 +325,11 @@ public sealed class BuffContentTests : IDisposable
         var player = hero.Context.Player;
 
         await game.Type(hero, "cast 'armor'");
-        await game.Type(hero, "setspell armor 50");
+        await game.Type(hero, "skillset me armor 100"); // it is still an ability, only not one to cast
         player.WaitState = 0;
         await game.Type(hero, "cast 'bless'");
 
-        Assert.Equal([Unknown, "Unknown spell: armor"], hero.Lines().Take(2));
+        Assert.Equal([Unknown, "You set Hero's armor to 100% (was 100%)."], hero.Lines().Take(2));
         Assert.Equal([TestAffects.BlessSource], player.Affects.Select(affect => affect.Source));
         Assert.Equal(100 - 8, player.Mana);
         Assert.Equal([(1, why)], game.Service<SpellRegistry>().Refusals());

@@ -55,10 +55,10 @@ public sealed class DamageSpellTests : IDisposable
 
     /// <summary>The new spells, granted and cast by name and by number, with no code of their own.</summary>
     [Theory]
-    [InlineData("setspell 'mind jab' 95", "cast 'mind jab' guard", 1000 - 28, 100 - 6)]
-    [InlineData("setspell 79 95", "cast 79 guard", 1000 - 28, 100 - 6)]
-    [InlineData("setspell 'gravity focus' 85", "cast 'gravity focus' guard", 1000 - 200, 0)]
-    [InlineData("setspell 90 85", "cast 90 guard", 1000 - 200, 0)]
+    [InlineData("skillset me 'mind jab' 95", "cast 'mind jab' guard", 1000 - 28, 100 - 6)]
+    [InlineData("skillset me 79 95", "cast 79 guard", 1000 - 28, 100 - 6)]
+    [InlineData("skillset me 'gravity focus' 85", "cast 'gravity focus' guard", 1000 - 200, 0)]
+    [InlineData("skillset me 90 85", "cast 90 guard", 1000 - 200, 0)]
     public async Task ANewSpell_IsGrantedAndCast(string grant, string cast, int hitPoints, int mana)
     {
         var game = _fixture.Game(random: new ScriptedDice(), admin: true);
@@ -367,7 +367,7 @@ public sealed class DamageSpellTests : IDisposable
         var content = _content.Folder(spells);
         SpellContent.Check(content,
             [("rules/spells/magic-missile.json, mechanics.damageFormula", "isn't a field of mechanics")]);
-        await AssertNeitherCastNorGranted(content, 32, "magic missile");
+        await AssertNotCast(content, 32, "magic missile");
     }
 
     /// <summary>A spell known at 80% is kept while its file is wrong, and is the same spell once it is repaired.</summary>
@@ -510,20 +510,19 @@ public sealed class DamageSpellTests : IDisposable
         var rules = SpellContent.Check(content,
             found.Select(finding => ($"{finding.File}, {finding.Path}", finding.Message)).ToList());
         Assert.Equal((9, 1), (rules.SpellRegistry.GetAllSpells().Count, rules.DisabledSpells));
-        await AssertNeitherCastNorGranted(content, TestBolt, "test bolt");
+        await AssertNotCast(content, TestBolt, "test bolt");
     }
 
-    private async Task AssertNeitherCastNorGranted(string content, int id, string name)
+    private async Task AssertNotCast(string content, int id, string name)
     {
-        var game = _fixture.Game(ContentLoader.LoadSpells(content).ToDictionary(), new ScriptedDice(), admin: true);
+        var game = _fixture.Game(ContentLoader.LoadSpells(content).ToDictionary(), new ScriptedDice());
         var hero = _fixture.Player(game, "Hero", 10, id, 5);
         var guard = _fixture.Guard();
 
         await game.Type(hero, $"cast '{name}' guard");
         await game.Type(hero, $"cast {id} guard");
-        await game.Type(hero, $"setspell {id} 50");
 
-        Assert.Equal([Unknown, Unknown, $"Unknown spell: {id}"], hero.Lines().Take(3));
+        Assert.Equal([Unknown, Unknown], hero.Lines());
         Assert.Equal((100, 0, 1000), (hero.Context.Player.Mana, hero.Context.Player.WaitState, guard.HitPoints));
         Assert.Equal(100, hero.Context.Player.GetSpell(new SpellId(id)));
         await game.Type(hero, "cast 'burning hands' guard"); // a sibling still works
