@@ -36,7 +36,7 @@ public sealed class BackstabSkill : ISkillHandler, IFormulaSource
     public bool CanUse(ICombatant user)
     {
         // Must have skill proficiency
-        if (user.GetSkill(SkillId) == 0)
+        if (user.GetProficiency(SkillId) == 0)
             return false;
 
         // Must be in standing or fighting position (not sitting/resting/sleeping)
@@ -48,7 +48,7 @@ public sealed class BackstabSkill : ISkillHandler, IFormulaSource
 
     public string GetCannotUseMessage(ICombatant user)
     {
-        if (user.GetSkill(SkillId) == 0)
+        if (user.GetProficiency(SkillId) == 0)
             return "You don't know how to backstab.";
 
         if (user.Position < Position.Fighting)
@@ -91,10 +91,10 @@ public sealed class BackstabSkill : ISkillHandler, IFormulaSource
         {
             // Fallback to legacy hardcoded logic
             var roll = Random.Shared.Next(1, 102);
-            return roll <= attacker.GetSkill(SkillId);
+            return roll <= attacker.GetProficiency(SkillId);
         }
 
-        var context = new SkillCheckInputs(SkillPercent: attacker.GetSkill(SkillId));
+        var context = new SkillCheckInputs(SkillPercent: attacker.GetProficiency(SkillId));
 
         // If victim is asleep, auto-hit
         // (checked in executor - if awake, use normal roll)

@@ -200,7 +200,7 @@ public sealed class CombatRound(
             return false;
         }
 
-        var skillPercent = player.GetSkill(skill);
+        var skillPercent = player.GetProficiency(skill);
         return skillPercent > 0 && combatCalculator.RollDice(1, difficulty) < skillPercent;
     }
 }

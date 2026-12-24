@@ -41,7 +41,7 @@ public sealed class RescueSkill : ISkillHandler, IFormulaSource
     public bool CanUse(ICombatant user)
     {
         // Must have skill proficiency
-        if (user.GetSkill(SkillId) == 0)
+        if (user.GetProficiency(SkillId) == 0)
             return false;
 
         // Must be in standing or fighting position (not sitting/resting/sleeping)
@@ -53,7 +53,7 @@ public sealed class RescueSkill : ISkillHandler, IFormulaSource
 
     public string GetCannotUseMessage(ICombatant user)
     {
-        if (user.GetSkill(SkillId) == 0)
+        if (user.GetProficiency(SkillId) == 0)
             return "You don't know how to rescue.";
 
         if (user.Position < Position.Fighting)
@@ -75,10 +75,10 @@ public sealed class RescueSkill : ISkillHandler, IFormulaSource
         {
             // Fallback to legacy hardcoded logic
             var roll = Random.Shared.Next(1, 102);
-            return roll <= rescuer.GetSkill(SkillId);
+            return roll <= rescuer.GetProficiency(SkillId);
         }
 
-        var context = new SkillCheckInputs(SkillPercent: rescuer.GetSkill(SkillId));
+        var context = new SkillCheckInputs(SkillPercent: rescuer.GetProficiency(SkillId));
 
         return _formulaEvaluator.EvaluateBool(hitFormula, context, $"{_metadata.Name}.hitFormula");
     }

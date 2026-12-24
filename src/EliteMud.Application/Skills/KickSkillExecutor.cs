@@ -62,7 +62,7 @@ public sealed class KickSkillExecutor
         messages.AddRange(outcome.Messages);
 
         // Improve skill on successful hit
-        if (attacker.TryImproveSkill(kickSkill.SkillId))
+        if (attacker.TryImprove(kickSkill.SkillId))
         {
             // Legacy: "Your skill - kick - just improved."
             messages.Add(new SkillMessage(SkillMessageTarget.Actor, "Your skill - kick - just improved!"));

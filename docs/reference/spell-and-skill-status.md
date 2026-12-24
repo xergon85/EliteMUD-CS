@@ -192,8 +192,8 @@ Mind Jab and Gravity Focus match all eligible class rows on the damage branch.
 Check each new spell independently before copying a class list.
 
 Changing JSON alone won't change proficiency gains. `SpellCasting.WhyNot`
-checks position, known proficiency and mana. `PlayerState.TryImproveSpell`
-uses a per-spell cooldown and a roll against proficiency. It never consults
+checks position, known proficiency and mana. `AbilityStore.TryImprove`
+uses a cooldown per spell or skill and a roll against proficiency. It never consults
 the class cap. Legacy checks eligibility, cap and a shared gain roll
 (`act.other.c:52–74`, `spec_procs.c:120–150,202–226`). For example, a
 single-class magic-user with Lightning Bolt at 85% can improve in the port.

@@ -57,7 +57,7 @@ internal sealed class SetSpellCommandHandler : ICommandHandler
             return CommandOutcome.Continue;
         }
 
-        context.Player.SetSpell(spell.Id, proficiency);
+        context.Player.SetProficiency(spell.Id, proficiency);
         await context.Session.SendLineAsync($"You set your '{spell.Name}' spell to {proficiency}%.", cancellationToken);
         return CommandOutcome.Continue;
     }

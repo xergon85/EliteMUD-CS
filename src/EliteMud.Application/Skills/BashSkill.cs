@@ -85,10 +85,10 @@ public sealed class BashSkill : ISkillHandler, IFormulaSource
         {
             // Fallback to legacy hardcoded logic
             int percent = Random.Shared.Next(1, 102);
-            return percent <= attacker.GetSkill(SkillId);
+            return percent <= attacker.GetProficiency(SkillId);
         }
 
-        var context = new SkillCheckInputs(SkillPercent: attacker.GetSkill(SkillId));
+        var context = new SkillCheckInputs(SkillPercent: attacker.GetProficiency(SkillId));
 
         return _formulaEvaluator.EvaluateBool(hitFormula, context, $"{_metadata.Name}.hitFormula");
     }

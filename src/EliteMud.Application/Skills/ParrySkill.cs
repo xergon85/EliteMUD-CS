@@ -40,7 +40,7 @@ public sealed class ParrySkill : IPassiveSkillHandler, IFormulaSource
     public bool CanActivate(ICombatant user)
     {
         // Must have the skill
-        if (!user.HasSkill(SkillId))
+        if (user.GetProficiency(SkillId) == 0)
         {
             return false;
         }
@@ -77,7 +77,7 @@ public sealed class ParrySkill : IPassiveSkillHandler, IFormulaSource
         }
         
         int damage = inputValue;
-        int parrySkillLevel = user.GetSkill(SkillId);
+        int parrySkillLevel = user.GetProficiency(SkillId);
         
         // Check if parry activates using Lua formula
         var activationFormula = _metadata.Mechanics?.ActivationFormula;

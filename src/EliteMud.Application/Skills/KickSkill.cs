@@ -41,7 +41,7 @@ public sealed class KickSkill : ISkillHandler, IFormulaSource
     public bool CanUse(ICombatant user)
     {
         // Must have at least 1% proficiency
-        if (user.GetSkill(SkillId) == 0)
+        if (user.GetProficiency(SkillId) == 0)
         {
             return false;
         }
@@ -63,7 +63,7 @@ public sealed class KickSkill : ISkillHandler, IFormulaSource
 
     public string GetCannotUseMessage(ICombatant user)
     {
-        if (user.GetSkill(SkillId) == 0)
+        if (user.GetProficiency(SkillId) == 0)
         {
             return "You don't know how to kick!";
         }
@@ -114,7 +114,7 @@ public sealed class KickSkill : ISkillHandler, IFormulaSource
 
         return _formulaEvaluator.EvaluateBool(
             _metadata.Mechanics.HitFormula,
-            new HitInputs(VictimAC: victim.ArmorClass, SkillPercent: attacker.GetSkill(SkillId)),
+            new HitInputs(VictimAC: victim.ArmorClass, SkillPercent: attacker.GetProficiency(SkillId)),
             $"{_metadata.Name}.hitFormula"
         );
     }

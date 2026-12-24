@@ -76,24 +76,15 @@ public interface ICombatant
     int Alignment { get; }
     
     /// <summary>
-    /// Gets the proficiency level (0-100) for a specific skill.
-    /// Returns 0 if the combatant doesn't have the skill.
+    /// How well the combatant knows a skill or a spell (0-100); 0 if not at all. A mob knows every spell at 100 and no
+    /// skill.
     /// </summary>
-    byte GetSkill(SkillId skillId);
-    
+    byte GetProficiency(AbilityId ability);
+
     /// <summary>
-    /// Checks if the combatant has a specific skill (proficiency > 0).
+    /// A chance to get better at a skill or a spell by using it. True if it improved. Players only, as in legacy.
     /// </summary>
-    bool HasSkill(SkillId skillId);
-
-    /// <summary>A chance to get better at a skill by using it. True if it improved. Players only, as in legacy.</summary>
-    bool TryImproveSkill(SkillId skillId);
-
-    /// <summary>A chance to get better at a spell by casting it. True if it improved. Players only, as in legacy.</summary>
-    bool TryImproveSpell(SpellId spell);
-
-    /// <summary>How well the combatant knows a spell (0-100). A mob knows every spell at 100.</summary>
-    byte GetSpell(SpellId spell);
+    bool TryImprove(AbilityId ability);
 
     /// <summary>Enough mana to spend this much. Always true for a mob.</summary>
     bool HasMana(int amount);

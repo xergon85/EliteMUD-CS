@@ -19,7 +19,7 @@ public sealed class SpellsCommand(SpellMetadataRegistry spells) : ICommand
 
         var known = spells.PracticeEntries()
             .OrderBy(spell => spell.Id.Value)
-            .Select(spell => (spell.Id, spell.Name, spell.Status, Percent: context.Actor.GetSpell(spell.Id)))
+            .Select(spell => (spell.Id, spell.Name, spell.Status, Percent: context.Actor.GetProficiency(spell.Id)))
             .Where(spell => spell.Percent > 0)
             .Select(spell => $"#y{spell.Id.Value,3} {PracticeList.AbilityName(spell.Name, spell.Status)} {PracticeList.HowGood(spell.Percent, 12)}")
             .ToList();
