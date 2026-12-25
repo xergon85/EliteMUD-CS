@@ -55,9 +55,10 @@ internal sealed class TestGame : IDisposable
     public void Dispose() => _services.Dispose();
 
     /// <summary>Puts the player in the game, in their room. The caller disposes the connection.</summary>
-    public TestConnection Connect(PlayerState player)
+    /// <param name="number">The connection's number (default: the same as the player's ID)</param>
+    public TestConnection Connect(PlayerState player, int? number = null)
     {
-        var connection = new TestConnection(player.Id, player);
+        var connection = new TestConnection(number ?? player.Id, player);
         _services.GetRequiredService<ConnectionRegistry>().Add(connection.Context);
         _world.Population.Enter(player, player.RoomId);
         return connection;

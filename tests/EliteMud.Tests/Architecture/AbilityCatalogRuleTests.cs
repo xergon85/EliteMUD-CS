@@ -59,7 +59,7 @@ public sealed class AbilityCatalogRuleTests
 
         var character = BuffFixture.Character(null).WithSkill(999, 87);
         var loaded = CharacterMapper.ToPlayerState(
-            character, 1, fixture.World, AffectDefinitions.Of(after.Service<SpellRegistry>()), NullLogger.Instance);
+            character, fixture.World, AffectDefinitions.Of(after.Service<SpellRegistry>()), NullLogger.Instance);
         Assert.Equal(87, loaded.GetSkill(added));
         Assert.False(moved.SkillRegistry.IsAvailable(added));
         CharacterMapper.UpdateCharacterFromPlayerState(character, loaded);

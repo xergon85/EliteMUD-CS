@@ -40,5 +40,5 @@ public sealed class AbilityStoreSaveTests : IDisposable
     }
 
     private PlayerState Load(Character character) => CharacterMapper.ToPlayerState(
-        character, 1, _fixture.World, TestAffects.Definitions, NullLogger.Instance);
+        character, _fixture.World, TestAffects.Definitions, NullLogger.Instance);
 }

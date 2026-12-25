@@ -128,7 +128,7 @@ public class PortalCommandTests : IDisposable
         }
 
         var (_, stream) = await CreateRealTcpConnection();
-        var context = new ConnectionContext(1, new TelnetSession(stream, NullLogger<TelnetSession>.Instance), player, characterId: 1, accountName: "test");
+        var context = new ConnectionContext(1, new TelnetSession(stream, NullLogger<TelnetSession>.Instance), player, accountName: "test");
         var connectionRegistry = new ConnectionRegistry();
         connectionRegistry.Add(context);
         worldState.Population.Enter(player, player.RoomId);

@@ -72,7 +72,7 @@ public sealed class MissingArmorTests : IDisposable
             $$"""{"Version":2,"Affects":[{"Source":{"Kind":"spell","Id":3},"Hours":2,"Level":10},{{SavedArmor}}]}""");
         character.WithSpell(1, 80);
         var log = new FakeLogger();
-        var player = CharacterMapper.ToPlayerState(character, 7, _fixture.World, withoutArmor, log);
+        var player = CharacterMapper.ToPlayerState(character, _fixture.World, withoutArmor, log);
         Assert.Equal(
             [$"[Load] Character 7 'Hero': Affects[1] ({named}) is an affect the game can't use now; dropped; " +
              $"it held: {SavedArmor}"],
@@ -96,7 +96,7 @@ public sealed class MissingArmorTests : IDisposable
         var real = ServerBootstrap.BuildRules(Path.Combine(RealWorld.RepositoryRoot, "content"));
         log = new FakeLogger();
         var back = CharacterMapper.ToPlayerState(
-            character, 7, _fixture.World, AffectDefinitions.Of(real.SpellRegistry), log);
+            character, _fixture.World, AffectDefinitions.Of(real.SpellRegistry), log);
         var mended = _fixture.Game();
         var again = _fixture.Join(mended, back);
 
@@ -121,7 +121,7 @@ public sealed class MissingArmorTests : IDisposable
             $$$"""{"Version":2,"Affects":[],"Retired":{"Affects":[{{{SavedArmor}}}]}}""");
         var log = new FakeLogger();
 
-        var player = CharacterMapper.ToPlayerState(character, 7, _fixture.World, TestAffects.Definitions, log);
+        var player = CharacterMapper.ToPlayerState(character, _fixture.World, TestAffects.Definitions, log);
 
         Assert.Empty(player.Affects);
         Assert.Contains(SavedArmor, Assert.Single(log.Collector.GetSnapshot()).Message);

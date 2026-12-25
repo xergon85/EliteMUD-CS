@@ -234,8 +234,7 @@ internal sealed class TelnetServer
                 {
                     if (_connectionRegistry.FindOnline(characterId) is { } live)
                     {
-                        context = new ConnectionContext(
-                            connectionId, session, live, characterId, sessionData.AccountUsername!);
+                        context = new ConnectionContext(connectionId, session, live, sessionData.AccountUsername!);
                         TakeOver(context);
                         await LookAroundAsync(context, cancellationToken);
                     }
@@ -252,11 +251,10 @@ internal sealed class TelnetServer
 
                     using (await _gate.EnterAsync(cancellationToken))
                     {
-                        var player = CharacterMapper.ToPlayerState(character, connectionId, _worldState, _affects, _log);
+                        var player = CharacterMapper.ToPlayerState(character, _worldState, _affects, _log);
                         _worldState.Population.Enter(player, player.RoomId);
 
-                        context = new ConnectionContext(
-                            connectionId, session, player, characterId, sessionData.AccountUsername!);
+                        context = new ConnectionContext(connectionId, session, player, sessionData.AccountUsername!);
                         _connectionRegistry.Add(context);
                         await LookAroundAsync(context, cancellationToken);
                     }
@@ -310,7 +308,7 @@ internal sealed class TelnetServer
     private void TakeOver(ConnectionContext context)
     {
         var player = context.Player;
-        var old = _connectionRegistry.Find(context.CharacterId);
+        var old = _connectionRegistry.Find(player);
         _connectionRegistry.Add(context);
         if (old is not null)
         {
@@ -362,7 +360,7 @@ internal sealed class TelnetServer
                 }
 
                 _worldState.Population.Leave(context.Player);
-                saving = _saveQueue.QueueSaveAndWaitAsync(context.CharacterId, context.Player, CancellationToken.None);
+                saving = _saveQueue.QueueSaveAndWaitAsync(context.Player,CancellationToken.None);
             }
 
             // Outside the gate, which the save needs. The queue logs a save that fails. Once taken over, the character is

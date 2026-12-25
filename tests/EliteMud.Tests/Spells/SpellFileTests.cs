@@ -460,5 +460,5 @@ public sealed class SpellFileTests : IDisposable
     }.ToJsonString();
 
     private PlayerState Restore(Character character, TestGame game) => CharacterMapper.ToPlayerState(
-        character, 7, _fixture.World, AffectDefinitions.Of(game.Service<SpellRegistry>()), new FakeLogger());
+        character, _fixture.World, AffectDefinitions.Of(game.Service<SpellRegistry>()), new FakeLogger());
 }

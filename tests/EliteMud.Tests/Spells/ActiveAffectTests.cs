@@ -243,7 +243,7 @@ public sealed class ActiveAffectTests : IDisposable
         EliteMud.Application.Session.CharacterMapper.UpdateCharacterFromPlayerState(character, hero);
         Assert.Equal("""{"Version":2,"Affects":[{"Source":{"Kind":"ward","Id":1},"Hours":6,"Level":10,"Origin":{"Kind":"cast","Id":3}}]}""",
             character.Affects);
-        var loaded = EliteMud.Application.Session.CharacterMapper.ToPlayerState(character, 2, _world,
+        var loaded = EliteMud.Application.Session.CharacterMapper.ToPlayerState(character, _world,
             new AffectDefinitions([ward]), Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
         Assert.Equal(3, _stats.Breakdown<Damroll>(loaded).Affects);
 

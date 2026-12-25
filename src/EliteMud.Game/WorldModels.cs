@@ -372,6 +372,10 @@ public sealed class PlayerState : ICombatant
     }
 
     // ===== Identity =====
+    /// <summary>
+    /// The ID of the saved character: the same after every login, with or without a connection. What remembers a player
+    /// remembers this, and they are saved under it.
+    /// </summary>
     public int Id { get; }
     public string Name { get; }
     public string? Title { get; set; }

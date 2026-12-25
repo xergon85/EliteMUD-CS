@@ -108,7 +108,7 @@ public sealed class EquipmentModifierTests : IDisposable
             Affects = """{"Version":2,"Affects":[{"Source":{"Kind":"spell","Id":3},"Hours":5,"Level":10}]}"""
         };
 
-        var player = CharacterMapper.ToPlayerState(character, 1, world, TestAffects.Definitions, NullLogger.Instance);
+        var player = CharacterMapper.ToPlayerState(character, world, TestAffects.Definitions, NullLogger.Instance);
         player.Equip(world.CreateObjectInstance(3050)!, EquipmentSlot.FingerRight);
 
         var hitroll = _stats.Breakdown<Hitroll>(player);

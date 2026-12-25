@@ -157,7 +157,7 @@ public sealed class SkillAvailabilityTests : IDisposable
             var guard = world.Population.MobsIn(Yard).Single();
             using var game = new TestGame(world, new FixedRandom(20), admin: true, content: root);
             var hero = CharacterMapper.ToPlayerState(
-                character, 1, world, AffectDefinitions.Of(game.Service<SpellRegistry>()), NullLogger.Instance);
+                character, world, AffectDefinitions.Of(game.Service<SpellRegistry>()), NullLogger.Instance);
             using var connection = game.Connect(hero);
             Assert.Equal(100, hero.GetSkill(new SkillId(304)));
             Assert.Equal(100, hero.GetSpell(new SpellId(1)));

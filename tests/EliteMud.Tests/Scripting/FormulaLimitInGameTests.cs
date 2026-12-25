@@ -267,7 +267,7 @@ public sealed class FormulaLimitInGameTests : IDisposable
         Assert.Equal(("level-up/priest.moveGain", FormulaFailure.BudgetExhausted), (failure.FormulaName, failure.Reason));
         var saved = BuffFixture.Character(null);
         CharacterMapper.UpdateCharacterFromPlayerState(saved, player);
-        Assert.Equal(before, Progress(CharacterMapper.ToPlayerState(saved, 2, _fixture.World, TestAffects.Definitions,
+        Assert.Equal(before, Progress(CharacterMapper.ToPlayerState(saved, _fixture.World, TestAffects.Definitions,
             Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance)));
 
         // The admin's setlevel works out every level before it changes anything, the rebuild from level 1 included
@@ -310,7 +310,7 @@ public sealed class FormulaLimitInGameTests : IDisposable
         Assert.Equal(before, Snapshot(player));
         var saved = BuffFixture.Character(null);
         CharacterMapper.UpdateCharacterFromPlayerState(saved, player);
-        var restored = CharacterMapper.ToPlayerState(saved, 2, _fixture.World, TestAffects.Definitions,
+        var restored = CharacterMapper.ToPlayerState(saved, _fixture.World, TestAffects.Definitions,
             Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
         Assert.Equal(before, Snapshot(restored));
 

@@ -43,23 +43,24 @@ internal sealed class CharacterSaveQueue : IDisposable
     private long NextNumber() => Interlocked.Increment(ref _lastNumber);
 
     /// <summary>
-    /// Queue a character save operation. Returns immediately without blocking.
+    /// Queue a save of the player, under their own <see cref="PlayerState.Id"/>. Returns immediately without blocking.
     /// </summary>
-    public async ValueTask QueueSaveAsync(int characterId, PlayerState playerState, CancellationToken cancellationToken = default)
+    public async ValueTask QueueSaveAsync(PlayerState playerState, CancellationToken cancellationToken = default)
     {
-        var request = new SaveRequest(characterId, playerState, NextNumber());
+        var request = new SaveRequest(playerState, NextNumber());
         await _channel.Writer.WriteAsync(request, cancellationToken);
     }
 
     /// <summary>
-    /// Queue a character save and wait for it to complete: false if it failed, also because the queue stopped first.
-    /// Never wait for it while holding the <see cref="GameStateGate"/>, which the save needs.
+    /// Queue a save of the player, under their own <see cref="PlayerState.Id"/>, and wait for it to complete: false if it
+    /// failed, also because the queue stopped first. Never wait for it while holding the <see cref="GameStateGate"/>,
+    /// which the save needs.
     /// </summary>
-    public async Task<bool> QueueSaveAndWaitAsync(int characterId, PlayerState playerState, CancellationToken cancellationToken = default)
+    public async Task<bool> QueueSaveAndWaitAsync(PlayerState playerState, CancellationToken cancellationToken = default)
     {
         // Whoever waits goes on by themselves, not on the queue's worker
         var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var request = new SaveRequest(characterId, playerState, NextNumber(), tcs);
+        var request = new SaveRequest(playerState, NextNumber(), tcs);
         await _channel.Writer.WriteAsync(request, cancellationToken);
         return await tcs.Task;
     }
@@ -149,11 +150,12 @@ internal sealed class CharacterSaveQueue : IDisposable
     }
 
     private record SaveRequest(
-        int CharacterId, 
-        PlayerState PlayerState, 
+        PlayerState PlayerState,
         long Number,
         TaskCompletionSource<bool>? CompletionSource = null)
     {
+        public int CharacterId => PlayerState.Id;
+
         public void Complete(bool success)
         {
             CompletionSource?.TrySetResult(success);

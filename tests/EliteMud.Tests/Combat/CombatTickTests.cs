@@ -150,7 +150,6 @@ public sealed class CombatTickTests : IDisposable
             skillRegistry,
             _combatLog);
         _tick = new GameTickService(
-            connections,
             new SessionCharacterOutput(connections),
             TestActMessenger.For(_world, connections),
             services,

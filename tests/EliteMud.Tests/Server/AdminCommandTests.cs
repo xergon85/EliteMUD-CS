@@ -156,7 +156,7 @@ public sealed class AdminCommandTests : IDisposable
 
     // The gate runs before any output, so these contexts never need a real telnet session
     private static ConnectionContext Context(string account) =>
-        new(1, null!, new PlayerState(1, "Tester", 3001), characterId: 1, accountName: account);
+        new(1, null!, new PlayerState(1, "Tester", 3001), accountName: account);
 
     [Command("secret", Aliases = new[] { "sec" }, Admin = true)]
     private sealed class SecretHandler : ICommandHandler

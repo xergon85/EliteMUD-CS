@@ -61,7 +61,7 @@ public sealed class BuffContentTests : IDisposable
 
         var character = BuffFixture.Character(null);
         CharacterMapper.UpdateCharacterFromPlayerState(character, player);
-        var restored = CharacterMapper.ToPlayerState(character, 9, _fixture.World,
+        var restored = CharacterMapper.ToPlayerState(character, _fixture.World,
             AffectDefinitions.Of(game.Service<SpellRegistry>()), new FakeLogger());
         Assert.Equal(6, Assert.Single(restored.Affects).DurationHours);
         Assert.True(player.RemoveAffect(blessing));
@@ -205,7 +205,7 @@ public sealed class BuffContentTests : IDisposable
             {"Version":2,"Affects":[{"Source":{"Kind":"spell","Id":1},"Hours":11,"Level":10,"Origin":{"Kind":"cast","Id":1}}]}
             """);
         var log = new FakeLogger();
-        var hero = _fixture.Join(game, CharacterMapper.ToPlayerState(character, 7, _fixture.World,
+        var hero = _fixture.Join(game, CharacterMapper.ToPlayerState(character, _fixture.World,
             AffectDefinitions.Of(game.Service<SpellRegistry>()), log));
         var player = hero.Context.Player;
 

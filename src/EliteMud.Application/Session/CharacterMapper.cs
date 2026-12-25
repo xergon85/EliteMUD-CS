@@ -17,14 +17,12 @@ public static class CharacterMapper
     /// Converts a Character entity from the database into a PlayerState for runtime use.
     /// </summary>
     /// <param name="character">The character entity from database</param>
-    /// <param name="connectionId">The connection ID for this session</param>
     /// <param name="worldState">The world state to create object instances</param>
     /// <param name="affectDefinitions">What saved affects are restored from</param>
     /// <param name="log">Where warnings about saved data that can't be read go</param>
     /// <returns>A PlayerState ready for gameplay</returns>
     public static PlayerState ToPlayerState(
-        Character character, int connectionId, IWorldState worldState, AffectDefinitions affectDefinitions,
-        ILogger log)
+        Character character, IWorldState worldState, AffectDefinitions affectDefinitions, ILogger log)
     {
         ArgumentNullException.ThrowIfNull(character);
 
@@ -47,7 +45,7 @@ public static class CharacterMapper
 
         // Create PlayerState with mapped values
         var player = new PlayerState(
-            id: connectionId,
+            id: character.CharacterId,
             name: character.Name,
             roomId: validatedRoomId,
             level: (byte)character.Level,

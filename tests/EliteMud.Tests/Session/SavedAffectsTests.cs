@@ -521,7 +521,7 @@ public sealed class SavedAffectsTests : IDisposable
     }
 
     private PlayerState Load(Character character, AffectDefinitions? definitions = null) =>
-        CharacterMapper.ToPlayerState(character, 1, _world, definitions ?? TestAffects.Definitions, _log);
+        CharacterMapper.ToPlayerState(character, _world, definitions ?? TestAffects.Definitions, _log);
 
     private static void Save(Character character, PlayerState player) =>
         CharacterMapper.UpdateCharacterFromPlayerState(character, player);
