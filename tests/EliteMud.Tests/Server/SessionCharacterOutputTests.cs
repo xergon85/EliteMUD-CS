@@ -59,6 +59,29 @@ public sealed class SessionCharacterOutputTests : IDisposable
     }
 
     [Fact]
+    public void APlayerWhoLostTheLink_IsNotConnected_ButStillOnline()
+    {
+        _connections.LoseLink(_alice.Context);
+
+        _output.SendLine(_alice.Context.Player, "Anyone there?");
+
+        Assert.False(_output.IsConnected(_alice.Context.Player));
+        Assert.Same(_alice.Context.Player, _connections.FindOnline(1));
+        Assert.Empty(_alice.Lines());
+    }
+
+    [Fact]
+    public void AnOldConnection_LosesNothing_OnceAnotherHasThePlayer()
+    {
+        using var window = new TestConnection(3, _alice.Context.Player);
+        _connections.Add(window.Context);
+
+        _connections.LoseLink(_alice.Context);
+
+        Assert.Same(window.Context, _connections.Find(_alice.Context.Player));
+    }
+
+    [Fact]
     public void APlayerWithTheSameIdButAnotherState_IsNotConnected()
     {
         // Found by the player themselves, not their id: a stale copy must not receive someone's output

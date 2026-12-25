@@ -17,7 +17,7 @@ internal sealed class ReplyCommandHandler : ICommandHandler
     {
         _worldState = worldState;
         _output = output;
-        _replyHandler = new ReplyHandler();
+        _replyHandler = new ReplyHandler(output, new ActMessageService());
     }
 
     public async ValueTask<CommandOutcome> HandleAsync(

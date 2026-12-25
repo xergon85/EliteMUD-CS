@@ -133,7 +133,8 @@ public sealed class CombatTickTests : IDisposable
         var services = new ServiceCollection().BuildServiceProvider();
         var gate = new GameStateGate();
         var stats = new EffectiveStats(rules);
-        var look = new LookCommandHandler(_world, new MockScriptEngine(), RulesContent.Empty);
+        var look = new LookCommandHandler(
+            _world, new MockScriptEngine(), RulesContent.Empty, new SessionCharacterOutput(connections));
         var damage = new CombatDamage(
             calculator,
             new CombatExperience(progression, experienceService, NullLogger<CombatExperience>.Instance),

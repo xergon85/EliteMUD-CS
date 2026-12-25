@@ -1,5 +1,6 @@
 using EliteMud.Application.Commands.Look;
 using EliteMud.Application.Commands.Shared;
+using EliteMud.Application.Session;
 using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Server.Adapters.Commands.Shared;
@@ -11,9 +12,9 @@ internal sealed class ExamineCommandHandler : ICommandHandler
 {
     private readonly LookHandler _lookHandler;
 
-    public ExamineCommandHandler(IWorldState worldState, RulesContent rules)
+    public ExamineCommandHandler(IWorldState worldState, RulesContent rules, ICharacterOutput output)
     {
-        _lookHandler = new LookHandler(worldState, rules);
+        _lookHandler = new LookHandler(worldState, rules, output);
     }
     public async ValueTask<CommandOutcome> HandleAsync(
         CommandRequest command,

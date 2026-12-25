@@ -81,7 +81,17 @@ internal sealed class TestGame : IDisposable
     /// <summary>What the server does ten times a second: runs what is due of every player's typed lines.</summary>
     public Task Pulse() => _services.GetRequiredService<InputPulse>().PulseAsync(CancellationToken.None);
 
-    /// <summary>The player leaves the game, as when they disconnect.</summary>
+    /// <summary>The player loses the connection, and the character stays in the world.</summary>
+    public void LoseLink(TestConnection player)
+    {
+        player.Context.End();
+        _services.GetRequiredService<ConnectionRegistry>().LoseLink(player.Context);
+    }
+
+    /// <summary>A linkless player is back, on that connection. The caller disposes it.</summary>
+    public void Reconnect(TestConnection player) => _services.GetRequiredService<ConnectionRegistry>().Add(player.Context);
+
+    /// <summary>The player leaves the game, as when they quit.</summary>
     public void Leave(TestConnection player)
     {
         player.Context.End();

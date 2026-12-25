@@ -4,6 +4,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.RegularExpressions;
+using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Session.Authentication;
 using EliteMud.Application.World;
 using EliteMud.Data;
@@ -11,6 +12,7 @@ using EliteMud.Data.Entities;
 using EliteMud.Data.Repositories;
 using EliteMud.Game;
 using EliteMud.Server;
+using EliteMud.Server.Adapters.Commands.Shared;
 using EliteMud.Tests.Skills;
 using EliteMud.Tests.Spells;
 using Microsoft.EntityFrameworkCore;
@@ -31,6 +33,8 @@ public sealed class OneSessionTests : IAsyncLifetime
     private const string InTheGame = "Thor is in the game. Quit there first.";
     private const string EntryHall = "The Entry Hall";
     private const string Menu = "Your choice:";
+    private const string LostLink = "Thor has lost his link.";
+    private const string Reconnecting = "Reconnecting.";
 
     /// <summary>Only a failing test waits this long; a slow, busy machine needs the room.</summary>
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
@@ -79,6 +83,7 @@ public sealed class OneSessionTests : IAsyncLifetime
                 .AddSingleton(_locks)
                 .AddSingleton(new AdminPolicy(["watcher"]))
                 .AddSingleton<IPasswordService, PlainPasswords>()
+                .AddSingleton<ICommandHandler, CrashingCommand>()
                 .AddScoped<ICharacterRepository>(provider =>
                 {
                     Interlocked.Exchange(ref _onNextScope, null)?.Invoke();
@@ -154,7 +159,7 @@ public sealed class OneSessionTests : IAsyncLifetime
         await InGameAsync(() =>
         {
             Assert.Same(thor, Assert.Single(_world.Population.Players, player => player.Name == "Thor"));
-            Assert.Same(thor, _connections.Find(_thor)!.Player);
+            Assert.Same(thor, _connections.FindOnline(_thor));
             Assert.Equal(2, _connections.Count);
             Assert.Contains(thor, _world.Population.PlayersIn(2));
             Assert.Same(mob, thor.Fighting);
@@ -167,6 +172,7 @@ public sealed class OneSessionTests : IAsyncLifetime
         await b.SendAsync("tell freya hello");
         var seen = await freya.WaitForAsync("Thor tells you 'hello");
         Assert.Single(Regex.Matches(seen, WhiteAura));
+        Assert.DoesNotContain(LostLink, seen); // the old window has ended by now
     }
 
     [Fact]
@@ -181,7 +187,7 @@ public sealed class OneSessionTests : IAsyncLifetime
             await PausePulseAsync();
             await InGameAsync(() =>
             {
-                var old = _connections.Find(_thor)!;
+                var old = _connections.Find(thor)!;
                 old.Typed("say from the old window");
                 old.Typed("quit");
                 old.Chain.Continue("say the rest of the old line");
@@ -330,17 +336,15 @@ public sealed class OneSessionTests : IAsyncLifetime
         Assert.Null(Stored(_thor).DeletedAt);
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task StraightBackIn_WhileHeIsSaved_GetsTheSameLiveCharacter(bool quits)
+    [Fact]
+    public async Task StraightBackIn_WhileHeIsSaved_GetsTheSameLiveCharacter()
     {
         var a = await EnterAsync("owner", "Thor");
         var thor = await PlayerAsync("Thor");
         await InGameAsync(() => thor.Gold = 500);
         var held = _storage.Saving.Hold();
 
-        await LeaveAsync(a, quits);
+        await a.SendAsync("quit");
         await held.Reached.WaitAsync(Timeout);
         await InGameAsync(() =>
         {
@@ -376,17 +380,15 @@ public sealed class OneSessionTests : IAsyncLifetime
         await b.WaitForAsync("You say, 'still here'");
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task WithoutANewLogin_HeIsOfflineOnceSaved_AndTheNextLoginLoadsWhatWasSaved(bool quits)
+    [Fact]
+    public async Task WithoutANewLogin_HeIsOfflineOnceSaved_AndTheNextLoginLoadsWhatWasSaved()
     {
         var a = await EnterAsync("owner", "Thor");
         var thor = await PlayerAsync("Thor");
         await InGameAsync(() => thor.Gold = 500);
         var held = _storage.Saving.Hold();
 
-        await LeaveAsync(a, quits);
+        await a.SendAsync("quit");
         await held.Reached.WaitAsync(Timeout);
         Assert.False(a.Closed.IsCompleted);
         held.Release();
@@ -400,15 +402,13 @@ public sealed class OneSessionTests : IAsyncLifetime
         Assert.Equal(500, loaded.Gold);
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task IfTheLeavingSaveFails_HeGoesOffline_AndCanLogInAgain(bool quits)
+    [Fact]
+    public async Task IfTheLeavingSaveFails_HeGoesOffline_AndCanLogInAgain()
     {
         var a = await EnterAsync("owner", "Thor");
         _storage.SavingFails = true;
 
-        await LeaveAsync(a, quits);
+        await a.SendAsync("quit");
         await a.Closed.WaitAsync(Timeout);
 
         await InGameAsync(() => Assert.Null(_connections.FindOnline(_thor)));
@@ -538,32 +538,215 @@ public sealed class OneSessionTests : IAsyncLifetime
         }
     }
 
-    [Fact]
-    public async Task LosingTheConnectionInAFight_EndsItAtOnce_AndSavesHim()
+    // ===== A lost connection (docs/intents/44-linkless.md) =====
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LosingTheConnectionInAFight_LeavesHimInIt_AndSavesHim(bool byACrash)
     {
+        var freya = await EnterAsync("watcher", "Freya");
         var a = await EnterAsync("owner", "Thor");
         var thor = await PlayerAsync("Thor");
         var mob = Rat();
         await InGameAsync(() =>
         {
             _world.Population.Enter(mob, 1);
-            thor.Fighting = mob;
-            mob.Fighting = thor;
+            Fight(thor, mob);
+            thor.Gold = 500;
+        });
+
+        if (byACrash)
+        {
+            await a.SendAsync("crash");
+        }
+        else
+        {
+            a.LoseConnection();
+        }
+
+        await freya.WaitForAsync(LostLink);
+        await a.Closed.WaitAsync(Timeout);
+        await InGameAsync(() =>
+        {
+            Assert.Null(_connections.Find(thor));
+            Assert.Same(thor, _connections.FindOnline(_thor));
+            Assert.Contains(thor, _world.Population.PlayersIn(1));
+            Assert.Same(mob, thor.Fighting);
+            Assert.Same(thor, mob.Fighting);
+        });
+        await EventuallyAsync(() => Stored(_thor).Gold == 500);
+    }
+
+    /// <summary>Also while the save from losing the link is still held up: nobody waits for it.</summary>
+    [Fact]
+    public async Task ANewLogin_ReconnectsTheLinklessCharacter_AsHeIs()
+    {
+        var freya = await EnterAsync("watcher", "Freya");
+        var a = await EnterAsync("owner", "Thor");
+        var thor = await PlayerAsync("Thor");
+        var mob = Rat();
+        await PausePulseAsync();
+        await InGameAsync(() =>
+        {
+            _world.Population.Enter(mob, 1);
+            Fight(thor, mob);
+            thor.HitPoints = 100;
+
+            // Typed and not run yet
+            var old = _connections.Find(thor)!;
+            old.Typed("say from the old window");
+            old.Typed("quit");
+            old.Chain.Continue("say the rest of the old line");
         });
         var held = _storage.Saving.Hold();
 
         a.LoseConnection();
-        await held.Reached.WaitAsync(Timeout);
+        await freya.WaitForAsync(LostLink);
+        await a.Closed.WaitAsync(Timeout);
+        await held.Reached.WaitAsync(Timeout); // past its own loading
+        await InGameAsync(() => { thor.HitPoints -= 25; });
+        _pulsePaused = false;
+
+        var b = await LogInAsync("owner", "Thor");
+        var loading = _storage.Loading.Hold();
+        await b.SendAsync("1");
+        var read = await b.WaitForAsync(EntryHall);
+        Assert.Contains(Reconnecting, read);
+        Assert.DoesNotContain(OwnBody, read);
+        Assert.False(loading.Reached.IsCompleted, "Reconnecting loaded the character");
+        Assert.Empty(_storage.Saved);
+        held.Release();
 
         await InGameAsync(() =>
         {
-            Assert.Null(mob.Fighting);
-            Assert.Null(thor.Fighting);
-            Assert.Empty(_world.Population.PlayersIn(1));
+            Assert.Same(thor, Assert.Single(_world.Population.Players, player => player.Name == "Thor"));
+            Assert.Same(thor, _connections.Find(thor)!.Player);
+            Assert.Equal(75, thor.HitPoints);
+            Assert.Equal(1, thor.RoomId);
+            Assert.Same(mob, thor.Fighting);
+            Assert.Same(thor, mob.Fighting);
         });
-        held.Release();
+
+        await b.SendAsync("quit");
+        await b.WaitForAsync("No way!  You're fighting for your life!");
+        await b.SendAsync("say back again");
+        var seen = await freya.WaitForAsync("Thor says, 'back again'");
+        Assert.Contains("Thor has reconnected.", seen);
+        Assert.DoesNotContain(WhiteAura, seen);
+        Assert.DoesNotContain("old window", seen);
+        Assert.DoesNotContain("old line", seen);
+    }
+
+    [Fact]
+    public async Task AfterReconnecting_HeCanQuit_OrLoseTheLinkAgain()
+    {
+        var freya = await EnterAsync("watcher", "Freya");
+        for (var round = 0; round < 2; round++)
+        {
+            var window = await EnterAsync("owner", "Thor", round == 0 ? EntryHall : Reconnecting);
+            window.LoseConnection();
+            await freya.WaitForAsync(LostLink);
+        }
+
+        var last = await EnterAsync("owner", "Thor", Reconnecting);
+        await last.SendAsync("quit");
+        await last.WaitForAsync("Goodbye!");
+        await last.Closed.WaitAsync(Timeout);
+
+        await InGameAsync(() =>
+        {
+            Assert.Null(_connections.FindOnline(_thor));
+            Assert.Equal("Freya", Assert.Single(_world.Population.Players).Name);
+        });
+    }
+
+    [Fact]
+    public async Task ALinklessCharacter_CantBeDeleted()
+    {
+        await LoseThorsLinkAsync();
+
+        var b = await LogInAsync("owner");
+        Assert.Contains(InTheGame, await DeleteAsync(b, "Thor"));
+        Assert.Null(Stored(_thor).DeletedAt);
+    }
+
+    [Fact]
+    public async Task DroppingBeforeEnteringTheGame_LeavesNothingBehind()
+    {
+        var a = await LogInAsync("owner", "Thor");
+
+        a.LoseConnection();
         await a.Closed.WaitAsync(Timeout);
-        Assert.Equal(_thor, Assert.Single(_storage.Saved));
+
+        await InGameAsync(() =>
+        {
+            Assert.Empty(_world.Population.Players);
+            Assert.Null(_connections.FindOnline(_thor));
+        });
+    }
+
+    [Fact]
+    public async Task IfTheSaveFailsWhenTheLinkIsLost_TheTickTriesAgain()
+    {
+        var a = await EnterAsync("owner", "Thor");
+        var thor = await PlayerAsync("Thor");
+        await InGameAsync(() => thor.Gold = 500);
+        _storage.SavingFails = true;
+
+        a.LoseConnection();
+        await EventuallyAsync(() => thor.SaveRequested);
+        Assert.Equal(0, Stored(_thor).Gold);
+
+        _storage.SavingFails = false;
+        await InGameAsync(() => _tick.ProcessRequestedSaves(CancellationToken.None));
+        await EventuallyAsync(() => Stored(_thor).Gold == 500);
+        await InGameAsync(() => Assert.Contains(thor, _world.Population.Players));
+    }
+
+    [Fact]
+    public async Task AShutdown_AlsoSavesTheLinkless()
+    {
+        var freya = await EnterAsync("watcher", "Freya");
+        var thor = await LoseThorsLinkAsync();
+        await InGameAsync(() => thor.Gold = 500);
+
+        _shutdown.Cancel();
+        await _running.WaitAsync(Timeout);
+
+        Assert.Equal(500, Stored(_thor).Gold);
+        await freya.WaitForAsync("SERVER SHUTTING DOWN");
+        await freya.WaitForAsync("Your character has been saved.");
+    }
+
+    [Fact]
+    public async Task AShutdown_DoesntWaitForeverForTheSaveOfALinklessCharacter()
+    {
+        await LoseThorsLinkAsync();
+        var held = _storage.Saving.Hold();
+
+        _shutdown.Cancel();
+        await held.Reached.WaitAsync(Timeout);
+        await _running.WaitAsync(Timeout);
+
+        held.Release();
+        await EventuallyAsync(() => _storage.Saved.Count(id => id == _thor) == 2);
+    }
+
+    /// <summary>Thor enters, loses his link and is saved. Returns him.</summary>
+    private async Task<PlayerState> LoseThorsLinkAsync()
+    {
+        var window = await EnterAsync("owner", "Thor");
+        var thor = await PlayerAsync("Thor");
+        window.LoseConnection();
+        await EventuallyAsync(() => _storage.Saved.Contains(_thor));
+        return thor;
+    }
+
+    private static void Fight(PlayerState player, MobInstance mob)
+    {
+        (player.Fighting, player.Position) = (mob, Position.Fighting);
+        (mob.Fighting, mob.Position) = (player, Position.Fighting);
     }
 
     /// <summary>
@@ -588,7 +771,7 @@ public sealed class OneSessionTests : IAsyncLifetime
             await EventuallyAsync(() => !thor.SaveRequested && Stored(_thor).AbilityRows() is var rows
                 && rows.Contains("skill 333 70%") && rows.Contains("spell 32 60%"));
             Assert.False(a.Closed.IsCompleted);
-            await InGameAsync(() => Assert.Same(thor, _connections.Find(_thor)!.Player));
+            await InGameAsync(() => Assert.Same(thor, _connections.FindOnline(_thor)));
             Assert.Same(thor, await PlayerAsync("Thor"));
 
             await a.SendAsync("quit");
@@ -653,18 +836,6 @@ public sealed class OneSessionTests : IAsyncLifetime
             _tick.ProcessMobAi();
             Assert.Same(back, mob.Fighting);
         });
-    }
-
-    private static async Task LeaveAsync(Window window, bool quits)
-    {
-        if (quits)
-        {
-            await window.SendAsync("quit");
-        }
-        else
-        {
-            window.LoseConnection();
-        }
     }
 
     /// <summary>Logs in and enters the game with that character, up to that text.</summary>
@@ -996,6 +1167,15 @@ public sealed class OneSessionTests : IAsyncLifetime
 
         public Task<int> GetCharacterCountByAccountIdAsync(int accountId, CancellationToken cancellationToken = default) =>
             characters.GetCharacterCountByAccountIdAsync(accountId, cancellationToken);
+    }
+
+    /// <summary>A command with a fault of our own.</summary>
+    [Command("crash")]
+    private sealed class CrashingCommand : ICommandHandler
+    {
+        public ValueTask<CommandOutcome> HandleAsync(
+            CommandRequest command, ConnectionContext context, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("A fault in a command");
     }
 
     private sealed class PlainPasswords : IPasswordService

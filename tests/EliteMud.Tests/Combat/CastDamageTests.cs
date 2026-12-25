@@ -137,7 +137,8 @@ public sealed class CastDamageTests : IDisposable
             TestActMessenger.For(_world, connections),
             new SessionCharacterOutput(connections),
             connections,
-            new LookCommandHandler(_world, new MockScriptEngine(), RulesContent.Empty));
+            new LookCommandHandler(
+                _world, new MockScriptEngine(), RulesContent.Empty, new SessionCharacterOutput(connections)));
     }
 
     public void Dispose()

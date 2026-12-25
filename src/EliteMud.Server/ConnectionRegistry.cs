@@ -4,11 +4,12 @@ using EliteMud.Game;
 namespace EliteMud.Server;
 
 /// <summary>
-/// The players who are online, by <see cref="PlayerState.Id"/>, and the Telnet connection of each. A player is online
-/// from entering the game until their leaving is saved, so for a moment also when they are in no room. Only the server
-/// uses it: to send output (<see cref="SessionCharacterOutput"/>), to show a player a room down their connection, and to
-/// know who is online when someone enters or is deleted. Game code finds players through the population (#79), and so do
-/// the saves. Changed only under the <see cref="GameStateGate"/>.
+/// The players who are online, by <see cref="PlayerState.Id"/>, and the Telnet connection of each who has one. A player
+/// is online from entering the game until their leaving is saved, so for a moment also when they are in no room, and also
+/// without a connection, when they have lost their link. Only the server uses it: to send output
+/// (<see cref="SessionCharacterOutput"/>), to show a player a room down their connection, and to know who is online when
+/// someone enters or is deleted. Game code finds players through the population (#79), and so do the saves. Changed only
+/// under the <see cref="GameStateGate"/>.
 /// </summary>
 internal sealed class ConnectionRegistry
 {
@@ -37,12 +38,14 @@ internal sealed class ConnectionRegistry
         }
     }
 
-    /// <summary>The live character with that id, or null if they aren't online.</summary>
-    public PlayerState? FindOnline(int characterId) => _online.GetValueOrDefault(characterId);
+    /// <summary>
+    /// The connection's player has no connection any more but stays online, unless another connection has taken them over.
+    /// </summary>
+    public void LoseLink(ConnectionContext connection) =>
+        _connections.TryRemove(KeyValuePair.Create(connection.Player, connection));
 
-    /// <summary>The connection of the character with that id, or null if there is none.</summary>
-    public ConnectionContext? Find(int characterId) =>
-        FindOnline(characterId) is { } player ? Find(player) : null;
+    /// <summary>The live character with that id, linkless or not, or null if they aren't online.</summary>
+    public PlayerState? FindOnline(int characterId) => _online.GetValueOrDefault(characterId);
 
     /// <summary>The character's connection, or null for a mob or a player without one.</summary>
     public ConnectionContext? Find(ICombatant character) =>

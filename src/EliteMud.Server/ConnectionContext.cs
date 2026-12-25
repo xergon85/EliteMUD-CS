@@ -39,6 +39,18 @@ internal sealed class ConnectionContext : IDisposable
 
     public void End() => _ended.Cancel();
 
+    /// <summary>
+    /// Whether the player chose to leave the game. A connection that ends in any other way only loses the link.
+    /// </summary>
+    public bool HasQuit { get; private set; }
+
+    /// <summary>Ends the connection because the player leaves the game. Under the <see cref="GameStateGate"/>.</summary>
+    public void Quit()
+    {
+        HasQuit = true;
+        End();
+    }
+
     /// <summary>Done when another connection has taken the character over.</summary>
     public Task TakenOver => _takenOver.Task;
 

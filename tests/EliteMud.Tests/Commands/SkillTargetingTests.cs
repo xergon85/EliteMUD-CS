@@ -77,7 +77,8 @@ public sealed class SkillTargetingTests : IDisposable
         var sender = new SkillMessageSender(
             TestActMessenger.For(_world, _connections),
             _connections,
-            new LookCommandHandler(_world, new MockScriptEngine(), RulesContent.Empty));
+            new LookCommandHandler(
+                _world, new MockScriptEngine(), RulesContent.Empty, new SessionCharacterOutput(_connections)));
         var metadata = new SkillMetadataRegistry(ContentLoader.LoadSkills(Path.Combine(RealWorld.RepositoryRoot, "content")));
         var handler = new SkillCommandHandler(executor, _world, sender, new SkillRegistry(metadata, new FormulaEvaluator()));
         return handler.HandleAsync(new CommandRequest("skill", argument, null), _actor.Context, CancellationToken.None)

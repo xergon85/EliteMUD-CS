@@ -206,6 +206,36 @@ public sealed class CharacterIdTests : IDisposable
         Assert.False(thor.SaveRequested);
     }
 
+    /// <summary>Dying linkless costs the gold and the experience for good: the next login doesn't bring them back.</summary>
+    [Fact]
+    public async Task WithoutAConnection_ADeathTakesTheGoldAndTheExperience_AndIsSavedSo()
+    {
+        var thor = InTheWorldWithoutAConnection();
+        (thor.Gold, thor.Experience) = (500, 5000);
+        var ring = new ObjectInstance(900, new ObjectDefinition(
+            900, "ring", "a ring", "A ring is here.", "Desc", "Treasure", new List<string> { "take" }, new List<string>(),
+            null, new List<int>(), 1, 10, new List<IStatModifier>()));
+        thor.AddToInventory(ring);
+        await AutosaveAsync();
+        await EventuallyAsync(() => Stored(_thor) is { Gold: 500, Experience: 5000 });
+
+        Hit(Troll(Yard), thor, 500);
+
+        var corpse = Assert.Single(_world.GetObjectsInRoom(Yard));
+        Assert.Contains(ring, corpse.Contents);
+        Assert.Contains(corpse.Contents, item => item.Definition.ShortDescription == "500 gold coins");
+        Assert.Equal((Temple, 0), (thor.RoomId, thor.Gold));
+        Assert.True(thor.Experience < 5000);
+        Assert.Contains(thor, _world.Population.Players);
+        Assert.Null(_game.Service<ConnectionRegistry>().Find(thor));
+
+        await SaveRequestedAsync();
+        await EventuallyAsync(() => Stored(_thor).RoomId == Temple);
+        var loaded = Load(_thor);
+        Assert.Equal((0, thor.Experience), (loaded.Gold, loaded.Experience));
+        Assert.Null(Stored(_thor).InventoryJson);
+    }
+
     /// <summary>Each one's connection has the number that is the other's ID.</summary>
     [Fact]
     public async Task TwoPlayers_AreEachStoredAsThemselves_AlsoAfterANewLogin()
