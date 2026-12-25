@@ -8,7 +8,7 @@ namespace EliteMud.Application.Combat.DamageSteps;
 
 /// <summary>
 /// Legacy die() for a player: a corpse with their things where they fell, the death penalty, and back to the
-/// temple with full hit points, mana and movement.
+/// temple with full hit points, mana and movement. Whoever was fighting them stops, killer or not (legacy extract_char).
 /// </summary>
 public sealed class PlayerDeath : IDamageStep
 {
@@ -37,6 +37,7 @@ public sealed class PlayerDeath : IDamageStep
         victim.Mana = (short)_stats.Read<MaxMana>(victim).Value;
         victim.Movement = (short)_stats.Read<MaxMovement>(victim).Value;
         victim.Position = Position.Standing;
+        _worldState.Population.StopFightsOf(victim);
         _worldState.Population.Move(victim, CharacterStart.StartRoom);
         victim.SaveRequested = true;
 

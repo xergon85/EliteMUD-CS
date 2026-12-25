@@ -158,6 +158,7 @@ public sealed class CombatTickTests : IDisposable
             services,
             _world,
             _round,
+            damage,
             stats,
             new SkillMessageSender(TestActMessenger.For(_world, connections), connections, look),
             saves,

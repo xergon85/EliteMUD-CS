@@ -28,7 +28,7 @@ flowchart LR
     actions --> combat
     actions --> magic[Spell casting]
     clock -->|next round| combat
-    clock -->|game hour| tick[Affects and regeneration]
+    clock -->|game hour| tick[Affects, regeneration and bleeding]
     combat --> characters[Players and mobs]
     magic --> characters
     tick --> characters
@@ -295,6 +295,19 @@ game hour or a potion one day, calls `ICombatant.RestoreHitPoints` with an amoun
 maximum, and says nothing about position. It answers whether they came round, and the caller shows
 `RegainConsciousness.Messages`. Damage has its own rule, `CombatCalculator.UpdatePosition`, since a
 hit wakes a sleeper and a cure doesn't. `HitPointRules` holds the limits both use.
+
+### Dying ends in death or with help
+
+A player below stunned loses hit points every game hour until they are dead or someone helps
+([dying](intents/47-dying-is-a-countdown.md)). The game hour decides that (`GameTickService`), through
+`CombatDamage.HurtSelf`; restoring hit points and damage know nothing about it. `Dying.Is` says who
+it is about. Nothing a dying player does, or doesn't do, may save them: `quit` kills, the idle count
+leaves them in the game, and only a server shutdown has them back with 1 HP. A new command that
+moves someone or takes them out of the game must ask for their position, with `PositionCheck`.
+
+Every death of a player goes through `PlayerDeath`, which also stops everyone who was fighting them.
+They are in the temple before anyone is told, so whoever sends the messages of damage someone does
+to themselves gives `ActMessenger.Send` the room it happened in.
 
 ## Keep identity across time
 

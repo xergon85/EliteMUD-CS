@@ -1,3 +1,4 @@
+using EliteMud.Application.Combat;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.World;
 using EliteMud.Game;
@@ -33,6 +34,14 @@ internal sealed class EnterCommandHandler : ICommandHandler
         CancellationToken cancellationToken)
     {
         var player = context.Player;
+
+        // Legacy checks the position before any command (interpreter.c:284)
+        if (PositionCheck.WhyNot(player, Position.Standing) is { } notStanding)
+        {
+            await context.Session.SendLineAsync(notStanding, cancellationToken);
+            return CommandOutcome.Continue;
+        }
+
         var argument = command.Argument?.Trim() ?? string.Empty;
 
         if (argument.Length == 0)

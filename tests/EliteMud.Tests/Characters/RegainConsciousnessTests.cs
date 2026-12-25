@@ -175,20 +175,17 @@ public sealed class RegainConsciousnessTests : IDisposable
         Assert.Same(troll, player.Fighting);
     }
 
-    /// <summary>Scenario 6: above the maximum stays there, and below stunned the game hour gives nothing.</summary>
-    [Theory]
-    [InlineData(110, Position.Standing)]
-    [InlineData(-4, Position.Incapacitated)]
-    [InlineData(-8, Position.MortallyWounded)]
-    public void AGameHour_LeavesTheseAsTheyWere(int hitPoints, Position position)
+    /// <summary>Scenario 6: above the maximum stays there. Below stunned they bleed (<see cref="DyingTests"/>).</summary>
+    [Fact]
+    public void AGameHour_LeavesSomeoneAboveTheirMaximumAsTheyWere()
     {
         var game = Game();
         var thor = Player(game, 1, "Thor");
-        var player = Down(thor, hitPoints, position);
+        var player = Down(thor, 110, Position.Standing);
 
         game.Regenerate();
 
-        Assert.Equal((hitPoints, position), (player.HitPoints, player.Position));
+        Assert.Equal((110, Position.Standing), (player.HitPoints, player.Position));
         Assert.Empty(thor.Lines());
     }
 

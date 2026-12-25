@@ -8,6 +8,9 @@ public readonly record struct RestoredHitPoints(int Amount, bool RegainedConscio
 /// <summary>What hit points mean for anyone who has them.</summary>
 internal static class HitPointRules
 {
+    /// <summary>A player with this many hit points or fewer is dead.</summary>
+    public const int DeadAt = -11;
+
     /// <summary>
     /// The position of a player who can't keep the one they had: standing with 1 hit point or more, and otherwise how
     /// badly hurt they are. The limits are only here, for damage and for restoring. Legacy: update_pos, fight.c:159
@@ -17,7 +20,7 @@ internal static class HitPointRules
         > 0 => Position.Standing,
         > -3 => Position.Stunned,
         > -6 => Position.Incapacitated,
-        > -11 => Position.MortallyWounded,
+        > DeadAt => Position.MortallyWounded,
         _ => Position.Dead
     };
 
