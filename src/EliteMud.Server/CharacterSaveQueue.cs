@@ -107,7 +107,7 @@ internal sealed class CharacterSaveQueue : IDisposable
                         }
 
                         await repository.UpdateAsync(character, cancellationToken);
-                        
+
                         lastStored[request.CharacterId] = snapshot;
                         request.Complete(true);
                     }

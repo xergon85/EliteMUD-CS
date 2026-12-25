@@ -55,6 +55,11 @@ internal sealed class TellCommandHandler : ICommandHandler
             return CommandOutcome.Continue;
         }
 
+        if (result.Notice != null)
+        {
+            await context.Session.SendLineAsync(result.Notice, cancellationToken);
+        }
+
         // Send message to recipient
         if (result.Recipient != null)
         {

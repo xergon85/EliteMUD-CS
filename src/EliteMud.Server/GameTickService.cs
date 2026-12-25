@@ -30,6 +30,8 @@ internal sealed class GameTickService
     private readonly SkillMessageSender _messageSender;
     private readonly CharacterSaveQueue _saveQueue;
     private readonly MobAiService _mobAiService;
+    private readonly Departures _departures;
+    private readonly IdleCharacters _idle;
     private readonly ILogger<GameTickService> _log;
     
     private readonly TimeSpan _combatInterval = TimeSpan.FromSeconds(2); // PULSE_VIOLENCE
@@ -53,9 +55,13 @@ internal sealed class GameTickService
         SkillMessageSender messageSender,
         CharacterSaveQueue saveQueue,
         MobAiService mobAiService,
+        Departures departures,
+        IdleCharacters idle,
         GameStateGate gate,
         ILogger<GameTickService> log)
     {
+        _departures = departures;
+        _idle = idle;
         _gate = gate;
         _log = log;
         _output = output;
@@ -99,15 +105,19 @@ internal sealed class GameTickService
                     _lastGain = DateTime.UtcNow;
                 }
                 
-                // Affects and regeneration run every game hour (75 seconds)
+                // Those who left and aren't saved yet are tried again, once per tick
+                ProcessLeaving();
+
+                // Affects, regeneration and the idle count run every game hour (75 seconds)
                 if (DateTime.UtcNow - _lastRegen >= _regenInterval)
                 {
                     ProcessAffects();
                     ProcessRegeneration();
                     ProcessPortalTimeouts();
+                    ProcessIdle();
                     _lastRegen = DateTime.UtcNow;
                 }
-                
+
                 // Characters that asked for a save (e.g. after a level-up) are saved right away
                 ProcessRequestedSaves(stoppingToken);
 
@@ -236,9 +246,15 @@ internal sealed class GameTickService
         }
     }
 
+    /// <summary>One game hour of everyone's idle count (<see cref="IdleCharacters"/>). Under the gate.</summary>
+    internal void ProcessIdle() => _idle.PassHour();
+
+    /// <summary>Saves those again who left the game while saving failed. Under the gate.</summary>
+    internal void ProcessLeaving() => _departures.TryAgain();
+
     /// <summary>
     /// Queues a save of everyone in the world who asked for one, whether or not they have a connection. One who has left
-    /// and is still online has their last save queued already, and nobody can change them since. Under the gate.
+    /// and is still online is saved by <see cref="Departures"/>, and nobody can change them since. Under the gate.
     /// </summary>
     internal void ProcessRequestedSaves(CancellationToken cancellationToken)
     {

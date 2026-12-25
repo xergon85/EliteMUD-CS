@@ -150,6 +150,8 @@ public sealed class CombatTickTests : IDisposable
             calculator,
             skillRegistry,
             _combatLog);
+        var saves = new CharacterSaveQueue(services, gate, NullLogger<CharacterSaveQueue>.Instance);
+        var departures = new Departures(_world, connections, saves, gate, NullLogger<Departures>.Instance);
         _tick = new GameTickService(
             new SessionCharacterOutput(connections),
             TestActMessenger.For(_world, connections),
@@ -158,8 +160,12 @@ public sealed class CombatTickTests : IDisposable
             _round,
             stats,
             new SkillMessageSender(TestActMessenger.For(_world, connections), connections, look),
-            new CharacterSaveQueue(services, gate, NullLogger<CharacterSaveQueue>.Instance),
+            saves,
             new MobAiService(new MockScriptEngine(), new PathfindingService(), attackRules),
+            departures,
+            new IdleCharacters(
+                _world, TestActMessenger.For(_world, connections), new SessionCharacterOutput(connections),
+                departures, NullLogger<IdleCharacters>.Instance),
             gate,
             _tickLog);
     }

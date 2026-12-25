@@ -202,7 +202,7 @@ internal static class ServerBootstrap
         var server = new TelnetServer(IPAddress.Any, port, promptCatalog, commandRouter, connectionRegistry,
             services, ipBanService, worldState, services.GetRequiredService<AffectDefinitions>(), saveQueue,
             services.GetRequiredService<GameStateGate>(), services.GetRequiredService<CharacterLocks>(),
-            services.GetRequiredService<ActMessenger>(),
+            services.GetRequiredService<ActMessenger>(), services.GetRequiredService<Departures>(),
             services.GetRequiredService<ILogger<TelnetServer>>(), services.GetRequiredService<ILogger<TelnetSession>>());
         return (server, tickService, services.GetRequiredService<InputPulse>());
     }

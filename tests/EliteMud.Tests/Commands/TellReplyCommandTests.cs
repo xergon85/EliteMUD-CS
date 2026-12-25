@@ -64,6 +64,25 @@ public sealed class TellReplyCommandTests : IDisposable
     }
 
     [Fact]
+    public async Task Tell_ToSomeoneIdleForMoreThanFiveHours_Arrives_AndTheSenderIsTold()
+    {
+        for (var hour = 0; hour < 5; hour++)
+        {
+            _bob.Context.Player.PassIdleHour();
+        }
+
+        await Run(_tell, _alice, "bob hi");
+        Assert.Equal(new[] { "You tell Bob 'hi'" }, _alice.Lines());
+
+        _bob.Context.Player.PassIdleHour();
+        await Run(_tell, _alice, "bob hello");
+        Assert.Equal(
+            new[] { "You tell Bob 'hello'", "Bob has been idle for more than 5 ticks and may not respond." },
+            _alice.Lines());
+        Assert.Equal(new[] { "Alice tells you 'hi'", "Alice tells you 'hello'" }, _bob.Lines());
+    }
+
+    [Fact]
     public async Task Tell_ToSomeoneNotPlaying_Fails()
     {
         await Run(_tell, _alice, "carol hi");
@@ -120,6 +139,6 @@ public sealed class TellReplyCommandTests : IDisposable
     private void LogOut(TestConnection connection)
     {
         _world.Population.Leave(connection.Context.Player);
-        _connections.Remove(connection.Context);
+        _connections.GoOffline(connection.Context.Player);
     }
 }

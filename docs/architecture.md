@@ -302,19 +302,27 @@ tick saves the players in `WorldPopulation`, whether or not they have a connecti
 
 A character is in the game once ([one session](intents/38-one-session.md)). A new login
 takes over the live `PlayerState`: only its connection changes, and nothing is loaded.
-Leaving is out of the room, save, then offline. Until the save is done the character is
-online but in no room, so code that wants someone in the world asks `WorldPopulation`, not
-`ConnectionRegistry`. A connection cleans up only while the character is still its own.
-An online character can't be deleted.
+A connection cleans up only while the character is still its own. An online character can't
+be deleted.
 
-A character leaves the game only when the player quits or the server shuts down
-([linkless](intents/44-linkless.md)). A connection that ends in any other way, a crash of our
+`Departures.Leave` is the one way to leave the game, with or without a connection
+([idle and leaving](intents/45-idle-and-leaving.md)): out of the room, save, then offline. Only a
+save that worked takes a character offline. Until then a login gets the live character back, which
+calls the leaving off and asks for a new save, and the tick tries again. They are online but in
+no room, for as long as saving fails, so code that wants someone in the world asks
+`WorldPopulation`, not `ConnectionRegistry`. Only a shutdown that runs out of time gives up on a
+save.
+
+A character leaves the game only when the player quits, has been idle for long, or the server
+shuts down ([linkless](intents/44-linkless.md)). A connection that ends in any other way, a crash of our
 own code included, only loses the link: the character stays in the world and online, fights on
 and can die. A new way for a connection to end is therefore a lost link unless it is named as
 leaving. Whether someone has a connection is asked through `ICharacterOutput.IsConnected`, and
 only by what shows it to players, never by combat, affects, regeneration, mobs or death.
-The idle count and removing idle characters are
-[#69](https://github.com/xergon85/EliteMUD-CS/issues/69).
+
+The idle count is the character's too, the same with and without a connection. `IdleCharacters`
+owns what it leads to: Limbo, and later out of the game. `PlayerState.Fighting` starts the count
+again when a player goes from no opponent to one, so combat and mobs know nothing about it.
 
 Control can change without changing either character. Losing the connection
 while switched releases the mob to its AI and leaves the original player

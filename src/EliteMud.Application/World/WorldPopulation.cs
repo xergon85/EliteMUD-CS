@@ -36,7 +36,7 @@ public sealed class WorldPopulation
 
     /// <summary>
     /// The player in the game with that full name, whatever its case, in any room and whoever can see them; null if
-    /// there is none. One who has left and is still being saved isn't in the game.
+    /// there is none. One who has left and isn't saved yet isn't in the game.
     /// </summary>
     public PlayerState? FindPlayer(string name) =>
         _players.FirstOrDefault(player => player.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
@@ -183,12 +183,13 @@ public sealed class WorldPopulation
         mob.RoomId = roomId;
     }
 
-    private void StopFightsOf(ICombatant leaver)
+    /// <summary>The character's fight stops, and so does everyone's fighting them.</summary>
+    public void StopFightsOf(ICombatant character)
     {
-        CombatCalculator.StopEveryoneFighting(leaver, _players.Concat<ICombatant>(Mobs));
-        if (leaver.Fighting != null)
+        CombatCalculator.StopEveryoneFighting(character, _players.Concat<ICombatant>(Mobs));
+        if (character.Fighting != null)
         {
-            CombatCalculator.StopFighting(leaver);
+            CombatCalculator.StopFighting(character);
         }
     }
 

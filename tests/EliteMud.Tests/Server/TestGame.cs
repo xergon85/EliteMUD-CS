@@ -96,7 +96,16 @@ internal sealed class TestGame : IDisposable
     {
         player.Context.End();
         _world.Population.Leave(player.Context.Player);
-        _services.GetRequiredService<ConnectionRegistry>().Remove(player.Context);
+        _services.GetRequiredService<ConnectionRegistry>().GoOffline(player.Context.Player);
+    }
+
+    /// <summary>That many game hours pass for the idle count, and for nothing else.</summary>
+    public void PassIdleHours(int hours)
+    {
+        for (var hour = 0; hour < hours; hour++)
+        {
+            _services.GetRequiredService<GameTickService>().ProcessIdle();
+        }
     }
 
     /// <summary>What the game tick does to fights: a round of each, then the mobs decide whom to attack.</summary>

@@ -63,7 +63,11 @@ internal static class CommandServiceCollectionExtensions
                 var handlers = provider.GetServices<ICommandHandler>();
                 return new CommandRouter(handlers, provider.GetRequiredService<AdminPolicy>());
             })
-            .AddSingleton<InputPulse>();
+            .AddSingleton<InputPulse>()
+
+            // Leaving the game, also for being idle
+            .AddSingleton<Departures>()
+            .AddSingleton<IdleCharacters>();
     }
 
     /// <summary>
