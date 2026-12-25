@@ -88,7 +88,7 @@ public class LevelDisplayTests
         _world.Population.Enter(other, other.RoomId);
         _world.Population.Enter(player, player.RoomId);
 
-        var view = new LookHandler(_world, Rules).Handle(player);
+        var view = new LookHandler(_world, Rules, TestCommand.EveryoneConnected).Handle(player);
 
         Assert.Equal("#CXergon#N the #wHuman#N Recruit is standing here.", Assert.Single(view.PlayerLines));
     }

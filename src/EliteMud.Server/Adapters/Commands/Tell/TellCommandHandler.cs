@@ -17,7 +17,7 @@ internal sealed class TellCommandHandler : ICommandHandler
     {
         _worldState = worldState;
         _output = output;
-        _tellHandler = new TellHandler();
+        _tellHandler = new TellHandler(output, new ActMessageService());
     }
 
     public async ValueTask<CommandOutcome> HandleAsync(

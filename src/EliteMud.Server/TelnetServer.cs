@@ -119,9 +119,10 @@ internal sealed class TelnetServer
     {
         _log.LogInformation("=== Server shutdown initiated ===");
         _log.LogInformation("Saving {Count} connected players...", _connectionRegistry.Count);
-        
-        // The shutdown ends every connection's reading, and a player's leaving tells them and saves them, once
-        var closing = Task.WhenAll(_openConnections.Keys);
+
+        // The shutdown ends every connection's reading, and a player's leaving tells them and saves them, once. Those
+        // without a connection have nobody to do that for them
+        var closing = Task.WhenAll(_openConnections.Keys.Append(LeaveLinklessAsync()));
         if (await Task.WhenAny(closing, Task.Delay(ShutdownTimeout)) != closing)
         {
             _log.LogWarning("Shutdown timeout reached, some players may not have been saved");
@@ -268,9 +269,7 @@ internal sealed class TelnetServer
                 var gameLine = await context.Session.ReadLineAsync(reading.Token);
                 if (gameLine is null)
                 {
-                    _log.LogInformation(
-                        "[Session {ConnectionId}] {Player} lost link", connectionId, context.Player.Name);
-                    break;
+                    break; // Client disconnected
                 }
 
                 context.Typed(gameLine);
@@ -288,9 +287,9 @@ internal sealed class TelnetServer
         {
             if (context is not null)
             {
-                // Whatever stopped the reading, nothing more the player typed may run while they leave
+                // Whatever stopped the reading, nothing more the player typed may run
                 context.End();
-                await LeaveAsync(context, shuttingDown: cancellationToken.IsCancellationRequested);
+                await EndInGameAsync(context, shutdown: cancellationToken);
                 context.Dispose();
             }
 
@@ -302,25 +301,30 @@ internal sealed class TelnetServer
 
     /// <summary>
     /// Gives the live character of this connection to it: whoever played them is told and disconnected, and the
-    /// character stays as they are. One who was leaving, and so in no room, comes back to theirs. The character may have
-    /// no connection. Under the gate. Legacy: interpreter.c:1460-1552
+    /// character stays as they are. One who was leaving, and so in no room, comes back to theirs. One who is linkless is
+    /// reconnected. Under the gate. Legacy: interpreter.c:1460-1552
     /// </summary>
     private void TakeOver(ConnectionContext context)
     {
         var player = context.Player;
         var old = _connectionRegistry.Find(player);
         _connectionRegistry.Add(context);
-        if (old is not null)
+        if (old is null)
         {
-            // One who quit has said goodbye already
-            if (!old.Ended.IsCancellationRequested)
-            {
-                old.Session.SendLine("This body has been usurped!");
-                old.Session.SendLine("Multiple login detected -- disconnecting.");
-            }
-
-            old.EndTakenOver();
+            _log.LogInformation("[Session {ConnectionId}] {Player} has reconnected", context.Id, player.Name);
+            context.Session.SendLine("Reconnecting.");
+            _act.ToNotChar(player, "$n has reconnected.");
+            return;
         }
+
+        // One who quit has said goodbye already
+        if (!old.Ended.IsCancellationRequested)
+        {
+            old.Session.SendLine("This body has been usurped!");
+            old.Session.SendLine("Multiple login detected -- disconnecting.");
+        }
+
+        old.EndTakenOver();
 
         if (!_worldState.Population.IsInGame(player))
         {
@@ -329,13 +333,83 @@ internal sealed class TelnetServer
 
         _log.LogInformation(
             "[Session {ConnectionId}] {Player} taken over from session {OldConnectionId}",
-            context.Id, player.Name, old?.Id);
+            context.Id, player.Name, old.Id);
         context.Session.SendLine("You take over your own body, already in use!");
         _act.ToNotChar(player, TakenOverInRoom);
     }
 
     private async Task LookAroundAsync(ConnectionContext context, CancellationToken cancellationToken) =>
         await _commandRouter.HandleAsync(new CommandRequest("look", null, null), context, cancellationToken);
+
+    /// <summary>
+    /// A connection in the game ends. The character leaves only if the player quit or the server shuts down; whatever
+    /// else ended it, they only lose the link. Decided under the gate, since a quit may still have been running when the
+    /// reading stopped.
+    /// </summary>
+    private async Task EndInGameAsync(ConnectionContext context, CancellationToken shutdown)
+    {
+        bool shuttingDown;
+        using (await _gate.EnterAsync(CancellationToken.None))
+        {
+            shuttingDown = shutdown.IsCancellationRequested;
+            if (!context.HasQuit && !shuttingDown)
+            {
+                LoseLink(context);
+                return;
+            }
+        }
+
+        await LeaveAsync(context, shuttingDown);
+    }
+
+    /// <summary>
+    /// The connection's character stays in the world, and in any fight, without a connection, and is saved. A connection
+    /// that was taken over leaves the character alone. Under the gate, so nobody waits for the save here; one that fails
+    /// is tried again by the tick. Legacy: comm.c:1378-1384
+    /// </summary>
+    private void LoseLink(ConnectionContext context)
+    {
+        var player = context.Player;
+        if (_connectionRegistry.Find(player) != context)
+        {
+            return;
+        }
+
+        _log.LogInformation("[Session {ConnectionId}] {Player} lost link", context.Id, player.Name);
+        _connectionRegistry.LoseLink(context);
+        var saving = _saveQueue.QueueSaveAndWaitAsync(player, CancellationToken.None);
+        _ = GameTickService.RetryIfFailedAsync(saving, player, _gate, _log);
+        _act.ToNotChar(player, "$n has lost $s link.");
+    }
+
+    /// <summary>
+    /// At a shutdown, everyone in the world without a connection leaves and is saved. After the shutdown has begun nobody
+    /// becomes linkless any more, so whoever does before this gets the gate is found here.
+    /// </summary>
+    private async Task LeaveLinklessAsync()
+    {
+        try
+        {
+            var saving = new List<Task<bool>>();
+            using (await _gate.EnterAsync(CancellationToken.None))
+            {
+                var population = _worldState.Population;
+                var linkless = population.Players.Where(player => _connectionRegistry.Find(player) is null).ToList();
+                foreach (var player in linkless)
+                {
+                    population.Leave(player);
+                    saving.Add(_saveQueue.QueueSaveAndWaitAsync(player, CancellationToken.None));
+                }
+            }
+
+            // Outside the gate, which the saves need. The queue logs a save that fails
+            await Task.WhenAll(saving);
+        }
+        catch (Exception ex)
+        {
+            _log.LogError(ex, "Error while saving the players without a connection");
+        }
+    }
 
     /// <summary>
     /// The connection's character leaves: out of the room and any fight at once, then saved, and only then offline. A

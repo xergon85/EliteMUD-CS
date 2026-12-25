@@ -81,7 +81,8 @@ internal sealed class InputPulse(
             }
             catch (Exception ex)
             {
-                // A command that fails ends the player's session
+                // A command that fails ends the connection. The player didn't choose to leave, so the character only
+                // loses the link
                 log.LogError(ex, "[Session {ConnectionId}] Error", connection.Id);
                 connection.End();
                 return null;
@@ -94,7 +95,7 @@ internal sealed class InputPulse(
             else if (outcome == CommandOutcome.Disconnect)
             {
                 log.LogInformation("[Session {ConnectionId}] {Player} quit", connection.Id, connection.Player.Name);
-                connection.End();
+                connection.Quit();
                 break;
             }
         }

@@ -133,7 +133,8 @@ public class PortalCommandTests : IDisposable
         connectionRegistry.Add(context);
         worldState.Population.Enter(player, player.RoomId);
 
-        var lookHandler = new LookCommandHandler(worldState, new MockScriptEngine(), RulesContent.Empty);
+        var lookHandler = new LookCommandHandler(
+            worldState, new MockScriptEngine(), RulesContent.Empty, new SessionCharacterOutput(connectionRegistry));
 
         return new TestEnvironment(
             new EnterCommandHandler(worldState, lookHandler, TestActMessenger.For(worldState, connectionRegistry)),

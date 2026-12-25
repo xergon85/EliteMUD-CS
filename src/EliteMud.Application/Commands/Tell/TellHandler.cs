@@ -1,10 +1,14 @@
 using EliteMud.Application.Commands.Shared;
+using EliteMud.Application.Session;
 using EliteMud.Game;
 
 namespace EliteMud.Application.Commands.Tell;
 
-public sealed class TellHandler
+public sealed class TellHandler(ICharacterOutput output, ActMessageService act)
 {
+    /// <summary>The answer to a tell or a reply to someone without a connection (act.comm.c:249, :287).</summary>
+    public const string Linkless = "$E's linkless at the moment.";
+
     public TellResult Handle(PlayerState sender, PlayerState? recipient, string? recipientName, string? message)
     {
         // Check if both recipient and message are provided
@@ -17,6 +21,11 @@ public sealed class TellHandler
         if (recipient == null)
         {
             return TellResult.Failed("No such player around.");
+        }
+
+        if (!output.IsConnected(recipient))
+        {
+            return TellResult.Failed(act.FormatMessage(Linkless, sender, victim: recipient).TrimEnd());
         }
 
         var trimmedMessage = message.Trim();

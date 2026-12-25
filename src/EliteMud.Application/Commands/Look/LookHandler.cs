@@ -1,5 +1,6 @@
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Progression;
+using EliteMud.Application.Session;
 using EliteMud.Application.World;
 using EliteMud.Game;
 
@@ -7,13 +8,18 @@ namespace EliteMud.Application.Commands.Look;
 
 public sealed class LookHandler
 {
+    /// <summary>After the name and title of a player without a connection (act.informative.c:417-418).</summary>
+    private const string Linkless = " (#Rlinkless#N)";
+
     private readonly RulesContent _rules;
     private readonly IWorldState _worldState;
+    private readonly ICharacterOutput _output;
 
-    public LookHandler(IWorldState worldState, RulesContent rules)
+    public LookHandler(IWorldState worldState, RulesContent rules, ICharacterOutput output)
     {
         _worldState = worldState;
         _rules = rules;
+        _output = output;
     }
 
     // Everyone else in the player's room, newest first as legacy lists them
@@ -66,7 +72,8 @@ public sealed class LookHandler
             // Legacy list_char_to_char: "#CName#N title is standing here." (positions other than standing: not yet)
             var title = PlayerProgression.DisplayTitle(otherPlayer, _rules);
             var name = string.IsNullOrEmpty(title) ? $"#C{otherPlayer.Name}#N" : $"#C{otherPlayer.Name}#N {title}";
-            playerLines.Add($"{name} is standing here.");
+            var linkless = _output.IsConnected(otherPlayer) ? string.Empty : Linkless;
+            playerLines.Add($"{name}{linkless} is standing here.");
         }
 
         return new RoomView(room.Name, room.Description, mobLines, objectLines, playerLines, BuildExitLine(room, player.RoomId));

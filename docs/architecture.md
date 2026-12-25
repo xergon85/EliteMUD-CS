@@ -305,7 +305,15 @@ takes over the live `PlayerState`: only its connection changes, and nothing is l
 Leaving is out of the room, save, then offline. Until the save is done the character is
 online but in no room, so code that wants someone in the world asks `WorldPopulation`, not
 `ConnectionRegistry`. A connection cleans up only while the character is still its own.
-An online character can't be deleted. Characters staying without a connection are
+An online character can't be deleted.
+
+A character leaves the game only when the player quits or the server shuts down
+([linkless](intents/44-linkless.md)). A connection that ends in any other way, a crash of our
+own code included, only loses the link: the character stays in the world and online, fights on
+and can die. A new way for a connection to end is therefore a lost link unless it is named as
+leaving. Whether someone has a connection is asked through `ICharacterOutput.IsConnected`, and
+only by what shows it to players, never by combat, affects, regeneration, mobs or death.
+The idle count and removing idle characters are
 [#69](https://github.com/xergon85/EliteMUD-CS/issues/69).
 
 Control can change without changing either character. Losing the connection

@@ -59,7 +59,8 @@ public sealed class SkillMessageSenderTests : IDisposable
         _sender = new SkillMessageSender(
             TestActMessenger.For(_world, connections),
             connections,
-            new LookCommandHandler(_world, new MockScriptEngine(), RulesContent.Empty));
+            new LookCommandHandler(
+                _world, new MockScriptEngine(), RulesContent.Empty, new SessionCharacterOutput(connections)));
     }
 
     public void Dispose()

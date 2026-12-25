@@ -88,7 +88,7 @@ public sealed class WorldPopulation
     }
 
     /// <summary>
-    /// A player leaves the game, e.g. quitting or losing their link. Their fight stops, and so does everyone's
+    /// A player leaves the game, e.g. quitting; one who loses their link stays. Their fight stops, and so does everyone's
     /// fighting them (legacy extract_char). Mobs still remember them: legacy forgets only on a kill. The player
     /// keeps their <see cref="PlayerState.RoomId"/> so a save after leaving still has it. Who they'd reply to is
     /// forgotten, so departed players don't keep each other alive in a chain (legacy frees the character).

@@ -199,7 +199,8 @@ public class RecallCommandTests : IDisposable
         var scriptEngine = new MockScriptEngine();
         
         // Create look handler (uses same world state)
-        var lookHandler = new LookCommandHandler(worldState, scriptEngine, RulesContent.Empty);
+        var lookHandler = new LookCommandHandler(
+            worldState, scriptEngine, RulesContent.Empty, new SessionCharacterOutput(connectionRegistry));
 
         // Create recall handler
         var handler = new RecallCommandHandler(worldState, lookHandler, TestActMessenger.For(worldState, connectionRegistry));

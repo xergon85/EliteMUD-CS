@@ -196,8 +196,8 @@ internal sealed class TelnetSession
         }
         catch (Exception ex) when (ex is IOException or ObjectDisposedException or SocketException)
         {
-            // The client can't receive any more. Drop the connection, so the read loop ends and the player leaves
-            // the game, instead of running commands whose replies go nowhere
+            // The client can't receive any more. Drop the connection, so the read loop ends and the character loses
+            // the link, instead of running commands whose replies go nowhere
             Abort();
         }
     }

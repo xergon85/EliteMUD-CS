@@ -11,6 +11,9 @@ namespace EliteMud.Tests.Commands;
 /// </summary>
 internal static class TestCommand
 {
+    /// <summary>For a command that asks who has a connection: everyone does.</summary>
+    public static ICharacterOutput EveryoneConnected => new Output();
+
     /// <summary>What the character is told, with the game's #X color codes and "\n" after each line.</summary>
     public static string Run(ICommand command, ICombatant actor, string? argument = null, ActMessenger? act = null)
     {

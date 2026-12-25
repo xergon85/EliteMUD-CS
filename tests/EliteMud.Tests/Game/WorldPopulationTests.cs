@@ -211,7 +211,8 @@ public class WorldPopulationTests
         Population.Enter(gone, Temple);
         Population.Leave(gone);
 
-        var who = TestCommand.Run(new WhoCommand(_world, RulesContent.Empty), Player(3, "Asker"));
+        var who = TestCommand.Run(
+            new WhoCommand(_world, RulesContent.Empty, TestCommand.EveryoneConnected), Player(3, "Asker"));
 
         Assert.Contains("Ingame", who);
         Assert.DoesNotContain("Gone", who);
