@@ -265,49 +265,21 @@ public class CombatCalculator
     /// - If HP > 0 and position is Sleeping/Resting/Sitting → force to Standing
     /// - If HP > 0 and position is Fighting/Standing → keep current position
     /// - If HP <= 0 → set to dying/dead positions
-    /// 
+    ///
     /// This prevents the bug where victims get stuck sitting/sleeping while fighting.
+    /// Only for someone being hit: <see cref="ICombatant.RestoreHitPoints"/> leaves a sleeper asleep.
     /// </summary>
     public void UpdatePosition(PlayerState character)
     {
-        if (character.HitPoints > 0)
+        // Legacy: if (GET_HIT(victim) > 0 && GET_POS(victim) > POS_STUNNED) return;
+        //         else if (GET_HIT(victim) > 0) GET_POS(victim) = POS_STANDING;
+        // Here only the fighting and the standing keep their position; the sleeping, resting and sitting get up too
+        if (character.HitPoints > 0 && character.Position >= Position.Fighting)
         {
-            // Still conscious - check if we need to auto-stand
-            // Legacy: if (GET_HIT(victim) > 0 && GET_POS(victim) > POS_STUNNED) return;
-            //         else if (GET_HIT(victim) > 0) GET_POS(victim) = POS_STANDING;
-            
-            if (character.Position > Position.Stunned && character.Position < Position.Fighting)
-            {
-                // Sleeping/Resting/Sitting → auto-stand when taking damage
-                character.Position = Position.Standing;
-            }
-            else if (character.Position >= Position.Fighting)
-            {
-                // Already Fighting or Standing → keep current position
-                return;
-            }
-            else
-            {
-                // Stunned or worse → stand up
-                character.Position = Position.Standing;
-            }
+            return;
         }
-        else if (character.HitPoints > -3)
-        {
-            character.Position = Position.Stunned;
-        }
-        else if (character.HitPoints > -6)
-        {
-            character.Position = Position.Incapacitated;
-        }
-        else if (character.HitPoints > -11)
-        {
-            character.Position = Position.MortallyWounded;
-        }
-        else
-        {
-            character.Position = Position.Dead;
-        }
+
+        character.Position = HitPointRules.PositionAt(character.HitPoints);
     }
 
     /// <summary>

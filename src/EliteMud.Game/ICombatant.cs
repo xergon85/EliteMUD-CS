@@ -26,7 +26,15 @@ public interface ICombatant
     /// Maximum hit points for this combatant.
     /// </summary>
     short MaxHitPoints { get; }
-    
+
+    /// <summary>
+    /// Gives hit points back, up to the maximum, and never takes any away. A player who is stunned or worse gets the
+    /// position their hit points now allow, never a worse one; anyone else keeps theirs, and so does a mob, which is
+    /// alive or dead. Whoever calls it tells those who should know if they regained consciousness.
+    /// </summary>
+    /// <param name="maximum">The effective maximum, gear and affects included</param>
+    RestoredHitPoints RestoreHitPoints(int amount, int maximum);
+
     /// <summary>
     /// Armor class (AC). Lower is better (harder to hit).
     /// Range: -100 to 100 (higher = worse armor, easier to hit)

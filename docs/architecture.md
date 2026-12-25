@@ -287,6 +287,15 @@ those that differ. Never call `Update` on a character the same context has read:
 a new ability row for a stored one. The server doesn't start on a database with characters
 from before these rows (`OldCharacters`).
 
+### A character gets up by itself
+
+The character keeps its hit points and position in step when hit points are restored
+([regain consciousness](intents/46-regain-consciousness.md)). Whatever restores them, a spell, the
+game hour or a potion one day, calls `ICombatant.RestoreHitPoints` with an amount and the effective
+maximum, and says nothing about position. It answers whether they came round, and the caller shows
+`RegainConsciousness.Messages`. Damage has its own rule, `CombatCalculator.UpdatePosition`, since a
+hit wakes a sleeper and a cure doesn't. `HitPointRules` holds the limits both use.
+
 ## Keep identity across time
 
 Each live character is an individual. Two guards spawned from one definition

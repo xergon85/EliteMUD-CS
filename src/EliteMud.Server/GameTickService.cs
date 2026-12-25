@@ -1,4 +1,5 @@
 using EliteMud.Application.Ai;
+using EliteMud.Application.Characters;
 using EliteMud.Application.Combat;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Session;
@@ -203,11 +204,19 @@ internal sealed class GameTickService
                 var effectiveMaxHP = _stats.Read<MaxHit>(player).Value;
                 var effectiveMaxMana = _stats.Read<MaxMana>(player).Value;
                 var effectiveMaxMove = _stats.Read<MaxMovement>(player).Value;
-                bool didRegen = RegenerationService.RegeneratePlayer(player, effectiveMaxHP, effectiveMaxMana, effectiveMaxMove);
-                
-                if (didRegen)
+                var regenerated = RegenerationService.RegeneratePlayer(player, effectiveMaxHP, effectiveMaxMana, effectiveMaxMove);
+
+                if (regenerated.Any)
                 {
                     playersRegenerated++;
+                }
+
+                if (regenerated.RegainedConsciousness)
+                {
+                    foreach (var message in RegainConsciousness.Messages(player))
+                    {
+                        _act.Send(player, message);
+                    }
                 }
             }
             catch (Exception ex)

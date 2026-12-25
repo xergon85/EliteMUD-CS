@@ -87,30 +87,26 @@ public sealed class RegenerationService
     /// Apply regeneration to a player's vitals.
     /// This should be called every PULSE_REGEN (every 60 seconds recommended).
     /// After regeneration, resets gain_count to 0.
-    /// Returns true if any regeneration occurred.
+    /// Returns whether any regeneration occurred, and whether it brought the player round.
     /// </summary>
-    public static bool RegeneratePlayer(PlayerState player, int effectiveMaxHP, int effectiveMaxMana, int effectiveMaxMove)
+    public static Regenerated RegeneratePlayer(PlayerState player, int effectiveMaxHP, int effectiveMaxMana, int effectiveMaxMove)
     {
         // Only regenerate if player is stunned or better (not dead/incap/mortally wounded)
         // Legacy: if (GET_POS(i) >= POS_STUNNED)
         if (player.Position < Position.Stunned)
         {
-            return false;  // Too wounded to regenerate
+            return default;  // Too wounded to regenerate
         }
         
-        bool anyChange = false;
-        
+        bool anyChange = player.HitPoints < effectiveMaxHP;
+
         // Calculate gains using accumulated gain_count
         int hitGain = CalculateHitPointGain(player, effectiveMaxHP);
         int manaGain = CalculateManaGain(player, effectiveMaxMana);
         int moveGain = CalculateMovementGain(player, effectiveMaxMove);
         
         // Apply HP regeneration (capped at effective max)
-        if (player.HitPoints < effectiveMaxHP)
-        {
-            player.HitPoints = (short)Math.Min(player.HitPoints + hitGain, effectiveMaxHP);
-            anyChange = true;
-        }
+        var restored = player.RestoreHitPoints(hitGain, effectiveMaxHP);
         
         // Apply mana regeneration (capped at effective max)
         if (player.Mana < effectiveMaxMana)
@@ -130,6 +126,11 @@ public sealed class RegenerationService
         // Legacy: i->specials.gain_count = 0 in point_update()
         player.GainCount = 0;
         
-        return anyChange;
+        return new Regenerated(anyChange, restored.RegainedConsciousness);
     }
 }
+
+/// <summary>What a game hour's regeneration did for a player.</summary>
+/// <param name="Any">Whether anything was below its maximum</param>
+/// <param name="RegainedConsciousness">Whether they were stunned, and are standing now</param>
+public readonly record struct Regenerated(bool Any, bool RegainedConsciousness);
