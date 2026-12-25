@@ -38,13 +38,17 @@ public sealed record RoomView(
     IReadOnlyList<string> PlayerLines,
     string ExitLine);
 
-public sealed record TellResult(bool Success, string Message, string? RecipientMessage, PlayerState? Recipient, bool IsHistoryRequest)
+/// <param name="Notice">What else the sender should know about the recipient, or null</param>
+public sealed record TellResult(
+    bool Success, string Message, string? RecipientMessage, PlayerState? Recipient, bool IsHistoryRequest,
+    string? Notice = null)
 {
     public static TellResult Failed(string message) => new(false, message, null, null, false);
 
-    public static TellResult Succeeded(string message, string recipientMessage, PlayerState recipient) =>
-        new(true, message, recipientMessage, recipient, false);
-    
+    public static TellResult Succeeded(
+        string message, string recipientMessage, PlayerState recipient, string? notice) =>
+        new(true, message, recipientMessage, recipient, false, notice);
+
     public static TellResult ShowHistory() => new(false, string.Empty, null, null, true);
 }
 

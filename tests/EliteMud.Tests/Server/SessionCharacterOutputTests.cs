@@ -49,7 +49,7 @@ public sealed class SessionCharacterOutputTests : IDisposable
     [Fact]
     public void APlayerWhoseConnectionIsGone_IsNotConnected_AndSeesNothing()
     {
-        _connections.Remove(_alice.Context);
+        _connections.GoOffline(_alice.Context.Player);
 
         _output.SendLine(_alice.Context.Player, "Anyone there?");
 

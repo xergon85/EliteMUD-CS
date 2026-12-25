@@ -325,6 +325,7 @@ public sealed class PlayerState : ICombatant
     private readonly List<ObjectInstance> _inventory = new();
     private readonly Dictionary<EquipmentSlot, ObjectInstance> _equipment = new();
     private readonly AffectList _affects = new();
+    private ICombatant? _fighting;
 
     public PlayerState(
         int id,
@@ -398,6 +399,24 @@ public sealed class PlayerState : ICombatant
     /// </summary>
     public bool SaveRequested { get; set; }
 
+    // ===== Idling =====
+    /// <summary>
+    /// Game hours since the player last did something, whether or not they have a connection. Legacy:
+    /// ch->specials.timer
+    /// </summary>
+    public int IdleHours { get; private set; }
+
+    public void PassIdleHour() => IdleHours++;
+
+    /// <summary>The player typed something, got a new connection, or began to fight.</summary>
+    public void StopIdling() => IdleHours = 0;
+
+    /// <summary>
+    /// The room they were pulled out of for being idle, and go back to when they type; null if they weren't. Never saved.
+    /// Legacy: ch->specials.was_in_room
+    /// </summary>
+    public int? RoomBeforeLimbo { get; set; }
+
     // ===== Core Abilities (Stats) =====
     public sbyte Strength { get; set; }
     public sbyte StrengthAdd { get; set; } // 0-100 if Strength == 18
@@ -426,8 +445,24 @@ public sealed class PlayerState : ICombatant
     public int BankGold { get; set; }
 
     // ===== Combat State =====
-    /// <summary>Who this character is fighting, or null (legacy ch->specials.fighting).</summary>
-    public ICombatant? Fighting { get; set; }
+    /// <summary>
+    /// Who this character is fighting, or null (legacy ch->specials.fighting). Going from nobody to someone, whoever
+    /// started it, starts the idle count again; another opponent instead of the one they have doesn't. Legacy:
+    /// set_fighting, fight.c:242
+    /// </summary>
+    public ICombatant? Fighting
+    {
+        get => _fighting;
+        set
+        {
+            if (_fighting is null && value is not null)
+            {
+                StopIdling();
+            }
+
+            _fighting = value;
+        }
+    }
     
     /// <summary>
     /// Position of the character (standing, fighting, sleeping, etc.)

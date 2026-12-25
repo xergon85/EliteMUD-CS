@@ -15,6 +15,7 @@ internal sealed class InputPulse(
     CommandRouter router,
     CommandCatalog catalog,
     GameStateGate gate,
+    IdleCharacters idle,
     ILogger<InputPulse> log)
 {
     private static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(100);
@@ -54,12 +55,12 @@ internal sealed class InputPulse(
     public async Task<CommandOutcome?> RunInputAsync(ConnectionContext connection, CancellationToken cancellationToken)
     {
         connection.Chain.Pulse();
-        IReadOnlyList<string> lines = connection.Player.CanAct()
+        IReadOnlyList<(string Line, bool Typed)> lines = connection.Player.CanAct()
             ? NextLine(connection) is { } next ? [next] : []
-            : connection.Input.TakeAll(line => !router.Waits(line, connection));
+            : connection.Input.TakeAll(line => !router.Waits(line, connection)).ConvertAll(line => (line, true));
 
         CommandOutcome? outcome = null;
-        foreach (var line in lines)
+        foreach (var (line, typed) in lines)
         {
             if (connection.Ended.IsCancellationRequested)
             {
@@ -68,6 +69,12 @@ internal sealed class InputPulse(
 
             try
             {
+                // Not for the rest of a chain, which two aliases that call each other keep going with nobody there
+                if (typed)
+                {
+                    idle.Typed(connection.Player);
+                }
+
                 outcome = await router.HandleLineAsync(line, connection, cancellationToken);
             }
             catch (FormulaEvaluationException ex)
@@ -106,14 +113,14 @@ internal sealed class InputPulse(
     /// <summary>
     /// A newly typed line, which throws away the rest of a chain, as in legacy; else the rest of the chain, if due.
     /// </summary>
-    private static string? NextLine(ConnectionContext connection)
+    private static (string Line, bool Typed)? NextLine(ConnectionContext connection)
     {
         if (connection.Input.TakeFirst() is { } typed)
         {
             connection.Chain.Typed();
-            return typed;
+            return (typed, true);
         }
 
-        return connection.Chain.TakeDue();
+        return connection.Chain.TakeDue() is { } rest ? (rest, false) : null;
     }
 }

@@ -403,17 +403,150 @@ public sealed class OneSessionTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task IfTheLeavingSaveFails_HeGoesOffline_AndCanLogInAgain()
+    public async Task IfTheLeavingSaveFails_HeStaysOnlineOutOfTheWorld_UntilTheTickHasSavedHim()
+    {
+        var thor = await QuitWhileSavingFailsAsync();
+        await InGameAsync(() =>
+        {
+            Assert.Empty(_world.Population.Players);
+            Assert.Empty(_world.Population.PlayersIn(1));
+            Assert.Null(_connections.Find(thor));
+            Assert.Same(thor, _connections.FindOnline(_thor));
+        });
+        var other = await LogInAsync("owner");
+        Assert.Contains(InTheGame, await DeleteAsync(other, "Thor"));
+        Assert.Equal(0, Stored(_thor).Gold);
+
+        _storage.SavingFails = false;
+        await InGameAsync(_tick.ProcessLeaving);
+        await EventuallyAsync(() => _connections.FindOnline(_thor) is null);
+        Assert.Equal(500, Stored(_thor).Gold);
+
+        await EnterAsync("owner", "Thor");
+        Assert.NotSame(thor, await PlayerAsync("Thor"));
+    }
+
+    [Fact]
+    public async Task BackWhileTheLeavingSaveFails_HeGetsTheLiveCharacter()
+    {
+        var thor = await QuitWhileSavingFailsAsync();
+
+        var b = await EnterAsync("owner", "Thor", Reconnecting);
+        await b.WaitForAsync(EntryHall);
+        await InGameAsync(() =>
+        {
+            Assert.Same(thor, Assert.Single(_world.Population.Players));
+            Assert.Same(thor, Assert.Single(_world.Population.PlayersIn(1)));
+            Assert.Equal(500, thor.Gold);
+
+            // Nobody is leaving any more, and he is saved as anyone in the game
+            _storage.SavingFails = false;
+            _tick.ProcessLeaving();
+            _tick.ProcessRequestedSaves(CancellationToken.None);
+        });
+        await EventuallyAsync(() => Stored(_thor).Gold == 500);
+        await InGameAsync(() => Assert.Same(thor, _connections.FindOnline(_thor)));
+    }
+
+    [Fact]
+    public async Task ALeavingSaveThatWorksOnceHeIsBack_DoesntTakeHimOffline()
+    {
+        var thor = await QuitWhileSavingFailsAsync();
+        _storage.SavingFails = false;
+        var held = _storage.Saving.Hold();
+        await InGameAsync(_tick.ProcessLeaving);
+        await held.Reached.WaitAsync(Timeout);
+
+        var b = await EnterAsync("owner", "Thor", Reconnecting);
+        held.Release();
+        await EventuallyAsync(() => _storage.Saved.Count == 1);
+        await b.SendAsync("say still here");
+        await b.WaitForAsync("You say, 'still here'");
+        await InGameAsync(() =>
+        {
+            Assert.Same(thor, Assert.Single(_world.Population.Players));
+            Assert.Same(thor, _connections.FindOnline(_thor));
+        });
+    }
+
+    [Fact]
+    public async Task BackWhileHeIsSaved_IfThatSaveThenFails_TheNextTickSavesHim()
     {
         var a = await EnterAsync("owner", "Thor");
-        _storage.SavingFails = true;
-
+        var thor = await PlayerAsync("Thor");
+        await InGameAsync(() => thor.Gold = 500);
+        var held = _storage.Saving.Hold();
         await a.SendAsync("quit");
-        await a.Closed.WaitAsync(Timeout);
+        await held.Reached.WaitAsync(Timeout);
 
-        await InGameAsync(() => Assert.Null(_connections.FindOnline(_thor)));
+        await EnterAsync("owner", "Thor", OwnBody);
+        _storage.SavingFails = true;
+        held.Release();
+        await EventuallyAsync(() => _storage.FailedSaves == 1);
+        Assert.Equal(0, Stored(_thor).Gold);
+
         _storage.SavingFails = false;
-        await EnterAsync("owner", "Thor");
+        await InGameAsync(() => _tick.ProcessRequestedSaves(CancellationToken.None));
+        await EventuallyAsync(() => Stored(_thor).Gold == 500);
+        await InGameAsync(() =>
+        {
+            Assert.Same(thor, Assert.Single(_world.Population.Players));
+            Assert.Same(thor, _connections.FindOnline(_thor));
+        });
+    }
+
+    /// <summary>Thor, with 500 gold, quits while no save works. His window says goodbye and closes. Returns him.</summary>
+    private async Task<PlayerState> QuitWhileSavingFailsAsync()
+    {
+        var window = await EnterAsync("owner", "Thor");
+        var thor = await PlayerAsync("Thor");
+        await InGameAsync(() => thor.Gold = 500);
+        _storage.SavingFails = true;
+        await window.SendAsync("quit");
+        await window.WaitForAsync("Goodbye!");
+        await window.Closed.WaitAsync(Timeout);
+        return thor;
+    }
+
+    // ===== The idle count (docs/intents/45-idle-and-leaving.md). This world's room 1 stands in for Limbo =====
+
+    [Fact]
+    public async Task AnIdlePlayer_ComesBackByTyping_AndIsDisconnectedAndSavedInTheEnd()
+    {
+        var a = await EnterAsync("owner", "Thor");
+        var thor = await PlayerAsync("Thor");
+        await InGameAsync(() =>
+        {
+            _world.Population.Move(thor, 2);
+            thor.Gold = 500;
+            PassIdleHours(9);
+            Assert.Equal(1, thor.RoomId);
+        });
+        await a.WaitForAsync("You have been idle, and are pulled into a void.");
+        await a.SendAsync("look");
+        await a.WaitForAsync("The Training Yard");
+
+        await InGameAsync(() =>
+        {
+            Assert.Equal(2, thor.RoomId);
+            PassIdleHours(25);
+            Assert.Empty(_world.Population.Players);
+        });
+        await a.Closed.WaitAsync(Timeout);
+        await InGameAsync(() =>
+        {
+            Assert.Null(_connections.FindOnline(_thor));
+            Assert.Equal(0, _connections.Count);
+        });
+        Assert.Equal((500, 1), (Stored(_thor).Gold, Stored(_thor).RoomId));
+    }
+
+    private void PassIdleHours(int hours)
+    {
+        for (var hour = 0; hour < hours; hour++)
+        {
+            _tick.ProcessIdle();
+        }
     }
 
     /// <summary>
@@ -709,14 +842,43 @@ public sealed class OneSessionTests : IAsyncLifetime
     {
         var freya = await EnterAsync("watcher", "Freya");
         var thor = await LoseThorsLinkAsync();
-        await InGameAsync(() => thor.Gold = 500);
+        await InGameAsync(() =>
+        {
+            // In Limbo at that moment, from the yard
+            _world.Population.Move(thor, 2);
+            PassIdleHours(9);
+            thor.Gold = 500;
+        });
 
         _shutdown.Cancel();
         await _running.WaitAsync(Timeout);
 
-        Assert.Equal(500, Stored(_thor).Gold);
+        Assert.Equal((500, 1), (Stored(_thor).Gold, Stored(_thor).RoomId));
         await freya.WaitForAsync("SERVER SHUTTING DOWN");
         await freya.WaitForAsync("Your character has been saved.");
+        await InGameAsync(() =>
+        {
+            Assert.Null(_connections.FindOnline(_thor));
+            Assert.Equal(0, _connections.Count);
+            Assert.Empty(_world.Population.Players);
+        });
+    }
+
+    /// <summary>Within the 5 seconds a save that failed is tried again, also of one who had left before.</summary>
+    [Fact]
+    public async Task AShutdown_TriesAFailedSaveAgain()
+    {
+        var thor = await QuitWhileSavingFailsAsync();
+        var freya = await EnterAsync("watcher", "Freya");
+
+        _shutdown.Cancel();
+        await freya.WaitForAsync("SERVER SHUTTING DOWN");
+        _storage.SavingFails = false;
+        await _running.WaitAsync(Timeout);
+
+        await freya.WaitForAsync("Your character has been saved.");
+        Assert.Equal(500, Stored(_thor).Gold);
+        await InGameAsync(() => Assert.Null(_connections.FindOnline(thor.Id)));
     }
 
     [Fact]
@@ -1072,6 +1234,7 @@ public sealed class OneSessionTests : IAsyncLifetime
     {
         private readonly ConcurrentQueue<int> _saved = new();
         private volatile bool _savingFails;
+        private int _failedSaves;
 
         public HoldPoint Saving { get; } = new();
 
@@ -1089,6 +1252,10 @@ public sealed class OneSessionTests : IAsyncLifetime
         public IReadOnlyList<int> Saved => _saved.ToList();
 
         public void HasSaved(int characterId) => _saved.Enqueue(characterId);
+
+        public int FailedSaves => Volatile.Read(ref _failedSaves);
+
+        public void HasFailed() => Interlocked.Increment(ref _failedSaves);
 
         public void ReleaseAll()
         {
@@ -1152,6 +1319,7 @@ public sealed class OneSessionTests : IAsyncLifetime
             await storage.Saving.PassAsync();
             if (storage.SavingFails)
             {
+                storage.HasFailed();
                 throw new IOException("The disk is full");
             }
 
