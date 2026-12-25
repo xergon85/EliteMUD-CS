@@ -1,3 +1,4 @@
+using EliteMud.Application.Characters;
 using EliteMud.Application.Formulas;
 using EliteMud.Application.Skills;
 using EliteMud.Application.Stats;
@@ -10,8 +11,8 @@ namespace EliteMud.Application.Effects;
 /// <summary>Restore this many hit points: what a heal comes to for one use.</summary>
 public readonly record struct Heal(int Amount);
 
-/// <summary>The hit points a heal restored.</summary>
-public readonly record struct Healed(int Restored);
+/// <summary>The hit points a heal restored, and whether they got someone who was stunned or worse on their feet.</summary>
+public readonly record struct Healed(int Restored, bool RegainedConsciousness = false);
 
 /// <summary><c>heal</c> in the content (legacy mag_points, magic.c:415).</summary>
 public sealed class HealEffect : EffectKind<FriendlyUse, Heal, Healed>
@@ -31,7 +32,7 @@ public sealed class HealEffect : EffectKind<FriendlyUse, Heal, Healed>
     protected override IEnumerable<SkillMessage> Tell(Healed healed, FriendlyUse use, EffectOwner owner)
     {
         var (name, target) = (owner.Name, use.Target);
-        return target == use.Actor
+        SkillMessage[] heal = target == use.Actor
             ?
             [
                 new(SkillMessageTarget.Actor,
@@ -46,6 +47,9 @@ public sealed class HealEffect : EffectKind<FriendlyUse, Heal, Healed>
                     $"$n casts $t on you, healing you for {healed.Restored} hit points.", target, name),
                 new(SkillMessageTarget.Others, "$n casts $t on $N.", target, name)
             ];
+        return healed.RegainedConsciousness
+            ? heal.Concat(RegainConsciousness.Messages(use.Actor, target))
+            : heal;
     }
 }
 
@@ -53,17 +57,12 @@ public sealed class HealEffect : EffectKind<FriendlyUse, Heal, Healed>
 public sealed class HealHandler(EffectiveStats stats) : IEffectHandler<FriendlyUse, Heal, Healed>
 {
     /// <summary>
-    /// Heals the target up to their maximum. A heal never takes hit points away: below 0 it restores nothing, since
-    /// hurting someone takes an attack, and a target above their maximum, as after changing out of regeneration gear,
-    /// keeps what they have.
+    /// Heals the target up to their maximum. What that does to them, <see cref="ICombatant.RestoreHitPoints"/> decides:
+    /// it never takes hit points away, since hurting someone takes an attack.
     /// </summary>
     public Healed Apply(Heal heal, FriendlyUse use)
     {
-        var target = use.Target;
-        // A mob's maximum can be more than hit points can hold
-        var maximum = Math.Min(stats.Read<MaxHit>(target).Value, short.MaxValue);
-        var before = target.HitPoints;
-        target.HitPoints = (short)Math.Max(before, Math.Min((long)before + Math.Max(heal.Amount, 0), maximum));
-        return new Healed(target.HitPoints - before);
+        var restored = use.Target.RestoreHitPoints(heal.Amount, stats.Read<MaxHit>(use.Target).Value);
+        return new Healed(restored.Amount, restored.RegainedConsciousness);
     }
 }

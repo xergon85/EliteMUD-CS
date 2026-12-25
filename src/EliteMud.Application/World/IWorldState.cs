@@ -113,6 +113,15 @@ public sealed class MobInstance : ICombatant
     public string Name => Definition.ShortDescription;
     public short HitPoints { get; set; } // Current HP
     public short MaxHitPoints => (short)Math.Min(Definition.MaxHitPoints, short.MaxValue);
+
+    /// <summary>A mob keeps its position: it is alive or dead, never dying.</summary>
+    public RestoredHitPoints RestoreHitPoints(int amount, int maximum)
+    {
+        var before = HitPoints;
+        HitPoints = HitPointRules.Restore(before, amount, maximum);
+        return new RestoredHitPoints(HitPoints - before, RegainedConsciousness: false);
+    }
+
     public short ArmorClass => (short)Math.Clamp(Definition.ArmorClass, short.MinValue, short.MaxValue);
     public byte Level => (byte)Math.Min(Definition.Level, byte.MaxValue);
     public int Experience { get; set; }

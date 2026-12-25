@@ -434,6 +434,21 @@ public sealed class PlayerState : ICombatant
     public short Movement { get; set; }
     public short MaxMovement { get; set; }
 
+    public RestoredHitPoints RestoreHitPoints(int amount, int maximum)
+    {
+        var before = HitPoints;
+        HitPoints = HitPointRules.Restore(before, amount, maximum);
+
+        var wasDown = Position <= Position.Stunned;
+        if (wasDown)
+        {
+            var allowed = HitPointRules.PositionAt(HitPoints);
+            Position = allowed > Position ? allowed : Position;
+        }
+
+        return new RestoredHitPoints(HitPoints - before, wasDown && Position == Position.Standing);
+    }
+
     // ===== Combat Stats =====
     public short ArmorClass { get; set; } // -100 to 100 (higher = worse)
     public sbyte Hitroll { get; set; }    // Bonus to hit

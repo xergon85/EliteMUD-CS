@@ -159,16 +159,11 @@ positions agree with `magic.c:125–339,415–459,526–544` and
 
 ### Healing and recovery
 
-**Likely gameplay bug.** Cure Light and Cure Critic restore HP without updating
-position. Legacy calls `update_pos` after healing (`magic.c:461–464`,
-`fight.c:159–190`). In the port, `Effects/Heal.cs` writes HP and reports the
-amount. The position update in the combat damage path doesn't run for a cure.
-
-Try a player incapacitated at −3 HP. Restore 5 HP. Legacy returns them to
-standing at 2 HP. Check the recipient's next command in the port. Also try
-−6 → −4 (still incapacitated), a seated recipient who should stay seated and
-a mob. Reusing the damage path unchanged would stand a seated player.
-Keep the rule in character recovery so a new healing spell needs no special case.
+**Fixed since the comparison.** Cure Light and Cure Critic restored HP without
+updating position, where legacy calls `update_pos` after healing (`magic.c:461–464`,
+`fight.c:159–190`). The character now keeps the two in step whenever HP is
+restored, so a new healing spell needs no special case
+([regain consciousness](../intents/46-regain-consciousness.md)).
 
 ### Class data and improvement
 
