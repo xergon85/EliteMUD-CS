@@ -66,7 +66,8 @@ public static class CharacterMapper
             Charisma = (sbyte)character.Charisma,
             
             // Vitals
-            HitPoints = (short)character.HitPoints,
+            // Nobody enters the game dying or stunned, since they enter it standing (legacy reset_char, db.c:3082)
+            HitPoints = (short)Math.Max(1, character.HitPoints),
             MaxHitPoints = (short)character.MaxHitPoints,
             Mana = (short)character.Mana,
             MaxMana = (short)character.MaxMana,

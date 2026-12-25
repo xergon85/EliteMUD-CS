@@ -29,7 +29,12 @@ public sealed class ActMessenger
     /// To whoever a combat result's message is meant for. <see cref="SkillMessageTarget.VictimLooks"/> is no act
     /// message: the caller shows the victim their room.
     /// </summary>
-    public void Send(ICombatant actor, SkillMessage message)
+    public void Send(ICombatant actor, SkillMessage message) => Send(actor, message, actor.RoomId);
+
+    /// <summary>
+    /// The same, where the room is the one it happened in: someone who died of it is in the temple by now.
+    /// </summary>
+    public void Send(ICombatant actor, SkillMessage message, int roomId)
     {
         switch (message.Target)
         {
@@ -43,11 +48,13 @@ public sealed class ActMessenger
                 break;
 
             case SkillMessageTarget.Room:
-                ToRoom(actor, message.Template, message.Victim, textArg: message.Text);
+                ShowEach(_world.Population.PlayersIn(roomId),
+                    message.Template, actor, message.Victim, obj: null, message.Text);
                 break;
 
             case SkillMessageTarget.Others:
-                ToNotVict(actor, message.Template, message.Victim, textArg: message.Text);
+                ShowEach(AllBut(actor, message.Victim, roomId),
+                    message.Template, actor, message.Victim, obj: null, message.Text);
                 break;
         }
     }
@@ -74,13 +81,8 @@ public sealed class ActMessenger
 
     /// <summary>To everyone in the actor's room, the actor included.</summary>
     public void ToRoom(
-        ICombatant actor, string message, object? victim = null, ObjectDefinition? obj = null, string? textArg = null)
-    {
-        foreach (var viewer in ViewersOf(actor))
-        {
-            Show(viewer, message, actor, victim, obj, textArg);
-        }
-    }
+        ICombatant actor, string message, object? victim = null, ObjectDefinition? obj = null, string? textArg = null) =>
+        ShowEach(ViewersOf(actor), message, actor, victim, obj, textArg);
 
     /// <summary>To everyone in the actor's room but the actor.</summary>
     public void ToNotChar(
@@ -94,13 +96,8 @@ public sealed class ActMessenger
 
     /// <summary>To everyone in the actor's room but the actor and the victim.</summary>
     public void ToNotVict(
-        ICombatant actor, string message, object? victim = null, ObjectDefinition? obj = null, string? textArg = null)
-    {
-        foreach (var viewer in ViewersOf(actor).Where(viewer => viewer != actor && viewer != victim))
-        {
-            Show(viewer, message, actor, victim, obj, textArg);
-        }
-    }
+        ICombatant actor, string message, object? victim = null, ObjectDefinition? obj = null, string? textArg = null) =>
+        ShowEach(AllBut(actor, victim, actor.RoomId), message, actor, victim, obj, textArg);
 
     /// <summary>A line as it is, without substitutions, to everyone in the actor's room but the actor.</summary>
     public void BroadcastToRoom(ICombatant actor, string line)
@@ -121,6 +118,19 @@ public sealed class ActMessenger
     }
 
     private IReadOnlyList<PlayerState> ViewersOf(ICombatant actor) => _world.Population.PlayersIn(actor.RoomId);
+
+    private IEnumerable<PlayerState> AllBut(ICombatant actor, object? victim, int roomId) =>
+        _world.Population.PlayersIn(roomId).Where(viewer => viewer != actor && viewer != victim);
+
+    private void ShowEach(
+        IEnumerable<PlayerState> viewers, string message, ICombatant actor, object? victim, ObjectDefinition? obj,
+        string? textArg)
+    {
+        foreach (var viewer in viewers)
+        {
+            Show(viewer, message, actor, victim, obj, textArg);
+        }
+    }
 
     private void Show(
         PlayerState viewer, string message, ICombatant actor, object? victim, ObjectDefinition? obj, string? textArg) =>

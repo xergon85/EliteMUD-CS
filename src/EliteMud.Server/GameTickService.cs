@@ -27,6 +27,7 @@ internal sealed class GameTickService
     private readonly IServiceProvider _serviceProvider;
     private readonly IWorldState _worldState;
     private readonly CombatRound _combatRound;
+    private readonly CombatDamage _damage;
     private readonly EffectiveStats _stats;
     private readonly SkillMessageSender _messageSender;
     private readonly CharacterSaveQueue _saveQueue;
@@ -52,6 +53,7 @@ internal sealed class GameTickService
         IServiceProvider serviceProvider,
         IWorldState worldState,
         CombatRound combatRound,
+        CombatDamage damage,
         EffectiveStats stats,
         SkillMessageSender messageSender,
         CharacterSaveQueue saveQueue,
@@ -70,6 +72,7 @@ internal sealed class GameTickService
         _serviceProvider = serviceProvider;
         _worldState = worldState;
         _combatRound = combatRound;
+        _damage = damage;
         _stats = stats;
         _messageSender = messageSender;
         _saveQueue = saveQueue;
@@ -185,6 +188,10 @@ internal sealed class GameTickService
         }
     }
 
+    /// <summary>
+    /// One game hour of every player's body: the dying bleed, and everyone else recovers, never both in the same hour.
+    /// Legacy: point_update(), limits.c:592-610
+    /// </summary>
     internal void ProcessRegeneration()
     {
         var players = _worldState.Population.Players.ToList();
@@ -200,6 +207,12 @@ internal sealed class GameTickService
         {
             try
             {
+                if (Dying.Is(player))
+                {
+                    Bleed(player);
+                    continue;
+                }
+
                 // Apply regeneration
                 var effectiveMaxHP = _stats.Read<MaxHit>(player).Value;
                 var effectiveMaxMana = _stats.Read<MaxMana>(player).Value;
@@ -230,6 +243,17 @@ internal sealed class GameTickService
             _log.LogDebug(
                 "[Regen] Tick #{Tick}: {Regenerated}/{Players} players regenerated",
                 _tickCount, playersRegenerated, players.Count);
+        }
+    }
+
+    /// <summary>A dying player loses hit points instead of recovering, and may die of it.</summary>
+    private void Bleed(PlayerState player)
+    {
+        var room = player.RoomId; // a death moves them
+        var outcome = _damage.HurtSelf(player, player.Position == Position.MortallyWounded ? 2 : 1);
+        foreach (var message in Dying.HourMessages(outcome.VictimDied).Concat(outcome.Messages))
+        {
+            _act.Send(player, message, room);
         }
     }
 

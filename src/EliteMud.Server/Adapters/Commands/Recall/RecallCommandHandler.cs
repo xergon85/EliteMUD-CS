@@ -1,3 +1,4 @@
+using EliteMud.Application.Combat;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Progression;
 using EliteMud.Application.World;
@@ -65,6 +66,14 @@ internal sealed class RecallCommandHandler : ICommandHandler
             return CommandOutcome.Continue;
         }
         
+        // Legacy asks for standing (interpreter.c:213). Those in a fight have had their answer, so what is left between
+        // that and standing is a fighting position without an opponent, which is put right below
+        if (PositionCheck.WhyNot(player, Position.Fighting) is { } notOnTheirFeet)
+        {
+            await context.Session.SendLineAsync(notOnTheirFeet, cancellationToken);
+            return CommandOutcome.Continue;
+        }
+
         // Messages to room before leaving
         _act.BroadcastToRoom(context.Player, $"{player.Name} seeks deep into prayer.");
         

@@ -1,3 +1,4 @@
+using EliteMud.Application.Characters;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Session;
 using EliteMud.Application.World;
@@ -80,7 +81,8 @@ internal sealed class IdleCharacters(
             return;
         }
 
-        if (player.IdleHours > HoursBeforeLeaving)
+        // The dying stay until they are helped or dead: logging in again would have them standing
+        if (player.IdleHours > HoursBeforeLeaving && !Dying.Is(player))
         {
             LeaveTheGame(player);
         }

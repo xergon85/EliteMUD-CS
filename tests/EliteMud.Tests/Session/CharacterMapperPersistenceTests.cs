@@ -88,6 +88,28 @@ public class CharacterMapperPersistenceTests : IDisposable
         Assert.Null(player.Fighting);
     }
 
+    /// <summary>
+    /// Saved while dying, e.g. at a shutdown, they come back with 1 hit point (legacy reset_char, db.c:3082). Mana and
+    /// movement are as they were saved.
+    /// </summary>
+    [Theory]
+    [InlineData(-4, 1)]
+    [InlineData(0, 1)]
+    [InlineData(1, 1)]
+    [InlineData(57, 57)]
+    public void Load_AfterBeingSavedDying_GivesOneHitPoint(short saved, short loaded)
+    {
+        var character = CreateCharacter("TestPlayer", accountId: 1);
+        var before = CharacterMapper.ToPlayerState(character, _worldState, TestAffects.Definitions, NullLogger.Instance);
+        (before.HitPoints, before.Mana, before.Movement) = (saved, 0, 0);
+        CharacterMapper.UpdateCharacterFromPlayerState(character, before);
+
+        var player = CharacterMapper.ToPlayerState(character, _worldState, TestAffects.Definitions, NullLogger.Instance);
+
+        Assert.Equal((loaded, Position.Standing), (player.HitPoints, player.Position));
+        Assert.Equal((0, 0), (player.Mana, player.Movement));
+    }
+
     [Fact]
     public void Load_GivesThePlayerTheIdOfTheSavedCharacter()
     {
