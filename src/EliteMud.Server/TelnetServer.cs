@@ -360,7 +360,7 @@ internal sealed class TelnetServer
                 }
 
                 _worldState.Population.Leave(context.Player);
-                saving = _saveQueue.QueueSaveAndWaitAsync(context.Player,CancellationToken.None);
+                saving = _saveQueue.QueueSaveAndWaitAsync(context.Player, CancellationToken.None);
             }
 
             // Outside the gate, which the save needs. The queue logs a save that fails. Once taken over, the character is

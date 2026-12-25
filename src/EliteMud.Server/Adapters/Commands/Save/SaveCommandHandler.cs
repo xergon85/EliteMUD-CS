@@ -23,7 +23,7 @@ internal sealed class SaveCommandHandler : ICommandHandler
         CancellationToken cancellationToken)
     {
         var session = context.Session;
-        var saved = _saveQueue.QueueSaveAndWaitAsync(context.Player,cancellationToken);
+        var saved = _saveQueue.QueueSaveAndWaitAsync(context.Player, cancellationToken);
 
         _ = saved.ContinueWith(
             task =>
