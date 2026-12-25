@@ -93,7 +93,7 @@ public sealed class MeadowWardTests : IDisposable
 
         var log = new FakeLogger();
         var loaded = CharacterMapper.ToPlayerState(
-            character, 8, _fixture.World, AffectDefinitions.Of(game.Service<SpellRegistry>()), log);
+            character, _fixture.World, AffectDefinitions.Of(game.Service<SpellRegistry>()), log);
         var back = _fixture.Join(game, loaded);
         Assert.Empty(log.Collector.GetSnapshot());
         Assert.Equal((3, 2), (_stats.Breakdown<Damroll>(loaded).Affects, _stats.Breakdown<Hitroll>(loaded).Affects));

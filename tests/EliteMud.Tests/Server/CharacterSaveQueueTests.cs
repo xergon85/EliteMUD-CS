@@ -71,7 +71,8 @@ public sealed class CharacterSaveQueueTests : IDisposable
     [Fact]
     public async Task ASaveThatFails_IsLoggedAsAnError_AndTheNextIsStillSaved()
     {
-        Assert.False(await _queue.QueueSaveAndWaitAsync(_characterId, null!));
+        // The database refuses a character without a race
+        Assert.False(await _queue.QueueSaveAndWaitAsync(new PlayerState(_characterId, "Tester", 3001, race: null!)));
 
         var error = Assert.Single(_log.Collector.GetSnapshot());
         Assert.Equal(LogLevel.Error, error.Level);
@@ -79,7 +80,7 @@ public sealed class CharacterSaveQueueTests : IDisposable
         Assert.NotNull(error.Exception);
 
         var player = new PlayerState(_characterId, "Tester", 3001, level: 2, "warrior", "human", sex: 1);
-        Assert.True(await _queue.QueueSaveAndWaitAsync(_characterId, player));
+        Assert.True(await _queue.QueueSaveAndWaitAsync(player));
         Assert.Equal(2, StoredLevel());
     }
 
@@ -87,11 +88,11 @@ public sealed class CharacterSaveQueueTests : IDisposable
     public async Task ChangeRightAfterASave_IsStillSaved()
     {
         var player = new PlayerState(_characterId, "Tester", 3001, level: 1, "warrior", "human", sex: 1);
-        Assert.True(await _queue.QueueSaveAndWaitAsync(_characterId, player));
+        Assert.True(await _queue.QueueSaveAndWaitAsync(player));
 
         // e.g. a level-up just after an autosave: within the old 2-second window, which used to drop it
         player.Level = 2;
-        Assert.True(await _queue.QueueSaveAndWaitAsync(_characterId, player));
+        Assert.True(await _queue.QueueSaveAndWaitAsync(player));
 
         Assert.Equal(2, StoredLevel());
     }
@@ -105,7 +106,7 @@ public sealed class CharacterSaveQueueTests : IDisposable
 
         using (await _gate.EnterAsync(CancellationToken.None))
         {
-            saved = _queue.QueueSaveAndWaitAsync(_characterId, player);
+            saved = _queue.QueueSaveAndWaitAsync(player);
             await Task.Delay(200);
             Assert.False(saved.IsCompleted);
             player.Level = 3; // still the game's turn: this change is part of the save
@@ -124,7 +125,7 @@ public sealed class CharacterSaveQueueTests : IDisposable
     {
         var player = new PlayerState(_characterId, "Tester", 3001, level: 1, "warrior", "human", sex: 1);
         using var connection = new TestConnection(1, player);
-        var context = new ConnectionContext(1, connection.Context.Session, player, _characterId, "test");
+        var context = new ConnectionContext(1, connection.Context.Session, player, "test");
         var save = new SaveCommandHandler(_queue);
 
         using (await _gate.EnterAsync(CancellationToken.None))
@@ -148,7 +149,7 @@ public sealed class CharacterSaveQueueTests : IDisposable
     {
         var player = new PlayerState(_characterId, "Tester", 3001, level: 1, "warrior", "human", sex: 1);
         using var connection = new TestConnection(1, player);
-        var context = new ConnectionContext(1, connection.Context.Session, player, _characterId, "test");
+        var context = new ConnectionContext(1, connection.Context.Session, player, "test");
         using var shutdown = new CancellationTokenSource();
         shutdown.Cancel();
 
@@ -192,14 +193,14 @@ public sealed class CharacterSaveQueueTests : IDisposable
 
         using (await _gate.EnterAsync(CancellationToken.None))
         {
-            running = queue.QueueSaveAndWaitAsync(_characterId, player);
-            waiting = queue.QueueSaveAndWaitAsync(_characterId, player);
+            running = queue.QueueSaveAndWaitAsync(player);
+            waiting = queue.QueueSaveAndWaitAsync(player);
             queue.Dispose();
         }
 
         Assert.False(await running.WaitAsync(TimeSpan.FromSeconds(5)));
         Assert.False(await waiting.WaitAsync(TimeSpan.FromSeconds(5)));
-        await Assert.ThrowsAnyAsync<Exception>(() => queue.QueueSaveAndWaitAsync(_characterId, player));
+        await Assert.ThrowsAnyAsync<Exception>(() => queue.QueueSaveAndWaitAsync(player));
     }
 
     private int StoredLevel()

@@ -295,6 +295,11 @@ character ID across logout and login. A replacement guard starts with no
 such memory. Reconnecting before extraction restores control of the same
 live character, including changes made while linkless.
 
+`PlayerState.Id` is the saved character's ID ([character ID](intents/43-character-id.md)), and
+anything that remembers a player stores that. The connection's number stays in Server, for the
+log. Saving belongs to the character: the save queue takes the player and nothing else, and the
+tick saves the players in `WorldPopulation`, whether or not they have a connection.
+
 A character is in the game once ([one session](intents/38-one-session.md)). A new login
 takes over the live `PlayerState`: only its connection changes, and nothing is loaded.
 Leaving is out of the room, save, then offline. Until the save is done the character is

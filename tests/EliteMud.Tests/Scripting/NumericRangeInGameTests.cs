@@ -318,7 +318,6 @@ public sealed class NumericRangeInGameTests : IDisposable
             .AddDbContext<EliteMudDbContext>(options => options.UseSqlite(connection))
             .AddScoped<ICharacterRepository, CharacterRepository>()
             .BuildServiceProvider();
-        int id;
         using (var scope = services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<EliteMudDbContext>();
@@ -327,20 +326,19 @@ public sealed class NumericRangeInGameTests : IDisposable
             db.Accounts.Add(account);
             db.SaveChanges();
             var character = BuffFixture.Character(null);
-            (character.CharacterId, character.AccountId) = (0, account.AccountId);
+            (character.CharacterId, character.AccountId) = (player.Id, account.AccountId);
             db.Characters.Add(character);
             db.SaveChanges();
-            id = character.CharacterId;
         }
 
         using (var queue = new CharacterSaveQueue(services, new GameStateGate(), NullLogger<CharacterSaveQueue>.Instance))
         {
-            Assert.True(await queue.QueueSaveAndWaitAsync(id, player));
+            Assert.True(await queue.QueueSaveAndWaitAsync(player));
         }
 
         using var load = services.CreateScope();
-        var stored = await load.ServiceProvider.GetRequiredService<ICharacterRepository>().GetByIdAsync(id);
-        return CharacterMapper.ToPlayerState(stored!, 2, _fixture.World, TestAffects.Definitions, NullLogger.Instance);
+        var stored = await load.ServiceProvider.GetRequiredService<ICharacterRepository>().GetByIdAsync(player.Id);
+        return CharacterMapper.ToPlayerState(stored!, _fixture.World, TestAffects.Definitions, NullLogger.Instance);
     }
 
     private sealed record Progress(

@@ -259,7 +259,7 @@ public sealed class ArmorAndBlessTests : IDisposable
         CharacterMapper.UpdateCharacterFromPlayerState(character, caster.Context.Player);
         character.Level = 10;
 
-        var restored = CharacterMapper.ToPlayerState(character, 9, _fixture.World,
+        var restored = CharacterMapper.ToPlayerState(character, _fixture.World,
             AffectDefinitions.Of(game.Service<SpellRegistry>()), new FakeLogger());
 
         Assert.Equal(10, restored.Level);
@@ -291,7 +291,7 @@ public sealed class ArmorAndBlessTests : IDisposable
 
         var character = BuffFixture.Character(null);
         CharacterMapper.UpdateCharacterFromPlayerState(character, caster.Context.Player);
-        var restored = CharacterMapper.ToPlayerState(character, 9, _fixture.World,
+        var restored = CharacterMapper.ToPlayerState(character, _fixture.World,
             AffectDefinitions.Of(game.Service<SpellRegistry>()), new FakeLogger());
 
         Assert.Equal(7, restored.Affects[0].DurationHours);

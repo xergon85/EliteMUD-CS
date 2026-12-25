@@ -954,7 +954,7 @@ public sealed class SpellValidationTests : IDisposable
             new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
 
     private PlayerState Load(EliteMud.Data.Entities.Character character, TestGame game) => CharacterMapper.ToPlayerState(
-        character, 7, _fixture.World, AffectDefinitions.Of(game.Service<SpellRegistry>()), new FakeLogger());
+        character, _fixture.World, AffectDefinitions.Of(game.Service<SpellRegistry>()), new FakeLogger());
 
     /// <summary>Sets a value at a path such as "classRestrictions[0].minLevel".</summary>
     private static void Set(JsonObject spell, string path, JsonNode? value)

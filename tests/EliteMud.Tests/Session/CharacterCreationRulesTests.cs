@@ -148,7 +148,7 @@ public sealed class CharacterCreationRulesTests : IDisposable
         Assert.Equal("ranger", character.CharacterClass);
         Assert.DoesNotContain(character.Abilities, row => row.Number == 334);
 
-        var player = CharacterMapper.ToPlayerState(character, 1, fixture.World,
+        var player = CharacterMapper.ToPlayerState(character, fixture.World,
             AffectDefinitions.Of(game.Service<SpellRegistry>()), NullLogger.Instance);
         using var connection = game.Connect(player);
         Assert.Equal(0, player.GetSkill(hunt));

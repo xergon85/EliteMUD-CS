@@ -96,7 +96,8 @@ Not done in #42; the ones without a card are worth one each if wanted:
 - **Wimpy** happens inside the hit, so anything after `CombatDamage.Apply` must expect the victim gone.
 - **`Killed` before `Died`:** the killer's share comes from the victim's XP before the penalty.
 - **The gate:** the tick pass already holds `GameStateGate`; never wait for a save or the gate inside it.
-- **`PlayerState.Id` is the connection id** (#66): anything stored by player id is forgotten on reconnect.
+- **`PlayerState.Id` is the saved character's ID** ([character ID](../intents/43-character-id.md)): what is stored by
+  it, such as mob memory, still fits after a new login.
 - **Helpers:** `MobAiService.ProcessAssist` runs after `kill`'s first hit (legacy `autoassist` in
   `perform_violence`); not yet in the tick.
 - **A victim's hit line** starts with a color code, so it isn't capitalized ("a rat hits you"), as in legacy.
@@ -161,7 +162,7 @@ Oct 14 (step 7, with #78):
   #31 and #71 together, after this card), #53 one broadcast helper; from an outside review: #79
   players' rooms in the world, #80 one place for effective stats, #81 shared character parts, #82 split
   `WorldState`, #83 commands decide in Application.
-- Server: #64 shutdown notices, #66 `PlayerState.Id` is the connection id, #69 quit and link loss as legacy.
+- Server: #64 shutdown notices, #69 quit and link loss as legacy.
 - Tooling: #68 how PRs get reviewed after the CodeRabbit trial.
 - Earlier: #25 race starting points, #27 practices, #46 case-insensitive names, #33/#34 multi-attack and zone mob
   stats, #35 rules reload, #37 value types, #28 content editor, #30 live world reload.

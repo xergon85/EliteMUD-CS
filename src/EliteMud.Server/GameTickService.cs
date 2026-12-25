@@ -21,7 +21,6 @@ namespace EliteMud.Server;
 /// </summary>
 internal sealed class GameTickService
 {
-    private readonly ConnectionRegistry _connectionRegistry;
     private readonly ICharacterOutput _output;
     private readonly ActMessenger _act;
     private readonly IServiceProvider _serviceProvider;
@@ -45,7 +44,6 @@ internal sealed class GameTickService
     private readonly GameStateGate _gate;
 
     public GameTickService(
-        ConnectionRegistry connectionRegistry,
         ICharacterOutput output,
         ActMessenger act,
         IServiceProvider serviceProvider,
@@ -60,7 +58,6 @@ internal sealed class GameTickService
     {
         _gate = gate;
         _log = log;
-        _connectionRegistry = connectionRegistry;
         _output = output;
         _act = act;
         _serviceProvider = serviceProvider;
@@ -240,19 +237,15 @@ internal sealed class GameTickService
     }
 
     /// <summary>
-    /// The connections whose character is in the world. One who has left and is still online has their last save queued
-    /// already, and nobody can change them since. Under the gate.
+    /// Queues a save of everyone in the world who asked for one, whether or not they have a connection. One who has left
+    /// and is still online has their last save queued already, and nobody can change them since. Under the gate.
     /// </summary>
-    private List<ConnectionContext> ConnectionsInWorld() =>
-        _connectionRegistry.GetConnections().Where(c => _worldState.Population.IsInGame(c.Player)).ToList();
-
     internal void ProcessRequestedSaves(CancellationToken cancellationToken)
     {
-        foreach (var connection in ConnectionsInWorld().Where(c => c.Player.SaveRequested))
+        foreach (var player in _worldState.Population.Players.Where(player => player.SaveRequested).ToList())
         {
-            connection.Player.SaveRequested = false;
-            var player = connection.Player;
-            var saved = _saveQueue.QueueSaveAndWaitAsync(connection.CharacterId, player, cancellationToken);
+            player.SaveRequested = false;
+            var saved = _saveQueue.QueueSaveAndWaitAsync(player, cancellationToken);
 
             // Don't block the tick on the database (the save worker needs the gate this tick holds)
             _ = RetryIfFailedAsync(saved, player, _gate, _log);
@@ -288,22 +281,23 @@ internal sealed class GameTickService
         }
     }
 
+    /// <summary>Queues a save of everyone in the world, as <see cref="ProcessRequestedSaves"/> does. Under the gate.</summary>
     internal async Task ProcessAutoSaveAsync(CancellationToken cancellationToken)
     {
-        var connections = ConnectionsInWorld();
-        
-        if (connections.Count == 0)
+        var players = _worldState.Population.Players.ToList();
+
+        if (players.Count == 0)
         {
             return; // No players to save
         }
 
-        _log.LogDebug("[AutoSave] Queueing {Count} player(s) for save...", connections.Count);
+        _log.LogDebug("[AutoSave] Queueing {Count} player(s) for save...", players.Count);
         
         // Queue all saves (fire-and-forget)
         // The save queue handles deduplication automatically
-        foreach (var connection in connections)
+        foreach (var player in players)
         {
-            await _saveQueue.QueueSaveAsync(connection.CharacterId, connection.Player, cancellationToken);
+            await _saveQueue.QueueSaveAsync(player, cancellationToken);
         }
         
         _log.LogDebug("[AutoSave] All saves queued");

@@ -188,7 +188,7 @@ public class RecallCommandTests : IDisposable
         var (client, stream) = await CreateRealTcpConnection();
         var session = new TelnetSession(stream, NullLogger<TelnetSession>.Instance);
         
-        var context = new ConnectionContext(1, session, player, characterId: 1, accountName: "test");
+        var context = new ConnectionContext(1, session, player, accountName: "test");
 
         // Create connection registry
         var connectionRegistry = new ConnectionRegistry();

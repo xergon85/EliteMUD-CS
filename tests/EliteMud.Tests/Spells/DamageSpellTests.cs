@@ -530,7 +530,7 @@ public sealed class DamageSpellTests : IDisposable
     }
 
     private PlayerState Load(EliteMud.Data.Entities.Character character) =>
-        CharacterMapper.ToPlayerState(character, 2, _fixture.World, TestAffects.Definitions,
+        CharacterMapper.ToPlayerState(character, _fixture.World, TestAffects.Definitions,
             Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
 
     private TestGame Game(string amount, string save, Random dice)

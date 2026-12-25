@@ -6,7 +6,7 @@ public sealed class MobInstance : ICombatant
 {
     private readonly Dictionary<EquipmentSlot, ObjectInstance> _equipment = new();
     private readonly AffectList _affects = new();
-    private readonly List<long> _memory = new(); // Player IDs this mob remembers (for MOB_MEMORY)
+    private readonly List<long> _memory = new(); // PlayerState.Id of those this mob remembers (for MOB_MEMORY)
     private readonly List<ObjectInstance> _inventory = new();
 
     public MobInstance(int instanceId, MobDefinition definition)
@@ -60,9 +60,10 @@ public sealed class MobInstance : ICombatant
     public int LastDirection { get; set; } = -1;
     
     /// <summary>
-    /// Player IDs this mob remembers (for MOB_MEMORY flag).
+    /// The <see cref="PlayerState.Id"/> of each player this mob remembers (for MOB_MEMORY flag), which is the saved
+    /// character's, so it still knows them after a new login. Gone with the mob: one that respawns knows nobody.
     /// Populated when players attack this mob.
-    /// Legacy: ch->mob_specials.memory (linked list of memory_rec)
+    /// Legacy: ch->mob_specials.memory (linked list of memory_rec), by the character's lasting number (mobact.c:280-296)
     /// </summary>
     public IReadOnlyList<long> Memory => _memory;
     

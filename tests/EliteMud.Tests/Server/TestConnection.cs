@@ -22,6 +22,7 @@ internal sealed partial class TestConnection : IDisposable
     /// <summary>The account every test connection logs in with.</summary>
     public const string Account = "test";
 
+    /// <param name="id">The connection's number, not the player's</param>
     public TestConnection(int id, PlayerState player)
     {
         _listener = new TcpListener(IPAddress.Loopback, 0);
@@ -29,7 +30,7 @@ internal sealed partial class TestConnection : IDisposable
         _client = new TcpClient();
         _client.Connect((IPEndPoint)_listener.LocalEndpoint);
         _server = _listener.AcceptTcpClient();
-        Context = new ConnectionContext(id, new TelnetSession(_server.GetStream(), NullLogger<TelnetSession>.Instance), player, characterId: id, Account);
+        Context = new ConnectionContext(id, new TelnetSession(_server.GetStream(), NullLogger<TelnetSession>.Instance), player, Account);
     }
 
     public ConnectionContext Context { get; }

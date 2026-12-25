@@ -4,11 +4,11 @@ using EliteMud.Game;
 namespace EliteMud.Server;
 
 /// <summary>
-/// The players who are online, by character id, and the Telnet connection of each. A player is online from entering
-/// the game until their leaving is saved, so for a moment also when they are in no room. Only the server uses it: to
-/// send output (<see cref="SessionCharacterOutput"/>), to show a player a room down their connection, and to save each
-/// character under its id. Game code finds players through the population (#79). Changed only under the
-/// <see cref="GameStateGate"/>.
+/// The players who are online, by <see cref="PlayerState.Id"/>, and the Telnet connection of each. A player is online
+/// from entering the game until their leaving is saved, so for a moment also when they are in no room. Only the server
+/// uses it: to send output (<see cref="SessionCharacterOutput"/>), to show a player a room down their connection, and to
+/// know who is online when someone enters or is deleted. Game code finds players through the population (#79), and so do
+/// the saves. Changed only under the <see cref="GameStateGate"/>.
 /// </summary>
 internal sealed class ConnectionRegistry
 {
@@ -25,7 +25,7 @@ internal sealed class ConnectionRegistry
     public void Add(ConnectionContext connection)
     {
         _connections[connection.Player] = connection;
-        _online[connection.CharacterId] = connection.Player;
+        _online[connection.Player.Id] = connection.Player;
     }
 
     /// <summary>The connection's player goes offline, unless another connection has taken them over since.</summary>
@@ -33,7 +33,7 @@ internal sealed class ConnectionRegistry
     {
         if (_connections.TryRemove(KeyValuePair.Create(connection.Player, connection)))
         {
-            _online.TryRemove(KeyValuePair.Create(connection.CharacterId, connection.Player));
+            _online.TryRemove(KeyValuePair.Create(connection.Player.Id, connection.Player));
         }
     }
 

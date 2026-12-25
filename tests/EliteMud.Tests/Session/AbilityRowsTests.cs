@@ -186,8 +186,8 @@ public sealed class AbilityRowsTests : IDisposable
         Task<bool> failing, waiting;
         using (await _game.Service<GameStateGate>().EnterAsync(CancellationToken.None))
         {
-            failing = queue.QueueSaveAndWaitAsync(_thor, player);
-            waiting = queue.QueueSaveAndWaitAsync(_thor, player);
+            failing = queue.QueueSaveAndWaitAsync(player);
+            waiting = queue.QueueSaveAndWaitAsync(player);
         }
 
         Assert.False(await failing);
@@ -270,13 +270,13 @@ public sealed class AbilityRowsTests : IDisposable
     }
 
     private async Task SaveAsync(PlayerState player) =>
-        Assert.True(await _game.Service<CharacterSaveQueue>().QueueSaveAndWaitAsync(_thor, player));
+        Assert.True(await _game.Service<CharacterSaveQueue>().QueueSaveAndWaitAsync(player));
 
     private PlayerState Load()
     {
         using var database = Database();
         var thor = new CharacterRepository(database).GetByIdAsync(_thor).GetAwaiter().GetResult()!;
-        return CharacterMapper.ToPlayerState(thor, _thor, _fixture.World, TestAffects.Definitions, NullLogger.Instance);
+        return CharacterMapper.ToPlayerState(thor, _fixture.World, TestAffects.Definitions, NullLogger.Instance);
     }
 
     private string Rows()

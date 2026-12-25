@@ -613,6 +613,48 @@ public sealed class OneSessionTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    /// A mob with MEMORY goes by the saved character, over real logins (docs/intents/43-character-id.md): not Freya,
+    /// whose connection has the number that is Thor's ID, but Thor, whose connection is a new one.
+    /// </summary>
+    [Fact]
+    public async Task AMobHeHurt_LeavesFreyaAlone_AndAttacksHimAfterANewLogin()
+    {
+        var a = await EnterAsync("owner", "Thor");
+        var thor = await PlayerAsync("Thor");
+        var mob = Rat(MobFlags.Memory | MobFlags.Sentinel);
+        await InGameAsync(() => _world.Population.Enter(mob, 1));
+        await a.SendAsync("kill rat");
+        await EventuallyAsync(() => mob.Memory.Count > 0);
+        await InGameAsync(() =>
+        {
+            // The fight is over, so he may quit
+            (thor.Fighting, thor.Position, thor.WaitState) = (null, Position.Standing, 0);
+            (mob.Fighting, mob.Position) = (null, Position.Standing);
+        });
+        await a.SendAsync("quit");
+        await a.Closed.WaitAsync(Timeout);
+
+        await EnterAsync("watcher", "Freya");
+        await InGameAsync(() =>
+        {
+            var freya = _world.Population.Players.Single();
+            Assert.Equal(_thor, _connections.Find(freya)!.Id);
+            _tick.ProcessMobAi();
+            Assert.Null(mob.Fighting);
+        });
+
+        await EnterAsync("owner", "Thor");
+        var back = await PlayerAsync("Thor");
+        Assert.NotSame(thor, back);
+        await InGameAsync(() =>
+        {
+            Assert.NotEqual(back.Id, _connections.Find(back)!.Id);
+            _tick.ProcessMobAi();
+            Assert.Same(back, mob.Fighting);
+        });
+    }
+
     private static async Task LeaveAsync(Window window, bool quits)
     {
         if (quits)
@@ -763,10 +805,10 @@ public sealed class OneSessionTests : IAsyncLifetime
         HitPoints = 20, MaxHitPoints = 20, Movement = 100, MaxMovement = 100, RoomId = 1
     };
 
-    private static MobInstance Rat() => new(1, new MobDefinition(
+    private static MobInstance Rat(MobFlags flags = MobFlags.None) => new(1, new MobDefinition(
         100, "rat", "a rat", "A rat is here.", "Desc", 5, "Animal", "None",
         new List<string>(), new StatBlock(10, 10, 10, 10, 10, 10),
-        new List<string>(), 10, 100, 0, new List<MobAttack>(), null));
+        new List<string>(), 10, 100, 0, new List<MobAttack>(), null) with { ParsedFlags = flags });
 
     /// <summary>A telnet window. What the server sends is read as it comes, until the server closes it.</summary>
     private sealed class Window : IDisposable

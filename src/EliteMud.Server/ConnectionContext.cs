@@ -7,22 +7,20 @@ internal sealed class ConnectionContext : IDisposable
     private readonly CancellationTokenSource _ended = new();
     private readonly TaskCompletionSource _takenOver = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    public ConnectionContext(int id, TelnetSession session, PlayerState player, int characterId, string accountName)
+    public ConnectionContext(int id, TelnetSession session, PlayerState player, string accountName)
     {
         Id = id;
         Session = session;
         Player = player;
-        CharacterId = characterId;
         AccountName = accountName;
     }
 
+    /// <summary>The connection's number, new at every login. Who the player is, is <see cref="PlayerState.Id"/>.</summary>
     public int Id { get; }
 
     public TelnetSession Session { get; }
 
     public PlayerState Player { get; }
-    
-    public int CharacterId { get; }
 
     /// <summary>The account the player logged in with; admin rights are per account (<see cref="AdminPolicy"/>).</summary>
     public string AccountName { get; }

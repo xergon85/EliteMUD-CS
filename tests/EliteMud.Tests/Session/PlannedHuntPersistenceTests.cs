@@ -57,7 +57,7 @@ public sealed class PlannedHuntPersistenceTests
         await game.Type(newcomer, "skills");
         Assert.DoesNotContain(newcomer.Lines(), line => line.Contains("hunt"));
 
-        PlayerState Load(Character saved) => CharacterMapper.ToPlayerState(saved, 1, fixture.World,
+        PlayerState Load(Character saved) => CharacterMapper.ToPlayerState(saved, fixture.World,
             AffectDefinitions.Of(game.Service<SpellRegistry>()), log);
     }
 }

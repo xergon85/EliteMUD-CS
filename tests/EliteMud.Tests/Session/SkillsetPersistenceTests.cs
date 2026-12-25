@@ -127,7 +127,7 @@ public sealed class SkillsetPersistenceTests : IDisposable
             Assert.Equal(75, thor.Context.Player.GetProficiency(new SkillId(318)));
         }
 
-        Assert.True(await game.Service<CharacterSaveQueue>().QueueSaveAndWaitAsync(_thor, thor.Context.Player));
+        Assert.True(await game.Service<CharacterSaveQueue>().QueueSaveAndWaitAsync(thor.Context.Player));
         Assert.Equal(before, Stored().AbilityRows());
         game.Leave(thor);
         Assert.Equal(75, Load(game).GetProficiency(new SkillId(318)));
@@ -159,7 +159,7 @@ public sealed class SkillsetPersistenceTests : IDisposable
     }
 
     private PlayerState Load(TestGame game) => CharacterMapper.ToPlayerState(
-        Stored(), _thor, _fixture.World, AffectDefinitions.Of(game.Service<SpellRegistry>()), NullLogger.Instance);
+        Stored(), _fixture.World, AffectDefinitions.Of(game.Service<SpellRegistry>()), NullLogger.Instance);
 
     private Character Stored()
     {
