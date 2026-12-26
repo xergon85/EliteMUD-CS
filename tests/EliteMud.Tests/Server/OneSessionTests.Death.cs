@@ -137,6 +137,30 @@ public sealed partial class OneSessionTests
         await a.WaitForAsync(TempleName);
     }
 
+    /// <summary>He can type on while he is saved, before there is a question to answer.</summary>
+    [Fact]
+    public async Task WhatHeTypesWhileHeIsSaved_IsNoAnswerEither()
+    {
+        var a = await EnterAsync("owner", "Thor");
+        var held = _storage.Saving.Hold();
+        await KillAsync(await PlayerAsync("Thor"), Troll());
+        await held.Reached.WaitAsync(Timeout);
+
+        // Longer than the session reads at once, so some of it still waits in the socket
+        await a.SendAsync(string.Concat(Enumerable.Repeat("kill troll\r\n", 100)) + " \r\n1");
+        held.Release();
+        await a.WaitForAsync(PressReturn);
+
+        // The answer to the first line after the question is the menu, and nothing came before it
+        await a.SendAsync("not return\r\n ");
+        var seen = await a.WaitForAsync(MainMenu);
+        Assert.DoesNotContain(TempleName, seen);
+        await a.SendAsync("3");
+        var story = await a.WaitForAsync("\n");
+        Assert.DoesNotContain(TempleName, story + a.Unread);
+        Assert.False(_world.Population.Players.Any(), "He is back in the game without having pressed RETURN");
+    }
+
     [Fact]
     public async Task KilledWithoutAConnection_HeLeavesTheGame_AndTheNextLoginIsInTheTemple()
     {

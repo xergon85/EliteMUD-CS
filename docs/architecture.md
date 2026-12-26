@@ -351,8 +351,8 @@ by way of RETURN; every other end closes the connection. `ConnectionContext.Lead
 leads, and a new one that should lead somewhere sets it there. A `ConnectionContext` is one time in
 the game, while the `TelnetSession` and the login last as long as the connection. Each time reads the
 character in a database context of its own, since one that has read them before gives them as they were
-then. Lines typed after the quit go to the menu; those typed before a death were for the fight, and lead
-nowhere.
+then. Lines typed after the quit go to the menu; those typed before a dead player reads
+"Press RETURN" were for the fight, and `TelnetSession.DiscardInput` throws them away.
 
 The idle count is the character's too, the same with and without a connection. `IdleCharacters`
 owns what it leads to: Limbo, and later out of the game. `PlayerState.Fighting` starts the count

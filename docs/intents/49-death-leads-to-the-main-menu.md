@@ -44,7 +44,7 @@ You have died. Press RETURN to go to main menu...
 - **At once, and not by the tick.** Nobody can hit a dead player, and `GameTickService` gets no new rule.
 - **One rule for every death:** a mob, a player, a spell, bleeding, and `quit` while dying.
 - **Without a connection he only leaves,** and the next login is in the temple.
-- **What he typed before he died is dropped.** After `quit` such lines go to the menu, but these were for the
+- **What he typed before he reads the question is dropped,** also while he is saved. After `quit` such lines go to the menu, but these were for the
   fight, and an empty line followed by `1` would take him past the question and into the game before he had
   read it.
 - **If someone else logs in as Thor while he is saved,** the old window reads that the body has been usurped

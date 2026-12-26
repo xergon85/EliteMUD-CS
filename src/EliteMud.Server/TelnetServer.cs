@@ -235,9 +235,16 @@ internal sealed class TelnetServer
                     break;
                 }
 
-                session.SendLine(sessionData.State == ConnectionState.Dead
-                    ? _promptCatalog.GetDeadPrompt()
-                    : _promptCatalog.GetMainMenu());
+                if (sessionData.State == ConnectionState.Dead)
+                {
+                    // What they typed until now was for the fight, and an empty line among it would lead to the menu
+                    session.DiscardInput();
+                    session.SendLine(_promptCatalog.GetDeadPrompt());
+                }
+                else
+                {
+                    session.SendLine(_promptCatalog.GetMainMenu());
+                }
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -377,13 +384,8 @@ internal sealed class TelnetServer
                 context.End();
                 next = await EndInGameAsync(context, shutdown: cancellationToken);
 
-                // What they typed after a quit is for the menu, as in legacy, where the lines are the connection's. What
-                // they typed before a death was for the fight, and an empty line among it would lead to the menu
-                if (next != ConnectionState.Dead)
-                {
-                    session.GiveBack(context.Input.TakeAll(_ => true));
-                }
-
+                // What they typed after the quit is for the menu, as in legacy, where the lines are the connection's
+                session.GiveBack(context.Input.TakeAll(_ => true));
                 context.Dispose();
             }
         }
