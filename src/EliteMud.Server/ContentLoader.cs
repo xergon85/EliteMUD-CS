@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using EliteMud.Application;
 using EliteMud.Application.Stats;
 using EliteMud.Application.World.Validation;
@@ -11,7 +12,8 @@ internal static partial class ContentLoader
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
-        PropertyNameCaseInsensitive = true
+        PropertyNameCaseInsensitive = true,
+        Converters = { new DamageTypeLeftOut() }
     };
 
     private static ILogger Log => ServerLogging.Factory.CreateLogger(typeof(ContentLoader));
@@ -205,7 +207,8 @@ internal static partial class ContentLoader
     }
 
     /// <summary>
-    /// The objects of content/objects/objects.json, and what binding their bonuses found (<see cref="ReadModifiers"/>).
+    /// The objects of content/objects/objects.json, and what binding their bonuses (<see cref="ReadModifiers"/>) and
+    /// damage types (<see cref="ReadDetails"/>) found.
     /// </summary>
     /// <param name="stats">The stats their bonuses can name: the game's catalog unless given</param>
     public static (IReadOnlyList<ObjectDefinition> Objects, IReadOnlyList<ContentFinding> Findings) LoadObjects(
@@ -350,7 +353,8 @@ internal static partial class ContentLoader
 
     /// <summary>
     /// The active zone files, and content/objects/objects.json for objects no zone has. Findings are what binding the
-    /// objects' bonuses found (<see cref="ReadModifiers"/>), for the objects kept.
+    /// objects' bonuses (<see cref="ReadModifiers"/>) and damage types (<see cref="ReadDetails"/>) found, for the
+    /// objects kept.
     /// </summary>
     /// <param name="stats">The stats objects' bonuses can name: the game's catalog unless given</param>
     public static (WorldDefinition? World, IReadOnlyList<MobDefinition> Mobs, IReadOnlyList<ObjectDefinition> Objects,
@@ -784,7 +788,7 @@ internal static partial class ContentLoader
             obj.Type ?? "Unknown",
             wearSlots,
             obj.Flags ?? obj.ExtraFlags ?? [],
-            obj.Details, // Details are already deserialized from JSON
+            ReadDetails(obj, source, findings),
             obj.Values ?? [],
             obj.Weight,
             obj.Cost,
@@ -1109,7 +1113,7 @@ internal static partial class ContentLoader
         public List<ObjectContent> Objects { get; set; } = new();
     }
 
-    private sealed class ObjectContent
+    private sealed class ObjectContent : IJsonOnDeserialized
     {
         public int Id { get; set; }
         public string? Name { get; set; }
@@ -1122,13 +1126,20 @@ internal static partial class ContentLoader
         public List<string>? Flags { get; set; }
         public List<string>? ExtraFlags { get; set; } // Legacy format
         public List<int>? Values { get; set; }
-        public ObjectDetails? Details { get; set; }
+        public JsonElement Details { get; set; } // as written, for the weapon's damage type
+        [JsonIgnore] public ObjectDetails? ParsedDetails { get; private set; } // without it: ReadDetails fills it in
         public int Weight { get; set; }
         public int Cost { get; set; }
         // Bonuses are read as written, so a list or a bonus of the wrong type is a finding at its field, not a file that
         // fails to load (ReadModifiers); Undefined when the field is missing, Null when it is written as null
         public JsonElement Modifiers { get; set; }
         public JsonElement Affects { get; set; } // Legacy format
+
+        // While the file is read, so details that can't be read fail it as anything else in it does
+        void IJsonOnDeserialized.OnDeserialized() =>
+            ParsedDetails = Details.ValueKind == JsonValueKind.Undefined
+                ? null
+                : Details.Deserialize<ObjectDetails>(JsonOptions);
     }
 
     private sealed class ZonesFile

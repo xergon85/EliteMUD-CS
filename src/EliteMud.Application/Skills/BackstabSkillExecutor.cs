@@ -10,9 +10,6 @@ namespace EliteMud.Application.Skills;
 /// </summary>
 public sealed class BackstabSkillExecutor
 {
-    /// <summary>Legacy value[3] of a weapon that can be used for it. Type 12 pierces too, but is no good for this.</summary>
-    private const int Piercing = 11;
-
     private readonly BackstabSkill? _backstabSkill;
     private readonly MeleeRoll _meleeRoll;
     private readonly CombatDamage _combatDamage;
@@ -44,7 +41,7 @@ public sealed class BackstabSkillExecutor
             return "You need to wield a weapon to make it a success.";
         }
 
-        if (weapon.Definition.Details?.Weapon?.DamageType != Piercing)
+        if (weapon.Definition.Details?.Weapon is not { DamageType.CanBackstab: true })
         {
             return "Only piercing weapons can be used for backstabbing.";
         }

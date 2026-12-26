@@ -78,7 +78,7 @@ internal static class ServerBootstrap
         zones = ContentLoader.LoadZones(contentRoot);
         foreach (var line in ContentValidationReport.Details(itemFindings))
         {
-            Log.LogWarning("Item bonus skipped: {Finding}", line);
+            Log.LogWarning("Mistake in an item: {Finding}", line);
         }
 
         Log.LogInformation(

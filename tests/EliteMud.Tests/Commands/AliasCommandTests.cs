@@ -320,6 +320,6 @@ public sealed class AliasCommandTests : IDisposable
     private static ObjectInstance Item(string name) => new(1, new ObjectDefinition(
         1, name, $"a {name}", "It is here.", "Desc", "Weapon",
         new List<string> { "Take" }, new List<string>(),
-        new ObjectDetails { Weapon = new ObjectWeapon(5, 1, 11, 10) },
+        new ObjectDetails { Weapon = new ObjectWeapon(5, 1, DamageType.Stab, 10) },
         new List<int>(), 1, 10, new List<IStatModifier>()));
 }

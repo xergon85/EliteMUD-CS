@@ -414,7 +414,7 @@ public class DamagePathTests
     private static ObjectInstance Dagger() => new(901, new ObjectDefinition(
         901, "dagger", "a dagger", "A dagger is here.", "Desc", "Weapon",
         new List<string> { "Take", "Wield" }, new List<string>(),
-        new ObjectDetails { Weapon = new ObjectWeapon(0, 0, DamageType: 11, 10) }, new List<int>(), 1, 10,
+        new ObjectDetails { Weapon = new ObjectWeapon(0, 0, DamageType.Stab, 10) }, new List<int>(), 1, 10,
         new List<IStatModifier>()));
 
     private static List<string> Lines(SkillResult result) =>

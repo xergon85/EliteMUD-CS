@@ -1,5 +1,7 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using EliteMud.Game;
 
 namespace EliteMud.Legacy.Import;
 
@@ -8,8 +10,19 @@ public sealed class LegacyContentImporter
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        Converters = { new DamageTypeByName() }
     };
+
+    /// <summary>Content names a damage type; the importer only writes.</summary>
+    private sealed class DamageTypeByName : JsonConverter<DamageType>
+    {
+        public override DamageType Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+            throw new NotSupportedException("The importer writes content and doesn't read it.");
+
+        public override void Write(Utf8JsonWriter writer, DamageType value, JsonSerializerOptions options) =>
+            writer.WriteStringValue(value.Name);
+    }
 
     /// <summary>
     /// Import the legacy world files to JSON under <paramref name="outputContentPath"/>.

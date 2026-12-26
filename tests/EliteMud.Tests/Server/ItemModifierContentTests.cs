@@ -488,7 +488,7 @@ public sealed class ItemModifierContentTests : IDisposable
         const string Sword = """
             { "Id": 3061, "Name": "sword", "ShortDescription": "a sword", "Type": "Weapon",
               "WearFlags": [ "Take", "Wield" ],
-              "Details": { "Weapon": { "DiceCount": 1, "DiceSides": 8, "DamageType": 3, "Durability": 100 } } }
+              "Details": { "Weapon": { "DiceCount": 1, "DiceSides": 8, "DamageType": "slash", "Durability": 100 } } }
             """;
         _zones.With(Plate, Sword);
 

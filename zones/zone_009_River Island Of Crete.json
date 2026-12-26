@@ -1868,7 +1868,7 @@
         "Weapon": {
           "DiceCount": 3,
           "DiceSides": 6,
-          "DamageType": 7,
+          "DamageType": "pound",
           "Durability": 0
         },
         "Missile": null,
@@ -1971,7 +1971,7 @@
         "Weapon": {
           "DiceCount": 5,
           "DiceSides": 5,
-          "DamageType": 12,
+          "DamageType": "pierce",
           "Durability": 0
         },
         "Missile": null,
@@ -2027,7 +2027,7 @@
         "Weapon": {
           "DiceCount": 4,
           "DiceSides": 4,
-          "DamageType": 12,
+          "DamageType": "pierce",
           "Durability": 0
         },
         "Missile": null,

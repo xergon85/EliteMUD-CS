@@ -5432,7 +5432,7 @@
         "Weapon": {
           "DiceCount": 4,
           "DiceSides": 13,
-          "DamageType": 3,
+          "DamageType": "slash",
           "Durability": 0
         },
         "Missile": null,

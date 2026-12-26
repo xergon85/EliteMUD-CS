@@ -269,7 +269,7 @@ public class LegacyImporterTests
             Assert.True(details.TryGetProperty("Weapon", out var weapon));
             Assert.True(weapon.TryGetProperty("DiceCount", out var diceCount) && diceCount.GetInt32() == 2);
             Assert.True(weapon.TryGetProperty("DiceSides", out var diceSides) && diceSides.GetInt32() == 4);
-            Assert.True(weapon.TryGetProperty("DamageType", out var damageType) && damageType.GetInt32() == 11);
+            Assert.True(weapon.TryGetProperty("DamageType", out var damageType) && damageType.GetString() == "stab");
             Assert.True(weapon.TryGetProperty("Durability", out var durability) && durability.GetInt32() == 12);
 
             JsonElement? rich = null;

@@ -80,7 +80,7 @@ internal static partial class ContentLoader
 
         // Legacy armor pieces count their rating times their slot's factor (apply_ac, handler.c:818): the body 3,
         // the head and legs 2, all others 1, here from the wear flags. Lower armor class is better.
-        if (obj.Details?.Armor is { ArmorClass: not 0 } armor)
+        if (obj.ParsedDetails?.Armor is { ArmorClass: not 0 } armor)
         {
             var factor = wearFlags.Contains("Body", StringComparer.OrdinalIgnoreCase) ? 3
                 : wearFlags.Contains("Head", StringComparer.OrdinalIgnoreCase) ? 2

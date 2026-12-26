@@ -190,7 +190,10 @@ For `hold`, an object of type `Light` with the `Take` wear flag uses the light s
       "antiClass": "None",
       "extraFlags": ["NoDrop"],
       "wearFlags": ["Wield"],
-      "values": [1, 4, 0, 0, 0, 0],
+      "values": [0, 1, 4, 3, 0, 20],
+      "details": {
+        "weapon": { "diceCount": 1, "diceSides": 4, "damageType": "slash", "durability": 20 }
+      },
       "weight": 3,
       "cost": 10,
       "costPerDay": 0,
@@ -213,6 +216,31 @@ For `hold`, an object of type `Light` with the `Take` wear flag uses the light s
 ### Notes
 - `extraFlags` maps to legacy `extra_flags` bits.
 - `wearFlags` maps to legacy `wear_flags` bits.
+
+### A weapon's damage type (`details.weapon.damageType`)
+What kind of blow the weapon gives, by name (upper and lower case are the same). It chooses the word everyone reads,
+and whether the weapon can be used for a backstab. The types are in `src/EliteMud.Game/DamageType.cs`; one added there
+can be used here at once.
+
+| Name | Reads | Legacy's number |
+|---|---|---|
+| `hit` | hit | anything not below |
+| `whip` | whip | 0, 1, 2 |
+| `slash` | slash | 3 |
+| `crush` | crush | 4, 5, 6 |
+| `pound` | pound | 7 |
+| `blast` | blast | 8, 9, 10 |
+| `stab` | pierce | 11; the only one that can backstab. A mob's `resists` calls it `WeaponPierce` |
+| `pierce` | pierce | 12; a mob's `resists` calls it `WeaponNoBsPierce` |
+| `claw`, `bite`, `sting` | the same | none; for mobs' own attacks later |
+
+- Another name is an error (`Unknown damage type`, with the closest name when one is near), and so is a number, legacy's
+  included, or `null`. A weapon without the field is an error too (`Missing damage type`). `--validate` reports each at
+  its field, e.g. `zones/zone_030_Test.json, object 3061 (a sword), Details.Weapon.DamageType`. The weapon then loads as
+  a `hit`, and the rest of the item and its zone load as usual.
+- Only the legacy import knows the numbers. It writes the name, and a line in its log for a number not in the table. An
+  item's raw `values` keep the number.
+- A mob attack's `damageType` is something else: legacy's number for how the attack hurts (500 for a plain hit).
 
 ### Bonuses (`modifiers`)
 What an item adds to a stat while it is worn. Each entry names a stat by its key and gives the amount:
@@ -310,7 +338,7 @@ This config covers what the index can't decide:
 The server checks the loaded world at startup and prints a summary (warning mode).
 `dotnet run --project src/EliteMud.Server -- --validate` prints every finding and exits with the number of errors.
 It reports broken references (exits, door keys, every reset type, portals), door keys nothing creates, zones that
-can't be reached from the Temple, and item bonuses that can't be bound to a stat (see Objects). Findings that were looked at and accepted go in `accepted-findings.json`, each with
+can't be reached from the Temple, item bonuses that can't be bound to a stat, and weapons without a known damage type (see Objects). Findings that were looked at and accepted go in `accepted-findings.json`, each with
 a reason; an entry matches by category plus text in the location and message. An entry that matches nothing is
 reported. A test fails on any open error or warning.
 

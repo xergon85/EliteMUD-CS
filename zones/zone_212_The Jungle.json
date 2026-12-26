@@ -4942,7 +4942,7 @@
         "Weapon": {
           "DiceCount": 3,
           "DiceSides": 4,
-          "DamageType": 11,
+          "DamageType": "stab",
           "Durability": 0
         },
         "Missile": null,

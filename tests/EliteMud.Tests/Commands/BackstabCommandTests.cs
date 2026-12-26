@@ -18,8 +18,9 @@ public sealed class BackstabCommandTests : IDisposable
     private const int Lucky = 1;
     private const int Unlucky = 1000;
 
-    private const int Slash = 3;
-    private const int Pierce = 11;
+    private const string Slash = "slash";
+    private const string Stab = "stab";
+    private const string Pierce = "pierce"; // reads as a stab does, but is no good for this
 
     // 5 from the weapon and 1 from strength, times 2 at level 10
     private const int Damage = 12;
@@ -121,8 +122,9 @@ public sealed class BackstabCommandTests : IDisposable
     [Theory]
     [InlineData(null, "You need to wield a weapon to make it a success.")]
     [InlineData(Slash, "Only piercing weapons can be used for backstabbing.")]
-    [InlineData(Pierce, "No.  You can't bring yourself to hurt someone here, in this place.")]
-    public async Task Backstab_InALawfulRoom_IsRefused(int? weapon, string answer)
+    [InlineData(Pierce, "Only piercing weapons can be used for backstabbing.")]
+    [InlineData(Stab, "No.  You can't bring yourself to hurt someone here, in this place.")]
+    public async Task Backstab_InALawfulRoom_IsRefused(string? weapon, string answer)
     {
         var game = Game(Lucky);
         var thief = Thief(game, Temple, weapon);
@@ -237,7 +239,7 @@ public sealed class BackstabCommandTests : IDisposable
         return game;
     }
 
-    private TestConnection Thief(TestGame game, int room = Yard, int? weapon = Pierce)
+    private TestConnection Thief(TestGame game, int room = Yard, string? weapon = Stab)
     {
         var thief = Player(game, "Thief", room);
         thief.Context.Player.SetSkill(new SkillId(315), 100);
@@ -246,7 +248,7 @@ public sealed class BackstabCommandTests : IDisposable
             thief.Context.Player.Equip(new ObjectInstance(1, new ObjectDefinition(
                 1, "blade", "a blade", "A blade is here.", "Desc", "Weapon",
                 new List<string> { "Take", "Wield" }, new List<string>(),
-                new ObjectDetails { Weapon = new ObjectWeapon(5, 1, damageType, 10) },
+                new ObjectDetails { Weapon = new ObjectWeapon(5, 1, DamageType.Find(damageType)!, 10) },
                 new List<int>(), 1, 10, new List<IStatModifier>())), EquipmentSlot.Wield);
         }
 

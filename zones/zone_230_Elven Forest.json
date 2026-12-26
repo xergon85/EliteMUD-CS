@@ -3927,7 +3927,7 @@
         "Weapon": {
           "DiceCount": 8,
           "DiceSides": 8,
-          "DamageType": 12,
+          "DamageType": "pierce",
           "Durability": 0
         },
         "Missile": null,

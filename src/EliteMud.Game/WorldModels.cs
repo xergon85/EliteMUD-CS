@@ -146,6 +146,8 @@ public sealed record StatBlock(
 /// Represents a mob's natural attack (claws, bite, etc.)
 /// Legacy: ch->mob_specials.attacks[] array
 /// </summary>
+/// <param name="DamageType">Legacy's number for how the attack hurts (500 for a plain hit), as the mob files have it.
+/// Not a <see cref="Game.DamageType"/>, and not used yet (#34).</param>
 public sealed record MobAttack(
     string Type,
     int DamageType,

@@ -111,7 +111,7 @@ public sealed class AttackTests
     private static ObjectInstance Dagger() => new(2, new ObjectDefinition(
         2, "dagger", "a dagger", "A dagger is here.", "Desc", "Weapon",
         new List<string> { "Take", "Wield" }, new List<string>(),
-        new ObjectDetails { Weapon = new ObjectWeapon(1, 4, DamageType: 11, 10) }, new List<int>(), 1, 10,
+        new ObjectDetails { Weapon = new ObjectWeapon(1, 4, DamageType.Stab, 10) }, new List<int>(), 1, 10,
         new List<IStatModifier>()));
 
     private sealed class NotOnASunday : IAttackRule

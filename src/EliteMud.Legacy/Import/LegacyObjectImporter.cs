@@ -70,7 +70,8 @@ internal static class LegacyObjectImporter
                 var cost = parser.ReadNumber();
                 var costPerDay = parser.ReadNumber();
 
-                var details = BuildObjectDetails(LegacyImportLookup.ItemTypeFromIndex(type), values);
+                var details = BuildObjectDetails(
+                    LegacyImportLookup.ItemTypeFromIndex(type), values, log, $"{source.Name} #{vnum}");
 
                 var extras = new List<ExtraDescriptionContent>();
                 var modifiers = new List<ObjectModifierContent>();
@@ -110,7 +111,20 @@ internal static class LegacyObjectImporter
         return objects.ToList();
     }
 
-    private static ObjectDetails? BuildObjectDetails(string typeName, IReadOnlyList<int> values)
+    private static ObjectWeapon BuildWeapon(IReadOnlyList<int> values, LegacyImportLog log, string source)
+    {
+        var damageType = LegacyImportLookup.DamageTypeFromIndex(values[3]);
+        if (damageType is null)
+        {
+            damageType = DamageType.Hit;
+            log.Warn("Weapon damage types", source, $"{values[3]}: no such damage type; written as '{damageType.Name}'");
+        }
+
+        return new ObjectWeapon(values[1], values[2], damageType, values[5]);
+    }
+
+    private static ObjectDetails? BuildObjectDetails(
+        string typeName, IReadOnlyList<int> values, LegacyImportLog log, string source)
     {
         return typeName switch
         {
@@ -136,11 +150,11 @@ internal static class LegacyObjectImporter
             },
             "Weapon" => new ObjectDetails
             {
-                Weapon = new ObjectWeapon(values[1], values[2], values[3], values[5])
+                Weapon = BuildWeapon(values, log, source)
             },
             "FireWeapon" => new ObjectDetails
             {
-                Weapon = new ObjectWeapon(values[1], values[2], values[3], values[5])
+                Weapon = BuildWeapon(values, log, source)
             },
             "Missile" => new ObjectDetails
             {

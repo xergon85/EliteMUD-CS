@@ -3562,7 +3562,7 @@
         "Weapon": {
           "DiceCount": 1,
           "DiceSides": 6,
-          "DamageType": 7,
+          "DamageType": "pound",
           "Durability": 0
         },
         "Missile": null,
