@@ -3374,8 +3374,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d10+10"
         }
@@ -3413,8 +3412,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d6+4"
         }
@@ -3452,8 +3450,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d10+5"
         }
@@ -3493,8 +3490,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d8+5"
         }
@@ -3532,8 +3528,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bite",
-          "DamageType": 500,
+          "Type": "bite",
           "Chance": 100,
           "DamageDice": "1d5+2"
         }
@@ -3576,8 +3571,7 @@
       },
       "Attacks": [
         {
-          "Type": "Sting",
-          "DamageType": 500,
+          "Type": "sting",
           "Chance": 100,
           "DamageDice": "1d4+4"
         }
@@ -3617,8 +3611,7 @@
       },
       "Attacks": [
         {
-          "Type": "Claw",
-          "DamageType": 500,
+          "Type": "claw",
           "Chance": 100,
           "DamageDice": "1d10+5"
         }
@@ -3658,8 +3651,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bite",
-          "DamageType": 500,
+          "Type": "bite",
           "Chance": 100,
           "DamageDice": "1d6+8"
         }
@@ -3701,8 +3693,7 @@
       },
       "Attacks": [
         {
-          "Type": "Claw",
-          "DamageType": 500,
+          "Type": "claw",
           "Chance": 100,
           "DamageDice": "3d6+2"
         }
@@ -3746,8 +3737,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bite",
-          "DamageType": 500,
+          "Type": "bite",
           "Chance": 100,
           "DamageDice": "3d6+5"
         }
@@ -3791,8 +3781,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d7+6"
         }

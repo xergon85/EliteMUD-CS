@@ -15,7 +15,7 @@ public delegate Task ShowMessages(IEnumerable<SkillMessage> messages, ICombatant
 public sealed class CombatRound(
     IWorldState world,
     AttackRules rules,
-    MeleeHit meleeHit,
+    AttackTurn attackTurn,
     CombatCalculator combatCalculator,
     SkillRegistry skills,
     ILogger<CombatRound> log)
@@ -123,7 +123,7 @@ public sealed class CombatRound(
     }
 
     /// <summary>
-    /// A mob hits once, whether or not the player can fight back. A mob not yet in the fighting position gets into it
+    /// A mob attacks once, whether or not the player can fight back. One not yet in the fighting position gets into it
     /// instead.
     /// </summary>
     private async Task MobTurnAsync(MobInstance mob, ShowMessages show)
@@ -161,7 +161,7 @@ public sealed class CombatRound(
         switch (Attack.Start(attacker, victim, rules))
         {
             case AttackAttempt.Allowed(var attack):
-                await show(meleeHit.Strike(attack, offHand).Messages, attacker);
+                await show(attackTurn.Take(attack, offHand).Messages, attacker);
                 break;
 
             // The fight is over for both, and each is told once. Deliberately not legacy, where damage() (fight.c:800)

@@ -3165,8 +3165,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d6+8"
         }
@@ -3211,8 +3210,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d6+10"
         }
@@ -3259,8 +3257,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d8+8"
         }
@@ -3304,8 +3301,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d5+2"
         }
@@ -3352,8 +3348,7 @@
       },
       "Attacks": [
         {
-          "Type": "Claw",
-          "DamageType": 500,
+          "Type": "claw",
           "Chance": 100,
           "DamageDice": "3d10+15"
         }
@@ -3397,8 +3392,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d10+10"
         }
@@ -3445,8 +3439,7 @@
       },
       "Attacks": [
         {
-          "Type": "Pierce",
-          "DamageType": 500,
+          "Type": "stab",
           "Chance": 100,
           "DamageDice": "3d15+15"
         }
@@ -3493,8 +3486,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d8+6"
         }
@@ -3544,8 +3536,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bludgeon",
-          "DamageType": 500,
+          "Type": "pound",
           "Chance": 100,
           "DamageDice": "3d10+10"
         }
@@ -3590,8 +3581,7 @@
       },
       "Attacks": [
         {
-          "Type": "Pierce",
-          "DamageType": 500,
+          "Type": "stab",
           "Chance": 70,
           "DamageDice": "3d10+10"
         },
@@ -3660,8 +3650,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d8+10"
         }
@@ -3708,8 +3697,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d8+8"
         }
@@ -3753,8 +3741,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d8+6"
         }

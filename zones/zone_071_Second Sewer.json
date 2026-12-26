@@ -1317,8 +1317,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bludgeon",
-          "DamageType": 500,
+          "Type": "pound",
           "Chance": 100,
           "DamageDice": "3d8+4"
         }
@@ -1358,8 +1357,7 @@
       },
       "Attacks": [
         {
-          "Type": "Claw",
-          "DamageType": 500,
+          "Type": "claw",
           "Chance": 100,
           "DamageDice": "2d5+3"
         }
@@ -1397,8 +1395,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bite",
-          "DamageType": 500,
+          "Type": "bite",
           "Chance": 100,
           "DamageDice": "2d8+0"
         }
@@ -1436,8 +1433,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d8+1"
         }
@@ -1478,8 +1474,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bite",
-          "DamageType": 500,
+          "Type": "bite",
           "Chance": 100,
           "DamageDice": "1d9+0"
         }

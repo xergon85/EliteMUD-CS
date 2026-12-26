@@ -279,7 +279,7 @@ public sealed class RegainConsciousnessTests : IDisposable
         var troll = new MobInstance(100, new MobDefinition(
             100, "troll", "a troll", "A troll is here.", "Desc", 5, "Animal", "None",
             new List<string>(), new StatBlock(10, 10, 10, 10, 10, 10),
-            new List<string>(), 10, 1000, 0, new List<MobAttack> { new("hit", 0, 100, 1, 4, 1) }, null))
+            new List<string>(), 10, 1000, 0, [new MobAttack.Blow(100, DamageType.Hit, new Dice(1, 4, 1))], null))
         {
             Fighting = opponent,
             Position = opponent is null ? Position.Standing : Position.Fighting

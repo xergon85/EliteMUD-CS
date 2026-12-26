@@ -28,9 +28,9 @@ internal static class CommandServiceCollectionExtensions
             .AddSkillExecutors()
             .AddSingleton(provider => AttackRules.Standard(provider.GetRequiredService<IWorldState>()))
             .AddSingleton<MeleeHit>()
+            .AddAttackSkills()
+            .AddSingleton<AttackTurn>()
             .AddSingleton<CombatRound>()
-            .AddSingleton<BashSkillExecutor>()
-            .AddSingleton<KickSkillExecutor>()
             .AddSingleton<MeleeAttackExecutor>()
             .AddSingleton<BackstabSkillExecutor>()
             .AddSingleton<MagicWords>()
@@ -99,6 +99,19 @@ internal static class CommandServiceCollectionExtensions
         }
 
         return services;
+    }
+
+    /// <summary>Finds every <see cref="IAttackSkill"/>, so adding one is adding its class.</summary>
+    private static IServiceCollection AddAttackSkills(this IServiceCollection services)
+    {
+        foreach (var type in AttackSkills.Kinds)
+        {
+            // Also under its own type, for the command that uses it
+            services.AddSingleton(type);
+            services.AddSingleton<IAttackSkill>(provider => (IAttackSkill)provider.GetRequiredService(type));
+        }
+
+        return services.AddSingleton<AttackSkills>();
     }
 
     /// <summary>

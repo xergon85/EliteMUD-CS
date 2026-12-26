@@ -6,10 +6,11 @@ using EliteMud.Game;
 namespace EliteMud.Application.Skills;
 
 /// <summary>
-/// Starting a fight with a first melee hit (legacy do_hit, act.offensive.c:152). Not a skill: anyone can. It doesn't
-/// know how the victim was chosen; a player does that with <see cref="EliteMud.Application.Commands.KillCommand"/>.
+/// Starting a fight with a first attack (legacy do_hit, act.offensive.c:152), the same as in the rounds that follow
+/// (<see cref="AttackTurn"/>). Not a skill: anyone can. It doesn't know how the victim was chosen; a player does that with
+/// <see cref="EliteMud.Application.Commands.KillCommand"/>.
 /// </summary>
-public sealed class MeleeAttackExecutor(IWorldState worldState, MobAiService mobAi, MeleeHit meleeHit)
+public sealed class MeleeAttackExecutor(IWorldState worldState, MobAiService mobAi, AttackTurn attackTurn)
 {
     public SkillResult Execute(Attack attack)
     {
@@ -30,7 +31,7 @@ public sealed class MeleeAttackExecutor(IWorldState worldState, MobAiService mob
         attacker.Wait(CombatConstants.WaitStates.Kill);
 
         // Out of movement, there's no attack at all, so no fight starts either (legacy hit())
-        var hit = meleeHit.Strike(attack);
+        var hit = attackTurn.Take(attack);
         if (!hit.Success)
         {
             return hit;

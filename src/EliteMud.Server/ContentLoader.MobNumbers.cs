@@ -1,10 +1,12 @@
+using System.Text.Json;
 using EliteMud.Application.World.Validation;
 using EliteMud.Game;
 
 namespace EliteMud.Server;
 
 /// <summary>
-/// What a mob is, for both loaders: what its file says, and the rest from its level (<see cref="MobByLevel"/>).
+/// What a mob is and how it attacks, for both loaders: what its file says, and the rest from its level
+/// (<see cref="MobByLevel"/>).
 /// </summary>
 internal static partial class ContentLoader
 {
@@ -34,6 +36,46 @@ internal static partial class ContentLoader
                 mob.Stats?.Intelligence ?? normal.Stats.Intelligence,
                 mob.Stats?.Wisdom ?? normal.Stats.Wisdom,
                 mob.Stats?.Constitution ?? normal.Stats.Constitution,
-                mob.Stats?.Charisma ?? normal.Stats.Charisma));
+                mob.Stats?.Charisma ?? normal.Stats.Charisma),
+            mob.Combat?.Hitroll ?? normal.Hitroll);
+    }
+
+    /// <summary>
+    /// How a mob aims. The damage bonus is only what its file says: the one from its level is in its blow's dice.
+    /// </summary>
+    private static MobCombat CombatOf(MobContent mob, MobNumbers numbers) =>
+        new(numbers.Hitroll, mob.Combat?.Damroll ?? 0);
+
+    /// <summary>
+    /// The mob's list of attacks, without the lines that have a mistake. Empty when nothing is written: its level and
+    /// race then decide (<see cref="MobDefinition.FirstBlow"/>).
+    /// </summary>
+    private static List<MobAttack> ReadAttacks(MobContent mob, string source, List<ContentFinding> findings)
+    {
+        var attacks = new List<MobAttack>();
+        var location = $"{source}, mob {mob.Id} ({mob.ShortDescription}), Attacks";
+        if (mob.Attacks.ValueKind == JsonValueKind.Undefined)
+        {
+            return attacks;
+        }
+
+        if (mob.Attacks.ValueKind != JsonValueKind.Array)
+        {
+            findings.Add(new ContentFinding(ContentSeverity.Error, MobAttackBinder.MalformedAttack, location,
+                "the attacks are not a list"));
+            return attacks;
+        }
+
+        foreach (var (index, line) in mob.Attacks.EnumerateArray().Index())
+        {
+            var written = new WrittenAttack(
+                Field(line, "Type"), Field(line, "Chance"), Field(line, "DamageDice"), Field(line, "DamageType"));
+            if (MobAttackBinder.Bind($"{location}[{index}]", written, findings) is { } attack)
+            {
+                attacks.Add(attack);
+            }
+        }
+
+        return attacks;
     }
 }

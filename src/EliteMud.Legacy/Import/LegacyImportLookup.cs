@@ -53,7 +53,31 @@ internal static class LegacyImportLookup
         _ => $"Position_{value}"
     };
 
-    public static string AttackTypeFromIndex(int value) => value switch
+    /// <summary>
+    /// The blow with that number in a mob's list of attacks, by the names weapons have: legacy's TYPE_PIERCE is our stab,
+    /// and TYPE_NOBSPIERCE our pierce. Null for a skill, a spell and 411 (TYPE_AMA), which is no blow of ours.
+    /// </summary>
+    public static DamageType? BlowFromIndex(int value) => value switch
+    {
+        400 => DamageType.Hit,
+        401 => DamageType.Pound,
+        402 => DamageType.Stab,
+        403 => DamageType.Slash,
+        404 => DamageType.Blast,
+        405 => DamageType.Whip,
+        406 => DamageType.Pierce,
+        407 => DamageType.Claw,
+        408 => DamageType.Bite,
+        409 => DamageType.Sting,
+        410 => DamageType.Crush,
+        _ => null
+    };
+
+    /// <summary>
+    /// The weapon types in a mob's resistance list, after "Weapon" (<see cref="ResistTypeName"/>). Its attacks have the
+    /// names of <see cref="BlowFromIndex"/> instead.
+    /// </summary>
+    private static string AttackTypeFromIndex(int value) => value switch
     {
         400 => "Hit",
         401 => "Bludgeon",

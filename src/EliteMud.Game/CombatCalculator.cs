@@ -112,18 +112,18 @@ public class CombatCalculator
 
     /// <summary>
     /// Roll dice (e.g., 2d6 = 2 dice of 6 sides each).
-    /// Legacy: dice(num, size)
+    /// Legacy: dice(num, size). More than an int can hold is the most an int can hold.
     /// </summary>
     public int RollDice(int number, int size)
     {
         if (number <= 0 || size <= 0) return 0;
-        
-        int total = 0;
+
+        long total = 0;
         for (int i = 0; i < number; i++)
         {
-            total += _random.Next(1, size + 1);
+            total += _random.Next(1, Math.Min(size, int.MaxValue - 1) + 1);
         }
-        return total;
+        return (int)Math.Min(total, int.MaxValue);
     }
 
     /// <summary>

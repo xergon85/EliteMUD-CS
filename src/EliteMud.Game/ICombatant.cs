@@ -84,8 +84,8 @@ public interface ICombatant
     int Alignment { get; }
     
     /// <summary>
-    /// How well the combatant knows a skill or a spell (0-100); 0 if not at all. A mob knows every spell at 100 and no
-    /// skill.
+    /// How well the combatant knows a skill or a spell (0-100); 0 if not at all. A mob knows every spell at 100 and,
+    /// until #72, no skill.
     /// </summary>
     byte GetProficiency(AbilityId ability);
 
@@ -101,8 +101,8 @@ public interface ICombatant
     void UseMana(int amount);
 
     /// <summary>
-    /// Can't act for this many combat rounds (legacy WAIT_STATE). Nothing holds a mob back yet: it has no commands to
-    /// wait with.
+    /// Can't act for this many combat rounds more (legacy WAIT_STATE): a player's commands wait. It does nothing for a
+    /// mob, which has one attack a round.
     /// </summary>
     void Wait(int rounds);
 

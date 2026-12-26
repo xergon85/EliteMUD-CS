@@ -7,7 +7,7 @@ namespace EliteMud.Application.Commands.Shared;
 /// <summary>How a typed command attacks someone: the attack rules first, then the strike or the reason why not.</summary>
 public sealed class Attacks(AttackRules rules)
 {
-    /// <param name="strike">The attack itself, e.g. <see cref="KickSkillExecutor.Execute"/></param>
+    /// <param name="strike">The attack itself, e.g. <see cref="KickSkillExecutor.Use"/></param>
     public void Start(CommandContext context, ICombatant victim, Func<Attack, SkillResult> strike)
     {
         switch (Attack.Start(context.Actor, victim, rules))

@@ -5,36 +5,51 @@ namespace EliteMud.Application.Skills;
 
 /// <summary>
 /// Attacking someone with your foot (legacy do_kick, act.offensive.c:669-689). It doesn't know how the victim was chosen;
-/// a player does that with <see cref="EliteMud.Application.Commands.KickCommand"/>.
+/// a player does that with <see cref="EliteMud.Application.Commands.KickCommand"/>, a mob by its turn
+/// (<see cref="AttackTurn"/>).
 /// </summary>
-public sealed class KickSkillExecutor
+public sealed class KickSkillExecutor : IAttackSkill
 {
+    private const string Unavailable = "The kick skill isn't available right now.";
+
     private readonly KickSkill? _kickSkill;
     private readonly CombatDamage _combatDamage;
 
     public KickSkillExecutor(SkillRegistry skillRegistry, CombatDamage combatDamage)
     {
-        _kickSkill = skillRegistry.TryGetActiveSkill(new SkillId(323), out var skill) ? (KickSkill)skill! : null;
+        _kickSkill = skillRegistry.TryGetActiveSkill(Id, out var skill) ? (KickSkill)skill! : null;
         _combatDamage = combatDamage;
     }
 
+    public SkillId Id { get; } = new(323);
+
     public bool IsAvailable => _kickSkill is not null;
+
+    public string? WhyNot(ICombatant attacker)
+    {
+        if (_kickSkill is not { } kickSkill)
+        {
+            return Unavailable;
+        }
+
+        return kickSkill.CanUse(attacker) ? null : kickSkill.GetCannotUseMessage(attacker);
+    }
 
     /// <summary>
     /// Rolls hit and damage; the shared damage path handles combat, death and experience.
     /// </summary>
-    public SkillResult Execute(Attack attack)
+    public SkillResult Use(Attack attack)
     {
         var attacker = attack.Attacker;
 
         if (_kickSkill is not { } kickSkill)
         {
-            return SkillResult.Failed("The kick skill isn't available right now.");
+            return SkillResult.Failed(Unavailable);
         }
 
-        if (!kickSkill.CanUse(attacker))
+        if (WhyNot(attacker) is { } reason)
         {
-            return SkillResult.Failed(_kickSkill.GetCannotUseMessage(attacker));
+            return SkillResult.Failed(reason);
         }
 
         // Roll hit/miss

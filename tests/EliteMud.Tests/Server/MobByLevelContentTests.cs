@@ -50,7 +50,9 @@ public sealed class MobByLevelContentTests : IDisposable
             ("\"Resources\": { \"HitDice\": \"2d6\" }", normal with { HitDice = new HitDice(2, 6, 0) }),
             ("\"Resources\": { \"Mana\": 5 }", normal),
             ("\"Combat\": { \"Armor\": 0 }", normal with { ArmorClass = 0 }),
-            ("\"Combat\": { \"Hitroll\": 3 }", normal),
+            ("\"Combat\": { \"Hitroll\": 3 }", normal with { Hitroll = 3 }),
+            ("\"Combat\": { \"Hitroll\": 0 }", normal with { Hitroll = 0 }),
+            ("\"Attacks\": [{ \"Type\": \"bite\", \"Chance\": 100, \"DamageDice\": \"1d2\" }]", normal),
             ("\"Experience\": 0", normal with { Experience = 0 }),
             ("\"Stats\": { \"Strength\": 0 }", normal with { Stats = normal.Stats with { Strength = 0 } }),
             ("\"Stats\": { \"Dexterity\": 3 }", normal with { Stats = normal.Stats with { Dexterity = 3 } }),
@@ -64,7 +66,8 @@ public sealed class MobByLevelContentTests : IDisposable
         {
             foreach (var mob in LoadBothWays(Mob(written, level: 80)))
             {
-                Assert.Equal(expected, new MobNumbers(mob.HitDice, mob.ArmorClass, mob.Experience, mob.Stats));
+                Assert.Equal(expected, new MobNumbers(
+                    mob.HitDice, mob.ArmorClass, mob.Experience, mob.Stats, mob.Combat!.Hitroll));
             }
         }
     }

@@ -46,7 +46,7 @@ public sealed class BashCommand(
         switch (target)
         {
             case Target.Character(var victim):
-                attacks.Start(context, victim, bash.Execute);
+                attacks.Start(context, victim, bash.Use);
                 break;
             case Target.Exit(var exit):
                 BashDoor(context, exit);

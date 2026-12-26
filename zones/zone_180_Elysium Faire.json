@@ -5641,14 +5641,12 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 40,
           "DamageDice": "6d7+55"
         },
         {
-          "Type": "NoBsPierce",
-          "DamageType": 500,
+          "Type": "pierce",
           "Chance": 20,
           "DamageDice": "8d9+33"
         },
@@ -5716,14 +5714,12 @@
       },
       "Attacks": [
         {
-          "Type": "Bludgeon",
-          "DamageType": 500,
+          "Type": "pound",
           "Chance": 80,
           "DamageDice": "9d7+55"
         },
         {
-          "Type": "Pierce",
-          "DamageType": 500,
+          "Type": "stab",
           "Chance": 20,
           "DamageDice": "8d9+43"
         }
@@ -5774,14 +5770,12 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 40,
           "DamageDice": "8d7+54"
         },
         {
-          "Type": "NoBsPierce",
-          "DamageType": 500,
+          "Type": "pierce",
           "Chance": 20,
           "DamageDice": "8d9+40"
         },
@@ -5834,14 +5828,12 @@
       },
       "Attacks": [
         {
-          "Type": "Bite",
-          "DamageType": 500,
+          "Type": "bite",
           "Chance": 80,
           "DamageDice": "5d10+55"
         },
         {
-          "Type": "Claw",
-          "DamageType": 500,
+          "Type": "claw",
           "Chance": 20,
           "DamageDice": "8d9+20"
         }
@@ -5883,8 +5875,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 302,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d42+43"
         }
@@ -5927,8 +5918,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bludgeon",
-          "DamageType": 500,
+          "Type": "pound",
           "Chance": 100,
           "DamageDice": "1d45+46"
         }
@@ -5971,8 +5961,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 403,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "4d8+70"
         }
@@ -6016,8 +6005,7 @@
       },
       "Attacks": [
         {
-          "Type": "Crush",
-          "DamageType": 500,
+          "Type": "crush",
           "Chance": 90,
           "DamageDice": "3d20+52"
         },
@@ -6071,14 +6059,12 @@
       },
       "Attacks": [
         {
-          "Type": "Crush",
-          "DamageType": 500,
+          "Type": "crush",
           "Chance": 50,
           "DamageDice": "10d5+60"
         },
         {
-          "Type": "Slash",
-          "DamageType": 500,
+          "Type": "slash",
           "Chance": 50,
           "DamageDice": "5d11+60"
         }
@@ -6128,8 +6114,7 @@
       },
       "Attacks": [
         {
-          "Type": "Crush",
-          "DamageType": 500,
+          "Type": "crush",
           "Chance": 100,
           "DamageDice": "8d8+55"
         }
@@ -6173,14 +6158,12 @@
       },
       "Attacks": [
         {
-          "Type": "Claw",
-          "DamageType": 500,
+          "Type": "claw",
           "Chance": 50,
           "DamageDice": "1d45+50"
         },
         {
-          "Type": "Bite",
-          "DamageType": 500,
+          "Type": "bite",
           "Chance": 50,
           "DamageDice": "1d55+50"
         }
@@ -6221,8 +6204,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d8+55"
         }
@@ -6266,8 +6248,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d20+40"
         }
@@ -6312,8 +6293,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d20+45"
         }
@@ -6357,8 +6337,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d8+40"
         }
@@ -6402,8 +6381,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d20+40"
         }
@@ -6447,8 +6425,7 @@
       },
       "Attacks": [
         {
-          "Type": "Blast",
-          "DamageType": 500,
+          "Type": "blast",
           "Chance": 100,
           "DamageDice": "1d40+55"
         }
@@ -6495,8 +6472,7 @@
       },
       "Attacks": [
         {
-          "Type": "Crush",
-          "DamageType": 500,
+          "Type": "crush",
           "Chance": 40,
           "DamageDice": "5d8+70"
         },
@@ -6578,14 +6554,12 @@
       },
       "Attacks": [
         {
-          "Type": "Bludgeon",
-          "DamageType": 500,
+          "Type": "pound",
           "Chance": 80,
           "DamageDice": "6d7+65"
         },
         {
-          "Type": "Pierce",
-          "DamageType": 500,
+          "Type": "stab",
           "Chance": 20,
           "DamageDice": "8d9+43"
         }
@@ -6629,8 +6603,7 @@
       },
       "Attacks": [
         {
-          "Type": "Crush",
-          "DamageType": 500,
+          "Type": "crush",
           "Chance": 90,
           "DamageDice": "2d8+70"
         },
@@ -6688,8 +6661,7 @@
       },
       "Attacks": [
         {
-          "Type": "Pierce",
-          "DamageType": 500,
+          "Type": "stab",
           "Chance": 100,
           "DamageDice": "1d45+46"
         }
@@ -6743,8 +6715,7 @@
       },
       "Attacks": [
         {
-          "Type": "NoBsPierce",
-          "DamageType": 500,
+          "Type": "pierce",
           "Chance": 80,
           "DamageDice": "1d45+46"
         },
@@ -6791,8 +6762,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d20+40"
         }
@@ -6840,8 +6810,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 404,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "100d100+99"
         }
@@ -6900,14 +6869,12 @@
       },
       "Attacks": [
         {
-          "Type": "Bludgeon",
-          "DamageType": 500,
+          "Type": "pound",
           "Chance": 50,
           "DamageDice": "3d18+50"
         },
         {
-          "Type": "Slash",
-          "DamageType": 500,
+          "Type": "slash",
           "Chance": 50,
           "DamageDice": "3d18+50"
         }
@@ -6948,8 +6915,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "8d6+55"
         }
@@ -6996,8 +6962,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 80,
           "DamageDice": "4d10+30"
         },
@@ -7046,8 +7011,7 @@
       },
       "Attacks": [
         {
-          "Type": "Pierce",
-          "DamageType": 500,
+          "Type": "stab",
           "Chance": 100,
           "DamageDice": "5d10+30"
         }
@@ -7090,8 +7054,7 @@
       },
       "Attacks": [
         {
-          "Type": "Pierce",
-          "DamageType": 500,
+          "Type": "stab",
           "Chance": 100,
           "DamageDice": "5d10+20"
         }
@@ -7138,8 +7101,7 @@
       },
       "Attacks": [
         {
-          "Type": "Pierce",
-          "DamageType": 500,
+          "Type": "stab",
           "Chance": 60,
           "DamageDice": "5d10+20"
         },
@@ -7216,8 +7178,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d20+40"
         }
@@ -7258,8 +7219,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d20+40"
         }
@@ -7394,8 +7354,7 @@
       },
       "Attacks": [
         {
-          "Type": "Pierce",
-          "DamageType": 500,
+          "Type": "stab",
           "Chance": 100,
           "DamageDice": "3d8+65"
         }
@@ -7456,14 +7415,12 @@
       },
       "Attacks": [
         {
-          "Type": "Bludgeon",
-          "DamageType": 500,
+          "Type": "pound",
           "Chance": 50,
           "DamageDice": "3d18+50"
         },
         {
-          "Type": "Slash",
-          "DamageType": 500,
+          "Type": "slash",
           "Chance": 50,
           "DamageDice": "3d18+50"
         }
@@ -7533,14 +7490,12 @@
       },
       "Attacks": [
         {
-          "Type": "Bludgeon",
-          "DamageType": 500,
+          "Type": "pound",
           "Chance": 80,
           "DamageDice": "6d7+65"
         },
         {
-          "Type": "Pierce",
-          "DamageType": 500,
+          "Type": "stab",
           "Chance": 20,
           "DamageDice": "8d9+53"
         }
@@ -7585,14 +7540,12 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 40,
           "DamageDice": "6d7+55"
         },
         {
-          "Type": "NoBsPierce",
-          "DamageType": 500,
+          "Type": "pierce",
           "Chance": 60,
           "DamageDice": "8d9+33"
         }
@@ -7639,14 +7592,12 @@
       },
       "Attacks": [
         {
-          "Type": "Bludgeon",
-          "DamageType": 500,
+          "Type": "pound",
           "Chance": 60,
           "DamageDice": "6d7+55"
         },
         {
-          "Type": "Pierce",
-          "DamageType": 500,
+          "Type": "stab",
           "Chance": 20,
           "DamageDice": "8d9+33"
         },
@@ -7704,14 +7655,12 @@
       },
       "Attacks": [
         {
-          "Type": "Bludgeon",
-          "DamageType": 500,
+          "Type": "pound",
           "Chance": 80,
           "DamageDice": "6d7+55"
         },
         {
-          "Type": "Pierce",
-          "DamageType": 500,
+          "Type": "stab",
           "Chance": 20,
           "DamageDice": "8d9+33"
         }
@@ -7759,8 +7708,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d20+40"
         }
@@ -7805,8 +7753,7 @@
       },
       "Attacks": [
         {
-          "Type": "NoBsPierce",
-          "DamageType": 500,
+          "Type": "pierce",
           "Chance": 80,
           "DamageDice": "1d45+46"
         },
@@ -7855,8 +7802,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d20+40"
         }
@@ -7899,14 +7845,12 @@
       },
       "Attacks": [
         {
-          "Type": "Bludgeon",
-          "DamageType": 500,
+          "Type": "pound",
           "Chance": 50,
           "DamageDice": "3d18+50"
         },
         {
-          "Type": "Slash",
-          "DamageType": 500,
+          "Type": "slash",
           "Chance": 50,
           "DamageDice": "3d18+50"
         }
@@ -7950,8 +7894,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d10+45"
         }
@@ -7996,8 +7939,7 @@
       },
       "Attacks": [
         {
-          "Type": "Crush",
-          "DamageType": 500,
+          "Type": "crush",
           "Chance": 40,
           "DamageDice": "2d8+70"
         },
@@ -8073,8 +8015,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d8+56"
         }
@@ -8114,8 +8055,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d8+65"
         }
@@ -8161,8 +8101,7 @@
       },
       "Attacks": [
         {
-          "Type": "NoBsPierce",
-          "DamageType": 500,
+          "Type": "pierce",
           "Chance": 100,
           "DamageDice": "1d45+46"
         }
@@ -8203,8 +8142,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 70,
           "DamageDice": "4d10+30"
         },
@@ -8262,8 +8200,7 @@
       },
       "Attacks": [
         {
-          "Type": "NoBsPierce",
-          "DamageType": 500,
+          "Type": "pierce",
           "Chance": 100,
           "DamageDice": "1d45+46"
         }
@@ -8303,8 +8240,7 @@
       },
       "Attacks": [
         {
-          "Type": "NoBsPierce",
-          "DamageType": 500,
+          "Type": "pierce",
           "Chance": 60,
           "DamageDice": "1d50+46"
         },
@@ -8359,8 +8295,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d20+40"
         }
@@ -8403,14 +8338,12 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 40,
           "DamageDice": "6d7+55"
         },
         {
-          "Type": "NoBsPierce",
-          "DamageType": 500,
+          "Type": "pierce",
           "Chance": 60,
           "DamageDice": "8d9+33"
         }
@@ -8494,8 +8427,7 @@
       },
       "Attacks": [
         {
-          "Type": "NoBsPierce",
-          "DamageType": 500,
+          "Type": "pierce",
           "Chance": 60,
           "DamageDice": "1d45+46"
         },
@@ -8574,14 +8506,12 @@
       },
       "Attacks": [
         {
-          "Type": "Bludgeon",
-          "DamageType": 500,
+          "Type": "pound",
           "Chance": 50,
           "DamageDice": "4d18+50"
         },
         {
-          "Type": "Slash",
-          "DamageType": 500,
+          "Type": "slash",
           "Chance": 50,
           "DamageDice": "4d18+50"
         }
@@ -8621,8 +8551,7 @@
       },
       "Attacks": [
         {
-          "Type": "NoBsPierce",
-          "DamageType": 500,
+          "Type": "pierce",
           "Chance": 60,
           "DamageDice": "1d45+46"
         },
@@ -8711,8 +8640,7 @@
       },
       "Attacks": [
         {
-          "Type": "Crush",
-          "DamageType": 500,
+          "Type": "crush",
           "Chance": 40,
           "DamageDice": "2d8+70"
         },
@@ -8791,8 +8719,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 70,
           "DamageDice": "4d10+30"
         },
@@ -8853,8 +8780,7 @@
       },
       "Attacks": [
         {
-          "Type": "Crush",
-          "DamageType": 500,
+          "Type": "crush",
           "Chance": 100,
           "DamageDice": "2d16+70"
         }
@@ -8905,14 +8831,12 @@
       },
       "Attacks": [
         {
-          "Type": "Bludgeon",
-          "DamageType": 500,
+          "Type": "pound",
           "Chance": 80,
           "DamageDice": "6d7+55"
         },
         {
-          "Type": "Pierce",
-          "DamageType": 500,
+          "Type": "stab",
           "Chance": 20,
           "DamageDice": "8d9+33"
         }
@@ -8956,8 +8880,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d9+56"
         }
@@ -8997,8 +8920,7 @@
       },
       "Attacks": [
         {
-          "Type": "NoBsPierce",
-          "DamageType": 500,
+          "Type": "pierce",
           "Chance": 100,
           "DamageDice": "1d45+46"
         }
@@ -9042,8 +8964,7 @@
       },
       "Attacks": [
         {
-          "Type": "NoBsPierce",
-          "DamageType": 500,
+          "Type": "pierce",
           "Chance": 100,
           "DamageDice": "1d45+46"
         }
@@ -9091,14 +9012,12 @@
       },
       "Attacks": [
         {
-          "Type": "Bludgeon",
-          "DamageType": 500,
+          "Type": "pound",
           "Chance": 50,
           "DamageDice": "3d18+50"
         },
         {
-          "Type": "Slash",
-          "DamageType": 500,
+          "Type": "slash",
           "Chance": 50,
           "DamageDice": "3d18+50"
         }
@@ -9139,8 +9058,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "3d20+45"
         }
@@ -9180,8 +9098,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bite",
-          "DamageType": 500,
+          "Type": "bite",
           "Chance": 100,
           "DamageDice": "3d8+56"
         }
@@ -9223,8 +9140,7 @@
       },
       "Attacks": [
         {
-          "Type": "Pierce",
-          "DamageType": 500,
+          "Type": "stab",
           "Chance": 100,
           "DamageDice": "3d15+70"
         }
@@ -9290,8 +9206,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d8+56"
         }
@@ -9334,8 +9249,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d20+40"
         }
@@ -9378,8 +9292,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "2d8+56"
         }
@@ -9423,8 +9336,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d15+35"
         }
@@ -9466,8 +9378,7 @@
       },
       "Attacks": [
         {
-          "Type": "Crush",
-          "DamageType": 500,
+          "Type": "crush",
           "Chance": 40,
           "DamageDice": "2d8+70"
         },
@@ -9546,8 +9457,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d20+40"
         }
@@ -9587,8 +9497,7 @@
       },
       "Attacks": [
         {
-          "Type": "Sting",
-          "DamageType": 500,
+          "Type": "sting",
           "Chance": 85,
           "DamageDice": "6d9+45"
         },
@@ -9634,14 +9543,12 @@
       },
       "Attacks": [
         {
-          "Type": "Bludgeon",
-          "DamageType": 500,
+          "Type": "pound",
           "Chance": 50,
           "DamageDice": "3d18+50"
         },
         {
-          "Type": "Slash",
-          "DamageType": 500,
+          "Type": "slash",
           "Chance": 50,
           "DamageDice": "3d18+50"
         }
@@ -9683,14 +9590,12 @@
       },
       "Attacks": [
         {
-          "Type": "Slash",
-          "DamageType": 500,
+          "Type": "slash",
           "Chance": 50,
           "DamageDice": "3d18+70"
         },
         {
-          "Type": "Pierce",
-          "DamageType": 500,
+          "Type": "stab",
           "Chance": 50,
           "DamageDice": "3d18+65"
         }
@@ -9740,8 +9645,7 @@
       },
       "Attacks": [
         {
-          "Type": "Slash",
-          "DamageType": 500,
+          "Type": "slash",
           "Chance": 100,
           "DamageDice": "2d8+70"
         }
@@ -9782,8 +9686,7 @@
       },
       "Attacks": [
         {
-          "Type": "Crush",
-          "DamageType": 500,
+          "Type": "crush",
           "Chance": 40,
           "DamageDice": "2d8+70"
         },
@@ -9862,8 +9765,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 60,
           "DamageDice": "3d20+40"
         },
@@ -9917,8 +9819,7 @@
       },
       "Attacks": [
         {
-          "Type": "Crush",
-          "DamageType": 500,
+          "Type": "crush",
           "Chance": 40,
           "DamageDice": "2d8+70"
         },
@@ -9999,8 +9900,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 80,
           "DamageDice": "3d20+40"
         },
@@ -10048,8 +9948,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bite",
-          "DamageType": 500,
+          "Type": "bite",
           "Chance": 100,
           "DamageDice": "4d8+65"
         }
@@ -10091,8 +9990,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bite",
-          "DamageType": 500,
+          "Type": "bite",
           "Chance": 100,
           "DamageDice": "3d8+65"
         }
@@ -10137,14 +10035,12 @@
       },
       "Attacks": [
         {
-          "Type": "Bludgeon",
-          "DamageType": 500,
+          "Type": "pound",
           "Chance": 80,
           "DamageDice": "6d7+65"
         },
         {
-          "Type": "Pierce",
-          "DamageType": 500,
+          "Type": "stab",
           "Chance": 20,
           "DamageDice": "7d9+43"
         }
@@ -10194,8 +10090,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 403,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d8+70"
         }
@@ -10238,8 +10133,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d20+40"
         }
@@ -10306,8 +10200,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d20+40"
         }
@@ -10352,14 +10245,12 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 40,
           "DamageDice": "6d7+55"
         },
         {
-          "Type": "NoBsPierce",
-          "DamageType": 500,
+          "Type": "pierce",
           "Chance": 20,
           "DamageDice": "8d9+33"
         },
@@ -10416,14 +10307,12 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 40,
           "DamageDice": "6d7+55"
         },
         {
-          "Type": "NoBsPierce",
-          "DamageType": 500,
+          "Type": "pierce",
           "Chance": 20,
           "DamageDice": "8d9+33"
         },
@@ -10482,8 +10371,7 @@
       },
       "Attacks": [
         {
-          "Type": "Crush",
-          "DamageType": 500,
+          "Type": "crush",
           "Chance": 40,
           "DamageDice": "5d8+70"
         },

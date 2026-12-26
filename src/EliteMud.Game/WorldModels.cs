@@ -143,20 +143,6 @@ public sealed record StatBlock(
     int Charisma);
 
 /// <summary>
-/// Represents a mob's natural attack (claws, bite, etc.)
-/// Legacy: ch->mob_specials.attacks[] array
-/// </summary>
-/// <param name="DamageType">Legacy's number for how the attack hurts (500 for a plain hit), as the mob files have it.
-/// Not a <see cref="Game.DamageType"/>, and not used yet (#34).</param>
-public sealed record MobAttack(
-    string Type,
-    int DamageType,
-    int Chance,
-    int DamageDiceCount,
-    int DamageDiceSides,
-    int DamageBonus);
-
-/// <summary>
 /// Represents a mob's base combat stats (before equipment)
 /// Legacy: ch->points.armor, ch->points.hitroll, ch->points.damroll
 /// </summary>
@@ -197,6 +183,7 @@ public abstract record ResistPercent
 }
 
 /// <param name="HitDice">What each mob of it rolls its own hit points with; a plain number is the same for all</param>
+/// <param name="Attacks">What its file gives it to attack with; empty when its level and race decide</param>
 public sealed record MobDefinition(
     int Id,
     string Name,
@@ -228,7 +215,33 @@ public sealed record MobDefinition(
     public string Description { get; init; } = TextCleaner.CleanMultiline(Description);
     public string Race { get; init; } = TextCleaner.Clean(Race);
     public string Class { get; init; } = TextCleaner.Clean(Class);
-    
+
+    /// <summary>
+    /// The blow for whatever needs one without a draw, and for a drawn line the mob can't use: the first in its list, or
+    /// its level's and race's when there is none.
+    /// </summary>
+    public MobAttack.Blow FirstBlow =>
+        Attacks.OfType<MobAttack.Blow>().FirstOrDefault() ?? MobByLevel.Blow(Level, Race);
+
+    /// <summary>
+    /// The line a roll of 1 to 100 draws: each line has as many of the rolls as its chance, in order, and the first line
+    /// also has those that are left. Legacy: hit(), fight.c:1300
+    /// </summary>
+    public MobAttack Draw(int roll)
+    {
+        var reached = 0L;
+        foreach (var attack in Attacks)
+        {
+            reached += attack.Chance;
+            if (roll <= reached)
+            {
+                return attack;
+            }
+        }
+
+        return Attacks.Count > 0 ? Attacks[0] : FirstBlow;
+    }
+
     /// <summary>
     /// Parses legacy string flags into MobFlags enum.
     /// Examples: "SENTINEL", "AGGRESSIVE", "MEMORY"

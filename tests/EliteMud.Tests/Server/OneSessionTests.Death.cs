@@ -265,7 +265,7 @@ public sealed partial class OneSessionTests
     private static MobInstance Troll() => new(2, new MobDefinition(
         101, "troll", "a troll", "A troll is here.", "Desc", 20, "Troll", "None",
         new List<string>(), new StatBlock(10, 10, 10, 10, 10, 10),
-        new List<string>(), 10, 30000, 0, new List<MobAttack> { new("bite", 0, 100, 1, 4, 200) }, null));
+        new List<string>(), 10, 30000, 0, [new MobAttack.Blow(100, DamageType.Bite, new Dice(1, 4, 200))], null));
 
     private void AssertTheSwordIsInTheCorpse()
     {

@@ -128,8 +128,7 @@ content/
       },
       "attacks": [
         {
-          "type": "Hit",
-          "damageType": 500,
+          "type": "hit",
           "chance": 100,
           "damageDice": "1d1+1"
         }
@@ -169,7 +168,27 @@ content/
   | `stats.intelligence`, `stats.wisdom` | 9 + level / 12 | 9 | 9 | 11 | 18 |
   | `stats.dexterity`, `stats.constitution` | 9 + level / 8 | 9 | 10 | 12 | 22 |
   | `stats.charisma` | 9 + level / 16 | 9 | 9 | 10 | 15 |
+  | `combat.hitroll` | level / 1.9, decimals cut off | 0 | 5 | 15 | 57 |
+  | the blow's dice | `1d6` to level 12, then `1d<level / 2>`; plus level / 2 | 1-6 | 6-11 | 16-30 | 55-108 |
 
+- **`attacks` is what the mob attacks with** ([a mob attacks the way its file says](intents/53-mob-attacks.md)). One line
+  is drawn at each attack: `chance` is how many of 100 rolls draw it, in order. The rest up to 100 goes to the first line,
+  and what is above 100 is never drawn. A line is one of these:
+  - **a blow**, by the same names as [a weapon's damage type](#a-weapons-damage-type-detailsweapondamagetype):
+    `{ "type": "bite", "chance": 100, "damageDice": "6d20+30" }`. The name gives the word everyone reads, with a weapon in
+    the mob's hand too. The dice are its damage, on top of its strength, `combat.damroll` and its weapon's dice;
+  - **a skill**, `Attack_300` to `Attack_399`, by its legacy number (`Attack_372` is circle around). The mob uses it if it
+    knows it and can right now, and gives its first blow otherwise. No mob knows a skill yet
+    ([#72](https://github.com/xergon85/EliteMUD-CS/issues/72));
+  - **a spell**, `Attack_1` to `Attack_299`. No mob casts one yet, so it gives its first blow. `damageType` and
+    `damageDice` stay as legacy wrote them; its dice are other numbers, and nothing checks them.
+- A mob without `attacks`, or with no blow among them, has one blow from its level and its race: `Catbeast`, `Hound`,
+  `Bird`, `Mount`, `MountFly` and `Flybeast` `bite`, `Bearbeast` `claw`, `Giant` `crush`, `Dragon` `whip`, `Insect`
+  `sting`, and all others `hit`.
+- A mistake in a line is an error at its field, such as `zones/zone_030_Test.json, mob 3098 (a troll), Attacks[1].Type`:
+  a name that is none of these, a number, `null` or no `type` (`Unknown mob attack`, with the closest name when one is
+  near), or a `chance` or a blow's `damageDice` that can't be read (`Malformed mob attack`). That line is left out, and
+  the rest of the mob and its zone load.
 - `resources.hitDice` is dice in quotes (`"60d10+10"`, `"2d6"`, `"3d8-4"`), or a whole number, with or without quotes
   (`5000` or `"5000"`), for a mob that always has the same. Each mob rolls its own hit points when it enters the world,
   at least 1. Anything else, such as an empty text, `null`, `-5`, `5.5` or `1e3`, is an error at the field, and the mob
@@ -250,7 +269,7 @@ can be used here at once.
 | `blast` | blast | 8, 9, 10 |
 | `stab` | pierce | 11; the only one that can backstab. A mob's `resists` calls it `WeaponPierce` |
 | `pierce` | pierce | 12; a mob's `resists` calls it `WeaponNoBsPierce` |
-| `claw`, `bite`, `sting` | the same | none; for mobs' own attacks later |
+| `claw`, `bite`, `sting` | the same | none; for mobs' own `attacks` |
 
 - Another name is an error (`Unknown damage type`, with the closest name when one is near), and so is a number, legacy's
   included, or `null`. A weapon without the field is an error too (`Missing damage type`). `--validate` reports each at
@@ -258,7 +277,8 @@ can be used here at once.
   a `hit`, and the rest of the item and its zone load as usual.
 - Only the legacy import knows the numbers. It writes the name, and a line in its log for a number not in the table. An
   item's raw `values` keep the number.
-- A mob attack's `damageType` is something else: legacy's number for how the attack hurts (500 for a plain hit).
+- A mob's blow has the same names, in its `type`. The `damageType` beside a mob's skill or spell is something else:
+  legacy's number for how it hurts. A blow has none.
 
 ### Bonuses (`modifiers`)
 What an item adds to a stat while it is worn. Each entry names a stat by its key and gives the amount:

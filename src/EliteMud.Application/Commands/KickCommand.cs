@@ -28,6 +28,6 @@ public sealed class KickCommand(TargetFinder targets, Attacks attacks, KickSkill
             return;
         }
 
-        attacks.Start(context, victim, kick.Execute);
+        attacks.Start(context, victim, kick.Use);
     }
 }
