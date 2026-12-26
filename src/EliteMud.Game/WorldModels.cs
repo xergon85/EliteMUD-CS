@@ -196,6 +196,7 @@ public abstract record ResistPercent
     public sealed record TimesLevel(int Times) : ResistPercent;
 }
 
+/// <param name="HitDice">What each mob of it rolls its own hit points with; a plain number is the same for all</param>
 public sealed record MobDefinition(
     int Id,
     string Name,
@@ -209,7 +210,7 @@ public sealed record MobDefinition(
     StatBlock Stats,
     IReadOnlyList<string> Skills,
     int ArmorClass,
-    int MaxHitPoints,
+    HitDice HitDice,
     int Alignment,
     IReadOnlyList<MobAttack> Attacks,
     MobCombat? Combat,

@@ -7992,14 +7992,6 @@
         "Regeneration"
       ],
       "Alignment": -600,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+2459",
         "Mana": 1100,
@@ -8051,14 +8043,6 @@
         "Regeneration"
       ],
       "Alignment": -600,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+2459",
         "Mana": 1100,
@@ -8110,14 +8094,6 @@
         "Regeneration"
       ],
       "Alignment": -600,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+2459",
         "Mana": 1100,
@@ -8169,14 +8145,6 @@
         "Regeneration"
       ],
       "Alignment": -600,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+2459",
         "Mana": 1100,
@@ -8216,14 +8184,6 @@
       "Flags": [],
       "Affects": [],
       "Alignment": 10,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "1d1+9",
         "Mana": 110,
@@ -8278,14 +8238,6 @@
         "Berzerk"
       ],
       "Alignment": -1000,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "3d500+3132",
         "Mana": 1190,
@@ -8350,14 +8302,6 @@
         "Regeneration"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "3d500+2806",
         "Mana": 1150,
@@ -8411,14 +8355,6 @@
         "BreathWater"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "1d500+1051",
         "Mana": 730,
@@ -8466,14 +8402,6 @@
         "BreathWater"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "1d500+1251",
         "Mana": 730,
@@ -8529,14 +8457,6 @@
         "Regeneration"
       ],
       "Alignment": 300,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "1d500+1224",
         "Mana": 800,
@@ -8607,14 +8527,6 @@
         "Regeneration"
       ],
       "Alignment": -950,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+4806",
         "Mana": 1150,
@@ -8672,14 +8584,6 @@
         "Regeneration"
       ],
       "Alignment": -950,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+4883",
         "Mana": 1160,
@@ -8749,14 +8653,6 @@
         "Regeneration"
       ],
       "Alignment": -900,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "3d500+3731",
         "Mana": 1140,
@@ -8815,14 +8711,6 @@
         "Infrared"
       ],
       "Alignment": -980,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "3d500+4046",
         "Mana": 1180,
@@ -8881,14 +8769,6 @@
         "Regeneration"
       ],
       "Alignment": -1000,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "3d500+5132",
         "Mana": 1190,
@@ -8996,14 +8876,6 @@
         "Regeneration"
       ],
       "Alignment": -650,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "3d500+4646",
         "Mana": 1180,
@@ -9087,14 +8959,6 @@
         "Regeneration"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+3221",
         "Mana": 1200,
@@ -9229,14 +9093,6 @@
         "Regeneration"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+3132",
         "Mana": 1190,
@@ -9321,14 +9177,6 @@
         "Regeneration"
       ],
       "Alignment": 100,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "3d500+3459",
         "Mana": 1100,
@@ -9384,14 +9232,6 @@
         "Regeneration"
       ],
       "Alignment": -200,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "3d500+4331",
         "Mana": 1140,
@@ -9439,14 +9279,6 @@
         "Regeneration"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+2168",
         "Mana": 1050,
@@ -9492,14 +9324,6 @@
         "Regeneration"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+2168",
         "Mana": 1050,
@@ -9545,14 +9369,6 @@
         "Dodge"
       ],
       "Alignment": 3,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "1d500+1409",
         "Mana": 950,
@@ -9597,14 +9413,6 @@
         "Light"
       ],
       "Alignment": 150,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+2459",
         "Mana": 1100,
@@ -9663,14 +9471,6 @@
         "Light"
       ],
       "Alignment": 151,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+2591",
         "Mana": 1120,
@@ -9732,14 +9532,6 @@
         "Regeneration"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "5d500+8132",
         "Mana": 1190,
@@ -9785,14 +9577,6 @@
         "Light"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "3d500+5221",
         "Mana": 1200,
@@ -9845,14 +9629,6 @@
         "Regeneration"
       ],
       "Alignment": -50,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "3d500+3759",
         "Mana": 1100,
@@ -9908,14 +9684,6 @@
         "Regeneration"
       ],
       "Alignment": -50,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "3d500+3660",
         "Mana": 1130,
@@ -9971,14 +9739,6 @@
         "Regeneration"
       ],
       "Alignment": 100,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+2397",
         "Mana": 1090,
@@ -10025,14 +9785,6 @@
         "Dodge"
       ],
       "Alignment": -340,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+2397",
         "Mana": 1100,
@@ -10083,14 +9835,6 @@
         "Infrared"
       ],
       "Alignment": 100,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+2397",
         "Mana": 1090,
@@ -10136,14 +9880,6 @@
         "Regeneration"
       ],
       "Alignment": -300,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+2524",
         "Mana": 1110,
@@ -10189,14 +9925,6 @@
         "Regeneration"
       ],
       "Alignment": 100,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+2660",
         "Mana": 1130,
@@ -10241,14 +9969,6 @@
         "Light"
       ],
       "Alignment": 300,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "3d500+1868",
         "Mana": 1050,
@@ -10293,14 +10013,6 @@
         "Light"
       ],
       "Alignment": 300,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+1615",
         "Mana": 1040,
@@ -10345,14 +10057,6 @@
         "Light"
       ],
       "Alignment": -500,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+2263",
         "Mana": 1170,
@@ -10403,14 +10107,6 @@
         "Light"
       ],
       "Alignment": 50,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+2883",
         "Mana": 1160,
@@ -10458,14 +10154,6 @@
         "Regeneration"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "3d500+4306",
         "Mana": 1150,
@@ -10540,14 +10228,6 @@
         "Regeneration"
       ],
       "Alignment": -200,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "4d500+4363",
         "Mana": 1170,
@@ -10608,14 +10288,6 @@
         "Regeneration"
       ],
       "Alignment": 300,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "5d500+5132",
         "Mana": 1190,
@@ -10676,14 +10348,6 @@
         "Regeneration"
       ],
       "Alignment": 50,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+3420",
         "Mana": 1000,
@@ -10729,14 +10393,6 @@
         "Regeneration"
       ],
       "Alignment": 50,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+3420",
         "Mana": 1000,
@@ -10783,14 +10439,6 @@
         "Regeneration"
       ],
       "Alignment": -50,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "3d500+3468",
         "Mana": 1050,
@@ -10840,14 +10488,6 @@
         "Infrared"
       ],
       "Alignment": -700,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+1489",
         "Mana": 970,
@@ -10907,14 +10547,6 @@
         "Regeneration"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+1709",
         "Mana": 950,
@@ -10959,14 +10591,6 @@
         "Regeneration"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+1709",
         "Mana": 950,
@@ -11011,14 +10635,6 @@
         "Regeneration"
       ],
       "Alignment": 800,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+1789",
         "Mana": 970,
@@ -11063,14 +10679,6 @@
         "Regeneration"
       ],
       "Alignment": 800,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+1789",
         "Mana": 970,
@@ -11116,14 +10724,6 @@
         "Berzerk"
       ],
       "Alignment": -200,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "3d500+3468",
         "Mana": 1050,
@@ -11182,14 +10782,6 @@
         "Regeneration"
       ],
       "Alignment": -800,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "3d500+3397",
         "Mana": 1090,
@@ -11233,14 +10825,6 @@
         "Light"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+1567",
         "Mana": 1010,
@@ -11286,14 +10870,6 @@
         "Regeneration"
       ],
       "Alignment": -300,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+5132",
         "Mana": 1190,
@@ -11342,14 +10918,6 @@
         "Regeneration"
       ],
       "Alignment": -300,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+5132",
         "Mana": 1190,
@@ -11395,14 +10963,6 @@
         "Berzerk"
       ],
       "Alignment": -300,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+6132",
         "Mana": 1190,
@@ -11451,14 +11011,6 @@
         "Regeneration"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "4d500+4806",
         "Mana": 1150,
@@ -11514,14 +11066,6 @@
         "Regeneration"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "4d500+4963",
         "Mana": 1170,
@@ -11576,14 +11120,6 @@
         "Berzerk"
       ],
       "Alignment": -100,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "3d500+3731",
         "Mana": 1140,
@@ -11644,14 +11180,6 @@
         "Berzerk"
       ],
       "Alignment": -400,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "4d500+3731",
         "Mana": 1140,
@@ -11726,14 +11254,6 @@
         "Regeneration"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "4d500+4883",
         "Mana": 1160,
@@ -11795,14 +11315,6 @@
         "Fly"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+3132",
         "Mana": 1190,
@@ -11865,14 +11377,6 @@
         "Hover"
       ],
       "Alignment": -1000,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+3132",
         "Mana": 1190,
@@ -11926,14 +11430,6 @@
         "BreathWater"
       ],
       "Alignment": -950,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "5d555+5555",
         "Mana": 1200,
@@ -11988,14 +11484,6 @@
         "BreathWater"
       ],
       "Alignment": -900,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+3132",
         "Mana": 1190,
@@ -12051,14 +11539,6 @@
         "Regeneration"
       ],
       "Alignment": 50,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "3d500+3659",
         "Mana": 1100,
@@ -12121,14 +11601,6 @@
         "Regeneration"
       ],
       "Alignment": 150,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "3d500+3168",
         "Mana": 1050,
@@ -12184,14 +11656,6 @@
         "Regeneration"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+3132",
         "Mana": 1190,
@@ -12244,14 +11708,6 @@
         "Regeneration"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "4d500+5132",
         "Mana": 1190,
@@ -12318,14 +11774,6 @@
         "Berzerk"
       ],
       "Alignment": -50,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+4806",
         "Mana": 1150,
@@ -12413,14 +11861,6 @@
         "Light"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+4132",
         "Mana": 1190,
@@ -12499,14 +11939,6 @@
         "Light"
       ],
       "Alignment": 2,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+1596",
         "Mana": 920,
@@ -12551,14 +11983,6 @@
         "Light"
       ],
       "Alignment": 20,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+1596",
         "Mana": 920,
@@ -12602,14 +12026,6 @@
         "Light"
       ],
       "Alignment": 1000,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+2222",
         "Mana": 1060,
@@ -12666,14 +12082,6 @@
         "Regeneration"
       ],
       "Alignment": 1000,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "5d500+5132",
         "Mana": 1190,
@@ -12722,14 +12130,6 @@
         "Sneak"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "1d50+103",
         "Mana": 150,
@@ -12775,14 +12175,6 @@
         "Infrared"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "1d50+103",
         "Mana": 150,
@@ -12832,14 +12224,6 @@
         "Light"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "1d50+103",
         "Mana": 150,
@@ -12886,14 +12270,6 @@
         "Fly"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "1d50+103",
         "Mana": 150,
@@ -12938,14 +12314,6 @@
         "Berzerk"
       ],
       "Alignment": -700,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "1d70+100",
         "Mana": 150,
@@ -12993,14 +12361,6 @@
       ],
       "Affects": [],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "1d56+1",
         "Mana": 130,
@@ -13045,14 +12405,6 @@
         "Light"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+23970",
         "Mana": 1100,
@@ -13105,14 +12457,6 @@
         "Light"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+23970",
         "Mana": 1100,
@@ -13165,14 +12509,6 @@
         "Light"
       ],
       "Alignment": -340,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+23970",
         "Mana": 1100,
@@ -13225,14 +12561,6 @@
         "Light"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+23970",
         "Mana": 1100,
@@ -13285,14 +12613,6 @@
         "Light"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+23970",
         "Mana": 1100,
@@ -13347,14 +12667,6 @@
         "Light"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+23970",
         "Mana": 1100,
@@ -13413,14 +12725,6 @@
         "Light"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+23970",
         "Mana": 1100,
@@ -13473,14 +12777,6 @@
         "Light"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+23970",
         "Mana": 1100,
@@ -13533,14 +12829,6 @@
         "Light"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+23970",
         "Mana": 1100,
@@ -13593,14 +12881,6 @@
         "Light"
       ],
       "Alignment": -800,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+23970",
         "Mana": 1100,
@@ -13653,14 +12933,6 @@
         "Light"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+23970",
         "Mana": 1100,
@@ -13713,14 +12985,6 @@
         "Light"
       ],
       "Alignment": -600,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+23970",
         "Mana": 1100,
@@ -13775,14 +13039,6 @@
         "Light"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+23970",
         "Mana": 1100,
@@ -13835,14 +13091,6 @@
         "Light"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+23970",
         "Mana": 1100,
@@ -13902,14 +13150,6 @@
         "Berzerk"
       ],
       "Alignment": 300,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+23970",
         "Mana": 1100,
@@ -13959,14 +13199,6 @@
         "Light"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+23970",
         "Mana": 1100,
@@ -14019,14 +13251,6 @@
         "Light"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+23970",
         "Mana": 1100,
@@ -14079,14 +13303,6 @@
         "Light"
       ],
       "Alignment": -600,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+23970",
         "Mana": 1100,
@@ -14146,14 +13362,6 @@
         "Light"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "2d500+23970",
         "Mana": 1100,
@@ -14208,14 +13416,6 @@
         "Dodge"
       ],
       "Alignment": 0,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "1d500+2097",
         "Mana": 1090,

@@ -71,6 +71,17 @@ internal sealed class ZoneFolder : IDisposable
         return ContentLoader.LoadObjects(content);
     }
 
+    /// <summary>Mobs through the other loader: content/mobs/mobs.json, without zone files.</summary>
+    public (IReadOnlyList<MobDefinition> Mobs, IReadOnlyList<ContentFinding> Findings) LoadStandaloneMobs(
+        MobByLevel byLevel, params string[] mobs)
+    {
+        var content = Path.Combine(_root, "standalone");
+        Directory.CreateDirectory(Path.Combine(content, "mobs"));
+        System.IO.File.WriteAllText(Path.Combine(content, "mobs", "mobs.json"),
+            $$"""{ "mobs": [ {{string.Join(",\n", mobs)}} ] }""");
+        return ContentLoader.LoadMobs(content, byLevel);
+    }
+
     /// <summary>Everything --validate reports for this folder.</summary>
     public IReadOnlyList<ContentFinding> Validate(IReadOnlyList<AcceptedFinding>? accepted = null)
     {

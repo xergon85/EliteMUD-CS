@@ -9,12 +9,13 @@ public sealed class MobInstance : ICombatant
     private readonly List<long> _memory = new(); // PlayerState.Id of those this mob remembers (for MOB_MEMORY)
     private readonly List<ObjectInstance> _inventory = new();
 
-    public MobInstance(int instanceId, MobDefinition definition)
+    /// <param name="random">What rolls its hit points; Random.Shared unless given</param>
+    public MobInstance(int instanceId, MobDefinition definition, Random? random = null)
     {
         InstanceId = instanceId;
         Definition = definition;
-        // Initialize HP from mob definition's MaxHitPoints
-        HitPoints = (short)Math.Min(definition.MaxHitPoints, short.MaxValue);
+        MaxHitPoints = (short)Math.Min(definition.HitDice.Roll(random ?? Random.Shared), short.MaxValue);
+        HitPoints = MaxHitPoints;
 
         // Starts at the content value and grows as the mob damages and kills (legacy GET_EXP on an NPC)
         Experience = definition.Experience;
@@ -112,7 +113,9 @@ public sealed class MobInstance : ICombatant
     // ICombatant implementation
     public string Name => Definition.ShortDescription;
     public short HitPoints { get; set; } // Current HP
-    public short MaxHitPoints => (short)Math.Min(Definition.MaxHitPoints, short.MaxValue);
+
+    /// <summary>This mob's own, rolled once with its definition's hit dice when it was made.</summary>
+    public short MaxHitPoints { get; }
 
     /// <summary>A mob keeps its position: it is alive or dead, never dying.</summary>
     public RestoredHitPoints RestoreHitPoints(int amount, int maximum)

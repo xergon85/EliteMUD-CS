@@ -24,7 +24,7 @@ public static class DamageTypeBinder
         }
 
         // A number isn't a name, not even one legacy had
-        if (Text(written) is not { } name)
+        if (WrittenText.Of(written) is not { } name)
         {
             findings.Add(new ContentFinding(ContentSeverity.Error, UnknownDamageType, location,
                 $"{written.GetRawText()} is not a damage type"));
@@ -39,17 +39,5 @@ public static class DamageTypeBinder
         findings.Add(new ContentFinding(ContentSeverity.Error, UnknownDamageType, location,
             $"'{name}' is not a damage type{ClosestName.Suggestion(name, DamageType.All.Select(known => known.Name))}"));
         return DamageType.Hit;
-    }
-
-    private static string? Text(JsonElement written)
-    {
-        try
-        {
-            return written.ValueKind == JsonValueKind.String ? written.GetString() : null;
-        }
-        catch (InvalidOperationException) // not valid Unicode, such as "\uD800"
-        {
-            return null;
-        }
     }
 }

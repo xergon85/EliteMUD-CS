@@ -12,7 +12,7 @@ public sealed partial class MaxHit : IModifiableStat
 
     public static int Base(PlayerState player) => player.MaxHitPoints;
 
-    public static int Base(MobInstance mob) => mob.Definition.MaxHitPoints;
+    public static int Base(MobInstance mob) => mob.MaxHitPoints;
 
     public static int Limit(int value, ICombatant combatant, RulesContent rules) => Math.Max(1, value);
 }

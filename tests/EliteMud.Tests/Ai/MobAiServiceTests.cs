@@ -664,7 +664,7 @@ public class MobAiServiceTests
             Stats: new StatBlock(10, 10, 10, 10, 10, 10),
             Skills: new List<string>(),
             ArmorClass: 50,
-            MaxHitPoints: 50,
+            HitDice: 50,
             Alignment: alignment,
             Attacks: new List<MobAttack>(),
             Combat: null

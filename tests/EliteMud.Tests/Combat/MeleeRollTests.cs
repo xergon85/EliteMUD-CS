@@ -140,6 +140,33 @@ public class MeleeRollTests
     }
 
     /// <summary>
+    /// A mob from the zone files hits for its level + 1d4, whether its file says what it is (the cityguard) or only its
+    /// level (the Janitor). Their own attacks and to-hit are #34.
+    /// </summary>
+    [Theory]
+    [InlineData(3061, 1 + 1)]
+    [InlineData(3060, 10 + 1)]
+    public void ARealMob_HitsForItsLevel(int id, int damage)
+    {
+        var mob = new MobInstance(2, RealWorld.State.MobDefinitions[id]);
+
+        Assert.Equal(damage, Roll(1).Damage(mob, _victim));
+        Assert.Null(mob.Definition.Combat);
+    }
+
+    /// <summary>The strength a high level gives counts: 18 at level 90, for 2 more damage.</summary>
+    [Fact]
+    public void AMobsStrengthFromItsLevel_AddsDamage()
+    {
+        var mob = new MobInstance(2, _mob.Definition with
+        {
+            Level = 90, Attacks = [], Stats = ContentLoader.MobsByLevel(Content).For(90).Stats
+        });
+
+        Assert.Equal(90 + 1 + 2, Roll(1).Damage(mob, _victim));
+    }
+
+    /// <summary>
     /// The dice a mob's hit rolls are its attack dice, in order: nothing else is rolled first (the fallback for a mob
     /// without attack data is only rolled when used).
     /// </summary>

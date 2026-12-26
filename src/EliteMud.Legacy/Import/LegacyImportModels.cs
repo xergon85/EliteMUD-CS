@@ -94,10 +94,20 @@ internal sealed class MobContent
     public IReadOnlyList<string> Flags { get; set; } = new List<string>();
     public IReadOnlyList<string> Affects { get; set; } = new List<string>();
     public int Alignment { get; set; }
-    public StatContent Stats { get; set; } = new(10, 10, 10, 10, 10, 10);
-    public MobResourceContent Resources { get; set; } = new("", 0, 0);
-    public MobCombatContent Combat { get; set; } = new(0, 0, 0);
-    public List<MobAttackContent> Attacks { get; set; } = new();
+
+    // What the legacy file doesn't say is null and not written, and then comes from the mob's level when it is loaded
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public StatContent? Stats { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public MobResourceContent? Resources { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public MobCombatContent? Combat { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<MobAttackContent>? Attacks { get; set; }
+
     public List<string> Skills { get; set; } = new();
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -106,8 +116,12 @@ internal sealed class MobContent
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<MobResistContent>? Resists { get; set; }
 
-    public int Gold { get; set; }
-    public int Experience { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Gold { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Experience { get; set; }
+
     public string DefaultPosition { get; set; } = "Standing";
     public string Sex { get; set; } = "Neutral";
     public string? ActionScript { get; set; }
@@ -123,7 +137,8 @@ internal sealed record StatContent(
     int Constitution,
     int Charisma);
 
-internal sealed record MobResourceContent(string HitDice, int Mana, int Move);
+internal sealed record MobResourceContent(
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? HitDice, int Mana, int Move);
 
 internal sealed record MobCombatContent(int Armor, int Hitroll, int Damroll);
 
