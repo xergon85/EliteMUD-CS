@@ -52,7 +52,7 @@ internal static partial class ContentLoader
 
     /// <summary>
     /// An item's bonuses: its "modifiers", or else its old "Affects" (both is an error, and only "modifiers" count),
-    /// then what its armor and weapon details give. What can't be bound is skipped with a finding at its field.
+    /// then the armor rating in its details. What can't be bound is skipped with a finding at its field.
     /// </summary>
     /// <param name="wearFlags">Where the item is worn, as the loader reads it, for the armor rating's slot factor</param>
     private static List<IStatModifier> ReadModifiers(ObjectContent obj, IReadOnlyCollection<string> wearFlags,
@@ -87,16 +87,6 @@ internal static partial class ContentLoader
                 : wearFlags.Contains("Legs", StringComparer.OrdinalIgnoreCase) ? 2
                 : 1;
             Bind($"{item}, Details.Armor.ArmorClass", "armor rating", "armor_class", -(armor.ArmorClass * factor));
-        }
-
-        if (obj.Details?.Armor is { HitPoints: not 0 } armorHitPoints)
-        {
-            Bind($"{item}, Details.Armor.HitPoints", "hit points", "max_hit", armorHitPoints.HitPoints);
-        }
-
-        if (obj.Details?.Weapon is { HitPoints: not 0 } weapon)
-        {
-            Bind($"{item}, Details.Weapon.HitPoints", "hit points", "max_hit", weapon.HitPoints);
         }
 
         return modifiers;

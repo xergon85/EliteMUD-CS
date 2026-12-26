@@ -474,6 +474,46 @@ public sealed class ItemModifierContentTests : IDisposable
     }
 
     /// <summary>
+    /// An item's own hit points, in its armor or weapon details, are no bonus through either loader. The armor rating
+    /// beside them and a written max_hit still count.
+    /// </summary>
+    [Fact]
+    public void AnItemsOwnHitPoints_AreNoBonus_ThroughEitherLoader()
+    {
+        const string Plate = """
+            { "Id": 3060, "Name": "breastplate", "ShortDescription": "a breastplate", "Type": "Armor",
+              "WearFlags": [ "Take", "Body" ], "Details": { "Armor": { "ArmorClass": 3, "HitPoints": 450 } },
+              "modifiers": [ { "stat": "max_hit", "modifier": 30 } ] }
+            """;
+        const string Sword = """
+            { "Id": 3061, "Name": "sword", "ShortDescription": "a sword", "Type": "Weapon",
+              "WearFlags": [ "Take", "Wield" ],
+              "Details": { "Weapon": { "DiceCount": 1, "DiceSides": 8, "DamageType": 3, "HitPoints": 100 } } }
+            """;
+        _zones.With(Plate, Sword);
+
+        foreach (var (objects, findings) in new[] { _zones.Load(), _zones.LoadStandalone(Plate, Sword) })
+        {
+            Assert.Equal([new StatModifier<MaxHit>(30), new StatModifier<ArmorClass>(-9)],
+                objects.Single(item => item.Id == 3060).Modifiers);
+            Assert.Empty(objects.Single(item => item.Id == 3061).Modifiers);
+            Assert.Empty(findings);
+        }
+    }
+
+    /// <summary>
+    /// The real long sword (3022) and bronze breast plate (3046) still know how much they can take before they break.
+    /// </summary>
+    [Fact]
+    public void AnItemsOwnHitPoints_AreStillOnItsDefinition()
+    {
+        _zones.With(RealObject(3022), RealObject(3046));
+
+        Assert.Equal(100, _zones.Load(3022).Details?.Weapon?.HitPoints);
+        Assert.Equal(450, _zones.Load(3046).Details?.Armor?.HitPoints);
+    }
+
+    /// <summary>
     /// A list of bonuses that isn't a list, such as one bonus without its brackets, is an error at the list. The item
     /// still loads, without the old list's bonuses, and so does the rest of its zone; --validate fails.
     /// </summary>
@@ -621,7 +661,7 @@ public sealed class ItemModifierContentTests : IDisposable
         """;
 
     /// <summary>An object as the real zone files have it.</summary>
-    private static string RealObject(int id)
+    internal static string RealObject(int id)
     {
         foreach (var file in Directory.GetFiles(Path.Combine(RealWorld.RepositoryRoot, "zones"), "zone_*.json"))
         {

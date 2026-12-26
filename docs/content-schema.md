@@ -239,8 +239,9 @@ What an item adds to a stat while it is worn. Each entry names a stat by its key
   that one bonus; `--validate` reports each at its file, object and field, e.g.
   `zones/zone_030_Test.json, object 3050 (a ring), modifiers[1]`.
 - Armor class from body armor isn't written here: an `Armor` item's `details.armor.armorClass` counts times its slot's
-  factor (body 3, head and legs 2, others 1, from `wearFlags`), and `details.armor.hitPoints` and
-  `details.weapon.hitPoints` add to `max_hit`, as before.
+  factor (body 3, head and legs 2, others 1, from `wearFlags`).
+- `details.armor.hitPoints` and `details.weapon.hitPoints` are the item's own: how much it can take before it breaks.
+  They give the wearer nothing, and nothing uses them yet. An item that gives hit points has a `max_hit` bonus.
 - The legacy import writes `modifiers`. The zone files it wrote before list bonuses as `affects`
   (`{ "location": "Hitroll", "modifier": 2 }`), which still load, with these spellings besides the keys (any case):
   `Str`, `Dex`, `Int`, `Wis`, `Con`, `Cha`, `Armor`/`AC`/`ArmorClass` (flat armor class), `SavingPhysical`,
