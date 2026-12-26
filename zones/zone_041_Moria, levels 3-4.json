@@ -1515,7 +1515,7 @@
           "DiceCount": 2,
           "DiceSides": 4,
           "DamageType": 11,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Missile": null,
         "Armor": null,
@@ -1586,7 +1586,7 @@
           "DiceCount": 3,
           "DiceSides": 6,
           "DamageType": 3,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Missile": null,
         "Armor": null,
@@ -1651,7 +1651,7 @@
         "Missile": null,
         "Armor": {
           "ArmorClass": 2,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Trap": null,
         "Container": null,

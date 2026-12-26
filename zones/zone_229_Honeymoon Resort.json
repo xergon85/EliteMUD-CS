@@ -1038,7 +1038,7 @@
           "DiceCount": 2,
           "DiceSides": 7,
           "DamageType": 7,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Missile": null,
         "Armor": null,
@@ -1099,7 +1099,7 @@
           "DiceCount": 1,
           "DiceSides": 1,
           "DamageType": 7,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Missile": null,
         "Armor": null,

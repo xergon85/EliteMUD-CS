@@ -3439,7 +3439,7 @@
         "Missile": null,
         "Armor": {
           "ArmorClass": 8,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Trap": null,
         "Container": null,
@@ -3662,7 +3662,7 @@
         "Missile": null,
         "Armor": {
           "ArmorClass": 4,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Trap": null,
         "Container": null,

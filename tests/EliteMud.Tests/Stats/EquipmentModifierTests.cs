@@ -137,7 +137,7 @@ public sealed class EquipmentModifierTests : IDisposable
     {
         var plate = _zones.With($$"""
             { "Id": 3060, "Name": "breastplate", "ShortDescription": "a breastplate", "Type": "Armor",
-              "WearFlags": [ "Take", "Body" ], "Details": { "Armor": { "ArmorClass": 3, "HitPoints": 0 } }, {{flat}} }
+              "WearFlags": [ "Take", "Body" ], "Details": { "Armor": { "ArmorClass": 3, "Durability": 0 } }, {{flat}} }
             """).Load(3060);
         var player = Player();
         player.Equip(new ObjectInstance(1, plate), EquipmentSlot.Body);
@@ -169,6 +169,49 @@ public sealed class EquipmentModifierTests : IDisposable
         player.Unequip(EquipmentSlot.Neck1);
 
         Assert.Equal((110, 100), ((int)player.HitPoints, _stats.Read<MaxHit>(player).Value));
+    }
+
+    /// <summary>
+    /// The real long sword (3022) can take 100 before it breaks, and that is the sword's: whoever wields it keeps their
+    /// 20 max hit points. Its damage dice are 1d8.
+    /// </summary>
+    [Fact]
+    public void WieldingTheLongSword_GivesNoHitPoints()
+    {
+        var sword = _zones.With(ItemModifierContentTests.RealObject(3022)).Load(3022);
+        var thor = Thor();
+
+        thor.Equip(new ObjectInstance(1, sword), EquipmentSlot.Wield);
+
+        Assert.Equal(20, _stats.Read<MaxHit>(thor).Value);
+        Assert.Equal((1, 8), (sword.Details!.Weapon!.DiceCount, sword.Details.Weapon.DiceSides));
+    }
+
+    /// <summary>
+    /// The real bronze breast plate (3046) can take 450, which gives its wearer nothing. Its armor rating of 6 still
+    /// counts times 3 on the body: armor class 100 becomes 82.
+    /// </summary>
+    [Fact]
+    public void WearingTheBronzeBreastPlate_GivesArmorClass_ButNoHitPoints()
+    {
+        var plate = _zones.With(ItemModifierContentTests.RealObject(3046)).Load(3046);
+        var thor = Thor();
+
+        thor.Equip(new ObjectInstance(1, plate), EquipmentSlot.Body);
+
+        Assert.Equal((20, 82), (_stats.Read<MaxHit>(thor).Value, _stats.Read<ArmorClass>(thor).Value));
+    }
+
+    /// <summary>The real white shield (1809) gives its written bonus of 30 hit points, and not its own 27.</summary>
+    [Fact]
+    public void WearingTheWhiteShield_GivesItsWrittenHitPoints_ButNotItsOwn()
+    {
+        var shield = _zones.With(ItemModifierContentTests.RealObject(1809)).Load(1809);
+        var thor = Thor();
+
+        thor.Equip(new ObjectInstance(1, shield), EquipmentSlot.Shield);
+
+        Assert.Equal(50, _stats.Read<MaxHit>(thor).Value);
     }
 
     /// <summary>
@@ -224,6 +267,10 @@ public sealed class EquipmentModifierTests : IDisposable
 
     private static PlayerState Player() =>
         new(1, "Tester", Room, level: 30, "warrior", "human", sex: 1) { Hitroll = 1, ArmorClass = 100 };
+
+    /// <summary>A new player: level 1, with 20 max hit points.</summary>
+    private static PlayerState Thor() =>
+        new(1, "Thor", Room, level: 1, "warrior", "human", sex: 1) { MaxHitPoints = 20, HitPoints = 20, ArmorClass = 100 };
 
     private static string Ring(int id, string stat, int amount) => $$"""
         { "Id": {{id}}, "Name": "ring", "ShortDescription": "a ring", "Type": "Worn", "WearFlags": [ "Take", "Finger" ],
