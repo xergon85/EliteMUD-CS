@@ -31,7 +31,7 @@ namespace EliteMud.Tests.Combat;
 /// </summary>
 public sealed class CombatTickTests : IDisposable
 {
-    private const int Room = 3002; // not the temple, so a respawn shows
+    private const int Room = 3002; // not the temple, where the dead come back
     private const int Escape = 3003;
     private const int Ring = 200;
     private const int Sword = 201;
@@ -135,6 +135,8 @@ public sealed class CombatTickTests : IDisposable
         var stats = new EffectiveStats(rules);
         var look = new LookCommandHandler(
             _world, new MockScriptEngine(), RulesContent.Empty, new SessionCharacterOutput(connections));
+        var saves = new CharacterSaveQueue(services, gate, NullLogger<CharacterSaveQueue>.Instance);
+        var departures = new Departures(_world, connections, saves, gate, NullLogger<Departures>.Instance);
         var damage = new CombatDamage(
             calculator,
             new CombatExperience(progression, experienceService, NullLogger<CombatExperience>.Instance),
@@ -142,6 +144,7 @@ public sealed class CombatTickTests : IDisposable
             new ICombatListener[] { new MobMemory() },
             new FleeCommand(_world, new CombatExperience(progression, experienceService, NullLogger<CombatExperience>.Instance)),
             stats,
+            departures,
             NullLogger<IgnoreCorpse>.Instance);
         _round = new CombatRound(
             _world,
@@ -150,8 +153,6 @@ public sealed class CombatTickTests : IDisposable
             calculator,
             skillRegistry,
             _combatLog);
-        var saves = new CharacterSaveQueue(services, gate, NullLogger<CharacterSaveQueue>.Instance);
-        var departures = new Departures(_world, connections, saves, gate, NullLogger<Departures>.Instance);
         _tick = new GameTickService(
             new SessionCharacterOutput(connections),
             TestActMessenger.For(_world, connections),
@@ -391,7 +392,7 @@ public sealed class CombatTickTests : IDisposable
     }
 
     [Fact]
-    public async Task MobKillingAPlayer_LeavesACorpse_AndRespawnsThemAtTheTemple()
+    public async Task MobKillingAPlayer_LeavesACorpse_AndTakesThemOutOfTheGame()
     {
         Fight(_mob, Victim);
         Victim.HitPoints = -5; // the 9 of the bite kills
@@ -399,9 +400,8 @@ public sealed class CombatTickTests : IDisposable
         await Round();
 
         Assert.Contains(_world.GetObjectsInRoom(Room), obj => obj.Definition.Name.Contains("corpse"));
-        Assert.Equal(Temple, Victim.RoomId);
-        Assert.Equal(Position.Standing, Victim.Position);
-        Assert.Equal(100, Victim.HitPoints);
+        Assert.DoesNotContain(Victim, _world.Population.Players);
+        Assert.Equal((Temple, 1, Position.Standing), (Victim.RoomId, Victim.HitPoints, Victim.Position));
         Assert.Equal(5000 - 3333, Victim.Experience);
         Assert.Null(_mob.Fighting);
         Assert.Equal(
@@ -409,8 +409,7 @@ public sealed class CombatTickTests : IDisposable
             {
                 "a rat hits you extremely hard. [-14/100 HP]",
                 "You are dead!  Sorry...",
-                "You lose 3333 experience points.",
-                "You have been resurrected..."
+                "You lose 3333 experience points."
             },
             _victim.Lines());
         Assert.Equal(
@@ -540,7 +539,7 @@ public sealed class CombatTickTests : IDisposable
     }
 
     [Fact]
-    public async Task PlayerKillingAPlayer_LeavesACorpse_AndRespawnsThemAtTheTemple()
+    public async Task PlayerKillingAPlayer_LeavesACorpse_AndTakesThemOutOfTheGame()
     {
         Fight(Fighter, Victim);
         Victim.HitPoints = -5; // the 11 of the hit kills
@@ -548,7 +547,8 @@ public sealed class CombatTickTests : IDisposable
         await Round();
 
         Assert.Contains(_world.GetObjectsInRoom(Room), obj => obj.Definition.Name.Contains("corpse"));
-        Assert.Equal(Temple, Victim.RoomId);
+        Assert.DoesNotContain(Victim, _world.Population.Players);
+        Assert.Equal((Temple, 1), (Victim.RoomId, Victim.HitPoints));
         Assert.Equal(5000 - 3333, Victim.Experience);
         Assert.Null(Fighter.Fighting);
         Assert.Equal(
@@ -559,8 +559,7 @@ public sealed class CombatTickTests : IDisposable
             {
                 "Fighter hits you extremely hard. [-16/100 HP]",
                 "You are dead!  Sorry...",
-                "You lose 3333 experience points.",
-                "You have been resurrected..."
+                "You lose 3333 experience points."
             },
             _victim.Lines());
         Assert.Equal(

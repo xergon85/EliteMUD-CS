@@ -249,7 +249,7 @@ internal sealed class GameTickService
     /// <summary>A dying player loses hit points instead of recovering, and may die of it.</summary>
     private void Bleed(PlayerState player)
     {
-        var room = player.RoomId; // a death moves them
+        var room = player.RoomId; // a death takes them out of it
         var outcome = _damage.HurtSelf(player, player.Position == Position.MortallyWounded ? 2 : 1);
         foreach (var message in Dying.HourMessages(outcome.VictimDied).Concat(outcome.Messages))
         {

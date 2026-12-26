@@ -33,7 +33,7 @@ public sealed class MeleeHit(
             ? combatCalculator.DefendAgainstMelee(victim, roll.Damage(attacker, victim, offHand))
             : null;
 
-        // Before the hit: a death moves the victim's gear, and its bonuses, into the corpse, and a respawn heals
+        // Before the hit: a death moves the victim's gear, and its bonuses, into the corpse, and leaves them 1 hit point
         var hitPointsBefore = victim.HitPoints;
         var maxHitPoints = stats.Read<MaxHit>(victim).Value;
         var outcome = combatDamage.Apply(attack, defended?.Damage ?? 0);

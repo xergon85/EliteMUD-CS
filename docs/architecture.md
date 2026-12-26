@@ -305,9 +305,12 @@ it is about. Nothing a dying player does, or doesn't do, may save them: `quit` k
 leaves them in the game, and only a server shutdown has them back with 1 HP. A new command that
 moves someone or takes them out of the game must ask for their position, with `PositionCheck`.
 
-Every death of a player goes through `PlayerDeath`, which also stops everyone who was fighting them.
-They are in the temple before anyone is told, so whoever sends the messages of damage someone does
-to themselves gives `ActMessenger.Send` the room it happened in.
+Every death of a player goes through `PlayerDeath`, which takes them out of the game at once
+([death](intents/49-death-leads-to-the-main-menu.md)). It makes them what they come back as, with 1 HP in
+the temple, and only then hands them to `IWayOut`, since they are saved as they leave. That is all combat
+knows about leaving. They have left before anyone is told, so nothing may hurt or change them after the
+damage, and whoever sends the messages of damage someone does to themselves gives `ActMessenger.Send` the
+room it happened in.
 
 ## Keep identity across time
 
@@ -335,7 +338,7 @@ no room, for as long as saving fails, so code that wants someone in the world as
 `WorldPopulation`, not `ConnectionRegistry`. Only a shutdown that runs out of time gives up on a
 save.
 
-A character leaves the game only when the player quits, has been idle for long, or the server
+A character leaves the game only when the player quits, dies or has been idle for long, or the server
 shuts down ([linkless](intents/44-linkless.md)). A connection that ends in any other way, a crash of our
 own code included, only loses the link: the character stays in the world and online, fights on
 and can die. A new way for a connection to end is therefore a lost link unless it is named as
@@ -343,11 +346,13 @@ leaving. Whether someone has a connection is asked through `ICharacterOutput.IsC
 only by what shows it to players, never by combat, affects, regeneration, mobs or death.
 
 A connection can play several times ([main menu](intents/48-back-to-the-main-menu.md)). `quit` leads to
-the main menu once the character has left the world and the first try to save is done; every other end
-closes the connection. A new end that should lead to the menu says so where `EndInGameAsync` in
-`TelnetServer` decides it. A `ConnectionContext` is one time in the game, while the `TelnetSession` and the
-login last as long as the connection. Each time reads the character in a database context of its own, since
-one that has read them before gives them as they were then. Lines typed after the quit go to the menu.
+the main menu once the character has left the world and the first try to save is done, and so does death,
+by way of RETURN; every other end closes the connection. `ConnectionContext.LeadsTo` says where an end
+leads, and a new one that should lead somewhere sets it there. A `ConnectionContext` is one time in
+the game, while the `TelnetSession` and the login last as long as the connection. Each time reads the
+character in a database context of its own, since one that has read them before gives them as they were
+then. Lines typed after the quit go to the menu; those typed before a dead player reads
+"Press RETURN" were for the fight, and `TelnetSession.DiscardInput` throws them away.
 
 The idle count is the character's too, the same with and without a connection. `IdleCharacters`
 owns what it leads to: Limbo, and later out of the game. `PlayerState.Fighting` starts the count

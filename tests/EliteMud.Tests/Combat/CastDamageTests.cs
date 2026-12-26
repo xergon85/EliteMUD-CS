@@ -24,7 +24,7 @@ namespace EliteMud.Tests.Combat;
 /// </summary>
 public sealed class CastDamageTests : IDisposable
 {
-    private const int Room = 3002; // not the temple, so a respawn shows
+    private const int Room = 3002; // not the temple, where the dead come back
     private const int Temple = CharacterStart.StartRoom;
     private const string Improved = "has improved";
 
@@ -122,6 +122,7 @@ public sealed class CastDamageTests : IDisposable
             Array.Empty<ICombatListener>(),
             new FleeCommand(_world, new CombatExperience(progression, experience, NullLogger<CombatExperience>.Instance)),
             stats,
+            new WorldOnlyWayOut(_world),
             NullLogger<IgnoreCorpse>.Instance);
 
         _cast = new CommandRunner(
@@ -281,10 +282,10 @@ public sealed class CastDamageTests : IDisposable
 
     /// <summary>
     /// A player killed by a spell (#40): kill experience for the caster, then legacy die(): a corpse where they
-    /// fell, the death penalty, and back to the temple on full hit points.
+    /// fell, the death penalty, and out of the game, to come back in the temple with 1 hit point.
     /// </summary>
     [Fact]
-    public async Task KillingAPlayer_LeavesACorpse_AndRespawnsThemAtTheTemple()
+    public async Task KillingAPlayer_LeavesACorpse_AndTakesThemOutOfTheGame()
     {
         Caster.Level = 30; // 34 damage: 3 hp - 34 is below -10, dead rather than incapacitated
         Victim.HitPoints = 3;
@@ -292,9 +293,8 @@ public sealed class CastDamageTests : IDisposable
         await Cast("'magic missile' victim");
 
         Assert.Contains(_world.GetObjectsInRoom(Room), obj => obj.Definition.Name.Contains("corpse"));
-        Assert.Equal(Temple, Victim.RoomId);
-        Assert.True(Victim.SaveRequested);
-        Assert.Equal(Position.Standing, Victim.Position);
+        Assert.DoesNotContain(Victim, _world.Population.Players);
+        Assert.Equal((Temple, 1, Position.Standing), (Victim.RoomId, Victim.HitPoints, Victim.Position));
         Assert.Equal(5000 - 3333, Victim.Experience);
         Assert.Equal(
             new[] { "Your magic missile hits Victim! [34]", "Victim is DEAD!!", "You receive 1250 experience points." },
@@ -305,8 +305,7 @@ public sealed class CastDamageTests : IDisposable
                 Words,
                 "Caster casts magic missile at you! [34]",
                 "You are dead!  Sorry...",
-                "You lose 3333 experience points.",
-                "You have been resurrected..."
+                "You lose 3333 experience points."
             },
             _victim.Lines());
         Assert.Equal(

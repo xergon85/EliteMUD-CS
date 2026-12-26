@@ -138,6 +138,12 @@ public sealed class PromptCatalog
             """ + " ";
     }
 
+    /// <summary>Legacy DEAD_MESSG (config.c:301).</summary>
+    public string GetDeadPrompt()
+    {
+        return "#RYou have died. Press RETURN to go to main menu...#N";
+    }
+
     public string GetInvalidMenuChoice()
     {
         return "\nThat's not a menu choice!\n";

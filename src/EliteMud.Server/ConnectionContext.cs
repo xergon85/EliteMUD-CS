@@ -1,9 +1,10 @@
+using EliteMud.Application.Session;
 using EliteMud.Game;
 
 namespace EliteMud.Server;
 
 /// <summary>
-/// One time in the game: a connection and the character it plays, from entering until they part. A player who quits and
+/// One time in the game: a connection and the character it plays, from entering until they part. A player who leaves and
 /// enters again from the main menu gets a new one, with the same <see cref="Session"/>.
 /// </summary>
 internal sealed class ConnectionContext : IDisposable
@@ -36,7 +37,7 @@ internal sealed class ConnectionContext : IDisposable
     public CommandChain Chain { get; } = new();
 
     /// <summary>
-    /// Cancelled when the player quits, the session stops or another connection takes the character over: nothing more
+    /// Cancelled when the player quits or dies, the session stops or another connection takes the character over: nothing more
     /// they typed runs.
     /// </summary>
     public CancellationToken Ended => _ended.Token;
@@ -44,15 +45,22 @@ internal sealed class ConnectionContext : IDisposable
     public void End() => _ended.Cancel();
 
     /// <summary>
-    /// Whether the player chose to leave the game, which leads to the main menu. Whatever else ends this closes the
-    /// connection.
+    /// Where the player goes when this has ended: to the main menu after quitting, and there by way of
+    /// <see cref="ConnectionState.Dead"/> after dying. Whatever else ends it closes the connection.
     /// </summary>
-    public bool HasQuit { get; private set; }
+    public ConnectionState LeadsTo { get; private set; } = ConnectionState.Close;
 
-    /// <summary>Ends the connection because the player leaves the game. Under the <see cref="GameStateGate"/>.</summary>
+    /// <summary>Ends this because the player leaves the game. Under the <see cref="GameStateGate"/>.</summary>
     public void Quit()
     {
-        HasQuit = true;
+        LeadsTo = ConnectionState.MainMenu;
+        End();
+    }
+
+    /// <summary>Ends this because the character died. Under the <see cref="GameStateGate"/>.</summary>
+    public void Die()
+    {
+        LeadsTo = ConnectionState.Dead;
         End();
     }
 

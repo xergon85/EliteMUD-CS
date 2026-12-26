@@ -74,7 +74,7 @@ public enum ConnectionState
     ShowMotd = 12,
     
     /// <summary>
-    /// Main menu (Enter game, Quit, etc.), on the way in and after quitting the game
+    /// Main menu (Enter game, Quit, etc.), on the way in and after quitting the game or dying
     /// </summary>
     MainMenu = 13,
     
@@ -91,7 +91,12 @@ public enum ConnectionState
     /// <summary>
     /// Reading the background story, until return is pressed
     /// </summary>
-    BackgroundStory = 16
+    BackgroundStory = 16,
+
+    /// <summary>
+    /// The character died: reading what killed them, until return is pressed (legacy CON_DEADWAIT)
+    /// </summary>
+    Dead = 17
 }
 
 /// <summary>

@@ -21,12 +21,13 @@ internal sealed class QuitCommandHandler(CombatDamage damage, ActMessenger act) 
         {
             await context.Session.SendLineAsync("You die before your time...", cancellationToken);
 
-            var room = player.RoomId; // the death moves them
+            var room = player.RoomId; // the death takes them out of it
             foreach (var message in damage.HurtSelf(player, Dying.DamageToDie(player)).Messages)
             {
                 act.Send(player, message, room);
             }
 
+            // Not a quit: the death has ended their time in the game already, and leads elsewhere
             return CommandOutcome.Continue;
         }
 

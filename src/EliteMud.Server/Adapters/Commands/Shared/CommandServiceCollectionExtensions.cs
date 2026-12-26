@@ -65,8 +65,9 @@ internal static class CommandServiceCollectionExtensions
             })
             .AddSingleton<InputPulse>()
 
-            // Leaving the game, also for being idle
+            // Leaving the game, also by dying or being idle
             .AddSingleton<Departures>()
+            .AddSingleton<IWayOut>(provider => provider.GetRequiredService<Departures>())
             .AddSingleton<IdleCharacters>();
     }
 

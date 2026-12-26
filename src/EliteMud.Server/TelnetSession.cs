@@ -110,6 +110,35 @@ internal sealed class TelnetSession
     /// </summary>
     public void GiveBack(IEnumerable<string> lines) => _givenBack = new Queue<string>(lines.Concat(_givenBack));
 
+    /// <summary>
+    /// Throws away everything the client has typed so far, read or not, so that the next line answers what it is asked
+    /// after this. Only for whoever reads the lines.
+    /// </summary>
+    public void DiscardInput()
+    {
+        _givenBack.Clear();
+        _inputLength = 0;
+        try
+        {
+            // Only what has come by now: a client that never stops sending can't keep us here
+            for (var left = _stream.Socket.Available; left > 0;)
+            {
+                var bytesRead = _stream.Read(_input, 0, Math.Min(left, _input.Length));
+                if (bytesRead == 0)
+                {
+                    return;
+                }
+
+                SkipTelnetCommands(0, bytesRead); // one that is only half here ends in the next read
+                left -= bytesRead;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or ObjectDisposedException or SocketException)
+        {
+            // The client is gone, which the next ReadLineAsync finds out
+        }
+    }
+
     public ValueTask SendLineAsync(string message, CancellationToken cancellationToken)
     {
         SendLine(message);
