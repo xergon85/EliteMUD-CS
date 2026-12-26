@@ -204,6 +204,7 @@ public sealed class TypedDuringWaitTests : IDisposable
         await _game.Pulse();
         Assert.Equal(Yard, Player.RoomId);
         Assert.Empty(_player.Lines());
+        Assert.Equal("north", _player.Context.Input.TakeFirst()); // kept, for the main menu
     }
 
     [Fact]

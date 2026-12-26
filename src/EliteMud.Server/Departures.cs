@@ -26,7 +26,7 @@ internal sealed class Departures(
 
     /// <summary>
     /// The player leaves the world and any fight, and the save is queued. Nothing more they typed runs, and a connection
-    /// they have closes by itself after the first try. One who is leaving already goes on doing so.
+    /// they have parts from them after the first try (<see cref="TelnetServer"/>). One who is leaving already goes on doing so.
     /// </summary>
     public Departure Leave(PlayerState player)
     {

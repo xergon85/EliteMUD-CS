@@ -114,19 +114,61 @@ public sealed class PromptCatalog
         return menu;
     }
     
+    /// <summary>
+    /// Legacy's menu (config.c:229), with (c) added and what isn't built marked as planned. The blue background with a
+    /// yellow row and column is the Swedish flag. A color code also sets or clears bright, so their order matters.
+    /// </summary>
     public string GetMainMenu()
     {
-        return @"
-╔════════════════════════════════════════════════════════════╗
-║                       Main Menu                            ║
-╚════════════════════════════════════════════════════════════╝
+        return """
 
-  [1] Enter the game
-  [0] Quit
+                               #b___                             _
+                              (  _) /  o _/_ _    /|/|       ___)
+                              #y_)   /  /  /  /_)  / ( |  / / /  /
+                             #b(____(__(__(__(____/    |_(_(_(__(
 
-Your choice: ";
+                             #:b#r(0) Quit El#:yit#:beMud.                     #N
+                             #:b#w(1) Adventu#:y#bre#w#:b in the Realm of EliteMud.#N
+                             #:b#w(2) Enter d#:y#bes#w#:bcription. (planned)       #N
+                             #:y#b(3) Read background story.             #N
+                             #:b#w(p) Change/#:y#bse#w#:bt your plan. (planned)    #N
+                             #:b#w(c) Choose #:y#ban#w#:bother character.          #N
+
+                             #NThe option is yours:
+            """ + " ";
     }
-    
+
+    public string GetInvalidMenuChoice()
+    {
+        return "\nThat's not a menu choice!\n";
+    }
+
+    public string GetNotReadyYet()
+    {
+        return "\nThat isn't ready yet.\n";
+    }
+
+    /// <summary>Legacy's own (lib/text/background).</summary>
+    public string GetBackgroundStory()
+    {
+        return "\n" +
+            "\tWelcome to EliteMud 5.0\n" +
+            "\n" +
+            "\tThis will hopefully develop into a mud worthy of its name - someday.\n" +
+            "\tIt is still however very much on the test stage.\n" +
+            "\tBut IO, the Creator and Rigel, the Blue Giant is working hard and\n" +
+            "\tso are we, the imps.\n" +
+            "\n" +
+            "\tThe story is simple however.\n" +
+            "\tKill everything you see and report bugs, ideas, comments and what\n" +
+            "\tever you like to us.\n" +
+            "\n" +
+            "\tHave fun!\n" +
+            "\n" +
+            "*** PRESS RETURN:";
+    }
+
+
     public string GetMotd()
     {
         return @"

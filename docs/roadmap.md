@@ -40,7 +40,7 @@ Based on work through [damage in spell content](intents/28-content-driven-damage
 | Magic | Cast attacks, cures and timed buffs. Characters can resist magic, hear magic words and lose buffs as time passes. | More ways to combine effects, harmful spells that last, area spells and utility magic. |
 | Mobs | Wander, pursue enemies, help allies and scavenge. Shared character actions work for mobs. | AI that chooses and uses learned skills and spells. |
 | Other players | Talk in a room, send private messages and use public channels. | Groups, socials, clans, boards and mail. |
-| Accounts and saves | Select characters, save progress and return with equipment, proficiencies and active affects. A second login takes over the live character, and one who loses the connection stays in the world. Idle characters go to safety and then leave the game. | Legacy's limits on quitting. |
+| Accounts and saves | Select characters, save progress and return with equipment, proficiencies and active affects. A second login takes over the live character, and one who loses the connection stays in the world. Idle characters go to safety and then leave the game. Quitting leads to the [main menu](intents/48-back-to-the-main-menu.md), to play again or as someone else. | Legacy's limits on quitting, the main menu after death, and its planned choices: a description and a plan. |
 | Building and running | Import the legacy world, validate content, reset zones manually and use admin commands for testing. | Immortal permissions, in-game building tools and live reload. |
 
 ### What builders can change today

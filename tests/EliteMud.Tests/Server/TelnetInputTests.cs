@@ -192,6 +192,39 @@ public sealed class TelnetInputTests : IDisposable
         }
     }
 
+    /// <summary>As when a player quits: the next read, for the menu, goes on where the cancelled one was.</summary>
+    [Fact]
+    public async Task ACancelledRead_LosesNothing()
+    {
+        await ConnectAsync();
+        using var quit = new CancellationTokenSource();
+        await SendAsync("nor");
+        var reading = _session.ReadLineAsync(quit.Token).AsTask();
+
+        quit.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => reading);
+        await SendAsync("th\r\nlook\r\n");
+
+        Assert.Equal("north", await ReadLineAsync());
+        Assert.Equal("look", await ReadLineAsync());
+    }
+
+    [Fact]
+    public async Task LinesGivenBack_ComeFirst_InTheOrderTheyWereRead()
+    {
+        await ConnectAsync();
+        await SendAsync("a\r\nb\r\nc\r\n");
+        var lines = new[] { (await ReadLineAsync())!, (await ReadLineAsync())! };
+
+        _session.GiveBack(lines);
+        Assert.Equal("a", await ReadLineAsync());
+        _session.GiveBack(["a"]);
+
+        Assert.Equal("a", await ReadLineAsync());
+        Assert.Equal("b", await ReadLineAsync());
+        Assert.Equal("c", await ReadLineAsync());
+    }
+
     [Fact]
     public async Task ATelnetCommand_SplitOverTwoWrites_IsSkipped()
     {

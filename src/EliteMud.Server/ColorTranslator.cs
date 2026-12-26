@@ -47,6 +47,13 @@ public static class ColorTranslator
             if (text[i] == '#' && i + 1 < text.Length)
             {
                 char code = text[i + 1];
+                if (code == ':' && i + 2 < text.Length && Background(text[i + 2]) is { } background)
+                {
+                    result.Append(background);
+                    i += 2; // Skip the colon and the code character
+                    continue;
+                }
+
                 string? ansiCode = code switch
                 {
                     // Special codes
@@ -96,4 +103,28 @@ public static class ColorTranslator
         
         return result.ToString();
     }
+
+    /// <summary>
+    /// The background colors, #:X (legacy scrcol.h:109-126). They set or clear bright as the text colors do, so the
+    /// order of a background and a text color matters.
+    /// </summary>
+    private static string? Background(char code) => code switch
+    {
+        'N' => "\x1B[0;40m",
+        'R' => "\x1B[0;41m",
+        'G' => "\x1B[0;42m",
+        'Y' => "\x1B[0;43m",
+        'B' => "\x1B[0;44m",
+        'M' => "\x1B[0;45m",
+        'C' => "\x1B[0;46m",
+        'W' => "\x1B[0;47m",
+        'r' => "\x1B[1;41m",
+        'g' => "\x1B[1;42m",
+        'y' => "\x1B[1;43m",
+        'b' => "\x1B[1;44m",
+        'm' => "\x1B[1;45m",
+        'c' => "\x1B[1;46m",
+        'w' => "\x1B[1;47m",
+        _ => null
+    };
 }

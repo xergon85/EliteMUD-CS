@@ -17,6 +17,8 @@ using EliteMud.Tests.Skills;
 using EliteMud.Tests.Spells;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
 
 namespace EliteMud.Tests.Server;
 
@@ -24,7 +26,7 @@ namespace EliteMud.Tests.Server;
 /// A character is in the game once (#109): a new login takes over the live character, and one who is online can't be
 /// deleted. On the real server over sockets, with a database whose saves, loads and deletions a test can hold up.
 /// </summary>
-public sealed class OneSessionTests : IAsyncLifetime
+public sealed partial class OneSessionTests : IAsyncLifetime
 {
     private const string Usurped = "This body has been usurped!";
     private const string MultipleLogin = "Multiple login detected -- disconnecting.";
@@ -32,7 +34,11 @@ public sealed class OneSessionTests : IAsyncLifetime
     private const string WhiteAura = "surrounded by a white aura";
     private const string InTheGame = "Thor is in the game. Quit there first.";
     private const string EntryHall = "The Entry Hall";
+
+    /// <summary>Ends the list of characters.</summary>
     private const string Menu = "Your choice:";
+
+    private const string MainMenu = "The option is yours:";
     private const string LostLink = "Thor has lost his link.";
     private const string Reconnecting = "Reconnecting.";
 
@@ -44,6 +50,7 @@ public sealed class OneSessionTests : IAsyncLifetime
     private readonly GameStateGate _gate = new();
     private readonly CharacterLocks _locks = new();
     private readonly Storage _storage = new();
+    private readonly FakeLogger<TelnetServer> _log = new();
     private readonly CancellationTokenSource _shutdown = new();
     private readonly CancellationTokenSource _stopPulse = new();
     private readonly List<Window> _windows = [];
@@ -72,6 +79,7 @@ public sealed class OneSessionTests : IAsyncLifetime
         // Copies: the skill and spell readers don't follow links
         SkillTree.Shipped().WriteTo(contentRoot);
         SpellTree.Shipped().WriteTo(contentRoot);
+        WriteSword(contentRoot);
 
         (_server, _tick, var pulse) = ServerBootstrap.CreateServer(0, contentRoot, services =>
         {
@@ -81,6 +89,7 @@ public sealed class OneSessionTests : IAsyncLifetime
                 .AddSingleton(_connections)
                 .AddSingleton(_gate)
                 .AddSingleton(_locks)
+                .AddSingleton<ILogger<TelnetServer>>(_log)
                 .AddSingleton(new AdminPolicy(["watcher"]))
                 .AddSingleton<IPasswordService, PlainPasswords>()
                 .AddSingleton<ICommandHandler, CrashingCommand>()
@@ -155,6 +164,7 @@ public sealed class OneSessionTests : IAsyncLifetime
         Assert.False(loading.Reached.IsCompleted, "The takeover loaded the character");
         Assert.Contains(Usurped, a.Unread);
         Assert.Contains(MultipleLogin, a.Unread);
+        Assert.DoesNotContain(MainMenu, a.Unread);
 
         await InGameAsync(() =>
         {
@@ -254,9 +264,7 @@ public sealed class OneSessionTests : IAsyncLifetime
         await b.WaitForAsync(Menu);
         Assert.NotNull(Stored(loki).DeletedAt);
 
-        await a.SendAsync("quit");
-        await a.WaitForAsync("Goodbye!");
-        await a.Closed.WaitAsync(Timeout);
+        await QuitToMenuAsync(a);
         Assert.Contains("'Thor' deleted", await DeleteAsync(b, "Thor"));
         Assert.NotNull(Stored(_thor).DeletedAt);
     }
@@ -286,7 +294,8 @@ public sealed class OneSessionTests : IAsyncLifetime
                 Assert.Contains(InTheGame, deletion);
                 await enters.WaitForAsync(EntryHall);
                 Assert.Null(Stored(_thor).DeletedAt);
-                await enters.SendAsync("quit");
+                await QuitToMenuAsync(enters);
+                await enters.SendAsync("0");
                 await enters.Closed.WaitAsync(Timeout);
             }
 
@@ -368,6 +377,7 @@ public sealed class OneSessionTests : IAsyncLifetime
         await a.Closed.WaitAsync(Timeout);
         Assert.Empty(_storage.Saved);
         Assert.DoesNotContain(Usurped, a.Unread);
+        Assert.DoesNotContain(MainMenu, a.Unread);
 
         held.Release();
         await EventuallyAsync(() => _storage.Saved.Count == 1);
@@ -390,9 +400,9 @@ public sealed class OneSessionTests : IAsyncLifetime
 
         await a.SendAsync("quit");
         await held.Reached.WaitAsync(Timeout);
-        Assert.False(a.Closed.IsCompleted);
+        Assert.DoesNotContain(MainMenu, a.Unread);
         held.Release();
-        await a.Closed.WaitAsync(Timeout);
+        await a.WaitForAsync(MainMenu);
 
         await InGameAsync(() => Assert.Null(_connections.FindOnline(_thor)));
         Assert.Equal(500, Stored(_thor).Gold);
@@ -495,16 +505,16 @@ public sealed class OneSessionTests : IAsyncLifetime
         });
     }
 
-    /// <summary>Thor, with 500 gold, quits while no save works. His window says goodbye and closes. Returns him.</summary>
-    private async Task<PlayerState> QuitWhileSavingFailsAsync()
+    /// <summary>Thor, with 500 gold, quits while no save works. His window shows the main menu. Returns him.</summary>
+    private async Task<PlayerState> QuitWhileSavingFailsAsync() =>
+        await QuitWhileSavingFailsAsync(await EnterAsync("owner", "Thor"));
+
+    private async Task<PlayerState> QuitWhileSavingFailsAsync(Window window)
     {
-        var window = await EnterAsync("owner", "Thor");
         var thor = await PlayerAsync("Thor");
         await InGameAsync(() => thor.Gold = 500);
         _storage.SavingFails = true;
-        await window.SendAsync("quit");
-        await window.WaitForAsync("Goodbye!");
-        await window.Closed.WaitAsync(Timeout);
+        await QuitToMenuAsync(window);
         return thor;
     }
 
@@ -533,6 +543,7 @@ public sealed class OneSessionTests : IAsyncLifetime
             Assert.Empty(_world.Population.Players);
         });
         await a.Closed.WaitAsync(Timeout);
+        Assert.DoesNotContain(MainMenu, a.Unread);
         await InGameAsync(() =>
         {
             Assert.Null(_connections.FindOnline(_thor));
@@ -579,7 +590,7 @@ public sealed class OneSessionTests : IAsyncLifetime
         await a.SendAsync("quit");
         await EventuallyAsync(() => !_world.Population.IsInGame(thor));
         second.Release();
-        await a.Closed.WaitAsync(Timeout);
+        await a.WaitForAsync(MainMenu);
 
         Assert.Equal(150, Stored(_thor).Gold);
         Assert.Equal(3, _storage.Saved.Count); // two autosaves and the quit; the third autosave was covered
@@ -602,12 +613,11 @@ public sealed class OneSessionTests : IAsyncLifetime
             await _tick.ProcessAutoSaveAsync(CancellationToken.None);
         });
         held.Release();
-        await a.Closed.WaitAsync(Timeout);
+        await a.WaitForAsync(MainMenu);
 
         // Saves run in order, so another of Thor's would come before Freya's
         var freya = await EnterAsync("watcher", "Freya");
-        await freya.SendAsync("quit");
-        await freya.Closed.WaitAsync(Timeout);
+        await QuitToMenuAsync(freya);
         Assert.Equal(2, _storage.Saved.Count);
         Assert.Single(_storage.Saved, id => id == _thor);
     }
@@ -650,6 +660,7 @@ public sealed class OneSessionTests : IAsyncLifetime
 
         held.Release();
         await a.Closed.WaitAsync(Timeout);
+        Assert.DoesNotContain(MainMenu, a.Unread);
     }
 
     [Fact]
@@ -700,6 +711,7 @@ public sealed class OneSessionTests : IAsyncLifetime
 
         await freya.WaitForAsync(LostLink);
         await a.Closed.WaitAsync(Timeout);
+        Assert.DoesNotContain(MainMenu, a.Unread);
         await InGameAsync(() =>
         {
             Assert.Null(_connections.Find(thor));
@@ -783,9 +795,7 @@ public sealed class OneSessionTests : IAsyncLifetime
         }
 
         var last = await EnterAsync("owner", "Thor", Reconnecting);
-        await last.SendAsync("quit");
-        await last.WaitForAsync("Goodbye!");
-        await last.Closed.WaitAsync(Timeout);
+        await QuitToMenuAsync(last);
 
         await InGameAsync(() =>
         {
@@ -936,8 +946,7 @@ public sealed class OneSessionTests : IAsyncLifetime
             await InGameAsync(() => Assert.Same(thor, _connections.FindOnline(_thor)));
             Assert.Same(thor, await PlayerAsync("Thor"));
 
-            await a.SendAsync("quit");
-            await a.Closed.WaitAsync(Timeout);
+            await QuitToMenuAsync(a);
             await EnterAsync("owner", "Thor");
             var back = await PlayerAsync("Thor");
             Assert.NotSame(thor, back);
@@ -977,8 +986,7 @@ public sealed class OneSessionTests : IAsyncLifetime
             (thor.Fighting, thor.Position, thor.WaitState) = (null, Position.Standing, 0);
             (mob.Fighting, mob.Position) = (null, Position.Standing);
         });
-        await a.SendAsync("quit");
-        await a.Closed.WaitAsync(Timeout);
+        await QuitToMenuAsync(a);
 
         await EnterAsync("watcher", "Freya");
         await InGameAsync(() =>
@@ -1013,11 +1021,25 @@ public sealed class OneSessionTests : IAsyncLifetime
     private async Task<Window> LogInAsync(string account, string character)
     {
         var window = await LogInAsync(account);
-        await window.SendAsync(Number(window.CharacterMenu, character));
+        await PickAsync(window, Number(window.CharacterMenu, character));
+        return window;
+    }
+
+    /// <summary>Picks a character from the list by its number, up to the main menu.</summary>
+    private static async Task PickAsync(Window window, string number)
+    {
+        await window.SendAsync(number);
         await window.WaitForAsync("PRESS RETURN");
         await window.SendAsync("");
-        await window.WaitForAsync(Menu);
-        return window;
+        await window.WaitForAsync(MainMenu);
+    }
+
+    /// <summary>Quits the game, up to the main menu. Returns what was shown until then.</summary>
+    private static async Task<string> QuitToMenuAsync(Window window)
+    {
+        await window.SendAsync("quit");
+        var goodbye = await window.WaitForAsync("Goodbye!");
+        return goodbye + await window.WaitForAsync(MainMenu);
     }
 
     /// <summary>Logs in to that account, up to its characters.</summary>
