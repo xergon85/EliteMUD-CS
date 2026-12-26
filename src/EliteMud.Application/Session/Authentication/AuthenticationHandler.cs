@@ -71,6 +71,7 @@ public class AuthenticationHandler
             ConnectionState.SelectClass => await HandleSelectClassAsync(input, session, cancellationToken),
             ConnectionState.ShowMotd => await HandleShowMotdAsync(input, session, cancellationToken),
             ConnectionState.MainMenu => await HandleMainMenuAsync(input, session, cancellationToken),
+            ConnectionState.BackgroundStory => (ConnectionState.MainMenu, _prompts.GetMainMenu(), session),
             ConnectionState.ConfirmDelete => await HandleConfirmDeleteAsync(input, session, cancellationToken),
             _ => throw new InvalidOperationException($"Unhandled connection state: {session.State}")
         };
@@ -194,17 +195,22 @@ public class AuthenticationHandler
         // Update last login and load characters
         await _accountRepository.UpdateLastLoginAsync(account.AccountId, cancellationToken);
         
-        var characters = await _characterRepository.GetByAccountIdAsync(account.AccountId, cancellationToken);
-        session.Characters = characters.Select(c => new CharacterListItem(
-            c.CharacterId, 
-            c.Name, 
-            c.Level, 
+        return (ConnectionState.CharacterSelection,
+            _prompts.GetCharacterSelectionMenu(await ReadCharactersAsync(session, cancellationToken)),
+            session);
+    }
+
+    /// <summary>Reads the account's characters into the session, as they are saved now.</summary>
+    private async Task<List<CharacterListItem>> ReadCharactersAsync(
+        SessionData session, CancellationToken cancellationToken)
+    {
+        var characters = await _characterRepository.GetByAccountIdAsync(session.AccountId!.Value, cancellationToken);
+        return session.Characters = characters.Select(c => new CharacterListItem(
+            c.CharacterId,
+            c.Name,
+            c.Level,
             c.CharacterClass,
             c.Race)).ToList();
-
-        return (ConnectionState.CharacterSelection, 
-            _prompts.GetCharacterSelectionMenu(session.Characters), 
-            session);
     }
 
     private Task<(ConnectionState, string, SessionData)> HandleGetNewPasswordAsync(
@@ -531,28 +537,22 @@ public class AuthenticationHandler
         return Task.FromResult((ConnectionState.MainMenu, _prompts.GetMainMenu(), session));
     }
 
-    private Task<(ConnectionState, string, SessionData)> HandleMainMenuAsync(
+    /// <summary>Legacy: interpreter.c:2031</summary>
+    private async Task<(ConnectionState, string, SessionData)> HandleMainMenuAsync(
         string input,
         SessionData session,
-        CancellationToken cancellationToken)
-    {
-        var choice = input.Trim();
-
-        if (choice == "1")
+        CancellationToken cancellationToken) =>
+        input.Trim().ToLowerInvariant() switch
         {
-            // Enter the game
-            return Task.FromResult((ConnectionState.Playing, string.Empty, session));
-        }
-        else if (choice == "0")
-        {
-            // Quit
-            return Task.FromResult((ConnectionState.Close, _prompts.GetGoodbyeMessage(), session));
-        }
-
-        return Task.FromResult((ConnectionState.MainMenu, 
-            _prompts.GetInvalidOption() + _prompts.GetMainMenu(), 
-            session));
-    }
+            "0" => (ConnectionState.Close, _prompts.GetGoodbyeMessage(), session),
+            "1" => (ConnectionState.Playing, string.Empty, session),
+            "2" or "p" => (ConnectionState.MainMenu, _prompts.GetNotReadyYet() + _prompts.GetMainMenu(), session),
+            "3" => (ConnectionState.BackgroundStory, _prompts.GetBackgroundStory(), session),
+            "c" => (ConnectionState.CharacterSelection,
+                _prompts.GetCharacterSelectionMenu(await ReadCharactersAsync(session, cancellationToken)),
+                session),
+            _ => (ConnectionState.MainMenu, _prompts.GetInvalidMenuChoice() + _prompts.GetMainMenu(), session)
+        };
 
     private async Task<(ConnectionState, string, SessionData)> HandleConfirmDeleteAsync(
         string input,
@@ -572,19 +572,9 @@ public class AuthenticationHandler
                     session);
             }
 
-            // Reload character list
-            var characters = await _characterRepository.GetByAccountIdAsync(
-                session.AccountId!.Value, cancellationToken);
-            session.Characters = characters.Select(c => new CharacterListItem(
-                c.CharacterId, 
-                c.Name, 
-                c.Level, 
-                c.CharacterClass,
-                c.Race)).ToList();
-
-            return (ConnectionState.CharacterSelection, 
-                $"Character '{charToDelete.Name}' deleted.\n" + 
-                _prompts.GetCharacterSelectionMenu(session.Characters), 
+            return (ConnectionState.CharacterSelection,
+                $"Character '{charToDelete.Name}' deleted.\n" +
+                _prompts.GetCharacterSelectionMenu(await ReadCharactersAsync(session, cancellationToken)),
                 session);
         }
 

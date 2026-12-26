@@ -38,6 +38,7 @@ internal sealed class TelnetSession
     private readonly Task _writer;
     private readonly byte[] _input = new byte[MaxRawInputLength];
     private readonly StringBuilder _line = new(MaxLineLength);
+    private Queue<string> _givenBack = new();
     private int _inputLength;
     private int _telnetBytesToSkip;
     private bool _echoOff;
@@ -62,6 +63,11 @@ internal sealed class TelnetSession
     /// </summary>
     public async ValueTask<string?> ReadLineAsync(CancellationToken cancellationToken)
     {
+        if (_givenBack.TryDequeue(out var unused))
+        {
+            return unused;
+        }
+
         while (true)
         {
             var line = TakeLine();
@@ -97,6 +103,12 @@ internal sealed class TelnetSession
             _inputLength = SkipTelnetCommands(_inputLength, bytesRead);
         }
     }
+
+    /// <summary>
+    /// Lines that were read and not used, such as those typed after a quit: the next calls of
+    /// <see cref="ReadLineAsync"/> give them again, before anything else. Only for whoever reads the lines.
+    /// </summary>
+    public void GiveBack(IEnumerable<string> lines) => _givenBack = new Queue<string>(lines.Concat(_givenBack));
 
     public ValueTask SendLineAsync(string message, CancellationToken cancellationToken)
     {

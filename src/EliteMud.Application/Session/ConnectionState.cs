@@ -74,7 +74,7 @@ public enum ConnectionState
     ShowMotd = 12,
     
     /// <summary>
-    /// Main menu (Enter game, Quit, etc.)
+    /// Main menu (Enter game, Quit, etc.), on the way in and after quitting the game
     /// </summary>
     MainMenu = 13,
     
@@ -86,7 +86,12 @@ public enum ConnectionState
     /// <summary>
     /// Disconnecting
     /// </summary>
-    Close = 15
+    Close = 15,
+
+    /// <summary>
+    /// Reading the background story, until return is pressed
+    /// </summary>
+    BackgroundStory = 16
 }
 
 /// <summary>

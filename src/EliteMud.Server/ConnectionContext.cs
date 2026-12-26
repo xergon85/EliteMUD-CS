@@ -2,6 +2,10 @@ using EliteMud.Game;
 
 namespace EliteMud.Server;
 
+/// <summary>
+/// One time in the game: a connection and the character it plays, from entering until they part. A player who quits and
+/// enters again from the main menu gets a new one, with the same <see cref="Session"/>.
+/// </summary>
 internal sealed class ConnectionContext : IDisposable
 {
     private readonly CancellationTokenSource _ended = new();
@@ -40,7 +44,8 @@ internal sealed class ConnectionContext : IDisposable
     public void End() => _ended.Cancel();
 
     /// <summary>
-    /// Whether the player chose to leave the game. A connection that ends in any other way only loses the link.
+    /// Whether the player chose to leave the game, which leads to the main menu. Whatever else ends this closes the
+    /// connection.
     /// </summary>
     public bool HasQuit { get; private set; }
 

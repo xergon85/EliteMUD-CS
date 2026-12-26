@@ -342,6 +342,13 @@ and can die. A new way for a connection to end is therefore a lost link unless i
 leaving. Whether someone has a connection is asked through `ICharacterOutput.IsConnected`, and
 only by what shows it to players, never by combat, affects, regeneration, mobs or death.
 
+A connection can play several times ([main menu](intents/48-back-to-the-main-menu.md)). `quit` leads to
+the main menu once the character has left the world and the first try to save is done; every other end
+closes the connection. A new end that should lead to the menu says so where `EndInGameAsync` in
+`TelnetServer` decides it. A `ConnectionContext` is one time in the game, while the `TelnetSession` and the
+login last as long as the connection. Each time reads the character in a database context of its own, since
+one that has read them before gives them as they were then. Lines typed after the quit go to the menu.
+
 The idle count is the character's too, the same with and without a connection. `IdleCharacters`
 owns what it leads to: Limbo, and later out of the game. `PlayerState.Fighting` starts the count
 again when a player goes from no opponent to one, so combat and mobs know nothing about it.
@@ -356,7 +363,8 @@ make either unavailable while the character still remembers it.
 
 A name means one account or one living character, whatever its case. `CharacterNameRule`
 owns who may use a character's name, also after it is deleted
-([unique names](intents/37-unique-names.md)). Each connection has its own database context.
+([unique names](intents/37-unique-names.md)). Each connection has its own database context for the login
+and the menus.
 
 An **effect** is what happens on use. An **affect** is what remains on the character.
 Bless contributes two bonuses with one timer. Its source identifies what is active.

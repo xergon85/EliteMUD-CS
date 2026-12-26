@@ -53,6 +53,36 @@ public sealed class ColorTranslatorTests
         Assert.Contains("\x1B[1;37m", ColorTranslator.TranslateColors("#wBright white"));
     }
     
+    [Theory]
+    [InlineData("N", "0;40")]
+    [InlineData("R", "0;41")]
+    [InlineData("G", "0;42")]
+    [InlineData("Y", "0;43")]
+    [InlineData("B", "0;44")]
+    [InlineData("M", "0;45")]
+    [InlineData("C", "0;46")]
+    [InlineData("W", "0;47")]
+    [InlineData("r", "1;41")]
+    [InlineData("g", "1;42")]
+    [InlineData("y", "1;43")]
+    [InlineData("b", "1;44")]
+    [InlineData("m", "1;45")]
+    [InlineData("c", "1;46")]
+    [InlineData("w", "1;47")]
+    public void TranslateColors_BackgroundColors_AsInLegacy(string code, string expected)
+    {
+        Assert.Equal($"a\x1B[{expected}mb", ColorTranslator.TranslateColors($"a#:{code}b"));
+    }
+
+    [Theory]
+    [InlineData("#:")]
+    [InlineData("#:x")]
+    [InlineData("#: b")]
+    public void TranslateColors_UnknownBackground_IsKept(string text)
+    {
+        Assert.Equal(text, ColorTranslator.TranslateColors(text));
+    }
+
     [Fact]
     public void TranslateColors_MultipleColors_ReturnsCorrectSequence()
     {

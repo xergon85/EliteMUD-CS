@@ -8,6 +8,7 @@ using EliteMud.Application.Session.Authentication;
 using EliteMud.Application.Session.Login;
 using EliteMud.Application.World;
 using EliteMud.Data;
+using EliteMud.Data.Entities;
 using EliteMud.Game;
 using EliteMud.Server.Adapters.Commands.Shared;
 using Microsoft.Extensions.DependencyInjection;
@@ -197,14 +198,12 @@ internal sealed class TelnetServer
         var session = new TelnetSession(networkStream, _sessionLog);
         var connectionId = Interlocked.Increment(ref _nextConnectionId);
 
-        ConnectionContext? context = null;
         var sessionData = new SessionData { IpAddress = clientIp };
 
         // Create a scope for this client connection to get scoped services: its own database context, which the login
-        // and the character repository use
+        // and the menus use
         await using var scope = _serviceProvider.CreateAsyncScope();
         var authHandler = scope.ServiceProvider.GetRequiredService<AuthenticationHandler>();
-        var characterRepository = scope.ServiceProvider.GetRequiredService<ICharacterRepository>();
 
         try
         {
@@ -226,64 +225,93 @@ internal sealed class TelnetServer
             await session.SendLineAsync(_promptCatalog.GetWelcomeMessage(), cancellationToken);
             await session.SendLineAsync(_promptCatalog.GetAccountNamePrompt(), cancellationToken);
 
-            // Authentication and character selection loop
-            var echoOff = false;
-            while (!cancellationToken.IsCancellationRequested && sessionData.State != ConnectionState.Playing)
+            // The login and the menus, then the game, and after a quit the main menu again
+            while (await ChooseCharacterAsync(session, sessionData, authHandler, cancellationToken) is { } characterId
+                   && await PlayAsync(
+                       connectionId, session, characterId, sessionData.AccountUsername!, cancellationToken))
             {
-                var line = await session.ReadLineAsync(cancellationToken);
-                if (line is null)
-                {
-                    return; // Client disconnected
-                }
+                sessionData.State = ConnectionState.MainMenu;
+                session.SendLine(_promptCatalog.GetMainMenu());
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Shutdown
+        }
+        catch (Exception ex)
+        {
+            _log.LogError(ex, "[Session {ConnectionId}] Error", connectionId);
+        }
+        finally
+        {
+            // Last words (goodbye, ban message) are still queued; send them before the socket closes
+            await session.CloseAsync();
+            client.Close();
+        }
+    }
 
-                // With echo off the client doesn't echo the Enter either, so end the line for it
-                if (echoOff)
-                {
-                    await session.SendAsync("\r\n", cancellationToken);
-                }
-
-                var (nextState, message, updatedSession) = await authHandler.ProcessInputAsync(
-                    line, 
-                    sessionData, 
-                    cancellationToken);
-
-                sessionData = updatedSession;
-                sessionData.State = nextState;
-
-                // Don't show passwords while they're typed (security issue #2)
-                var wantEchoOff = IsPasswordState(nextState);
-                if (wantEchoOff != echoOff)
-                {
-                    await session.SetEchoAsync(enabled: !wantEchoOff, cancellationToken);
-                    echoOff = wantEchoOff;
-                }
-
-                if (!string.IsNullOrEmpty(message))
-                {
-                    await session.SendLineAsync(message, cancellationToken);
-                }
-
-                // Handle close state
-                if (nextState == ConnectionState.Close)
-                {
-                    return;
-                }
-
-                // If we've reached Playing state, break out of auth loop
-                if (nextState == ConnectionState.Playing)
-                {
-                    break;
-                }
+    /// <summary>
+    /// The login and the menus, from the state the login is in. Returns the character to play, or null when the player
+    /// is done or gone, or the server shuts down.
+    /// </summary>
+    private static async Task<int?> ChooseCharacterAsync(
+        TelnetSession session, SessionData login, AuthenticationHandler authHandler, CancellationToken cancellationToken)
+    {
+        var echoOff = false;
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            var line = await session.ReadLineAsync(cancellationToken);
+            if (line is null)
+            {
+                return null; // Client disconnected
             }
 
-            if (sessionData.SelectedCharacterId == null)
+            // With echo off the client doesn't echo the Enter either, so end the line for it
+            if (echoOff)
             {
-                await session.SendLineAsync("Error: No character selected.", cancellationToken);
-                return;
+                await session.SendAsync("\r\n", cancellationToken);
             }
 
+            (login.State, var message, _) = await authHandler.ProcessInputAsync(line, login, cancellationToken);
+
+            // Don't show passwords while they're typed (security issue #2)
+            var wantEchoOff = IsPasswordState(login.State);
+            if (wantEchoOff != echoOff)
+            {
+                await session.SetEchoAsync(enabled: !wantEchoOff, cancellationToken);
+                echoOff = wantEchoOff;
+            }
+
+            if (!string.IsNullOrEmpty(message))
+            {
+                await session.SendLineAsync(message, cancellationToken);
+            }
+
+            switch (login.State)
+            {
+                case ConnectionState.Close:
+                    return null;
+                case ConnectionState.Playing:
+                    return login.SelectedCharacterId
+                        ?? throw new InvalidOperationException("Entering the game without a character");
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// One time in the game, from entering it until the connection and the character part. Returns whether the player
+    /// quit and goes to the main menu; after anything else the connection closes.
+    /// </summary>
+    private async Task<bool> PlayAsync(
+        int connectionId, TelnetSession session, int characterId, string accountName, CancellationToken cancellationToken)
+    {
+        ConnectionContext? context = null;
+        var toMainMenu = false;
+        try
+        {
             // From here until they are in the world, nobody else can enter with the character or delete them
-            var characterId = sessionData.SelectedCharacterId.Value;
             using (await _characterLocks.EnterAsync(characterId, cancellationToken))
             {
                 // Entering the game changes game state: one thing at a time (#61)
@@ -291,7 +319,7 @@ internal sealed class TelnetServer
                 {
                     if (_connectionRegistry.FindOnline(characterId) is { } live)
                     {
-                        context = new ConnectionContext(connectionId, session, live, sessionData.AccountUsername!);
+                        context = new ConnectionContext(connectionId, session, live, accountName);
                         TakeOver(context);
                         await LookAroundAsync(context, cancellationToken);
                     }
@@ -299,11 +327,11 @@ internal sealed class TelnetServer
 
                 if (context is null)
                 {
-                    var character = await characterRepository.GetByIdAsync(characterId, cancellationToken);
+                    var character = await ReadSavedAsync(characterId, cancellationToken);
                     if (character == null)
                     {
                         await session.SendLineAsync("Error: Character not found.", cancellationToken);
-                        return;
+                        return false;
                     }
 
                     using (await _gate.EnterAsync(cancellationToken))
@@ -311,7 +339,7 @@ internal sealed class TelnetServer
                         var player = CharacterMapper.ToPlayerState(character, _worldState, _affects, _log);
                         _worldState.Population.Enter(player, player.RoomId);
 
-                        context = new ConnectionContext(connectionId, session, player, sessionData.AccountUsername!);
+                        context = new ConnectionContext(connectionId, session, player, accountName);
                         _connectionRegistry.Add(context);
                         await LookAroundAsync(context, cancellationToken);
                     }
@@ -333,26 +361,34 @@ internal sealed class TelnetServer
         }
         catch (OperationCanceledException) when (context?.Ended.IsCancellationRequested == true)
         {
-            // The quit, a command that failed or a takeover ended the connection, and has been logged
-        }
-        catch (Exception ex)
-        {
-            _log.LogError(ex, "[Session {ConnectionId}] Error", connectionId);
+            // The quit, a command that failed or a takeover ended their time in the game, and has been logged
         }
         finally
         {
             if (context is not null)
             {
-                // Whatever stopped the reading, nothing more the player typed may run
+                // Whatever stopped the reading, nothing more the player typed may run in the game
                 context.End();
-                await EndInGameAsync(context, shutdown: cancellationToken);
+                toMainMenu = await EndInGameAsync(context, shutdown: cancellationToken);
+
+                // What they typed after the quit is for the menu, as in legacy, where the lines are the connection's
+                session.GiveBack(context.Input.TakeAll(_ => true));
                 context.Dispose();
             }
-
-            // Last words (goodbye, ban message) are still queued; send them before the socket closes
-            await session.CloseAsync();
-            client.Close();
         }
+
+        return toMainMenu;
+    }
+
+    /// <summary>
+    /// The character as saved now. In a database context of its own: one that has read the character before, for an
+    /// earlier time in the game, would give them as they were then.
+    /// </summary>
+    private async Task<Character?> ReadSavedAsync(int characterId, CancellationToken cancellationToken)
+    {
+        await using var scope = _serviceProvider.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<ICharacterRepository>()
+            .GetByIdAsync(characterId, cancellationToken);
     }
 
     /// <summary>
@@ -401,10 +437,15 @@ internal sealed class TelnetServer
     /// A connection in the game ends. The character leaves only if the player quit, the server shuts down or they were
     /// idle for too long and are leaving already; whatever else ended it, they only lose the link. Decided under the
     /// gate, since a quit may still have been running when the reading stopped. A connection that was taken over, before
-    /// this or during the save, leaves the character alone. Not cancellable, so a shutdown still saves (#61).
+    /// this or during the save, leaves the character alone. Not cancellable, so a shutdown still saves (#61). Returns
+    /// whether the player goes to the main menu: they quit, and nobody took the character over and the server isn't
+    /// shutting down. The character has left the world by then.
     /// </summary>
-    private async Task EndInGameAsync(ConnectionContext context, CancellationToken shutdown)
+    private async Task<bool> EndInGameAsync(ConnectionContext context, CancellationToken shutdown)
     {
+        bool ToMainMenu() =>
+            context.HasQuit && !context.TakenOver.IsCompleted && !shutdown.IsCancellationRequested;
+
         var player = context.Player;
         bool shuttingDown;
         Departure departure;
@@ -414,14 +455,14 @@ internal sealed class TelnetServer
             // Taken over, or offline already
             if (_connectionRegistry.Find(player) != context)
             {
-                return;
+                return ToMainMenu();
             }
 
             shuttingDown = shutdown.IsCancellationRequested;
             if (!context.HasQuit && !shuttingDown && !_departures.IsLeaving(player))
             {
                 LoseLink(context);
-                return;
+                return false;
             }
 
             if (shuttingDown)
@@ -433,7 +474,7 @@ internal sealed class TelnetServer
             firstTry = departure.Attempt;
         }
 
-        // Outside the gate, which the save needs. A player who quit sees the window close after the first try, whatever
+        // Outside the gate, which the save needs. A player who quit sees the main menu after the first try, whatever
         // came of it: the character is online until a save works. At a shutdown nobody is left to try later, so the
         // window waits for one that works. Once taken over, the character is the new connection's, and this one closes
         // without waiting for the storage
@@ -449,6 +490,7 @@ internal sealed class TelnetServer
         using (await _gate.EnterAsync(CancellationToken.None))
         {
             _connectionRegistry.LoseLink(context);
+            return ToMainMenu();
         }
     }
 
