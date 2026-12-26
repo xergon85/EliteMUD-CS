@@ -101,6 +101,7 @@ action. A caller should get the reason for refusal without repeating the rule.
 | Another saving throw a spell can name | A stat that is an `ISavingThrow`, with any key but `none` | The damage effect, its `save` field and the spell code |
 | Another stat | A stat definition with its inputs and tests | The resolver, generated registration logic and legacy location codes |
 | Another [damage type](intents/51-damage-type.md) | One line in `DamageType`: its name, its words and what it can do | The fight's messages, the loaders, the validation and the tests |
+| Another [mob](intents/52-mob-by-level.md) | Its name, its level and what is special about it | `MobByLevel`, which gives every mob the rest, and both loaders |
 | Another rule for every attack | An `IAttackRule` and its place in the ordered list | Individual skills, spells and mob callers |
 | Another content type in its own folder | Its folder and a reader for its documents | `ContentDiscovery` and the other readers |
 

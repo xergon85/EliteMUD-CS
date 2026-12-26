@@ -1944,14 +1944,6 @@
         "DetectInvis"
       ],
       "Alignment": -100,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "60d10+10",
         "Mana": 360,
@@ -2000,14 +1992,6 @@
         "DetectInvis"
       ],
       "Alignment": -700,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "100d8+50",
         "Mana": 450,
@@ -2064,14 +2048,6 @@
         "Light"
       ],
       "Alignment": -100,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "4d50+400",
         "Mana": 400,
@@ -2115,14 +2091,6 @@
         "Light"
       ],
       "Alignment": -200,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "1d150+250",
         "Mana": 350,
@@ -2167,14 +2135,6 @@
         "DetectAlign"
       ],
       "Alignment": -200,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "4d50+400",
         "Mana": 400,
@@ -2220,14 +2180,6 @@
         "Light"
       ],
       "Alignment": -200,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "4d10+300",
         "Mana": 390,
@@ -2276,14 +2228,6 @@
         "Infrared"
       ],
       "Alignment": 300,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "4d50+400",
         "Mana": 400,
@@ -2336,14 +2280,6 @@
         "DetectAlign"
       ],
       "Alignment": -50,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "60d10+10",
         "Mana": 360,
@@ -2392,14 +2328,6 @@
         "Hide"
       ],
       "Alignment": -300,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "4d50+400",
         "Mana": 400,
@@ -2450,14 +2378,6 @@
         "Light"
       ],
       "Alignment": -800,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "4d50+400",
         "Mana": 400,
@@ -2503,14 +2423,6 @@
         "Sanctuary"
       ],
       "Alignment": 750,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "1d100+350",
         "Mana": 400,
@@ -2559,14 +2471,6 @@
         "Sanctuary"
       ],
       "Alignment": 700,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "1d100+350",
         "Mana": 390,
@@ -2611,28 +2515,7 @@
         "DetectAlign"
       ],
       "Alignment": 50,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
-      "Resources": {
-        "HitDice": "",
-        "Mana": 0,
-        "Move": 0
-      },
-      "Combat": {
-        "Armor": 0,
-        "Hitroll": 0,
-        "Damroll": 0
-      },
-      "Attacks": [],
       "Skills": [],
-      "Gold": 0,
-      "Experience": 0,
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": null,
@@ -2658,14 +2541,6 @@
         "DetectInvis"
       ],
       "Alignment": -700,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "1d100+450",
         "Mana": 400,
@@ -2720,14 +2595,6 @@
         "Sanctuary"
       ],
       "Alignment": 700,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "1d100+350",
         "Mana": 400,
@@ -2777,28 +2644,7 @@
         "DetectInvis"
       ],
       "Alignment": 50,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
-      "Resources": {
-        "HitDice": "",
-        "Mana": 0,
-        "Move": 0
-      },
-      "Combat": {
-        "Armor": 0,
-        "Hitroll": 0,
-        "Damroll": 0
-      },
-      "Attacks": [],
       "Skills": [],
-      "Gold": 0,
-      "Experience": 0,
       "DefaultPosition": "Standing",
       "Sex": "Neutral",
       "ActionScript": null,
@@ -2821,28 +2667,7 @@
         "DetectInvis"
       ],
       "Alignment": -300,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
-      "Resources": {
-        "HitDice": "",
-        "Mana": 0,
-        "Move": 0
-      },
-      "Combat": {
-        "Armor": 0,
-        "Hitroll": 0,
-        "Damroll": 0
-      },
-      "Attacks": [],
       "Skills": [],
-      "Gold": 0,
-      "Experience": 0,
       "DefaultPosition": "Standing",
       "Sex": "Neutral",
       "ActionScript": null,

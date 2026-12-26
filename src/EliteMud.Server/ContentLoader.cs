@@ -117,12 +117,17 @@ internal static partial class ContentLoader
         return scripts;
     }
 
-    public static IReadOnlyList<MobDefinition> LoadMobs(string contentRoot)
+    /// <summary>
+    /// The mobs of content/mobs/mobs.json, and what reading their hit dice (<see cref="ReadNumbers"/>) found.
+    /// </summary>
+    /// <param name="byLevel">What a mob is that its file doesn't say: by this content's rules unless given</param>
+    public static (IReadOnlyList<MobDefinition> Mobs, IReadOnlyList<ContentFinding> Findings) LoadMobs(
+        string contentRoot, MobByLevel? byLevel = null)
     {
         var mobsPath = Path.Combine(contentRoot, "mobs", "mobs.json");
         if (!File.Exists(mobsPath))
         {
-            return Array.Empty<MobDefinition>();
+            return ([], []);
         }
 
         MobsFile? file;
@@ -134,21 +139,22 @@ internal static partial class ContentLoader
         catch (Exception exception)
         {
             Log.LogError(exception, "Failed to load mobs: {Error}", exception.Message);
-            return Array.Empty<MobDefinition>();
+            return ([], []);
         }
 
         if (file?.Mobs is null || file.Mobs.Count == 0)
         {
-            return Array.Empty<MobDefinition>();
+            return ([], []);
         }
 
+        byLevel ??= MobsByLevel(contentRoot);
+        var source = SourceName(mobsPath);
+        var findings = new List<ContentFinding>();
         var mobs = new List<MobDefinition>();
         foreach (var mob in file.Mobs)
         {
-            var stats = mob.Stats ?? new StatContent();
-            int armorClass = mob.Combat?.Armor ?? Math.Min(100, mob.Level * 10);
-            int maxHitPoints = ParseHitDice(mob.Resources?.HitDice, mob.Level);
-            
+            var numbers = ReadNumbers(mob, source, byLevel, findings);
+
             // Parse attacks
             var attacks = new List<MobAttack>();
             if (mob.Attacks != null)
@@ -185,25 +191,19 @@ internal static partial class ContentLoader
                 mob.Race ?? string.Empty,
                 mob.Class ?? string.Empty,
                 mob.Flags ?? new List<string>(),
-                new StatBlock(
-                    stats.Strength,
-                    stats.Dexterity,
-                    stats.Intelligence,
-                    stats.Wisdom,
-                    stats.Constitution,
-                    stats.Charisma),
+                numbers.Stats,
                 mob.Skills ?? new List<string>(),
-                armorClass,
-                maxHitPoints,
+                numbers.ArmorClass,
+                numbers.HitDice,
                 mob.Alignment,
                 attacks,
                 combat,
-                Experience: mob.Experience,
+                Experience: numbers.Experience,
                 Saves: ParseSaves(mob, Log),
                 Resists: ParseResists(mob, Log)));
         }
 
-        return mobs;
+        return (mobs, findings);
     }
 
     /// <summary>
@@ -352,14 +352,18 @@ internal static partial class ContentLoader
             : null;
 
     /// <summary>
-    /// The active zone files, and content/objects/objects.json for objects no zone has. Findings are what binding the
-    /// objects' bonuses (<see cref="ReadModifiers"/>) and damage types (<see cref="ReadDetails"/>) found, for the
-    /// objects kept.
+    /// The active zone files, and content/objects/objects.json for objects no zone has. Findings are what reading the
+    /// mobs' hit dice (<see cref="ReadNumbers"/>) and binding the objects' bonuses (<see cref="ReadModifiers"/>) and
+    /// damage types (<see cref="ReadDetails"/>) found, for the mobs and objects kept.
     /// </summary>
     /// <param name="stats">The stats objects' bonuses can name: the game's catalog unless given</param>
+    /// <param name="byLevel">
+    /// What a mob is that its file doesn't say: by the rules of the content folder beside the zones unless given
+    /// </param>
     public static (WorldDefinition? World, IReadOnlyList<MobDefinition> Mobs, IReadOnlyList<ObjectDefinition> Objects,
         IReadOnlyList<ZoneDefinition> Zones, IReadOnlyList<ContentFinding> Findings) LoadFromZoneFiles(
-            string zonesDirectory, ILogger? log = null, IReadOnlyList<StatInfo>? stats = null)
+            string zonesDirectory, ILogger? log = null, IReadOnlyList<StatInfo>? stats = null,
+            MobByLevel? byLevel = null)
     {
         log ??= Log;
         var binder = new ItemModifierBinder(stats ?? StatCatalog.All);
@@ -378,8 +382,11 @@ internal static partial class ContentLoader
 
         log.LogInformation("Loading {Count} zone files...", zoneFiles.Length);
 
+        var contentRoot = Path.Combine(zonesDirectory, "..", "content");
+        byLevel ??= MobsByLevel(contentRoot);
         var allRooms = new Dictionary<int, RoomDefinition>();
         var allMobs = new Dictionary<int, MobDefinition>();
+        var mobFindings = new Dictionary<int, List<ContentFinding>>();
         var allObjects = new Dictionary<int, ObjectDefinition>();
         var objectFindings = new Dictionary<int, List<ContentFinding>>();
         var allZones = new List<ZoneDefinition>();
@@ -437,15 +444,19 @@ internal static partial class ContentLoader
                     }
                 }
 
+                var source = SourceName(zoneFile);
+
                 // Load mobs
                 if (zoneData.Mobs is not null)
                 {
                     foreach (var mob in zoneData.Mobs)
                     {
-                        var mobDef = ParseMobDefinition(mob, log);
+                        var findings = new List<ContentFinding>();
+                        var mobDef = ParseMobDefinition(mob, source, byLevel, findings, log);
                         if (mobDef is not null)
                         {
                             allMobs[mobDef.Id] = mobDef;
+                            mobFindings[mobDef.Id] = findings;
                         }
                     }
                 }
@@ -453,7 +464,6 @@ internal static partial class ContentLoader
                 // Load objects
                 if (zoneData.Objects is not null)
                 {
-                    var source = SourceName(zoneFile);
                     foreach (var obj in zoneData.Objects)
                     {
                         var findings = new List<ContentFinding>();
@@ -501,7 +511,6 @@ internal static partial class ContentLoader
         }
 
         // Also load standalone objects.json (for quest equipment and other non-zone objects)
-        var contentRoot = Path.Combine(zonesDirectory, "..", "content");
         var objectsPath = Path.Combine(contentRoot, "objects", "objects.json");
         if (File.Exists(objectsPath))
         {
@@ -546,30 +555,18 @@ internal static partial class ContentLoader
 
         var world = allRooms.Count > 0 ? new WorldDefinition(allRooms) : null;
         return (world, allMobs.Values.ToList(), allObjects.Values.ToList(), allZones,
-            objectFindings.Values.SelectMany(findings => findings).ToList());
+            mobFindings.Values.Concat(objectFindings.Values).SelectMany(findings => findings).ToList());
     }
 
-    private static MobDefinition? ParseMobDefinition(MobContent mob, ILogger log)
+    private static MobDefinition? ParseMobDefinition(
+        MobContent mob, string source, MobByLevel byLevel, List<ContentFinding> findings, ILogger log)
     {
         if (string.IsNullOrWhiteSpace(mob.Name))
         {
             return null;
         }
 
-        var stats = new StatBlock(
-            mob.Stats?.Strength ?? 10,
-            mob.Stats?.Dexterity ?? 10,
-            mob.Stats?.Intelligence ?? 10,
-            mob.Stats?.Wisdom ?? 10,
-            mob.Stats?.Constitution ?? 10,
-            mob.Stats?.Charisma ?? 10);
-
-        // Parse AC from Combat.Armor (default to level * 10, max 100 if not specified)
-        int armorClass = mob.Combat?.Armor ?? Math.Min(100, mob.Level * 10);
-
-        // Parse MaxHP from Resources.HitDice (default to level * 10 if not specified)
-        int maxHitPoints = ParseHitDice(mob.Resources?.HitDice, mob.Level);
-
+        var numbers = ReadNumbers(mob, source, byLevel, findings);
         return new MobDefinition(
             mob.Id,
             mob.Name,
@@ -580,14 +577,14 @@ internal static partial class ContentLoader
             mob.Race ?? "Unknown",
             mob.Class ?? "Unknown",
             mob.Flags ?? new List<string>(),
-            stats,
+            numbers.Stats,
             mob.Skills ?? new List<string>(),
-            armorClass,
-            maxHitPoints,
+            numbers.ArmorClass,
+            numbers.HitDice,
             mob.Alignment, // Alignment from JSON (defaults to 0 if not set)
             Array.Empty<MobAttack>(), // Bootstrap mobs have no attacks (zone mobs too, see #34)
             null, // Bootstrap mobs have no combat stats
-            Experience: mob.Experience,
+            Experience: numbers.Experience,
             Saves: ParseSaves(mob, log),
             Resists: ParseResists(mob, log));
     }
@@ -638,70 +635,6 @@ internal static partial class ContentLoader
         }
 
         return resists;
-    }
-
-    /// <summary>
-    /// Parse hit dice formula like "1d1+30000" or "5d8+25" to get max HP.
-    /// Legacy: hit dice in the format "XdY+Z" where max = X*Y + Z
-    /// If empty or invalid, defaults to level * 10.
-    /// </summary>
-    private static int ParseHitDice(string? hitDice, int level)
-    {
-        if (string.IsNullOrWhiteSpace(hitDice))
-        {
-            return level * 10;
-        }
-
-        try
-        {
-            // Format: "XdY+Z" or "XdY"
-            var parts = hitDice.Split('d');
-            if (parts.Length != 2)
-            {
-                return level * 10;
-            }
-
-            if (!int.TryParse(parts[0], out int numDice))
-            {
-                return level * 10;
-            }
-
-            var secondPart = parts[1];
-            int bonus = 0;
-            int diceSize;
-
-            if (secondPart.Contains('+'))
-            {
-                var subParts = secondPart.Split('+');
-                if (!int.TryParse(subParts[0], out diceSize) || !int.TryParse(subParts[1], out bonus))
-                {
-                    return level * 10;
-                }
-            }
-            else if (secondPart.Contains('-'))
-            {
-                var subParts = secondPart.Split('-');
-                if (!int.TryParse(subParts[0], out diceSize) || !int.TryParse(subParts[1], out int penalty))
-                {
-                    return level * 10;
-                }
-                bonus = -penalty;
-            }
-            else
-            {
-                if (!int.TryParse(secondPart, out diceSize))
-                {
-                    return level * 10;
-                }
-            }
-
-            // Calculate max HP: numDice * diceSize + bonus
-            return numDice * diceSize + bonus;
-        }
-        catch
-        {
-            return level * 10;
-        }
     }
 
     /// <summary>
@@ -1045,7 +978,7 @@ internal static partial class ContentLoader
         public string? LongDescription { get; set; }
         public string? Description { get; set; }
         public int Level { get; set; }
-        public int Experience { get; set; }
+        public int? Experience { get; set; }
         public string? Race { get; set; }
         public string? Class { get; set; }
         public List<string>? Flags { get; set; }
@@ -1086,26 +1019,26 @@ internal static partial class ContentLoader
     
     private sealed class ResourcesContent
     {
-        public string? HitDice { get; set; }
+        public JsonElement HitDice { get; set; } // as written, so wrong ones are a finding (ReadNumbers)
         public int Mana { get; set; }
         public int Move { get; set; }
     }
     
     private sealed class CombatContent
     {
-        public int Armor { get; set; }
+        public int? Armor { get; set; }
         public int Hitroll { get; set; }
         public int Damroll { get; set; }
     }
 
     private sealed class StatContent
     {
-        public int Strength { get; set; }
-        public int Dexterity { get; set; }
-        public int Intelligence { get; set; }
-        public int Wisdom { get; set; }
-        public int Constitution { get; set; }
-        public int Charisma { get; set; }
+        public int? Strength { get; set; }
+        public int? Dexterity { get; set; }
+        public int? Intelligence { get; set; }
+        public int? Wisdom { get; set; }
+        public int? Constitution { get; set; }
+        public int? Charisma { get; set; }
     }
 
     private sealed class ObjectsFile

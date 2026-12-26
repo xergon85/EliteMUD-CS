@@ -44,18 +44,20 @@ internal static class ServerBootstrap
         IReadOnlyList<MobDefinition> mobs;
         IReadOnlyList<ObjectDefinition> objects;
         IReadOnlyList<ZoneDefinition> zones;
-        IReadOnlyList<ContentFinding> itemFindings;
+        IReadOnlyList<ContentFinding> loadFindings;
+        var byLevel = ContentLoader.MobsByLevel(contentRoot);
 
         // Try loading from zone-grouped files first
         var zonesDirectory = Path.Combine(contentRoot, "..", "zones");
         if (Directory.Exists(zonesDirectory))
         {
             Log.LogInformation("Found zone-grouped content in {Path}", zonesDirectory);
-            (world, mobs, objects, zones, itemFindings) = ContentLoader.LoadFromZoneFiles(zonesDirectory);
+            (world, mobs, objects, zones, loadFindings) =
+                ContentLoader.LoadFromZoneFiles(zonesDirectory, byLevel: byLevel);
 
             if (world is not null)
             {
-                PrintValidationSummary(world, mobs, objects, zones, itemFindings);
+                PrintValidationSummary(world, mobs, objects, zones, loadFindings);
                 return CreateServerFromContent(port, world, mobs, objects, zones, contentRoot, configure);
             }
         }
@@ -73,12 +75,13 @@ internal static class ServerBootstrap
             Log.LogInformation("Loaded {Count} rooms from {Path}.", world.Rooms.Count, contentRoot);
         }
 
-        mobs = ContentLoader.LoadMobs(contentRoot);
-        (objects, itemFindings) = ContentLoader.LoadObjects(contentRoot);
+        (mobs, var mobFindings) = ContentLoader.LoadMobs(contentRoot, byLevel);
+        (objects, var objectFindings) = ContentLoader.LoadObjects(contentRoot);
         zones = ContentLoader.LoadZones(contentRoot);
-        foreach (var line in ContentValidationReport.Details(itemFindings))
+        loadFindings = [.. mobFindings, .. objectFindings];
+        foreach (var line in ContentValidationReport.Details(loadFindings))
         {
-            Log.LogWarning("Mistake in an item: {Finding}", line);
+            Log.LogWarning("Mistake in the content: {Finding}", line);
         }
 
         Log.LogInformation(
@@ -338,10 +341,11 @@ internal static class ServerBootstrap
     internal static int ValidateContent(string contentRoot, TextWriter output)
     {
         var zonesDirectory = Path.Combine(contentRoot, "..", "zones");
-        var (world, mobs, objects, zones, itemFindings) = ContentLoader.LoadFromZoneFiles(zonesDirectory);
+        var (world, mobs, objects, zones, loadFindings) =
+            ContentLoader.LoadFromZoneFiles(zonesDirectory, byLevel: ContentLoader.MobsByLevel(contentRoot));
         var findings = world is null
             ? [new ContentFinding(ContentSeverity.Error, "No world content", zonesDirectory, "no grouped zone files")]
-            : Validate(world, mobs, objects, zones, itemFindings, contentRoot).ToList();
+            : Validate(world, mobs, objects, zones, loadFindings, contentRoot).ToList();
 
         // A bad skill document doesn't hide other skill or spell findings.
         var rules = BuildRules(contentRoot);
@@ -555,9 +559,9 @@ internal static class ServerBootstrap
         IReadOnlyList<MobDefinition> mobs,
         IReadOnlyList<ObjectDefinition> objects,
         IReadOnlyList<ZoneDefinition> zones,
-        IReadOnlyList<ContentFinding> itemFindings)
+        IReadOnlyList<ContentFinding> loadFindings)
     {
-        var findings = Validate(world, mobs, objects, zones, itemFindings, ResolveContentRoot());
+        var findings = Validate(world, mobs, objects, zones, loadFindings, ResolveContentRoot());
         if (findings.Count == 0)
         {
             Log.LogInformation("Content check: no problems found.");
@@ -576,7 +580,7 @@ internal static class ServerBootstrap
         IReadOnlyList<MobDefinition> mobs,
         IReadOnlyList<ObjectDefinition> objects,
         IReadOnlyList<ZoneDefinition> zones,
-        IReadOnlyList<ContentFinding> itemFindings,
+        IReadOnlyList<ContentFinding> loadFindings,
         string contentRoot) =>
         ContentValidator.Validate(
             world,
@@ -584,7 +588,7 @@ internal static class ServerBootstrap
             objects.GroupBy(obj => obj.Id).ToDictionary(group => group.Key, group => group.First()),
             zones,
             ContentLoader.LoadAcceptedFindings(contentRoot),
-            itemFindings);
+            loadFindings);
 
     private static WorldState BuildWorldState(
         WorldDefinition world,

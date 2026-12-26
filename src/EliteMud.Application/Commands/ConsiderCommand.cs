@@ -72,7 +72,7 @@ public sealed class ConsiderCommand(IWorldState worldState) : ICommand
         int rating = mob.Definition.Level;
 
         // Adjust by current HP percentage
-        rating = (int)(rating * (float)mob.HitPoints / (float)Math.Max(1, mob.Definition.MaxHitPoints));
+        rating = (int)(rating * (float)mob.HitPoints / (float)Math.Max(1, (int)mob.MaxHitPoints));
 
         return rating;
     }
