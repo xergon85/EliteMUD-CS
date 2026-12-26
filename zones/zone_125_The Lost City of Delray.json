@@ -6956,7 +6956,7 @@
         "Weapon": {
           "DiceCount": 5,
           "DiceSides": 6,
-          "DamageType": 3,
+          "DamageType": "slash",
           "Durability": 0
         },
         "Missile": null,
@@ -7028,7 +7028,7 @@
         "Weapon": {
           "DiceCount": 4,
           "DiceSides": 8,
-          "DamageType": 3,
+          "DamageType": "slash",
           "Durability": 0
         },
         "Missile": null,
@@ -7488,7 +7488,7 @@
         "Weapon": {
           "DiceCount": 5,
           "DiceSides": 3,
-          "DamageType": 2,
+          "DamageType": "whip",
           "Durability": 0
         },
         "Missile": null,

@@ -6882,7 +6882,7 @@
         "Weapon": {
           "DiceCount": 3,
           "DiceSides": 14,
-          "DamageType": 7,
+          "DamageType": "pound",
           "Durability": 52
         },
         "Missile": null,
@@ -6937,7 +6937,7 @@
         "Weapon": {
           "DiceCount": 5,
           "DiceSides": 12,
-          "DamageType": 3,
+          "DamageType": "slash",
           "Durability": 66
         },
         "Missile": null,
@@ -7067,7 +7067,7 @@
         "Weapon": {
           "DiceCount": 5,
           "DiceSides": 10,
-          "DamageType": 3,
+          "DamageType": "slash",
           "Durability": 60
         },
         "Missile": null,
@@ -7191,7 +7191,7 @@
         "Weapon": {
           "DiceCount": 4,
           "DiceSides": 17,
-          "DamageType": 12,
+          "DamageType": "pierce",
           "Durability": 75
         },
         "Missile": null,
@@ -7319,7 +7319,7 @@
         "Weapon": {
           "DiceCount": 3,
           "DiceSides": 18,
-          "DamageType": 3,
+          "DamageType": "slash",
           "Durability": 67
         },
         "Missile": null,
@@ -7632,7 +7632,7 @@
         "Weapon": {
           "DiceCount": 6,
           "DiceSides": 13,
-          "DamageType": 6,
+          "DamageType": "crush",
           "Durability": 0
         },
         "Missile": null,
@@ -8049,7 +8049,7 @@
         "Weapon": {
           "DiceCount": 5,
           "DiceSides": 15,
-          "DamageType": 3,
+          "DamageType": "slash",
           "Durability": 76
         },
         "Missile": null,
@@ -8410,7 +8410,7 @@
         "Weapon": {
           "DiceCount": 8,
           "DiceSides": 8,
-          "DamageType": 3,
+          "DamageType": "slash",
           "Durability": 0
         },
         "Missile": null,
@@ -8550,7 +8550,7 @@
         "Weapon": {
           "DiceCount": 6,
           "DiceSides": 10,
-          "DamageType": 6,
+          "DamageType": "crush",
           "Durability": 0
         },
         "Missile": null,

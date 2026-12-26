@@ -1,3 +1,5 @@
+using EliteMud.Game;
+
 namespace EliteMud.Legacy.Import;
 
 internal static class LegacyImportLookup
@@ -66,6 +68,22 @@ internal static class LegacyImportLookup
         410 => "Crush",
         411 => "Ama",
         _ => $"Attack_{value}"
+    };
+
+    /// <summary>
+    /// A weapon's damage type by its legacy number (value[3]); null for a number legacy has no attack for. Nothing in
+    /// legacy tells 0, 1 and 2 apart, nor 4 to 6 or 8 to 10. Only 11 can backstab (act.offensive.c:225).
+    /// </summary>
+    public static DamageType? DamageTypeFromIndex(int value) => value switch
+    {
+        0 or 1 or 2 => DamageType.Whip,
+        3 => DamageType.Slash,
+        4 or 5 or 6 => DamageType.Crush,
+        7 => DamageType.Pound,
+        8 or 9 or 10 => DamageType.Blast,
+        11 => DamageType.Stab,
+        12 => DamageType.Pierce,
+        _ => null
     };
 
     /// <summary>

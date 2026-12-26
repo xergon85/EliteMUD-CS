@@ -880,7 +880,7 @@
         "Weapon": {
           "DiceCount": 1,
           "DiceSides": 4,
-          "DamageType": 11,
+          "DamageType": "stab",
           "Durability": 50
         },
         "Missile": null,
@@ -931,7 +931,7 @@
         "Weapon": {
           "DiceCount": 1,
           "DiceSides": 6,
-          "DamageType": 11,
+          "DamageType": "stab",
           "Durability": 100
         },
         "Missile": null,
@@ -996,7 +996,7 @@
         "Weapon": {
           "DiceCount": 1,
           "DiceSides": 5,
-          "DamageType": 7,
+          "DamageType": "pound",
           "Durability": 100
         },
         "Missile": null,

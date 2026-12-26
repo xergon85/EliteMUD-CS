@@ -2826,7 +2826,7 @@
         "Weapon": {
           "DiceCount": 2,
           "DiceSides": 6,
-          "DamageType": 11,
+          "DamageType": "stab",
           "Durability": 0
         },
         "Missile": null,

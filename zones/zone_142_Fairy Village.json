@@ -2470,7 +2470,7 @@
         "Weapon": {
           "DiceCount": 4,
           "DiceSides": 6,
-          "DamageType": 6,
+          "DamageType": "crush",
           "Durability": 0
         },
         "Missile": null,

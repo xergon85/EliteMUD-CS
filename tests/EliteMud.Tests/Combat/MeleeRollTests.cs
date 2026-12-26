@@ -56,7 +56,7 @@ public class MeleeRollTests
                 [Plate] = Worn(Plate, "plate", new StatModifier<ArmorClass>(-100)),
                 [RingOfDamage] = Worn(RingOfDamage, "ring", new StatModifier<Damroll>(5)),
                 [Sword] = Weapon(Sword, "sword", weight: 40, diceSides: 4),
-                [Dagger] = Weapon(Dagger, "dagger", weight: 16, diceSides: 6),
+                [Dagger] = Weapon(Dagger, "dagger", weight: 16, diceSides: 6, DamageType.Stab),
                 [Axe] = Weapon(Axe, "axe", weight: 64, diceSides: 8),
                 [FlamingSword] = Weapon(FlamingSword, "sword", weight: 40, diceSides: 4) with { Flags = ["Flame"] },
                 [Wand] = Worn(Wand, "wand", new StatModifier<Hitroll>(0)) with
@@ -359,6 +359,27 @@ public class MeleeRollTests
     }
 
     /// <summary>
+    /// A player's blow is their weapon's kind, the held one's for the dual attack; bare hands, or a wielded wand, hit.
+    /// A mob hits, whatever it wields (#34).
+    /// </summary>
+    [Fact]
+    public void TheKindOfBlow_IsThePlayersWeapons_AndAMobHits()
+    {
+        Assert.Same(DamageType.Hit, MeleeRoll.BlowType(_attacker));
+
+        Wear(_attacker, Sword, EquipmentSlot.Wield);
+        Wear(_attacker, Dagger, EquipmentSlot.Hold);
+        Assert.Same(DamageType.Slash, MeleeRoll.BlowType(_attacker));
+        Assert.Same(DamageType.Stab, MeleeRoll.BlowType(_attacker, offHand: true));
+
+        Wear(_victim, Wand, EquipmentSlot.Wield);
+        Assert.Same(DamageType.Hit, MeleeRoll.BlowType(_victim));
+
+        _mob.Equip(_world.CreateObjectInstance(Sword)!, EquipmentSlot.Wield);
+        Assert.Same(DamageType.Hit, MeleeRoll.BlowType(_mob));
+    }
+
+    /// <summary>
     /// A mob's stats stay within 0–25 with affects and gear (legacy stat_check); content can be far outside.
     /// </summary>
     [Theory]
@@ -403,10 +424,11 @@ public class MeleeRollTests
         };
 
     /// <summary>A weapon rolling 1d<paramref name="diceSides"/>.</summary>
-    private static ObjectDefinition Weapon(int id, string name, int weight, int diceSides) =>
+    private static ObjectDefinition Weapon(
+        int id, string name, int weight, int diceSides, DamageType? damageType = null) =>
         new(id, name, name, $"A {name} lies here.", "Desc", "Weapon",
             new List<string>(), new List<string>(),
-            new ObjectDetails { Weapon = new ObjectWeapon(1, diceSides, 0, 0) },
+            new ObjectDetails { Weapon = new ObjectWeapon(1, diceSides, damageType ?? DamageType.Slash, 0) },
             new List<int>(), weight, 100, new List<IStatModifier>());
 
     private static ObjectDefinition Worn(int id, string name, IStatModifier modifier) =>

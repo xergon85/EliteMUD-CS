@@ -92,8 +92,8 @@ public sealed class CombatTickTests : IDisposable
             new Dictionary<int, ObjectDefinition>
             {
                 [Ring] = RingOfLife,
-                [Sword] = Weapon(Sword, "a sword", weight: 40),
-                [Dagger] = Weapon(Dagger, "a dagger", weight: 16)
+                [Sword] = Weapon(Sword, "a sword", weight: 40, DamageType.Slash),
+                [Dagger] = Weapon(Dagger, "a dagger", weight: 16, DamageType.Stab)
             },
             new Dictionary<int, List<MobInstance>>
             {
@@ -322,7 +322,8 @@ public sealed class CombatTickTests : IDisposable
 
     /// <summary>
     /// The dual-wield attack (the fifth) swings the held weapon: a round with the main hand and the off hand costs
-    /// each weapon's weight / 8 (legacy hit(), fight.c:1244).
+    /// each weapon's weight / 8 (legacy hit(), fight.c:1244), and each blow has its own weapon's word. A sword or dagger
+    /// does 13: 1d4 rolling 4, damroll 8 and strength 1.
     /// </summary>
     [Fact]
     public async Task TheDualAttack_SwingsTheHeldWeapon()
@@ -335,6 +336,38 @@ public sealed class CombatTickTests : IDisposable
         await Round();
 
         Assert.Equal(100 - 40 / 8 - 16 / 8, Fighter.Movement);
+        Assert.Equal(
+            new[]
+            {
+                "You massacre a rat to small fragments with your slash.",
+                "You massacre a rat to small fragments with your pierce."
+            },
+            _fighter.Lines());
+        Assert.Equal(
+            new[]
+            {
+                "Fighter massacres a rat to small fragments with their slash.",
+                "Fighter massacres a rat to small fragments with their pierce."
+            },
+            _observer.Lines());
+    }
+
+    /// <summary>
+    /// A mob's blow is a hit with a sword in its hand too, and though its attack is called a bite, until mobs have
+    /// their own attacks (#34). The sword's dice still count: 4 more than its 9.
+    /// </summary>
+    [Fact]
+    public async Task AMobWithASword_Hits()
+    {
+        _mob.Equip(_world.CreateObjectInstance(Sword)!, EquipmentSlot.Wield);
+        Fight(_mob, Victim);
+
+        await Round();
+
+        Assert.Equal(
+            new[] { "a rat massacres you to small fragments with their hit. [87/100 HP]" }, _victim.Lines());
+        Assert.Equal(
+            new[] { "A rat massacres Victim to small fragments with their hit." }, _observer.Lines());
     }
 
     [Fact]
@@ -606,10 +639,10 @@ public sealed class CombatTickTests : IDisposable
 
     private Task Round() => _tick.ProcessCombatRoundAsync(CancellationToken.None);
 
-    private static ObjectDefinition Weapon(int id, string name, int weight) =>
+    private static ObjectDefinition Weapon(int id, string name, int weight, DamageType damageType) =>
         new(id, name, name, $"{name} lies here.", "Desc", "Weapon",
             new List<string>(), new List<string>(),
-            new ObjectDetails { Weapon = new ObjectWeapon(1, 4, 0, 0) },
+            new ObjectDetails { Weapon = new ObjectWeapon(1, 4, damageType, 0) },
             new List<int>(), weight, 100, new List<IStatModifier>());
 }
 

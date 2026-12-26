@@ -20,7 +20,7 @@
         "Weapon": {
           "DamageDice": 3,
           "DamageSides": 6,
-          "DamageType": 3
+          "DamageType": "slash"
         },
         "Missile": null,
         "Armor": null,
@@ -580,7 +580,7 @@
         "Weapon": {
           "DamageDice": 5,
           "DamageSides": 8,
-          "DamageType": 3
+          "DamageType": "slash"
         },
         "Missile": null,
         "Armor": null,
@@ -630,7 +630,7 @@
         "Weapon": {
           "DamageDice": 3,
           "DamageSides": 6,
-          "DamageType": 3
+          "DamageType": "slash"
         },
         "Missile": null,
         "Armor": null,
@@ -680,7 +680,7 @@
         "Weapon": {
           "DamageDice": 2,
           "DamageSides": 6,
-          "DamageType": 3
+          "DamageType": "slash"
         },
         "Missile": null,
         "Armor": null,
@@ -730,7 +730,7 @@
         "Weapon": {
           "DamageDice": 3,
           "DamageSides": 5,
-          "DamageType": 3
+          "DamageType": "slash"
         },
         "Missile": null,
         "Armor": null,

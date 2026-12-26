@@ -118,6 +118,17 @@ public sealed class MeleeRoll
         StrengthApply.ToDamage(_stats.Read<Strength>(combatant).Value, _stats.StrengthAdd(combatant));
 
     /// <summary>
+    /// What kind of blow an attack is: a player's is their weapon's, and a hit with bare hands. A mob's is a hit, with
+    /// or without a weapon, until mobs have their own attacks (#34): legacy takes a mob's word from its attack, never
+    /// from its weapon.
+    /// </summary>
+    /// <param name="offHand">The dual-wield attack, which swings the held weapon</param>
+    public static DamageType BlowType(ICombatant attacker, bool offHand = false) =>
+        attacker is not MobInstance && Weapon(attacker, offHand)?.Definition.Details?.Weapon is { } weapon
+            ? weapon.DamageType
+            : DamageType.Hit;
+
+    /// <summary>
     /// The weapon an attack swings (legacy hit(), fight.c:1244): for the dual-wield attack the held item if it's a
     /// weapon, otherwise the wielded one, in one hand or both. Null bare-handed, or when the item isn't a weapon.
     /// </summary>

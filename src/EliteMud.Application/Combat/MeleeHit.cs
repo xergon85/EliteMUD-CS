@@ -36,6 +36,7 @@ public sealed class MeleeHit(
         // Before the hit: a death moves the victim's gear, and its bonuses, into the corpse, and leaves them 1 hit point
         var hitPointsBefore = victim.HitPoints;
         var maxHitPoints = stats.Read<MaxHit>(victim).Value;
+        var blow = MeleeRoll.BlowType(attacker, offHand);
         var outcome = combatDamage.Apply(attack, defended?.Damage ?? 0);
 
         var messages = new List<SkillMessage>();
@@ -52,6 +53,6 @@ public sealed class MeleeHit(
         return SkillResult.Succeeded(messages.ToArray());
 
         string HitLine(MessagePerspective perspective) => CombatMessageFormatter.FormatCombatMessage(
-            attacker.Name, victim.Name, outcome.Damage, maxHitPoints, perspective);
+            attacker.Name, victim.Name, outcome.Damage, maxHitPoints, blow, perspective);
     }
 }

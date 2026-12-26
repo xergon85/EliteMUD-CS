@@ -1,6 +1,6 @@
 namespace EliteMud.Game;
 
-public sealed class ObjectDetails
+public sealed record ObjectDetails
 {
     public ObjectLight? Light { get; init; }
     public ObjectSpellContainer? SpellContainer { get; init; }
@@ -25,7 +25,7 @@ public sealed record ObjectSpellContainer(int Level, IReadOnlyList<int> SpellIds
 public sealed record ObjectWandStaff(int SpellId, int Level, int Charges, int ChargesRemaining);
 
 /// <param name="Durability">How much the weapon can take before it breaks. Not used yet.</param>
-public sealed record ObjectWeapon(int DiceCount, int DiceSides, int DamageType, int Durability);
+public sealed record ObjectWeapon(int DiceCount, int DiceSides, DamageType DamageType, int Durability);
 
 public sealed record ObjectMissile(int Damage, int DamageType);
 
