@@ -79,11 +79,7 @@ internal static class LegacyMobImporter
                     Flags = LegacyImportLookup.MobFlags(flags),
                     Affects = LegacyImportLookup.AffectFlags(affects),
                     Alignment = alignment,
-                    Stats = new StatContent(10, 10, 10, 10, 10, 10),
-                    Resources = new MobResourceContent("", 0, 0),
-                    Combat = new MobCombatContent(0, 0, 0),
                     Skills = new List<string>(),
-                    Attacks = new List<MobAttackContent>(),
                     DefaultPosition = "Standing",
                     Sex = "Neutral",
                     Programs = new List<string>()
@@ -118,6 +114,7 @@ internal static class LegacyMobImporter
         ParseLegacyMob(parser, mob, log, source);
     }
 
+    /// <summary>Everything but the abilities, which legacy works out from the level (db.c:1249).</summary>
     private static void ParseSimpleMob(LegacyImportParser parser, MobContent mob, LegacyImportLog log, string source)
     {
         var level = parser.ReadNumber();
@@ -126,7 +123,7 @@ internal static class LegacyMobImporter
         var hitDice = parser.ReadDiceString();
 
         mob.Level = level;
-        mob.Combat = new MobCombatContent(armorBase * 10, 20 - hitrollBase, mob.Combat.Damroll);
+        mob.Combat = new MobCombatContent(armorBase * 10, 20 - hitrollBase, 0);
         mob.Resources = new MobResourceContent(hitDice, 100 + level * 10, 80 + level * 15);
 
         ParseAttacks(parser, mob);
@@ -140,6 +137,10 @@ internal static class LegacyMobImporter
         mob.Sex = LegacyImportLookup.SexFromIndex(parser.ReadNumber());
     }
 
+    /// <summary>
+    /// The file says only level and sex. The rest comes from the level (db.c:1276), which the game works out when it
+    /// loads the mob, so none of it is written.
+    /// </summary>
     private static void ParseAutoMob(LegacyImportParser parser, MobContent mob)
     {
         var level = parser.ReadNumber();
@@ -184,8 +185,8 @@ internal static class LegacyMobImporter
 
         mob.Level = level;
         mob.Stats = new StatContent(strength, dexterity, intelligence, wisdom, constitution, charisma);
-        mob.Resources = new MobResourceContent("", maxMana, maxMove);
-        mob.Combat = new MobCombatContent(armor * 10, mob.Combat.Hitroll, mob.Combat.Damroll);
+        mob.Resources = new MobResourceContent(HitDice: null, maxMana, maxMove);
+        mob.Combat = new MobCombatContent(armor * 10, 0, 0);
         mob.Gold = gold;
         mob.Experience = experience;
         mob.DefaultPosition = LegacyImportLookup.PositionFromIndex(defaultPosition);
@@ -198,6 +199,8 @@ internal static class LegacyMobImporter
 
     private static void ParseAttacks(LegacyImportParser parser, MobContent mob)
     {
+        var attacks = new List<MobAttackContent>();
+        mob.Attacks = attacks;
         var token = parser.ReadToken();
         if (token is null)
         {
@@ -205,12 +208,6 @@ internal static class LegacyMobImporter
         }
 
         var attackType = LegacyImportLookup.ParseInt(token);
-        if (attackType == -1)
-        {
-            return;
-        }
-
-        var attacks = new List<MobAttackContent>();
         var iterations = 0;
         while (attackType != -1 && iterations++ < LegacyImportConstants.MaxIterations)
         {
@@ -232,8 +229,6 @@ internal static class LegacyMobImporter
 
             attackType = LegacyImportLookup.ParseInt(nextToken);
         }
-
-        mob.Attacks = attacks;
     }
 
     private static void ParseSkills(LegacyImportParser parser, MobContent mob)

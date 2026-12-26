@@ -1470,14 +1470,6 @@
         "Infrared"
       ],
       "Alignment": -500,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "4d100+1100",
         "Mana": 900,
@@ -1526,14 +1518,6 @@
         "Infrared"
       ],
       "Alignment": -800,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "4d100+1600",
         "Mana": 1000,
@@ -1582,14 +1566,6 @@
         "Sanctuary"
       ],
       "Alignment": -349,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "4d100+1000",
         "Mana": 900,
@@ -1638,14 +1614,6 @@
         "Sanctuary"
       ],
       "Alignment": -349,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "5d50+650",
         "Mana": 700,
@@ -1698,14 +1666,6 @@
         "Sanctuary"
       ],
       "Alignment": -349,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "1d100+650",
         "Mana": 700,
@@ -1761,14 +1721,6 @@
         "Regeneration"
       ],
       "Alignment": -349,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "5d100+3500",
         "Mana": 1190,
@@ -1838,14 +1790,6 @@
         "Sanctuary"
       ],
       "Alignment": -349,
-      "Stats": {
-        "Strength": 10,
-        "Dexterity": 10,
-        "Intelligence": 10,
-        "Wisdom": 10,
-        "Constitution": 10,
-        "Charisma": 10
-      },
       "Resources": {
         "HitDice": "5d100+3000",
         "Mana": 1150,

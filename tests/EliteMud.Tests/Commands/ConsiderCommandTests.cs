@@ -1,6 +1,7 @@
 using EliteMud.Application.Commands;
 using EliteMud.Application.World;
 using EliteMud.Game;
+using EliteMud.Tests.Ai;
 
 namespace EliteMud.Tests.Commands;
 
@@ -303,6 +304,28 @@ public class ConsiderCommandTests
         Assert.Contains("dumb player", text, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// A mob that rolled low is unhurt all the same: its rating counts from its own hit points, not from the most its
+    /// dice can give.
+    /// </summary>
+    [Fact]
+    public void Consider_CountsFromTheMobsOwnMaximum()
+    {
+        var definition = CreateMob(1, "spider", level: 26, hp: 1, maxHp: 1).Definition with
+        {
+            HitDice = new HitDice(60, 10, 10)
+        };
+        var mob = new MobInstance(1, definition, new FixedRandom(1));
+        Assert.Equal(70, mob.MaxHitPoints);
+        var player = CreatePlayer(level: 26);
+        var (command, _, _) = CreateTestEnvironment(mobs: new List<MobInstance> { mob });
+
+        Assert.Contains("The perfect match!", TestCommand.Run(command, player, "spider"));
+
+        mob.HitPoints = 35; // half of its own: 13 against 26
+        Assert.Contains("chicken", TestCommand.Run(command, player, "spider"));
+    }
+
     // Helper methods
 
     private (ConsiderCommand command, PlayerState player, WorldState worldState) CreateTestEnvironment(
@@ -366,7 +389,7 @@ public class ConsiderCommandTests
             Stats: new StatBlock(10, 10, 10, 10, 10, 10),
             Skills: new List<string>(),
             ArmorClass: ac,
-            MaxHitPoints: maxHp,
+            HitDice: maxHp,
             Alignment: 0,
             Attacks: new List<MobAttack>(),
             Combat: null

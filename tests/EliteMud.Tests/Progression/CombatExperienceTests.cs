@@ -79,6 +79,18 @@ public class CombatExperienceTests
         Assert.Equal("You receive 1000 experience points.", Assert.Single(result.Messages));
     }
 
+    /// <summary>The real Janitor's file says only that he is level 1: his 266 come from that.</summary>
+    [Fact]
+    public void KillingTheJanitor_GivesAQuarterOfWhatHisLevelIsWorth()
+    {
+        var player = Player(level: 5);
+
+        var result = _combat.Killed(player, new MobInstance(1, RealWorld.State.MobDefinitions[3061]));
+
+        Assert.Equal(66, player.Experience);
+        Assert.Equal("You receive 66 experience points.", Assert.Single(result.Messages));
+    }
+
     [Fact]
     public void KillingAMobWithNoExperience_GivesOne()
     {

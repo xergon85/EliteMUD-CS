@@ -172,7 +172,7 @@ public class LegacyImporterTests
             Assert.Equal("Skill_327:72", skills[3].GetString());
             Assert.Equal("Skill_328:83", skills[4].GetString());
 
-            var definition = Assert.Single(EliteMud.Server.ContentLoader.LoadMobs(outputRoot), mob => mob.Id == 1);
+            var definition = Assert.Single(EliteMud.Server.ContentLoader.LoadMobs(outputRoot).Mobs, mob => mob.Id == 1);
             var instance = new EliteMud.Application.World.MobInstance(1, definition);
             Assert.Equal(0, instance.GetSkill(new EliteMud.Game.SkillId(326)));
             Assert.Equal(0, instance.GetSkill(new EliteMud.Game.SkillId(327)));
@@ -211,7 +211,10 @@ public class LegacyImporterTests
             Assert.True(autoMob.TryGetProperty("Level", out var autoLevel) && autoLevel.GetInt32() == 5);
             Assert.True(autoMob.TryGetProperty("Sex", out var autoSex) && autoSex.GetString() == "Female");
             Assert.True(autoMob.TryGetProperty("DefaultPosition", out var autoPosition) && autoPosition.GetString() == "Standing");
-            Assert.True(autoMob.TryGetProperty("Resources", out var autoResources));
+            // The rest comes from its level when it is loaded, so the import doesn't write it
+            Assert.All(
+                new[] { "Stats", "Resources", "Combat", "Attacks", "Gold", "Experience" },
+                field => Assert.False(autoMob.TryGetProperty(field, out _), field));
         }
         finally
         {

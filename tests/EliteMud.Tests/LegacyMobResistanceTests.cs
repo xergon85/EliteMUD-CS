@@ -84,7 +84,7 @@ public sealed class LegacyMobResistanceTests : IDisposable
 
         Assert.Equal(new[] { 12077, 12078 }, mobs.Select(mob => mob.Id));
         var general = mobs[0];
-        Assert.Equal("3d6+9", Assert.Single(general.Attacks).DamageDice);
+        Assert.Equal("3d6+9", Assert.Single(general.Attacks!).DamageDice);
         Assert.Null(general.Saves);
         Assert.Null(general.Resists);
         Assert.Equal(425, mobs[1].Gold);

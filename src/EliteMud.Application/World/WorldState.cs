@@ -26,18 +26,22 @@ public sealed class WorldState : IWorldState
     private readonly Dictionary<int, List<ObjectInstance>> _roomObjects;
     private readonly IReadOnlyList<ZoneDefinition> _zones;
     private readonly Dictionary<(int roomId, Direction direction), DoorState> _doorStates = new();
+    private readonly Random _random;
     private int _nextMobInstanceId;
     private int _nextObjectInstanceId;
 
+    /// <param name="random">What zone resets roll with, mobs' hit points included; Random.Shared unless given</param>
     public WorldState(
         WorldDefinition world,
         Dictionary<int, MobDefinition> mobDefinitions,
         Dictionary<int, ObjectDefinition> objectDefinitions,
         Dictionary<int, List<MobInstance>> roomMobs,
         Dictionary<int, List<ObjectInstance>> roomObjects,
-        IReadOnlyList<ZoneDefinition> zones)
+        IReadOnlyList<ZoneDefinition> zones,
+        Random? random = null)
     {
         World = world;
+        _random = random ?? Random.Shared;
         _mobDefinitions = mobDefinitions;
         _objectDefinitions = objectDefinitions;
         _roomObjects = roomObjects;
@@ -386,7 +390,7 @@ public sealed class WorldState : IWorldState
     private void ApplyZoneResets(ZoneDefinition zone)
     {
         MobInstance? lastMob = null;
-        var random = new Random();
+        var random = _random;
 
         // Legacy: reset_zone() in db.c:2020 tracks last_cmd. A command with the if-flag set only
         // runs when the previous command succeeded.
@@ -402,7 +406,7 @@ public sealed class WorldState : IWorldState
             switch (reset.Type)
             {
                 case "LoadMob":
-                    lastMob = ExecuteLoadMob(reset);
+                    lastMob = ExecuteLoadMob(reset, random);
                     lastCommandSucceeded = lastMob is not null;
                     break;
 
@@ -447,7 +451,7 @@ public sealed class WorldState : IWorldState
         }
     }
 
-    private MobInstance? ExecuteLoadMob(ZoneResetDefinition reset)
+    private MobInstance? ExecuteLoadMob(ZoneResetDefinition reset, Random random)
     {
         if (!reset.MobId.HasValue || !reset.RoomId.HasValue)
         {
@@ -472,7 +476,7 @@ public sealed class WorldState : IWorldState
             return null;
         }
 
-        var mob = new MobInstance(_nextMobInstanceId++, mobDefinition);
+        var mob = new MobInstance(_nextMobInstanceId++, mobDefinition, random);
         Population.Enter(mob, reset.RoomId.Value);
         return mob;
     }
