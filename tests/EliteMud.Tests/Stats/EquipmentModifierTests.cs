@@ -137,7 +137,7 @@ public sealed class EquipmentModifierTests : IDisposable
     {
         var plate = _zones.With($$"""
             { "Id": 3060, "Name": "breastplate", "ShortDescription": "a breastplate", "Type": "Armor",
-              "WearFlags": [ "Take", "Body" ], "Details": { "Armor": { "ArmorClass": 3, "HitPoints": 0 } }, {{flat}} }
+              "WearFlags": [ "Take", "Body" ], "Details": { "Armor": { "ArmorClass": 3, "Durability": 0 } }, {{flat}} }
             """).Load(3060);
         var player = Player();
         player.Equip(new ObjectInstance(1, plate), EquipmentSlot.Body);

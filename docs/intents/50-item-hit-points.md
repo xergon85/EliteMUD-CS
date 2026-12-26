@@ -10,8 +10,9 @@ hit points it is meant to give.
 
 ## Shape
 
-**An item's own hit points are the item's.** `ReadModifiers` in `ContentLoader.ItemModifiers.cs` no longer
-binds `Details.Armor.HitPoints` and `Details.Weapon.HitPoints` to `max_hit`, and nothing replaces that.
+**What an item can take is the item's.** `ReadModifiers` in `ContentLoader.ItemModifiers.cs` no longer
+binds the hit points in an item's armor and weapon details to `max_hit`, and nothing replaces that. The field is
+called `Durability` now, in the code and in the zone files, so that nobody reads it as the wearer's again.
 
 | Thor, level 1, 20 max HP | Before | After |
 |---|---|---|
@@ -30,7 +31,8 @@ binds `Details.Armor.HitPoints` and `Details.Weapon.HitPoints` to `max_hit`, and
   which is #120. The owner chose to park it, so that easy fights don't have to wait for it.
 - **As legacy.** `equip_char` (`handler.c:842`) gives the armor rating and the bonuses written on the item. It
   never reads the item's hit points.
-- **The content stays as it is.** The numbers are right, only the reading was wrong. Breaking needs them later.
+- **The numbers in the content stay as they are.** Only the reading and the name were wrong. Breaking needs them
+  later.
 - **Nothing is done for characters who have too many hit points now.** Someone saved at 120 of 20 keeps them
   until they lose them, as when anyone takes off gear that gave max HP
   (`EquipmentModifierTests.TakingOffMaxHitPoints_LeavesTheCurrentOnes`).
@@ -38,10 +40,11 @@ binds `Details.Armor.HitPoints` and `Details.Weapon.HitPoints` to `max_hit`, and
 ## Tests
 
 - `EquipmentModifierTests`: Thor with the real sword, breast plate and shield.
-- `ItemModifierContentTests`: an item's own hit points are no bonus through either loader, and are still on the
-  loaded definition.
+- `ItemModifierContentTests`: an item's durability is no bonus through either loader, and is still on the loaded
+  definition.
 
 ## Not this time
 
 Weapons and shields that wear out and break (parked, with #120). The armor rating of something held in the
-hand, which legacy doesn't count. The cash machine you can pick up. Any change to zone files.
+hand, which legacy doesn't count. The cash machine you can pick up. Any other change to
+zone files.

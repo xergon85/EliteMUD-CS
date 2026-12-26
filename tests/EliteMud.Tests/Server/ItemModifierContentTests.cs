@@ -460,7 +460,7 @@ public sealed class ItemModifierContentTests : IDisposable
     {
         var item = $$"""
             { "Id": 3060, "Name": "breastplate", "ShortDescription": "a breastplate", "Type": "Armor",
-              "{{field}}": [ "Take", "Body" ], "Details": { "Armor": { "ArmorClass": 3, "HitPoints": 0 } } }
+              "{{field}}": [ "Take", "Body" ], "Details": { "Armor": { "ArmorClass": 3, "Durability": 0 } } }
             """;
         _zones.With(item);
 
@@ -474,21 +474,21 @@ public sealed class ItemModifierContentTests : IDisposable
     }
 
     /// <summary>
-    /// An item's own hit points, in its armor or weapon details, are no bonus through either loader. The armor rating
+    /// An item's durability, in its armor or weapon details, is no bonus through either loader. The armor rating
     /// beside them and a written max_hit still count.
     /// </summary>
     [Fact]
-    public void AnItemsOwnHitPoints_AreNoBonus_ThroughEitherLoader()
+    public void AnItemsDurability_IsNoBonus_ThroughEitherLoader()
     {
         const string Plate = """
             { "Id": 3060, "Name": "breastplate", "ShortDescription": "a breastplate", "Type": "Armor",
-              "WearFlags": [ "Take", "Body" ], "Details": { "Armor": { "ArmorClass": 3, "HitPoints": 450 } },
+              "WearFlags": [ "Take", "Body" ], "Details": { "Armor": { "ArmorClass": 3, "Durability": 450 } },
               "modifiers": [ { "stat": "max_hit", "modifier": 30 } ] }
             """;
         const string Sword = """
             { "Id": 3061, "Name": "sword", "ShortDescription": "a sword", "Type": "Weapon",
               "WearFlags": [ "Take", "Wield" ],
-              "Details": { "Weapon": { "DiceCount": 1, "DiceSides": 8, "DamageType": 3, "HitPoints": 100 } } }
+              "Details": { "Weapon": { "DiceCount": 1, "DiceSides": 8, "DamageType": 3, "Durability": 100 } } }
             """;
         _zones.With(Plate, Sword);
 
@@ -505,12 +505,12 @@ public sealed class ItemModifierContentTests : IDisposable
     /// The real long sword (3022) and bronze breast plate (3046) still know how much they can take before they break.
     /// </summary>
     [Fact]
-    public void AnItemsOwnHitPoints_AreStillOnItsDefinition()
+    public void AnItemsDurability_IsStillOnItsDefinition()
     {
         _zones.With(RealObject(3022), RealObject(3046));
 
-        Assert.Equal(100, _zones.Load(3022).Details?.Weapon?.HitPoints);
-        Assert.Equal(450, _zones.Load(3046).Details?.Armor?.HitPoints);
+        Assert.Equal(100, _zones.Load(3022).Details?.Weapon?.Durability);
+        Assert.Equal(450, _zones.Load(3046).Details?.Armor?.Durability);
     }
 
     /// <summary>
@@ -656,7 +656,7 @@ public sealed class ItemModifierContentTests : IDisposable
     /// <summary>Body armor of rating 3: −9 armor class (the slot factor of the body is 3).</summary>
     private static string Armor(string modifiers) => $$"""
         { "Id": 3060, "Name": "breastplate", "ShortDescription": "a breastplate", "Type": "Armor",
-          "WearFlags": [ "Take", "Body" ], "Details": { "Armor": { "ArmorClass": 3, "HitPoints": 0 } },
+          "WearFlags": [ "Take", "Body" ], "Details": { "Armor": { "ArmorClass": 3, "Durability": 0 } },
           {{modifiers}} }
         """;
 

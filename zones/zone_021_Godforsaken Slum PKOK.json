@@ -4305,7 +4305,7 @@
         "Missile": null,
         "Armor": {
           "ArmorClass": 5,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Trap": null,
         "Container": null,
@@ -4354,7 +4354,7 @@
         "Missile": null,
         "Armor": {
           "ArmorClass": 5,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Trap": null,
         "Container": null,
@@ -4405,7 +4405,7 @@
           "DiceCount": 2,
           "DiceSides": 7,
           "DamageType": 4,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Missile": null,
         "Armor": null,
@@ -4465,7 +4465,7 @@
         "Missile": null,
         "Armor": {
           "ArmorClass": 3,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Trap": null,
         "Container": null,
@@ -4567,7 +4567,7 @@
           "DiceCount": 7,
           "DiceSides": 2,
           "DamageType": 11,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Missile": null,
         "Armor": null,
@@ -4627,7 +4627,7 @@
         "Missile": null,
         "Armor": {
           "ArmorClass": 3,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Trap": null,
         "Container": null,
@@ -4739,7 +4739,7 @@
         "Missile": null,
         "Armor": {
           "ArmorClass": 2,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Trap": null,
         "Container": null,
@@ -4793,7 +4793,7 @@
           "DiceCount": 1,
           "DiceSides": 12,
           "DamageType": 7,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Missile": null,
         "Armor": null,
@@ -4849,7 +4849,7 @@
         "Missile": null,
         "Armor": {
           "ArmorClass": 4,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Trap": null,
         "Container": null,
@@ -4905,7 +4905,7 @@
         "Missile": null,
         "Armor": {
           "ArmorClass": -15,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Trap": null,
         "Container": null,

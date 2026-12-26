@@ -5969,7 +5969,7 @@
         "Missile": null,
         "Armor": {
           "ArmorClass": 20,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Trap": null,
         "Container": null,
@@ -6044,7 +6044,7 @@
         "Missile": null,
         "Armor": {
           "ArmorClass": 18,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Trap": null,
         "Container": null,
@@ -6119,7 +6119,7 @@
         "Missile": null,
         "Armor": {
           "ArmorClass": 7,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Trap": null,
         "Container": null,
@@ -6195,7 +6195,7 @@
         "Missile": null,
         "Armor": {
           "ArmorClass": 12,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Trap": null,
         "Container": null,
@@ -6270,7 +6270,7 @@
         "Missile": null,
         "Armor": {
           "ArmorClass": 9,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Trap": null,
         "Container": null,
@@ -6349,7 +6349,7 @@
         "Missile": null,
         "Armor": {
           "ArmorClass": 10,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Trap": null,
         "Container": null,
@@ -6424,7 +6424,7 @@
         "Missile": null,
         "Armor": {
           "ArmorClass": 11,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Trap": null,
         "Container": null,
@@ -6579,7 +6579,7 @@
         "Missile": null,
         "Armor": {
           "ArmorClass": 9,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Trap": null,
         "Container": null,
@@ -6654,7 +6654,7 @@
         "Missile": null,
         "Armor": {
           "ArmorClass": 12,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Trap": null,
         "Container": null,
@@ -6726,7 +6726,7 @@
         "Missile": null,
         "Armor": {
           "ArmorClass": 10,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Trap": null,
         "Container": null,
@@ -6804,7 +6804,7 @@
           "DiceCount": 8,
           "DiceSides": 6,
           "DamageType": 6,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Missile": null,
         "Armor": null,
@@ -6882,7 +6882,7 @@
           "DiceCount": 5,
           "DiceSides": 9,
           "DamageType": 7,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Missile": null,
         "Armor": null,
@@ -7024,7 +7024,7 @@
         "Missile": null,
         "Armor": {
           "ArmorClass": 12,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Trap": null,
         "Container": null,
@@ -7093,7 +7093,7 @@
           "DiceCount": 5,
           "DiceSides": 10,
           "DamageType": 7,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Missile": null,
         "Armor": null,
@@ -7170,7 +7170,7 @@
           "DiceCount": 2,
           "DiceSides": 1,
           "DamageType": 3,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Missile": null,
         "Armor": null,
@@ -7242,7 +7242,7 @@
         "Missile": null,
         "Armor": {
           "ArmorClass": 16,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Trap": null,
         "Container": null,
@@ -7302,7 +7302,7 @@
         "Missile": null,
         "Armor": {
           "ArmorClass": 9,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Trap": null,
         "Container": null,
@@ -7363,7 +7363,7 @@
         "Missile": null,
         "Armor": {
           "ArmorClass": 9,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Trap": null,
         "Container": null,
@@ -7423,7 +7423,7 @@
         "Missile": null,
         "Armor": {
           "ArmorClass": 11,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Trap": null,
         "Container": null,
@@ -7483,7 +7483,7 @@
         "Missile": null,
         "Armor": {
           "ArmorClass": 12,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Trap": null,
         "Container": null,
@@ -7543,7 +7543,7 @@
         "Missile": null,
         "Armor": {
           "ArmorClass": 10,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Trap": null,
         "Container": null,
@@ -7603,7 +7603,7 @@
         "Missile": null,
         "Armor": {
           "ArmorClass": 10,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Trap": null,
         "Container": null,

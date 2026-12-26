@@ -1999,7 +1999,7 @@
           "DiceCount": 4,
           "DiceSides": 6,
           "DamageType": 12,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Missile": null,
         "Armor": null,
@@ -2053,7 +2053,7 @@
           "DiceCount": 3,
           "DiceSides": 15,
           "DamageType": 2,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Missile": null,
         "Armor": null,
@@ -2116,7 +2116,7 @@
         "Missile": null,
         "Armor": {
           "ArmorClass": 12,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Trap": null,
         "Container": null,
@@ -2185,7 +2185,7 @@
         "Missile": null,
         "Armor": {
           "ArmorClass": 16,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Trap": null,
         "Container": null,
@@ -2237,7 +2237,7 @@
           "DiceCount": 5,
           "DiceSides": 10,
           "DamageType": 1,
-          "HitPoints": 0
+          "Durability": 0
         },
         "Missile": null,
         "Armor": null,

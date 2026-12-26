@@ -24,13 +24,13 @@ public sealed record ObjectSpellContainer(int Level, IReadOnlyList<int> SpellIds
 
 public sealed record ObjectWandStaff(int SpellId, int Level, int Charges, int ChargesRemaining);
 
-/// <param name="HitPoints">How much the weapon can take before it breaks, not a bonus to its wielder. Not used yet.</param>
-public sealed record ObjectWeapon(int DiceCount, int DiceSides, int DamageType, int HitPoints);
+/// <param name="Durability">How much the weapon can take before it breaks. Not used yet.</param>
+public sealed record ObjectWeapon(int DiceCount, int DiceSides, int DamageType, int Durability);
 
 public sealed record ObjectMissile(int Damage, int DamageType);
 
-/// <param name="HitPoints">How much the armor can take before it breaks, not a bonus to its wearer. Not used yet.</param>
-public sealed record ObjectArmor(int ArmorClass, int HitPoints);
+/// <param name="Durability">How much the armor can take before it breaks. Not used yet.</param>
+public sealed record ObjectArmor(int ArmorClass, int Durability);
 
 public sealed record ObjectTrap(int SpellId, int HitPoints);
 

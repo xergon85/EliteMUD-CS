@@ -2697,7 +2697,7 @@
           "DiceCount": 1,
           "DiceSides": 8,
           "DamageType": 3,
-          "HitPoints": 100
+          "Durability": 100
         },
         "Missile": null,
         "Armor": null,

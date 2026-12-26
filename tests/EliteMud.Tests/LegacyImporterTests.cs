@@ -270,7 +270,7 @@ public class LegacyImporterTests
             Assert.True(weapon.TryGetProperty("DiceCount", out var diceCount) && diceCount.GetInt32() == 2);
             Assert.True(weapon.TryGetProperty("DiceSides", out var diceSides) && diceSides.GetInt32() == 4);
             Assert.True(weapon.TryGetProperty("DamageType", out var damageType) && damageType.GetInt32() == 11);
-            Assert.True(weapon.TryGetProperty("HitPoints", out var hitPoints) && hitPoints.GetInt32() == 12);
+            Assert.True(weapon.TryGetProperty("Durability", out var durability) && durability.GetInt32() == 12);
 
             JsonElement? rich = null;
             foreach (var item in objects.EnumerateArray())
@@ -349,7 +349,7 @@ public class LegacyImporterTests
             Assert.True(armor.Value.TryGetProperty("Details", out var armorDetails));
             Assert.True(armorDetails.TryGetProperty("Armor", out var armorInfo));
             Assert.True(armorInfo.TryGetProperty("ArmorClass", out var armorClass) && armorClass.GetInt32() == 25);
-            Assert.True(armorInfo.TryGetProperty("HitPoints", out var armorHp) && armorHp.GetInt32() == 40);
+            Assert.True(armorInfo.TryGetProperty("Durability", out var armorDurability) && armorDurability.GetInt32() == 40);
 
             var light = FindObjectById(objects, 8);
             Assert.True(light.HasValue);
