@@ -72,6 +72,7 @@ public class AuthenticationHandler
             ConnectionState.ShowMotd => await HandleShowMotdAsync(input, session, cancellationToken),
             ConnectionState.MainMenu => await HandleMainMenuAsync(input, session, cancellationToken),
             ConnectionState.BackgroundStory => (ConnectionState.MainMenu, _prompts.GetMainMenu(), session),
+            ConnectionState.Dead => HandleDead(input, session),
             ConnectionState.ConfirmDelete => await HandleConfirmDeleteAsync(input, session, cancellationToken),
             _ => throw new InvalidOperationException($"Unhandled connection state: {session.State}")
         };
@@ -553,6 +554,15 @@ public class AuthenticationHandler
                 session),
             _ => (ConnectionState.MainMenu, _prompts.GetInvalidMenuChoice() + _prompts.GetMainMenu(), session)
         };
+
+    /// <summary>
+    /// Only an empty line leads on, so what was meant for the fight does nothing in the menu. Legacy: CON_DEADWAIT,
+    /// interpreter.c:2311
+    /// </summary>
+    private (ConnectionState, string, SessionData) HandleDead(string input, SessionData session) =>
+        string.IsNullOrWhiteSpace(input)
+            ? (ConnectionState.MainMenu, _prompts.GetMainMenu(), session)
+            : (ConnectionState.Dead, string.Empty, session);
 
     private async Task<(ConnectionState, string, SessionData)> HandleConfirmDeleteAsync(
         string input,

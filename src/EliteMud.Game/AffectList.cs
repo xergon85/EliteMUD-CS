@@ -20,6 +20,9 @@ public sealed class AffectList
     /// <summary>Removes the affect of that source. False if there was none.</summary>
     public bool Remove(AffectSource source) => _affects.RemoveAll(a => a.Source == source) > 0;
 
+    /// <summary>Removes every affect, without any of them wearing off.</summary>
+    public void RemoveAll() => _affects.Clear();
+
     /// <summary>
     /// One game hour: counts each affect down while it is 1 or more, and removes it on the tick after it reached 0, so
     /// an affect of 24 hours lasts 25 ticks. Returns the affects that wore off.

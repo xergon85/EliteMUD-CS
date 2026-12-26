@@ -7,6 +7,7 @@ using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Scripting;
 using EliteMud.Server;
+using EliteMud.Tests.Combat;
 using EliteMud.Tests.Server;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -63,6 +64,7 @@ public class KillExperienceIntegrationTests
                 Array.Empty<ICombatListener>(),
                 new FleeCommand(world, combatExperience),
                 new EffectiveStats(rules),
+                new WorldOnlyWayOut(world),
                 NullLogger<IgnoreCorpse>.Instance));
 
         var player = new PlayerState(1, "Tester", 3001, level: 1, "warrior", "human", sex: 1)

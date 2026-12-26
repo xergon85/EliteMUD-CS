@@ -1,4 +1,5 @@
 using EliteMud.Application.Progression;
+using EliteMud.Application.Session;
 using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Server;
@@ -28,7 +29,7 @@ public sealed class DyingTests : IDisposable
 
     /// <summary>What anyone who dies with 5000 experience at level 5 reads, whatever killed them.</summary>
     private static readonly string[] Death =
-        ["You are dead!  Sorry...", "You lose 3333 experience points.", "You have been resurrected..."];
+        ["You are dead!  Sorry...", "You lose 3333 experience points."];
 
     private readonly BuffFixture _files = new();
     private readonly List<IDisposable> _disposables = new();
@@ -92,7 +93,7 @@ public sealed class DyingTests : IDisposable
         game.Regenerate();
 
         Assert.Equal([LastHeartbeat, .. Death], thor.Lines());
-        // Read where he lay, and not in the temple he wakes up in
+        // Read where he lay, and not in the temple he comes back in
         Assert.Equal([SeenLastHeartbeat, "Thor is dead!  R.I.P."], freja.Lines());
         Assert.Empty(priest.Lines());
         AssertDied(player, Yard);
@@ -121,9 +122,53 @@ public sealed class DyingTests : IDisposable
         Assert.Equal((trolls, frejas), (troll.Experience, freja.Context.Player.Experience));
 
         await Round(game);
-        Assert.Equal(100, player.HitPoints);
-        game.Regenerate(); // he recovers as anyone, and doesn't die twice
-        Assert.Single(Corpses(room));
+        game.Regenerate(); // he is in no room, so nothing hurts or heals him, and he doesn't die twice
+        AssertDied(player, room);
+    }
+
+    // ===== Any other death (docs/intents/49-death-leads-to-the-main-menu.md) =====
+
+    /// <summary>Both hit whatever they fight, and either's blow is enough.</summary>
+    [Theory]
+    [InlineData(Yard)]
+    [InlineData(Temple)]
+    public async Task OfTwoTrolls_TheFirstKillsHim_AndTheSecondDoesNothing(int room)
+    {
+        var game = Game();
+        var (thor, freja) = (Player(game, 1, "Thor", room), Player(game, 2, "Freja", room));
+        var player = Down(thor, -10);
+        var trolls = new[] { Troll(player, room), Troll(player, room, id: 101) };
+
+        await Round(game);
+
+        AssertDied(player, room);
+        Assert.All(trolls, troll => Assert.Null(troll.Fighting));
+        Assert.Equal(Death, thor.Lines().TakeLast(2));
+        Assert.Single(freja.Lines(), "Thor is dead!  R.I.P.");
+        Assert.Equal(ConnectionState.Dead, thor.Context.LeadsTo);
+
+        await Round(game);
+        AssertDied(player, room);
+        Assert.Empty(thor.Lines());
+    }
+
+    [Fact]
+    public async Task ASpellFromAnotherPlayer_IsADeathAsAnyOther()
+    {
+        var game = Game();
+        var (thor, freja) = (Player(game, 1, "Thor"), Player(game, 2, "Freja"));
+        var player = Down(thor, -10);
+        var caster = freja.Context.Player;
+        caster.SetSpell(new SpellId(32), 100);
+        caster.Fighting = player; // so that it is allowed outside the player killing rooms
+
+        await game.Type(freja, "cast 'magic missile' thor");
+
+        AssertDied(player, Yard);
+        Assert.Null(caster.Fighting);
+        Assert.Equal(Death, thor.Lines().TakeLast(2));
+        Assert.Contains("Thor is DEAD!!", freja.Lines());
+        Assert.Equal(ConnectionState.Dead, thor.Context.LeadsTo);
     }
 
     // ===== Scenario 3: rescued =====
@@ -165,7 +210,7 @@ public sealed class DyingTests : IDisposable
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Quitting_KillsHim_AndHeIsStillPlaying(bool hasOpponent)
+    public async Task Quitting_KillsHim_AsAnyOtherDeath(bool hasOpponent)
     {
         var game = Game();
         var (thor, freja) = (Player(game, 1, "Thor"), Player(game, 2, "Freja"));
@@ -180,10 +225,11 @@ public sealed class DyingTests : IDisposable
         AssertDied(player, Yard);
         Assert.Equal("The corpse of Thor is lying here.", Corpse(Yard).Definition.LongDescription);
         Assert.Null(troll.Fighting);
-        Assert.False(thor.Context.Ended.IsCancellationRequested);
+        Assert.True(thor.Context.Ended.IsCancellationRequested);
+        Assert.Equal(ConnectionState.Dead, thor.Context.LeadsTo);
 
-        Assert.Equal(CommandOutcome.Disconnect, await game.Type(thor, "quit"));
-        Assert.Equal(["Goodbye!"], thor.Lines());
+        await game.Type(thor, "quit"); // nothing more he types runs
+        Assert.Empty(thor.Lines());
     }
 
     // ===== Scenario 5: no other way out =====
@@ -288,12 +334,17 @@ public sealed class DyingTests : IDisposable
 
     // ===== Helpers =====
 
-    /// <summary>As after any death: full hit points in the temple, the penalty, a save, and a corpse where he lay.</summary>
+    /// <summary>
+    /// As after any death: out of the world, to come back in the temple with 1 hit point, one penalty, and one corpse
+    /// where he lay.
+    /// </summary>
     private void AssertDied(PlayerState player, int room)
     {
-        Assert.Equal((Temple, 100, Position.Standing), (player.RoomId, player.HitPoints, player.Position));
+        Assert.DoesNotContain(player, _world.Population.Players);
+        Assert.DoesNotContain(player, _world.Population.PlayersIn(room));
+        Assert.DoesNotContain(player, _world.Population.PlayersIn(Temple));
+        Assert.Equal((Temple, 1, Position.Standing), (player.RoomId, player.HitPoints, player.Position));
         Assert.Equal(5000 - 3333, player.Experience);
-        Assert.True(player.SaveRequested);
         Assert.Null(player.Fighting);
         Corpse(room);
     }
@@ -342,9 +393,9 @@ public sealed class DyingTests : IDisposable
         new List<string> { "Take" }, new List<string>(), null, new List<int>(), 1, 10, new List<IStatModifier>()));
 
     /// <summary>A troll already fighting that opponent.</summary>
-    private MobInstance Troll(ICombatant opponent, int room)
+    private MobInstance Troll(ICombatant opponent, int room, int id = 100)
     {
-        var troll = new MobInstance(100, new MobDefinition(
+        var troll = new MobInstance(id, new MobDefinition(
             100, "troll", "a troll", "A troll is here.", "Desc", 5, "Animal", "None",
             new List<string>(), new StatBlock(10, 10, 10, 10, 10, 10),
             new List<string>(), 10, 1000, 0, new List<MobAttack> { new("hit", 0, 100, 1, 4, 1) }, null))

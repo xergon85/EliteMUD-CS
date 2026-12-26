@@ -80,6 +80,7 @@ public sealed partial class OneSessionTests : IAsyncLifetime
         SkillTree.Shipped().WriteTo(contentRoot);
         SpellTree.Shipped().WriteTo(contentRoot);
         WriteSword(contentRoot);
+        WriteRooms(contentRoot);
 
         (_server, _tick, var pulse) = ServerBootstrap.CreateServer(0, contentRoot, services =>
         {

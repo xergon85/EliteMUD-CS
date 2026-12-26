@@ -225,13 +225,19 @@ internal sealed class TelnetServer
             await session.SendLineAsync(_promptCatalog.GetWelcomeMessage(), cancellationToken);
             await session.SendLineAsync(_promptCatalog.GetAccountNamePrompt(), cancellationToken);
 
-            // The login and the menus, then the game, and after a quit the main menu again
-            while (await ChooseCharacterAsync(session, sessionData, authHandler, cancellationToken) is { } characterId
-                   && await PlayAsync(
-                       connectionId, session, characterId, sessionData.AccountUsername!, cancellationToken))
+            // The login and the menus, then the game, and after a quit or a death the menus again
+            while (await ChooseCharacterAsync(session, sessionData, authHandler, cancellationToken) is { } characterId)
             {
-                sessionData.State = ConnectionState.MainMenu;
-                session.SendLine(_promptCatalog.GetMainMenu());
+                sessionData.State = await PlayAsync(
+                    connectionId, session, characterId, sessionData.AccountUsername!, cancellationToken);
+                if (sessionData.State == ConnectionState.Close)
+                {
+                    break;
+                }
+
+                session.SendLine(sessionData.State == ConnectionState.Dead
+                    ? _promptCatalog.GetDeadPrompt()
+                    : _promptCatalog.GetMainMenu());
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -301,14 +307,14 @@ internal sealed class TelnetServer
     }
 
     /// <summary>
-    /// One time in the game, from entering it until the connection and the character part. Returns whether the player
-    /// quit and goes to the main menu; after anything else the connection closes.
+    /// One time in the game, from entering it until the connection and the character part. Returns where the player goes
+    /// from there (<see cref="EndInGameAsync"/>).
     /// </summary>
-    private async Task<bool> PlayAsync(
+    private async Task<ConnectionState> PlayAsync(
         int connectionId, TelnetSession session, int characterId, string accountName, CancellationToken cancellationToken)
     {
         ConnectionContext? context = null;
-        var toMainMenu = false;
+        var next = ConnectionState.Close;
         try
         {
             // From here until they are in the world, nobody else can enter with the character or delete them
@@ -331,7 +337,7 @@ internal sealed class TelnetServer
                     if (character == null)
                     {
                         await session.SendLineAsync("Error: Character not found.", cancellationToken);
-                        return false;
+                        return ConnectionState.Close;
                     }
 
                     using (await _gate.EnterAsync(cancellationToken))
@@ -361,7 +367,7 @@ internal sealed class TelnetServer
         }
         catch (OperationCanceledException) when (context?.Ended.IsCancellationRequested == true)
         {
-            // The quit, a command that failed or a takeover ended their time in the game, and has been logged
+            // The quit, a death, a command that failed or a takeover ended their time in the game, and has been logged
         }
         finally
         {
@@ -369,15 +375,20 @@ internal sealed class TelnetServer
             {
                 // Whatever stopped the reading, nothing more the player typed may run in the game
                 context.End();
-                toMainMenu = await EndInGameAsync(context, shutdown: cancellationToken);
+                next = await EndInGameAsync(context, shutdown: cancellationToken);
 
-                // What they typed after the quit is for the menu, as in legacy, where the lines are the connection's
-                session.GiveBack(context.Input.TakeAll(_ => true));
+                // What they typed after a quit is for the menu, as in legacy, where the lines are the connection's. What
+                // they typed before a death was for the fight, and an empty line among it would lead to the menu
+                if (next != ConnectionState.Dead)
+                {
+                    session.GiveBack(context.Input.TakeAll(_ => true));
+                }
+
                 context.Dispose();
             }
         }
 
-        return toMainMenu;
+        return next;
     }
 
     /// <summary>
@@ -415,8 +426,8 @@ internal sealed class TelnetServer
             return;
         }
 
-        // One who quit has said goodbye already
-        if (!old.Ended.IsCancellationRequested)
+        // One who quit has read "Goodbye!" already, but one who died doesn't know why the window closes
+        if (!old.Ended.IsCancellationRequested || old.LeadsTo == ConnectionState.Dead)
         {
             old.Session.SendLine("This body has been usurped!");
             old.Session.SendLine("Multiple login detected -- disconnecting.");
@@ -434,17 +445,18 @@ internal sealed class TelnetServer
         await _commandRouter.HandleAsync(new CommandRequest("look", null, null), context, cancellationToken);
 
     /// <summary>
-    /// A connection in the game ends. The character leaves only if the player quit, the server shuts down or they were
-    /// idle for too long and are leaving already; whatever else ended it, they only lose the link. Decided under the
+    /// A connection in the game ends. The character leaves only if the player quit, the server shuts down or they died or
+    /// were idle for too long and are leaving already; whatever else ended it, they only lose the link. Decided under the
     /// gate, since a quit may still have been running when the reading stopped. A connection that was taken over, before
     /// this or during the save, leaves the character alone. Not cancellable, so a shutdown still saves (#61). Returns
-    /// whether the player goes to the main menu: they quit, and nobody took the character over and the server isn't
-    /// shutting down. The character has left the world by then.
+    /// where the player goes: where their quit or death leads, unless somebody took the character over or the server is
+    /// shutting down, which closes the connection. The character has left the world by then.
     /// </summary>
-    private async Task<bool> EndInGameAsync(ConnectionContext context, CancellationToken shutdown)
+    private async Task<ConnectionState> EndInGameAsync(ConnectionContext context, CancellationToken shutdown)
     {
-        bool ToMainMenu() =>
-            context.HasQuit && !context.TakenOver.IsCompleted && !shutdown.IsCancellationRequested;
+        ConnectionState Next() => context.TakenOver.IsCompleted || shutdown.IsCancellationRequested
+            ? ConnectionState.Close
+            : context.LeadsTo;
 
         var player = context.Player;
         bool shuttingDown;
@@ -455,14 +467,14 @@ internal sealed class TelnetServer
             // Taken over, or offline already
             if (_connectionRegistry.Find(player) != context)
             {
-                return ToMainMenu();
+                return Next();
             }
 
             shuttingDown = shutdown.IsCancellationRequested;
-            if (!context.HasQuit && !shuttingDown && !_departures.IsLeaving(player))
+            if (context.LeadsTo == ConnectionState.Close && !shuttingDown && !_departures.IsLeaving(player))
             {
                 LoseLink(context);
-                return false;
+                return ConnectionState.Close;
             }
 
             if (shuttingDown)
@@ -474,7 +486,7 @@ internal sealed class TelnetServer
             firstTry = departure.Attempt;
         }
 
-        // Outside the gate, which the save needs. A player who quit sees the main menu after the first try, whatever
+        // Outside the gate, which the save needs. A player who quit or died goes on after the first try, whatever
         // came of it: the character is online until a save works. At a shutdown nobody is left to try later, so the
         // window waits for one that works. Once taken over, the character is the new connection's, and this one closes
         // without waiting for the storage
@@ -490,7 +502,7 @@ internal sealed class TelnetServer
         using (await _gate.EnterAsync(CancellationToken.None))
         {
             _connectionRegistry.LoseLink(context);
-            return ToMainMenu();
+            return Next();
         }
     }
 

@@ -32,7 +32,7 @@ public sealed class ActMessenger
     public void Send(ICombatant actor, SkillMessage message) => Send(actor, message, actor.RoomId);
 
     /// <summary>
-    /// The same, where the room is the one it happened in: someone who died of it is in the temple by now.
+    /// The same, where the room is the one it happened in: someone who died of it has left it by now.
     /// </summary>
     public void Send(ICombatant actor, SkillMessage message, int roomId)
     {

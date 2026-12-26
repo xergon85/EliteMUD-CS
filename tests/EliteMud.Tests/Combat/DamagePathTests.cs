@@ -21,7 +21,7 @@ namespace EliteMud.Tests.Combat;
 /// </summary>
 public class DamagePathTests
 {
-    private const int Room = 3002; // not the temple, so a respawn shows
+    private const int Room = 3002; // not the temple, where the dead come back
     private const int Temple = CharacterStart.StartRoom;
     private const string Improved = "just improved";
 
@@ -151,10 +151,10 @@ public class DamagePathTests
 
     /// <summary>
     /// A player killed by a skill (#40): kill experience for the killer, then legacy die(): a corpse where they
-    /// fell, the death penalty, and back to the temple on full hit points.
+    /// fell, the death penalty, and out of the game, to come back in the temple with 1 hit point.
     /// </summary>
     [Fact]
-    public void KickKillingAPlayer_LeavesACorpse_AndRespawnsThemAtTheTemple()
+    public void KickKillingAPlayer_LeavesACorpse_AndTakesThemOutOfTheGame()
     {
         var fixture = new Fixture();
         var victim = fixture.VictimPlayer;
@@ -163,10 +163,8 @@ public class DamagePathTests
         var result = fixture.Kick(fixture.Attacker, fixture.VictimPlayer);
 
         Assert.Contains(fixture.World.GetObjectsInRoom(Room), obj => obj.Definition.Name.Contains("corpse"));
-        Assert.Equal(Temple, victim.RoomId);
-        Assert.True(victim.SaveRequested);
-        Assert.Equal(Position.Standing, victim.Position);
-        Assert.Equal(fixture.Stats.Read<MaxHit>(victim).Value, victim.HitPoints);
+        Assert.DoesNotContain(victim, fixture.World.Population.Players);
+        Assert.Equal((Temple, 1, Position.Standing), (victim.RoomId, victim.HitPoints, victim.Position));
         Assert.Equal(5000 - 3333, victim.Experience);
         Assert.True(fixture.Attacker.Experience >= killerExperience + 1250);
         Assert.Null(fixture.Attacker.Fighting);
@@ -181,15 +179,14 @@ public class DamagePathTests
                 "O:$N is dead!  R.I.P.",
                 "V:You are dead!  Sorry...",
                 "A:You receive 1250 experience points.",
-                "V:You lose 3333 experience points.",
-                "V:You have been resurrected..."
+                "V:You lose 3333 experience points."
             },
             Lines(result));
     }
 
     /// <summary>
     /// Legacy damage() gives kill experience and moves alignment only when ch != victim (fight.c:1034). A player
-    /// who kills themselves still dies (corpse, penalty, respawn), with no reward and no killer's line.
+    /// who kills themselves still dies (corpse, penalty, out of the game), with no reward and no killer's line.
     /// </summary>
     [Fact]
     public void KillingYourself_DiesWithoutAKillReward()
@@ -210,7 +207,7 @@ public class DamagePathTests
         Assert.Equal("O:$N is dead!  R.I.P.", lines[0]);
         Assert.Equal("V:You are dead!  Sorry...", lines[1]);
         Assert.StartsWith("V:You lose ", lines[2]);
-        Assert.Equal("V:You have been resurrected...", lines[^1]);
+        Assert.DoesNotContain(player, fixture.World.Population.Players);
     }
 
     /// <summary>
@@ -218,7 +215,7 @@ public class DamagePathTests
     /// the player dies as to any other killer. "$N is DEAD!!" goes to the mob, where nobody reads it.
     /// </summary>
     [Fact]
-    public void AMobKillingAPlayer_TakesItsShare_LeavesACorpse_AndRespawnsThemAtTheTemple()
+    public void AMobKillingAPlayer_TakesItsShare_LeavesACorpse_AndTakesThemOutOfTheGame()
     {
         var fixture = new Fixture();
         var mob = fixture.Mob;
@@ -228,7 +225,8 @@ public class DamagePathTests
 
         Assert.True(outcome.VictimDied);
         Assert.Contains(fixture.World.GetObjectsInRoom(Room), obj => obj.Definition.Name.Contains("corpse"));
-        Assert.Equal(Temple, victim.RoomId);
+        Assert.DoesNotContain(victim, fixture.World.Population.Players);
+        Assert.Equal((Temple, 1), (victim.RoomId, victim.HitPoints));
         Assert.Equal(5000 - 3333, victim.Experience);
         Assert.True(mob.Experience > 400 + 125); // damage experience (5 × 50 / 2), then a kill share capped by level
         Assert.Null(mob.Fighting);
@@ -239,8 +237,7 @@ public class DamagePathTests
                 "A:$N is DEAD!!",
                 "O:$N is dead!  R.I.P.",
                 "V:You are dead!  Sorry...",
-                "V:You lose 3333 experience points.",
-                "V:You have been resurrected..."
+                "V:You lose 3333 experience points."
             },
             outcome.Messages.Select(message => $"{message.Target.ToString()[0]}:{message.Template}"));
     }
@@ -264,7 +261,7 @@ public class DamagePathTests
     /// 20 make the roll a natural 20, which always hits.
     /// </summary>
     [Fact]
-    public void KillFirstHitKillingAPlayer_LeavesACorpse_AndRespawnsThemAtTheTemple()
+    public void KillFirstHitKillingAPlayer_LeavesACorpse_AndTakesThemOutOfTheGame()
     {
         var fixture = new Fixture(new FixedRandom(20));
         var victim = fixture.VictimPlayer;
@@ -274,10 +271,8 @@ public class DamagePathTests
         var result = fixture.Kill(fixture.Attacker, fixture.VictimPlayer);
 
         Assert.Contains(fixture.World.GetObjectsInRoom(Room), obj => obj.Definition.Name.Contains("corpse"));
-        Assert.Equal(Temple, victim.RoomId);
-        Assert.True(victim.SaveRequested);
-        Assert.Equal(Position.Standing, victim.Position);
-        Assert.Equal(fixture.Stats.Read<MaxHit>(victim).Value, victim.HitPoints);
+        Assert.DoesNotContain(victim, fixture.World.Population.Players);
+        Assert.Equal((Temple, 1, Position.Standing), (victim.RoomId, victim.HitPoints, victim.Position));
         Assert.Equal(5000 - 3333, victim.Experience);
         Assert.True(fixture.Attacker.Experience >= killerExperience + 1250);
         Assert.Null(fixture.Attacker.Fighting);
@@ -292,10 +287,9 @@ public class DamagePathTests
                 "O:$N is dead!  R.I.P.",
                 "V:You are dead!  Sorry...",
                 "A:You receive 1250 experience points.",
-                "V:You lose 3333 experience points.",
-                "V:You have been resurrected..."
+                "V:You lose 3333 experience points."
             },
-            lines[^6..]);
+            lines[^5..]);
     }
 
     /// <summary>Out of movement, kill doesn't attack at all, so no fight starts (legacy hit(), fight.c:1162).</summary>
@@ -523,6 +517,7 @@ public class DamagePathTests
             new[] { new MobMemory() },
             new FleeCommand(World, _experience),
             Stats,
+            new WorldOnlyWayOut(World),
             NullLogger<IgnoreCorpse>.Instance);
 
         public DamageOutcome Hit(ICombatant attacker, ICombatant victim, int damage)

@@ -1,26 +1,26 @@
 using EliteMud.Application.Progression;
 using EliteMud.Application.Skills;
-using EliteMud.Application.Stats;
 using EliteMud.Application.World;
 using EliteMud.Game;
 
 namespace EliteMud.Application.Combat.DamageSteps;
 
 /// <summary>
-/// Legacy die() for a player: a corpse with their things where they fell, the death penalty, and back to the
-/// temple with full hit points, mana and movement. Whoever was fighting them stops, killer or not (legacy extract_char).
+/// Legacy die() and raw_kill() for a player: a corpse with their things where they fell, the death penalty, their
+/// affects gone without a word, and out of the game (legacy extract_char). They come back in the temple with 1 hit
+/// point, and the mana and movement they died with.
 /// </summary>
 public sealed class PlayerDeath : IDamageStep
 {
     private readonly CombatExperience _combatExperience;
     private readonly IWorldState _worldState;
-    private readonly EffectiveStats _stats;
+    private readonly IWayOut _wayOut;
 
-    public PlayerDeath(CombatExperience combatExperience, IWorldState worldState, EffectiveStats stats)
+    public PlayerDeath(CombatExperience combatExperience, IWorldState worldState, IWayOut wayOut)
     {
-        _stats = stats;
         _combatExperience = combatExperience;
         _worldState = worldState;
+        _wayOut = wayOut;
     }
 
     public void Apply(DamageContext context)
@@ -33,19 +33,16 @@ public sealed class PlayerDeath : IDamageStep
         _worldState.CreatePlayerCorpse(victim, victim.RoomId);
         var penalty = _combatExperience.Died(victim);
 
-        victim.HitPoints = (short)_stats.Read<MaxHit>(victim).Value;
-        victim.Mana = (short)_stats.Read<MaxMana>(victim).Value;
-        victim.Movement = (short)_stats.Read<MaxMovement>(victim).Value;
+        // Now and not when they come back: if saving fails, they come back as they are here
+        victim.HitPoints = 1;
         victim.Position = Position.Standing;
-        _worldState.Population.StopFightsOf(victim);
+        victim.RemoveAllAffects();
         _worldState.Population.Move(victim, CharacterStart.StartRoom);
-        victim.SaveRequested = true;
+        _wayOut.LeaveDead(victim);
 
         foreach (var line in penalty.Messages)
         {
             context.Messages.Add(new SkillMessage(SkillMessageTarget.Victim, line, victim));
         }
-
-        context.Messages.Add(new SkillMessage(SkillMessageTarget.Victim, "You have been resurrected...", victim));
     }
 }

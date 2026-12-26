@@ -180,16 +180,27 @@ public sealed class IdleCharactersTests : IDisposable
     }
 
     [Fact]
-    public async Task IfHeDiesInLimbo_HeStaysWhereHeWent()
+    public async Task IfHeDiesInLimbo_AndIsBackBeforeHeIsSaved_HeStaysInTheTemple()
     {
         await HoursAsync(9);
-        _game.Service<CombatDamage>().HurtSelf(Thor, 500);
+        _disk.IsFull = true;
+        using (await _game.Service<GameStateGate>().EnterAsync(CancellationToken.None))
+        {
+            _game.Service<CombatDamage>().HurtSelf(Thor, 500);
+        }
+
+        await EventuallyAsync(() => Leaving.All.SingleOrDefault()?.HasFailed == true);
+        Assert.DoesNotContain(Thor, _world.Population.Players);
         Assert.Equal(Temple, Thor.RoomId);
 
-        await HoursAsync(1);
-        Assert.Equal(Temple, Thor.RoomId);
-        await _game.Type(_thor, "look");
+        // As TelnetServer does for a login
+        Leaving.CallOff(Thor);
+        _world.Population.Enter(Thor, Thor.RoomId);
+        var back = Track(new TestConnection(50, Thor));
+        _game.Reconnect(back);
+        await _game.Type(back, "look");
 
+        Assert.Contains("Temple", back.Lines());
         Assert.Equal(Temple, Thor.RoomId);
         Assert.DoesNotContain(Returned, _freja.Lines());
     }

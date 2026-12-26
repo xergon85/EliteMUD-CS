@@ -54,7 +54,7 @@ internal sealed class InputPulse(
     /// <summary>Runs what is due of one player's typed lines; returns the outcome of the last, or null if none ran.</summary>
     public async Task<CommandOutcome?> RunInputAsync(ConnectionContext connection, CancellationToken cancellationToken)
     {
-        // Still there while a player who quit is saved. What they typed after it is for the main menu
+        // Still there while a player who quit or died is saved. What they typed after a quit is for the main menu
         if (connection.Ended.IsCancellationRequested)
         {
             return null;

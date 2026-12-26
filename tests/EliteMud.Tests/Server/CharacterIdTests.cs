@@ -128,7 +128,7 @@ public sealed class CharacterIdTests : IDisposable
         Assert.Equal(_thor, Assert.Single(troll.Memory));
         Hit(troll, first.Context.Player, 500);
         Assert.Equal(Temple, first.Context.Player.RoomId);
-        await QuitAsync(first);
+        await EventuallyAsync(() => _game.Service<ConnectionRegistry>().FindOnline(_thor) is null);
 
         var back = LogIn(_thor).Context.Player;
         _world.Population.Move(back, Yard);
@@ -173,7 +173,7 @@ public sealed class CharacterIdTests : IDisposable
     }
 
     [Fact]
-    public async Task WithoutAConnection_ALevelUpAndADeath_AreStoredAtTheNextTick()
+    public async Task WithoutAConnection_ALevelUpIsStoredAtTheNextTick_AndADeathWithoutOne()
     {
         var thor = InTheWorldWithoutAConnection();
         var progression = _game.Service<PlayerProgression>();
@@ -184,7 +184,6 @@ public sealed class CharacterIdTests : IDisposable
         await EventuallyAsync(() => Stored(_thor).Level == 11);
 
         Hit(Troll(Yard), thor, 500);
-        await SaveRequestedAsync();
         await EventuallyAsync(() => Stored(_thor).RoomId == Temple);
     }
 
@@ -226,13 +225,11 @@ public sealed class CharacterIdTests : IDisposable
         Assert.Contains(corpse.Contents, item => item.Definition.ShortDescription == "500 gold coins");
         Assert.Equal((Temple, 0), (thor.RoomId, thor.Gold));
         Assert.True(thor.Experience < 5000);
-        Assert.Contains(thor, _world.Population.Players);
-        Assert.Null(_game.Service<ConnectionRegistry>().Find(thor));
+        Assert.DoesNotContain(thor, _world.Population.Players);
 
-        await SaveRequestedAsync();
         await EventuallyAsync(() => Stored(_thor).RoomId == Temple);
         var loaded = Load(_thor);
-        Assert.Equal((0, thor.Experience), (loaded.Gold, loaded.Experience));
+        Assert.Equal((0, thor.Experience, 1), (loaded.Gold, loaded.Experience, loaded.HitPoints));
         Assert.Null(Stored(_thor).InventoryJson);
     }
 

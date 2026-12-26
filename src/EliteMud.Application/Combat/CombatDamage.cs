@@ -21,6 +21,7 @@ public sealed class CombatDamage
         IEnumerable<ICombatListener> listeners,
         FleeCommand flee,
         EffectiveStats stats,
+        IWayOut wayOut,
         ILogger<IgnoreCorpse> corpseLog)
     {
         var listenerList = listeners.ToList();
@@ -39,7 +40,7 @@ public sealed class CombatDamage
             new Wimpy(flee),
             new StopFightingBelowStunned(),
             new Kill(combatCalculator, combatExperience, listenerList),
-            new PlayerDeath(combatExperience, worldState, stats),
+            new PlayerDeath(combatExperience, worldState, wayOut),
             new MobDeath(worldState)
         };
     }

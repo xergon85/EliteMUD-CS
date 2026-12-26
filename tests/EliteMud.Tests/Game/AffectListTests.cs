@@ -65,4 +65,16 @@ public sealed class AffectListTests
 
         Assert.Same(armor, Assert.Single(_affects.All));
     }
+
+    [Fact]
+    public void RemoveAll_LeavesNone_AndNoneOfThemWearsOffLater()
+    {
+        _affects.Add(TestAffects.Armor(hours: 5));
+        _affects.Add(TestAffects.Bless(hours: 0));
+
+        _affects.RemoveAll();
+
+        Assert.Empty(_affects.All);
+        Assert.Empty(_affects.Tick());
+    }
 }

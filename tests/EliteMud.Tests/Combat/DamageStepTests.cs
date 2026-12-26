@@ -8,6 +8,7 @@ using EliteMud.Game;
 using EliteMud.Scripting;
 using EliteMud.Server;
 using EliteMud.Tests.Server;
+using EliteMud.Tests.Spells;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace EliteMud.Tests.Combat;
@@ -90,6 +91,7 @@ public class DamageStepTests
             Array.Empty<ICombatListener>(),
             new FleeCommand(_world, _experience),
             Stats,
+            new WorldOnlyWayOut(_world),
             NullLogger<IgnoreCorpse>.Instance);
 
         Assert.Equal(
@@ -427,29 +429,32 @@ public class DamageStepTests
     }
 
     [Fact]
-    public void PlayerDeath_LeavesACorpse_TakesThePenalty_AndRespawnsAtTheTemple()
+    public void PlayerDeath_LeavesACorpse_TakesThePenalty_AndTakesThemOutOfTheGame()
     {
         _victim.HitPoints = -20;
         _victim.Position = Position.Dead;
+        (_victim.Mana, _victim.Movement) = (60, 30);
+        _victim.AddAffect(TestAffects.Armor(hours: 5));
+        _victim.AddAffect(TestAffects.Bless(hours: 5));
         var context = Died(Hit(_player, _victim, 10));
 
-        new PlayerDeath(_experience, _world, Stats).Apply(context);
+        // As they will come back, when they leave: nobody may change them after that
+        var wayOut = new RecordingWayOut();
+        new PlayerDeath(_experience, _world, wayOut).Apply(context);
 
         Assert.Contains(_world.GetObjectsInRoom(Room), obj => obj.Definition.Name.Contains("corpse"));
-        Assert.Equal(Temple, _victim.RoomId);
-        Assert.Equal(Position.Standing, _victim.Position);
-        Assert.Equal(100, _victim.HitPoints);
-        Assert.Equal(5000 - 3333, _victim.Experience);
-        Assert.True(_victim.SaveRequested);
-        Assert.Equal(new[] { "V:You lose 3333 experience points.", "V:You have been resurrected..." }, Lines(context));
+        Assert.Equal((Temple, 1, 60, 30, Position.Standing, 0, 5000 - 3333), Assert.Single(wayOut.Left));
+        Assert.Equal(new[] { "V:You lose 3333 experience points." }, Lines(context));
     }
 
     [Fact]
     public void PlayerDeath_IsOnlyForPlayers()
     {
-        new PlayerDeath(_experience, _world, Stats).Apply(Died(Hit(_player, _mob, 10)));
+        var wayOut = new RecordingWayOut();
+        new PlayerDeath(_experience, _world, wayOut).Apply(Died(Hit(_player, _mob, 10)));
 
         Assert.Empty(_world.GetObjectsInRoom(Room));
+        Assert.Empty(wayOut.Left);
     }
 
     [Fact]
@@ -490,6 +495,17 @@ public class DamageStepTests
 
     private static IEnumerable<string> Lines(DamageContext context) =>
         context.Messages.Select(message => $"{message.Target.ToString()[0]}:{message.Template}");
+
+    /// <summary>What everyone who left was like at that moment.</summary>
+    private sealed class RecordingWayOut : IWayOut
+    {
+        public List<(int Room, int HitPoints, int Mana, int Movement, Position Position, int Affects, int Experience)>
+            Left { get; } = new();
+
+        public void LeaveDead(PlayerState player) => Left.Add((
+            player.RoomId, player.HitPoints, player.Mana, player.Movement, player.Position, player.Affects.Count,
+            player.Experience));
+    }
 
     private sealed class RecordingListener : ICombatListener
     {

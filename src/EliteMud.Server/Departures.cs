@@ -1,3 +1,4 @@
+using EliteMud.Application.Combat;
 using EliteMud.Application.World;
 using EliteMud.Game;
 using Microsoft.Extensions.Logging;
@@ -5,7 +6,7 @@ using Microsoft.Extensions.Logging;
 namespace EliteMud.Server;
 
 /// <summary>
-/// The one way to leave the game, for a quit, the idle count and a shutdown, with or without a connection: out of the
+/// The one way to leave the game, for a quit, a death, the idle count and a shutdown, with or without a connection: out of the
 /// world at once, and offline once a save has worked. Until then the character is online, so a login gets the live one
 /// back (<see cref="CallOff"/>) and they can't be deleted, and every tick tries a save that failed again
 /// (<see cref="TryAgain"/>). Everything here is called under the <see cref="GameStateGate"/>.
@@ -15,7 +16,7 @@ internal sealed class Departures(
     ConnectionRegistry connections,
     CharacterSaveQueue saves,
     GameStateGate gate,
-    ILogger<Departures> log)
+    ILogger<Departures> log) : IWayOut
 {
     private readonly Dictionary<PlayerState, Departure> _leaving = new(ReferenceEqualityComparer.Instance);
 
@@ -41,6 +42,16 @@ internal sealed class Departures(
         world.Population.Leave(player);
         Try(departure);
         return departure;
+    }
+
+    /// <summary>
+    /// The same for one who died, and their connection knows why. It still finds them until they are offline, which takes
+    /// the gate, so what killed them can be sent after this.
+    /// </summary>
+    public void LeaveDead(PlayerState player)
+    {
+        connections.Find(player)?.Die();
+        Leave(player);
     }
 
     /// <summary>

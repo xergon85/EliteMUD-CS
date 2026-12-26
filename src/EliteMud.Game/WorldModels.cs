@@ -598,6 +598,9 @@ public sealed class PlayerState : ICombatant
 
     public bool RemoveAffect(AffectSource source) => _affects.Remove(source);
 
+    /// <summary>Removes every affect, and nobody is told. For a death.</summary>
+    public void RemoveAllAffects() => _affects.RemoveAll();
+
     public List<Affect> TickAffects() => _affects.Tick();
 
     // ===== Combat Lag (WAIT_STATE) =====
