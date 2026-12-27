@@ -39,6 +39,51 @@ public class MobAiServiceTests
         Assert.Equal(Position.Fighting, player.Position);
     }
 
+    /// <summary>A conscious player gets up as the fight starts. The stunned and the dying can't.</summary>
+    [Theory]
+    [InlineData(Position.Sitting, Position.Fighting)]
+    [InlineData(Position.Resting, Position.Fighting)]
+    [InlineData(Position.Sleeping, Position.Fighting)]
+    [InlineData(Position.Stunned, Position.Stunned)]
+    [InlineData(Position.MortallyWounded, Position.MortallyWounded)]
+    public void Aggressive_GetsAConsciousPlayerUp(Position before, Position after)
+    {
+        var (service, worldState) = CreateTestEnvironment();
+        var mob = CreateMob(1, "wolf", flags: new[] { "AGGRESSIVE" });
+        var player = CreatePlayer(1, roomId: 100, position: before);
+        AddMobToWorld(worldState, mob, 100);
+        EnterGame(worldState, player);
+
+        service.ProcessMobTick(mob, 100, worldState);
+
+        Assert.Same(mob, player.Fighting);
+        Assert.Equal(after, player.Position);
+    }
+
+    /// <summary>The new mob becomes their opponent, and whoever was knocked down in the other fight stays down.</summary>
+    [Theory]
+    [InlineData(Position.Sitting, Position.Sitting)]
+    [InlineData(Position.Fighting, Position.Fighting)]
+    [InlineData(Position.Standing, Position.Fighting)]
+    public void Aggressive_APlayerInAnotherFight_GetsNobodyUp(Position before, Position after)
+    {
+        var (service, worldState) = CreateTestEnvironment();
+        var first = CreateMob(1, "bear");
+        var second = CreateMob(2, "wolf", flags: new[] { "AGGRESSIVE" });
+        var player = CreatePlayer(1, roomId: 100, position: before);
+        player.Fighting = first;
+        first.Fighting = player;
+        AddMobToWorld(worldState, first, 100);
+        AddMobToWorld(worldState, second, 100);
+        EnterGame(worldState, player);
+
+        service.ProcessMobTick(second, 100, worldState);
+
+        Assert.Same(player, second.Fighting);
+        Assert.Same(second, player.Fighting);
+        Assert.Equal(after, player.Position);
+    }
+
     [Fact]
     public void Aggressive_DoesNotAttackWhenNoPlayers()
     {
@@ -640,7 +685,8 @@ public class MobAiServiceTests
         var zones = new List<ZoneDefinition>();
 
         var worldState = new WorldState(worldDef, mobDefs, objDefs, roomMobs, roomObjs, zones);
-        var service = new MobAiService(scriptEngine, pathfinding, AttackRules.Standard(worldState), random);
+        var service = new MobAiService(
+            scriptEngine, pathfinding, AttackRules.Standard(worldState), new CombatCalculator(null, null), random);
 
         return (service, worldState);
     }

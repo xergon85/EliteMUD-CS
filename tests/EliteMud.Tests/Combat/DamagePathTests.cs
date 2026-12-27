@@ -70,6 +70,20 @@ public class DamagePathTests
             Lines(result));
     }
 
+    /// <summary>Someone the bash kills comes back standing, and not on the ground.</summary>
+    [Fact]
+    public void BashKillingAPlayer_TakesThemOutOfTheGame_Standing()
+    {
+        var fixture = new Fixture();
+        fixture.Attacker.Equip(Shield(), EquipmentSlot.Shield);
+        var victim = fixture.VictimPlayer;
+
+        fixture.Bash(fixture.Attacker, victim);
+
+        Assert.DoesNotContain(victim, fixture.World.Population.Players);
+        Assert.Equal((Temple, 1, Position.Standing), (victim.RoomId, victim.HitPoints, victim.Position));
+    }
+
     /// <summary>The attack itself asks for a shield, so no attacker gets around it, typed command or not.</summary>
     [Fact]
     public void BashWithoutAShield_IsRefused_ForAPlayerAndAMobAlike()
@@ -539,7 +553,8 @@ public class DamagePathTests
         public SkillResult Kill(ICombatant attacker, ICombatant victim) =>
             Run(attacker, victim, new MeleeAttackExecutor(
                 World,
-                new MobAiService(new MockScriptEngine(), new PathfindingService(), AttackRules.Standard(World)),
+                new MobAiService(
+                    new MockScriptEngine(), new PathfindingService(), AttackRules.Standard(World), _calculator),
                 new AttackTurn(
                     _calculator,
                     new AttackSkills([]),

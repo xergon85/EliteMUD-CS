@@ -39,7 +39,8 @@ public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
         var byTheGuard = (runa.Lines(), onlooker.Lines(), player.HitPoints, player.Position, player.WaitState);
         Assert.Equal([Bashed], byTheGuard.Item1);
         Assert.Equal(["An elite guard easily bashes Runa."], byTheGuard.Item2);
-        Assert.Equal((90, 1), (byTheGuard.HitPoints, byTheGuard.WaitState));
+        Assert.Equal(
+            (90, Position.Sitting, 1), (byTheGuard.HitPoints, byTheGuard.Position, byTheGuard.WaitState));
 
         // Freya starts as Runa did: in a fight with the one who bashes her, and resting
         var thor = Basher(game);
@@ -90,6 +91,7 @@ public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
 
     // ===== 3. A bashed player waits =====
 
+    /// <summary>By then she is on her feet, so she isn't told to get up first.</summary>
     [Fact]
     public async Task WhatABashedPlayerTypes_StaysQueuedUntilTheNextRound()
     {
@@ -103,8 +105,8 @@ public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
         await game.Pulse();
         Assert.Empty(runa.Lines());
 
-        await RoundAtRest(game, runa);
-        runa.Lines();
+        await Round(game);
+        Assert.Equal("You regain your senses and scramble to your feet.", runa.Lines()[0]);
         await game.Pulse();
         Assert.Equal(["Your kick hits an elite guard [5]"], runa.Lines());
     }
@@ -143,7 +145,7 @@ public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
 
         for (var round = 1; round <= 4; round++)
         {
-            await RoundAtRest(game, runa);
+            await Round(game);
             read.Add(Assert.Single(runa.Lines()).Split(" [")[0]);
         }
 
@@ -227,10 +229,10 @@ public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
         var guard = Guard(new Trigger(Kick, 100), new Trigger(new SkillId(CircleAround), 100));
         var runa = Runa(game, guard, hitPoints: 4000);
 
-        await RoundAtRest(game, runa);
+        await Round(game);
         Assert.Equal([Kicked], runa.Lines());
 
-        await RoundAtRest(game, runa);
+        await Round(game);
         Assert.Equal(triggers, Assert.Single(runa.Lines()) == Circled);
         Assert.Equal(2, guard.WaitState);
     }
@@ -365,24 +367,11 @@ public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
     public void TwoAttackSkillsWithOneNumber_AreRefused() =>
         Assert.Throws<InvalidOperationException>(() => new AttackSkills([new Circle(), new Circle()]));
 
-    /// <summary>Being hurt gets her up; she rests again, so that she doesn't hit back.</summary>
+    /// <summary>After a bash she would scramble up in her turn; she rests instead, so that she doesn't hit back.</summary>
     private static Task RoundAtRest(TestGame game, TestConnection runa)
     {
         runa.Context.Player.Position = Position.Resting;
         return Round(game);
-    }
-
-    /// <summary>With a shield, and every skill its triggers name. Its blow is a bite.</summary>
-    private MobInstance Guard(params Trigger[] triggers)
-    {
-        var guard = Enter(Definition("guard", "an elite guard", Bite) with { Triggers = triggers });
-        guard.Equip(Item("Armor"), EquipmentSlot.Shield);
-        foreach (var trigger in triggers)
-        {
-            guard.SetProficiency(trigger.Skill, 100);
-        }
-
-        return guard;
     }
 
     private TestConnection Smaug(TestGame game, Trigger trigger)

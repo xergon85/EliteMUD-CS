@@ -103,6 +103,7 @@ public class DamageStepTests
                 typeof(CapDamage),
                 typeof(LoseHitPoints),
                 typeof(UpdatePosition),
+                typeof(Fall),
                 typeof(PositionMessages),
                 typeof(Wimpy),
                 typeof(StopFightingBelowStunned),
@@ -215,6 +216,59 @@ public class DamageStepTests
 
         Assert.Equal(position, _victim.Position);
         Assert.Equal(died, context.VictimDied);
+    }
+
+    /// <summary>Damage gets no conscious player up. Only the stunned or worse, with hit points above 0 again, do.</summary>
+    [Theory]
+    [InlineData(Position.Standing, Position.Standing)]
+    [InlineData(Position.Fighting, Position.Fighting)]
+    [InlineData(Position.Sitting, Position.Sitting)]
+    [InlineData(Position.Resting, Position.Resting)]
+    [InlineData(Position.Sleeping, Position.Sleeping)]
+    [InlineData(Position.Stunned, Position.Standing)]
+    [InlineData(Position.Incapacitated, Position.Standing)]
+    [InlineData(Position.MortallyWounded, Position.Standing)]
+    public void UpdatePosition_AboveZero_AConsciousPlayerStaysAsTheyAre(Position before, Position after)
+    {
+        _victim.HitPoints = 1;
+        _victim.Position = before;
+
+        new UpdatePosition(_calculator).Apply(Hit(_player, _victim, 10));
+
+        Assert.Equal(after, _victim.Position);
+    }
+
+    [Theory]
+    [InlineData(Position.Sitting)]
+    [InlineData(Position.Stunned)]
+    public void Fall_PutsPlayersAndMobsWhereTheHitKnocksThem(Position position)
+    {
+        new Fall().Apply(new DamageContext(_player, _victim, 10, position));
+        new Fall().Apply(new DamageContext(_player, _mob, 10, position));
+
+        Assert.Equal((position, position), (_victim.Position, _mob.Position));
+    }
+
+    [Theory]
+    [InlineData(Position.Stunned)]
+    [InlineData(Position.Incapacitated)]
+    [InlineData(Position.MortallyWounded)]
+    [InlineData(Position.Dead)]
+    public void Fall_LeavesTheStunnedAndWorseWhereTheyAre(Position position)
+    {
+        _victim.Position = position;
+
+        new Fall().Apply(new DamageContext(_player, _victim, 10, Position.Sitting));
+
+        Assert.Equal(position, _victim.Position);
+    }
+
+    [Fact]
+    public void Fall_AnOrdinaryHit_KnocksNobodyDown()
+    {
+        new Fall().Apply(Hit(_player, _victim, 10));
+
+        Assert.Equal(Position.Standing, _victim.Position);
     }
 
     [Fact]
@@ -362,6 +416,26 @@ public class DamageStepTests
         Assert.Equal(Temple, _victim.RoomId);
         Assert.Equal(
             new[] { "V:You wimp out, and attempt to flee!", "V:PANIC!  You couldn't escape!" },
+            Lines(context));
+    }
+
+    /// <summary>The same answer as to the typed command, and nobody else is told.</summary>
+    [Theory]
+    [InlineData(Position.Sitting)]
+    [InlineData(Position.Resting)]
+    [InlineData(Position.Sleeping)]
+    public void Wimpy_OffTheirFeet_TheyCantFlee(Position position)
+    {
+        _victim.WimpyLevel = 20;
+        _victim.HitPoints = 19;
+        _victim.Position = position;
+
+        var context = Hit(_player, _victim, 10);
+        Wimpy().Apply(context);
+
+        Assert.Equal((Room, position, 5000), (_victim.RoomId, _victim.Position, _victim.Experience));
+        Assert.Equal(
+            new[] { "V:You wimp out, and attempt to flee!", "V:You are in pretty bad shape, unable to flee!" },
             Lines(context));
     }
 

@@ -256,9 +256,9 @@ public sealed class BashCommandTests : IDisposable
         Assert.Equal(new[] { "Basher easily bashes you! [10]" }, rival.Lines());
     }
 
-    /// <summary>The victim reads everything that happened to them, and then sees the room they fled to.</summary>
+    /// <summary>There are ways out, but nobody flees from the ground.</summary>
     [Fact]
-    public async Task Bash_APlayerIntoFleeing_ShowsThemWhereTheyEndUp()
+    public async Task Bash_APlayerBelowTheirWimpy_LeavesThemOnTheGround()
     {
         var game = Game(Lucky);
         var basher = Basher(game, Pit);
@@ -267,11 +267,16 @@ public sealed class BashCommandTests : IDisposable
 
         await game.Type(basher, "bash rival");
 
-        var lines = rival.Lines();
-        Assert.Equal("Basher easily bashes you! [10]", lines[0]);
-        Assert.Equal("You wimp out, and attempt to flee!", lines[1]);
-        Assert.Equal("Vault", lines[lines.ToList().IndexOf("You flee head over heels.") + 1]);
-        Assert.DoesNotContain("Pit", basher.Lines());
+        Assert.Equal(
+            new[]
+            {
+                "Basher easily bashes you! [10]",
+                "You wimp out, and attempt to flee!",
+                "You are in pretty bad shape, unable to flee!"
+            },
+            rival.Lines());
+        Assert.Equal(new[] { "You easily bash Rival. [10]" }, basher.Lines());
+        Assert.Equal((Pit, Position.Sitting), (rival.Context.Player.RoomId, rival.Context.Player.Position));
     }
 
     // ===== Scenario 2: then a door =====

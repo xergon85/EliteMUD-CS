@@ -318,8 +318,14 @@ The character keeps its hit points and position in step when hit points are rest
 ([regain consciousness](intents/46-regain-consciousness.md)). Whatever restores them, a spell, the
 game hour or a potion one day, calls `ICombatant.RestoreHitPoints` with an amount and the effective
 maximum, and says nothing about position. It answers whether they came round, and the caller shows
-`RegainConsciousness.Messages`. Damage has its own rule, `CombatCalculator.UpdatePosition`, since a
-hit wakes a sleeper and a cure doesn't. `HitPointRules` holds the limits both use.
+`RegainConsciousness.Messages`. Damage has its own rule, `CombatCalculator.UpdatePosition`, since it can
+also put someone down. `HitPointRules` holds the limits both use.
+
+Neither gets a conscious player up from the ground or from sleep. In a fight two things do
+([bash keeps you down](intents/57-bash-keeps-you-down.md)): the start of the fight
+(`CombatCalculator.SetFighting`), so whatever starts one goes through it, and the player's own turn in
+`CombatRound`, if they sit. A hit that knocks its victim down gives `CombatDamage.Apply` the position they
+fall to, and never sets it itself: the fall comes after the start of the fight and before wimpy.
 
 ### Dying ends in death or with help
 

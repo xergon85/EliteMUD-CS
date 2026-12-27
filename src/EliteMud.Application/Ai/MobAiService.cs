@@ -25,15 +25,18 @@ public class MobAiService
     private readonly IScriptEngine _scriptEngine;
     private readonly PathfindingService _pathfinding;
     private readonly AttackRules _rules;
+    private readonly CombatCalculator _combatCalculator;
     private readonly Random _random;
 
     /// <param name="random">Random source; tests can pass a fixed one. Defaults to a new Random.</param>
     public MobAiService(
-        IScriptEngine scriptEngine, PathfindingService pathfinding, AttackRules rules, Random? random = null)
+        IScriptEngine scriptEngine, PathfindingService pathfinding, AttackRules rules,
+        CombatCalculator combatCalculator, Random? random = null)
     {
         _scriptEngine = scriptEngine;
         _pathfinding = pathfinding;
         _rules = rules;
+        _combatCalculator = combatCalculator;
         _random = random ?? new Random();
     }
 
@@ -167,8 +170,8 @@ public class MobAiService
         Attack.Start(mob, victim, _rules) is AttackAttempt.Allowed;
 
     /// <summary>
-    /// A mob starts a fight with a player, who fights back (legacy hit(), which sets both fighting). False if the rules
-    /// are against it.
+    /// A mob starts a fight with a player, who gets up and fights back (legacy hit(), which sets both fighting). False if
+    /// the rules are against it.
     /// </summary>
     private bool TryStartFight(MobInstance mob, PlayerState player)
     {
@@ -179,6 +182,13 @@ public class MobAiService
 
         mob.Fighting = player;
         mob.Position = Position.Fighting;
+        if (player.Fighting is null)
+        {
+            _combatCalculator.SetFighting(player, mob);
+            return true;
+        }
+
+        // Already in a fight: the mob becomes their opponent, and whoever is knocked down stays down
         player.Fighting = mob;
         if (player.Position > Position.Fighting)
         {

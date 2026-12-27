@@ -40,6 +40,20 @@ public class FightingTests
         Assert.Equal(Position.Fighting, _player.Position);
     }
 
+    [Theory]
+    [InlineData(Position.Stunned)]
+    [InlineData(Position.Incapacitated)]
+    [InlineData(Position.MortallyWounded)]
+    public void APlayerWhoIsStunnedOrWorse_StaysDown_WhenAFightStarts(Position position)
+    {
+        _player.Position = position;
+
+        _calculator.SetFighting(_player, _mob);
+
+        Assert.Same(_mob, _player.Fighting);
+        Assert.Equal(position, _player.Position);
+    }
+
     [Fact]
     public void AMob_StartsFighting_InItsOwnPosition()
     {
