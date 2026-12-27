@@ -1,6 +1,6 @@
 # A mob attacks the way its file says
 
-> Later changed by [a skill can trigger instead of a blow](55-triggers.md): skills are no longer lines in the attack list,
+> Later changed by [a skill can trigger instead of a blow](56-triggers.md): skills are no longer lines in the attack list,
 > and mobs wait as players do.
 
 ## Why

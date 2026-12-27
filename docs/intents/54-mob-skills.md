@@ -1,6 +1,6 @@
 # A mob knows the skills of its class and its own
 
-> Later changed by [a skill can trigger instead of a blow](55-triggers.md): `Skill` is no longer a field in the attack
+> Later changed by [a skill can trigger instead of a blow](56-triggers.md): `Skill` is no longer a field in the attack
 > list. Skills a mob uses instead of a blow are in `Triggers`.
 
 ## Why

@@ -8,7 +8,7 @@ using EliteMud.Tests.Server;
 namespace EliteMud.Tests.Combat;
 
 /// <summary>
-/// A skill that triggers instead of a blow (docs/intents/55-triggers.md), as those in the room read it, and what it costs
+/// A skill that triggers instead of a blow (docs/intents/56-triggers.md), as those in the room read it, and what it costs
 /// in waiting. Players may fight each other here, so that Thor can bash someone the way the guard does.
 /// </summary>
 public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)

@@ -37,7 +37,7 @@ public sealed class AttackTurn(CombatCalculator combatCalculator, AttackSkills s
     private IAttackSkill? Usable(ICombatant attacker, SkillId id) =>
         skills.ForAttack(id) is { } skill
         && attacker.GetProficiency(id) > 0
-        && (skill.WaitRounds <= 0 ||attacker.CanAct())
+        && (skill.WaitRounds <= 0 || attacker.CanAct())
         && skill.WhyNot(attacker) is null
             ? skill
             : null;

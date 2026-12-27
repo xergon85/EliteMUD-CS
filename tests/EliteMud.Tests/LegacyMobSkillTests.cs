@@ -74,7 +74,7 @@ public sealed class LegacyMobSkillTests : IDisposable
         Assert.Contains("399", Assert.Single(_log.Messages).Text);
     }
 
-    // ===== Skills in the attack list (docs/intents/55-triggers.md) =====
+    // ===== Skills in the attack list (docs/intents/56-triggers.md) =====
 
     /// <summary>In the order they are written; pugilism does nothing there in legacy, so the log says it is gone.</summary>
     [Fact]

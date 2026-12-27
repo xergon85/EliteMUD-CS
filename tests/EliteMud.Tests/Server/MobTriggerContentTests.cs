@@ -7,7 +7,7 @@ using EliteMud.Server;
 namespace EliteMud.Tests.Server;
 
 /// <summary>
-/// A mob's triggers, read from its file (docs/intents/55-triggers.md): their order, the mistakes, and the real content.
+/// A mob's triggers, read from its file (docs/intents/56-triggers.md): their order, the mistakes, and the real content.
 /// </summary>
 public sealed class MobTriggerContentTests : IDisposable
 {

@@ -191,7 +191,7 @@ content/
   a blow's `damageDice` that can't be read (`Malformed mob attack`). That line is left out, and the rest of the mob and its
   zone load.
 - **`triggers` (optional) is the skills the mob may use instead of a blow**
-  ([a skill can trigger instead of a blow](intents/55-triggers.md)): `{ "kick": 5, "bash": 12 }`. The name is the `slug` of
+  ([a skill can trigger instead of a blow](intents/56-triggers.md)): `{ "kick": 5, "bash": 12 }`. The name is the `slug` of
   the skill's file in `content/rules/skills`, and the number its chance, 0 to 100, at each attack the mob has.
   - They are tried in the order they are written, and each rolls for itself. The first that succeeds takes the place of the
     blow. With none, the mob gives a blow from `attacks`.

@@ -102,7 +102,7 @@ action. A caller should get the reason for refusal without repeating the rule.
 | Another stat | A stat definition with its inputs and tests | The resolver, generated registration logic and legacy location codes |
 | Another [damage type](intents/51-damage-type.md) | One line in `DamageType`: its name, its words and what it can do | The fight's messages, the loaders, the validation and the tests |
 | Another [mob](intents/52-mob-by-level.md) | Its name, its level and what is special about it | `MobByLevel`, which gives every mob the rest, and both loaders |
-| Another [skill usable as an attack](intents/55-triggers.md) | A class that is an `IAttackSkill`: its number, what it costs in waiting, why someone can't use it, and what it does | `AttackTurn`, `CombatRound`, the registration and the loaders; a player's command can use the same class |
+| Another [skill usable as an attack](intents/56-triggers.md) | A class that is an `IAttackSkill`: its number, what it costs in waiting, why someone can't use it, and what it does | `AttackTurn`, `CombatRound`, the registration and the loaders; a player's command can use the same class |
 | Another [mob class](intents/54-mob-skills.md), or a change to one | A file under `content/mob-classes/` with its skills | The mobs, both loaders, the store and the fight |
 | Another rule for every attack | An `IAttackRule` and its place in the ordered list | Individual skills, spells and mob callers |
 | Another content type in its own folder | Its folder and a reader for its documents | `ContentDiscovery` and the other readers |
@@ -143,7 +143,7 @@ never keep one for a later tick.
 
 The code owns the moment and what may happen; the body's `Triggers` say what and how often.
 `AttackTurn` is the one place, for the first attack of a fight and for every later one
-([a skill can trigger instead of a blow](intents/55-triggers.md)). It tries the triggers in
+([a skill can trigger instead of a blow](intents/56-triggers.md)). It tries the triggers in
 order, and the first whose roll succeeds takes the place of the blow. It names no skill and
 doesn't ask who is a mob. A mob's triggers come from its zone file; players have none yet.
 

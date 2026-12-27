@@ -92,8 +92,10 @@ Legacy's rules are in `hit` (fight.c:1171-1240 and 1300-1352), `mob_do_action` (
 11. **Mistakes.** In `Triggers`: `"bahs"`, `"Skill_324"`, a chance of `101`, `-1`, `"12"`, `null` or `5.5`, and a list instead
     of an object. In `Attacks`: `"Skill": "bash"`, which says to use `Triggers`. Each is one error that names the file, the mob
     and the field, with the closest name when one is near. The rest of the mob and its zone load.
-12. **The real content.** Every mob loads without a new finding. No zone file has a `Skill` in its `Attacks`. Among the blows
-    it gives, each mob gives each kind as often as before.
+12. **The real content.** Every mob loads without a new finding. No zone file has a `Skill` in its `Attacks`. Each mob
+    draws its blows with the same chances as before. What a skill's line had goes to the first blow, so among the blows they
+    give, three mobs give their first somewhat more often: the elite guard (13160) 52% instead of 45%, and 13106 and 6505 two
+    to three points more. Kept, so that the files have legacy's numbers.
 13. **The import.** Legacy's 324 with 12 in the attack list becomes `"Triggers": { "bash": 12 }`. Kick, bash, disarm and circle
     do, and another skill is left out with a line in the log. The file loads again.
 

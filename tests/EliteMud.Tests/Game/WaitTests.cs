@@ -3,7 +3,7 @@ using EliteMud.Game;
 
 namespace EliteMud.Tests.Game;
 
-/// <summary>Waiting is the same for a player and a mob (docs/intents/55-triggers.md).</summary>
+/// <summary>Waiting is the same for a player and a mob (docs/intents/56-triggers.md).</summary>
 public class WaitTests
 {
     [Theory]
