@@ -11,7 +11,7 @@ namespace EliteMud.Application.Commands;
 /// </summary>
 [Command("cast", Aliases = new[] { "c", "ca" })]
 public sealed class CastCommand(
-    SpellRegistry spells, TargetFinder targets, Attacks attacks, SpellCasting casting)
+    SpellRegistry spells, TargetFinder targets, AttackStarter attackStarter, SpellCasting casting)
     : ICommand
 {
     public void Run(CommandContext context)
@@ -49,7 +49,7 @@ public sealed class CastCommand(
 
         if (spell.IsHarmful)
         {
-            attacks.Start(context, target, attack => casting.Harm(spell, attack));
+            attackStarter.Start(context, target, attack => casting.Harm(spell, attack));
         }
         else
         {

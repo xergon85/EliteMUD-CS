@@ -293,7 +293,7 @@ public class DamagePathTests
         Assert.Null(victim.Fighting);
 
         var lines = Lines(result);
-        Assert.Equal(new[] { "A:You attack $N!", "V:$n attacks you!", "O:$n attacks $N!" }, lines[..3]);
+        Assert.Equal(3 + 5, lines.Count); // the blow as each of them reads it, and nothing before it
         Assert.Equal(
             new[]
             {
@@ -334,7 +334,7 @@ public class DamagePathTests
         Assert.Same(fixture.Attacker, fixture.Mob.Fighting);
         Assert.Equal(
             new[] { "A:#gYou miss a rat with your hit.#N", "O:Tester misses a rat with their hit." },
-            Lines(result).Where(line => !line.StartsWith("V:")).Skip(2)); // nobody reads what the mob is told
+            Lines(result).Where(line => !line.StartsWith("V:"))); // nobody reads what the mob is told
     }
 
     /// <summary>
@@ -551,14 +551,10 @@ public class DamagePathTests
                 new BackstabSkillExecutor(_skills, new MeleeRoll(_calculator, Stats), Damage()).Execute);
 
         public SkillResult Kill(ICombatant attacker, ICombatant victim) =>
-            Run(attacker, victim, new MeleeAttackExecutor(
-                World,
-                new MobAiService(
-                    new MockScriptEngine(), new PathfindingService(), AttackRules.Standard(World), _calculator),
-                new AttackTurn(
-                    _calculator,
-                    new AttackSkills([]),
-                    new MeleeHit(new MeleeRoll(_calculator, Stats), _calculator, Damage(), Stats))).Execute);
+            Run(attacker, victim, attack => new TriggerOrBlow(
+                _calculator,
+                new AttackSkills([]),
+                new MeleeHit(new MeleeRoll(_calculator, Stats), _calculator, Damage(), Stats)).Take(attack));
 
         private SkillResult Run(ICombatant attacker, ICombatant victim, Func<Attack, SkillResult> skill) =>
             Attack.Start(attacker, victim, AttackRules.Standard(World)) switch

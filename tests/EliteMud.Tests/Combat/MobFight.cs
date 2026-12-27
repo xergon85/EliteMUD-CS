@@ -1,3 +1,4 @@
+using EliteMud.Application.Progression;
 using EliteMud.Application.Skills;
 using EliteMud.Application.World;
 using EliteMud.Game;
@@ -23,6 +24,9 @@ public abstract class MobFight : IDisposable
     private protected const int Yard = 1;
     private protected const int Alley = 2;
 
+    /// <summary>Where players who die come back.</summary>
+    private const int Temple = CharacterStart.StartRoom;
+
     private readonly List<IDisposable> _disposables = [];
     private int _ids;
 
@@ -34,12 +38,14 @@ public abstract class MobFight : IDisposable
             : new List<ExitDefinition>();
         var yard = new RoomDefinition(Yard, "Yard", "Gravel.", exits, flags);
         var alley = new RoomDefinition(Alley, "Alley", "Narrow.", new List<ExitDefinition>());
+        var temple = new RoomDefinition(Temple, "Temple", "Quiet.", new List<ExitDefinition>());
         World = new WorldState(
-            new WorldDefinition(new Dictionary<int, RoomDefinition> { [Yard] = yard, [Alley] = alley }),
+            new WorldDefinition(
+                new Dictionary<int, RoomDefinition> { [Yard] = yard, [Alley] = alley, [Temple] = temple }),
             new Dictionary<int, MobDefinition>(),
             new Dictionary<int, ObjectDefinition>(),
-            new Dictionary<int, List<MobInstance>> { [Yard] = [], [Alley] = [] },
-            new Dictionary<int, List<ObjectInstance>> { [Yard] = [], [Alley] = [] },
+            new Dictionary<int, List<MobInstance>> { [Yard] = [], [Alley] = [], [Temple] = [] },
+            new Dictionary<int, List<ObjectInstance>> { [Yard] = [], [Alley] = [], [Temple] = [] },
             new List<ZoneDefinition>());
     }
 

@@ -13,8 +13,8 @@ namespace EliteMud.Application.Commands;
 /// </summary>
 [Command("bash")]
 public sealed class BashCommand(
-    IWorldState worldState, TargetFinder targets, Attacks attacks, BashSkillExecutor bash, EffectiveStats stats,
-    Random? random = null)
+    IWorldState worldState, TargetFinder targets, AttackStarter attackStarter, BashSkillExecutor bash,
+    EffectiveStats stats, Random? random = null)
     : ICommand
 {
     private const int TooWeakForDoors = 25;
@@ -39,7 +39,7 @@ public sealed class BashCommand(
         switch (target)
         {
             case Target.Character(var victim):
-                attacks.Start(context, victim, bash.Use);
+                attackStarter.Start(context, victim, bash.Use);
                 break;
             case Target.Exit(var exit):
                 BashDoor(context, exit);

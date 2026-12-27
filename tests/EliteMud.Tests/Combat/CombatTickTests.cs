@@ -146,13 +146,16 @@ public sealed class CombatTickTests : IDisposable
             stats,
             departures,
             NullLogger<IgnoreCorpse>.Instance);
+        var attackStarter = new AttackStarter(attackRules);
+        var triggerOrBlow = new TriggerOrBlow(
+            calculator,
+            new AttackSkills([]),
+            new MeleeHit(new MeleeRoll(calculator, stats), calculator, damage, stats));
         _round = new CombatRound(
             _world,
             attackRules,
-            new AttackTurn(
-                calculator,
-                new AttackSkills([]),
-                new MeleeHit(new MeleeRoll(calculator, stats), calculator, damage, stats)),
+            triggerOrBlow,
+            new Helpers(_world, attackStarter, triggerOrBlow, NullLogger<Helpers>.Instance),
             calculator,
             skillRegistry,
             _combatLog);
@@ -166,7 +169,7 @@ public sealed class CombatTickTests : IDisposable
             stats,
             new SkillMessageSender(TestActMessenger.For(_world, connections), connections, look),
             saves,
-            new MobAiService(new MockScriptEngine(), new PathfindingService(), attackRules, calculator),
+            new MobAiService(new MockScriptEngine(), new PathfindingService(), attackStarter, triggerOrBlow),
             departures,
             new IdleCharacters(
                 _world, TestActMessenger.For(_world, connections), new SessionCharacterOutput(connections),

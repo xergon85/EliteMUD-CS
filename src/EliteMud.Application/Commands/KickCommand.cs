@@ -8,7 +8,7 @@ namespace EliteMud.Application.Commands;
 /// Attacking is <see cref="KickSkillExecutor"/>.
 /// </summary>
 [Command("kick")]
-public sealed class KickCommand(TargetFinder targets, Attacks attacks, KickSkillExecutor kick) : ICommand
+public sealed class KickCommand(TargetFinder targets, AttackStarter attackStarter, KickSkillExecutor kick) : ICommand
 {
     public void Run(CommandContext context)
     {
@@ -28,6 +28,6 @@ public sealed class KickCommand(TargetFinder targets, Attacks attacks, KickSkill
             return;
         }
 
-        attacks.Start(context, victim, kick.Use);
+        attackStarter.Start(context, victim, kick.Use);
     }
 }

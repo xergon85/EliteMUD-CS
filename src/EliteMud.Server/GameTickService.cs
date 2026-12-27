@@ -100,7 +100,7 @@ internal sealed class GameTickService
                 await ProcessCombatRoundAsync(stoppingToken);
                 
                 // Mob AI runs every tick (same as combat)
-                ProcessMobAi();
+                await ProcessMobAiAsync(stoppingToken);
                 
                 // Gain count increment runs every 2 seconds (same as combat for simplicity)
                 if (DateTime.UtcNow - _lastGain >= _gainInterval)
@@ -140,7 +140,10 @@ internal sealed class GameTickService
     }
 
     internal Task ProcessCombatRoundAsync(CancellationToken cancellationToken) =>
-        _combatRound.RunAsync((messages, actor) => _messageSender.SendAsync(messages, actor, cancellationToken));
+        _combatRound.RunAsync(Showing(cancellationToken));
+
+    private ShowMessages Showing(CancellationToken cancellationToken) =>
+        (messages, actor) => _messageSender.SendAsync(messages, actor, cancellationToken);
 
     /// <summary>
     /// Increment gain_count for all players based on their position.
@@ -356,8 +359,10 @@ internal sealed class GameTickService
     /// Process mob AI for all mobs in the world.
     /// Legacy: mobile_activity() in mobact.c:347-386
     /// </summary>
-    internal void ProcessMobAi()
+    internal async Task ProcessMobAiAsync(CancellationToken cancellationToken)
     {
+        var show = Showing(cancellationToken);
+
         // Process each room's mobs
         foreach (var room in _worldState.World.Rooms.Values)
         {
@@ -368,7 +373,7 @@ internal sealed class GameTickService
             {
                 try
                 {
-                    _mobAiService.ProcessMobTick(mob, room.Id, _worldState);
+                    await _mobAiService.ProcessMobTickAsync(mob, room.Id, _worldState, show);
                 }
                 catch (Exception ex)
                 {

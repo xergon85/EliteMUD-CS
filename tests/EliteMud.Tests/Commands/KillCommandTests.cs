@@ -52,8 +52,8 @@ public sealed class KillCommandTests : IDisposable
 
         await game.Type(killer, line);
 
-        Assert.Equal(new[] { "You attack a guard!", "You hit a guard hard." }, killer.Lines());
-        Assert.Equal(new[] { "Killer attacks a guard!", "Killer hits a guard hard." }, onlooker.Lines());
+        Assert.Equal(new[] { "You hit a guard hard." }, killer.Lines());
+        Assert.Equal(new[] { "Killer hits a guard hard." }, onlooker.Lines());
         Assert.Equal(guard.MaxHitPoints - 3, guard.HitPoints);
         Assert.Same(guard, killer.Context.Player.Fighting);
         Assert.Same(killer.Context.Player, guard.Fighting);
@@ -69,7 +69,7 @@ public sealed class KillCommandTests : IDisposable
 
         await game.Type(killer, "kill guard");
 
-        Assert.Equal(new[] { "You attack a guard!", "You miss a guard with your hit." }, killer.Lines());
+        Assert.Equal(new[] { "You miss a guard with your hit." }, killer.Lines());
         Assert.Equal(guard.MaxHitPoints, guard.HitPoints);
         Assert.Same(guard, killer.Context.Player.Fighting);
         Assert.Equal(1, killer.Context.Player.WaitState);
@@ -188,9 +188,9 @@ public sealed class KillCommandTests : IDisposable
 
         await game.Type(killer, "kill rival");
 
-        Assert.Equal(new[] { "You attack Rival!", toKiller }, killer.Lines());
-        Assert.Equal(new[] { "Killer attacks you!", toVictim }, rival.Lines());
-        Assert.Equal(new[] { "Killer attacks Rival!", toOthers }, onlooker.Lines());
+        Assert.Equal(new[] { toKiller }, killer.Lines());
+        Assert.Equal(new[] { toVictim }, rival.Lines());
+        Assert.Equal(new[] { toOthers }, onlooker.Lines());
     }
 
     /// <summary>The same line as in the combat rounds.</summary>
@@ -205,26 +205,24 @@ public sealed class KillCommandTests : IDisposable
         await game.Type(killer, "kill rival");
 
         var lines = rival.Lines();
-        Assert.Equal(3, lines.Count);
-        Assert.Equal("Killer attacks you!", lines[0]);
-        Assert.Contains("dodge", lines[1]);
-        Assert.Equal("Killer misses you with their hit. [100/100 HP]", lines[2]);
+        Assert.Equal(2, lines.Count);
+        Assert.Contains("dodge", lines[0]);
+        Assert.Equal("Killer misses you with their hit. [100/100 HP]", lines[1]);
     }
 
-    [Theory]
-    [InlineData(100, true)]
-    [InlineData(1, false)]
-    public async Task Kill_AGuard_BringsInTheHelpers_UnlessItDied(short hitPoints, bool helps)
+    /// <summary>They join in the round (HelpersTests).</summary>
+    [Fact]
+    public async Task Kill_AGuard_BringsInNoHelperItself()
     {
         var game = Game(Hit);
         var killer = Player(game, "Killer");
         var guard = Mob("guard");
-        guard.HitPoints = hitPoints;
         var helper = Mob("helper", flags: MobFlags.Helper);
 
         await game.Type(killer, "kill guard");
 
-        Assert.Equal(helps ? killer.Context.Player : null, helper.Fighting);
+        Assert.Same(killer.Context.Player, guard.Fighting);
+        Assert.Null(helper.Fighting);
     }
 
     private TestGame Game(int roll)

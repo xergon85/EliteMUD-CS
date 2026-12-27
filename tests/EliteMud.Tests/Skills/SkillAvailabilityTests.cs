@@ -82,7 +82,7 @@ public sealed class SkillAvailabilityTests : IDisposable
 
         await game.Type(connection, "kill guard");
         var started = connection.Lines();
-        Assert.Contains(started, line => line.Contains("attack a guard", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(started, line => line.Contains("hit a guard", StringComparison.Ordinal));
         Assert.Same(guard, hero.Fighting);
         Assert.Same(hero, guard.Fighting);
         hero.WaitState = 0;

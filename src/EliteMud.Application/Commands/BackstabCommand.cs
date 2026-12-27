@@ -10,7 +10,8 @@ namespace EliteMud.Application.Commands;
 /// <see cref="BackstabSkillExecutor"/>.
 /// </summary>
 [Command("backstab", Aliases = new[] { "bs" })]
-public sealed class BackstabCommand(TargetFinder targets, Attacks attacks, BackstabSkillExecutor backstab) : ICommand
+public sealed class BackstabCommand(TargetFinder targets, AttackStarter attackStarter, BackstabSkillExecutor backstab)
+    : ICommand
 {
     public void Run(CommandContext context)
     {
@@ -47,6 +48,6 @@ public sealed class BackstabCommand(TargetFinder targets, Attacks attacks, Backs
             return;
         }
 
-        attacks.Start(context, victim, backstab.Execute);
+        attackStarter.Start(context, victim, backstab.Execute);
     }
 }

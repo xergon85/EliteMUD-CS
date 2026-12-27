@@ -2,6 +2,10 @@
 
 > Later changed by [one round for everyone](58-one-round-for-everyone.md): whoever is bashed loses two passes of the round,
 > one senseless and one getting up, and can be on their feet again in the same round.
+>
+> Later changed by [every fight starts with a blow](59-every-fight-starts-with-a-blow.md): an aggressive mob's first blow
+> comes at once, so in scenario 7 Runa is on her feet after it, and down after a bash. A mob that attacks someone who already
+> fights doesn't become their opponent.
 
 ## Why
 

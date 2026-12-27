@@ -3,20 +3,29 @@ using EliteMud.Application.Combat;
 using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Scripting;
+using EliteMud.Tests.Server;
 
 namespace EliteMud.Tests.Ai;
 
 /// <summary>
 /// Tests for MobAiService behaviors.
-/// Tests aggressive behavior, wandering, memory system, scavenger, sentinel, and assist.
+/// Tests aggressive behavior, wandering, memory system, scavenger and sentinel. What a mob's first blow does, and what
+/// those in the room read of it, is in <see cref="EliteMud.Tests.Combat.FirstAttackTests"/>.
 /// Legacy reference: mobile_activity() in mobact.c:101-273
 /// </summary>
-public class MobAiServiceTests
+public class MobAiServiceTests : IDisposable
 {
+    /// <summary>Nobody here reads anything.</summary>
+    private static readonly ShowMessages Unseen = (_, _) => Task.CompletedTask;
+
+    private readonly List<TestGame> _games = [];
+
+    public void Dispose() => _games.ForEach(game => game.Dispose());
+
     // ===== Aggressive Behavior Tests =====
 
     [Fact]
-    public void Aggressive_AttacksPlayerInRoom()
+    public async Task Aggressive_AttacksPlayerInRoom()
     {
         // Arrange
         var (service, worldState) = CreateTestEnvironment();
@@ -26,12 +35,13 @@ public class MobAiServiceTests
         EnterGame(worldState, player);
 
         // Act
-        service.ProcessMobTick(mob, 100, worldState);
+        await service.ProcessMobTickAsync(mob, 100, worldState, Unseen);
 
-        // Assert - Mob should attack player
+        // Assert - Mob should attack player, and gets into position in the round
         Assert.NotNull(mob.Fighting);
         Assert.Same(player, mob.Fighting);
-        Assert.Equal(Position.Fighting, mob.Position);
+        Assert.Equal(Position.Standing, mob.Position);
+        Assert.Equal(0, mob.WaitState);
         
         // Player should fight back
         Assert.NotNull(player.Fighting);
@@ -39,14 +49,15 @@ public class MobAiServiceTests
         Assert.Equal(Position.Fighting, player.Position);
     }
 
-    /// <summary>A conscious player gets up as the fight starts. The stunned and the dying can't.</summary>
+    /// <summary>
+    /// A conscious player gets up as the fight starts. Whether the stunned and the dying stay down is a question for their
+    /// hit points, now that a blow has hurt them (<see cref="EliteMud.Tests.Combat.FightingTests"/>).
+    /// </summary>
     [Theory]
-    [InlineData(Position.Sitting, Position.Fighting)]
-    [InlineData(Position.Resting, Position.Fighting)]
-    [InlineData(Position.Sleeping, Position.Fighting)]
-    [InlineData(Position.Stunned, Position.Stunned)]
-    [InlineData(Position.MortallyWounded, Position.MortallyWounded)]
-    public void Aggressive_GetsAConsciousPlayerUp(Position before, Position after)
+    [InlineData(Position.Sitting)]
+    [InlineData(Position.Resting)]
+    [InlineData(Position.Sleeping)]
+    public async Task Aggressive_GetsAConsciousPlayerUp(Position before)
     {
         var (service, worldState) = CreateTestEnvironment();
         var mob = CreateMob(1, "wolf", flags: new[] { "AGGRESSIVE" });
@@ -54,38 +65,38 @@ public class MobAiServiceTests
         AddMobToWorld(worldState, mob, 100);
         EnterGame(worldState, player);
 
-        service.ProcessMobTick(mob, 100, worldState);
+        await service.ProcessMobTickAsync(mob, 100, worldState, Unseen);
 
         Assert.Same(mob, player.Fighting);
-        Assert.Equal(after, player.Position);
+        Assert.Equal(Position.Fighting, player.Position);
     }
 
-    /// <summary>The new mob becomes their opponent, and whoever was knocked down in the other fight stays down.</summary>
+    /// <summary>They keep their opponent, and whoever was knocked down in the other fight stays down.</summary>
     [Theory]
-    [InlineData(Position.Sitting, Position.Sitting)]
-    [InlineData(Position.Fighting, Position.Fighting)]
-    [InlineData(Position.Standing, Position.Fighting)]
-    public void Aggressive_APlayerInAnotherFight_GetsNobodyUp(Position before, Position after)
+    [InlineData(Position.Sitting)]
+    [InlineData(Position.Fighting)]
+    [InlineData(Position.Standing)]
+    public async Task Aggressive_APlayerInAnotherFight_GetsNobodyUp(Position position)
     {
         var (service, worldState) = CreateTestEnvironment();
         var first = CreateMob(1, "bear");
         var second = CreateMob(2, "wolf", flags: new[] { "AGGRESSIVE" });
-        var player = CreatePlayer(1, roomId: 100, position: before);
+        var player = CreatePlayer(1, roomId: 100, position: position);
         player.Fighting = first;
         first.Fighting = player;
         AddMobToWorld(worldState, first, 100);
         AddMobToWorld(worldState, second, 100);
         EnterGame(worldState, player);
 
-        service.ProcessMobTick(second, 100, worldState);
+        await service.ProcessMobTickAsync(second, 100, worldState, Unseen);
 
         Assert.Same(player, second.Fighting);
-        Assert.Same(second, player.Fighting);
-        Assert.Equal(after, player.Position);
+        Assert.Same(first, player.Fighting);
+        Assert.Equal(position, player.Position);
     }
 
     [Fact]
-    public void Aggressive_DoesNotAttackWhenNoPlayers()
+    public async Task Aggressive_DoesNotAttackWhenNoPlayers()
     {
         // Arrange
         var (service, worldState) = CreateTestEnvironment();
@@ -93,7 +104,7 @@ public class MobAiServiceTests
         AddMobToWorld(worldState, mob, 100);
 
         // Act
-        service.ProcessMobTick(mob, 100, worldState);
+        await service.ProcessMobTickAsync(mob, 100, worldState, Unseen);
 
         // Assert - Mob should not be fighting
         Assert.Null(mob.Fighting);
@@ -101,7 +112,7 @@ public class MobAiServiceTests
     }
 
     [Fact]
-    public void Aggressive_DoesNotAttackWhenAlreadyFighting()
+    public async Task Aggressive_DoesNotAttackWhenAlreadyFighting()
     {
         // Arrange
         var (service, worldState) = CreateTestEnvironment();
@@ -115,14 +126,14 @@ public class MobAiServiceTests
         EnterGame(worldState, player2);
 
         // Act
-        service.ProcessMobTick(mob, 100, worldState);
+        await service.ProcessMobTickAsync(mob, 100, worldState, Unseen);
 
         // Assert - Mob should still be fighting player 1, not switch to player 2
         Assert.Same(player1, mob.Fighting);
     }
 
     [Fact]
-    public void AggressiveEvil_AttacksEvilPlayers()
+    public async Task AggressiveEvil_AttacksEvilPlayers()
     {
         // Arrange
         var (service, worldState) = CreateTestEnvironment();
@@ -132,7 +143,7 @@ public class MobAiServiceTests
         EnterGame(worldState, evilPlayer);
 
         // Act
-        service.ProcessMobTick(mob, 100, worldState);
+        await service.ProcessMobTickAsync(mob, 100, worldState, Unseen);
 
         // Assert - Mob should attack evil player
         Assert.NotNull(mob.Fighting);
@@ -140,7 +151,7 @@ public class MobAiServiceTests
     }
 
     [Fact]
-    public void AggressiveEvil_DoesNotAttackGoodPlayers()
+    public async Task AggressiveEvil_DoesNotAttackGoodPlayers()
     {
         // Arrange
         var (service, worldState) = CreateTestEnvironment();
@@ -150,14 +161,14 @@ public class MobAiServiceTests
         EnterGame(worldState, goodPlayer);
 
         // Act
-        service.ProcessMobTick(mob, 100, worldState);
+        await service.ProcessMobTickAsync(mob, 100, worldState, Unseen);
 
         // Assert - Mob should NOT attack good player
         Assert.Null(mob.Fighting);
     }
 
     [Fact]
-    public void AggressiveGood_AttacksGoodPlayers()
+    public async Task AggressiveGood_AttacksGoodPlayers()
     {
         // Arrange
         var (service, worldState) = CreateTestEnvironment();
@@ -167,7 +178,7 @@ public class MobAiServiceTests
         EnterGame(worldState, goodPlayer);
 
         // Act
-        service.ProcessMobTick(mob, 100, worldState);
+        await service.ProcessMobTickAsync(mob, 100, worldState, Unseen);
 
         // Assert - Mob should attack good player
         Assert.NotNull(mob.Fighting);
@@ -175,7 +186,7 @@ public class MobAiServiceTests
     }
 
     [Fact]
-    public void AggressiveNeutral_AttacksNeutralPlayers()
+    public async Task AggressiveNeutral_AttacksNeutralPlayers()
     {
         // Arrange
         var (service, worldState) = CreateTestEnvironment();
@@ -185,7 +196,7 @@ public class MobAiServiceTests
         EnterGame(worldState, neutralPlayer);
 
         // Act
-        service.ProcessMobTick(mob, 100, worldState);
+        await service.ProcessMobTickAsync(mob, 100, worldState, Unseen);
 
         // Assert - Mob should attack neutral player
         Assert.NotNull(mob.Fighting);
@@ -193,7 +204,7 @@ public class MobAiServiceTests
     }
 
     [Fact]
-    public void Wimpy_DoesNotAttackAwakePlayers()
+    public async Task Wimpy_DoesNotAttackAwakePlayers()
     {
         // Arrange
         var (service, worldState) = CreateTestEnvironment();
@@ -203,14 +214,14 @@ public class MobAiServiceTests
         EnterGame(worldState, awakePlayer);
 
         // Act
-        service.ProcessMobTick(mob, 100, worldState);
+        await service.ProcessMobTickAsync(mob, 100, worldState, Unseen);
 
         // Assert - Wimpy mob should NOT attack awake player
         Assert.Null(mob.Fighting);
     }
 
     [Fact]
-    public void Aggressive_IgnoresPlayersInOtherRooms()
+    public async Task Aggressive_IgnoresPlayersInOtherRooms()
     {
         var (service, worldState) = CreateTestEnvironment();
         var mob = CreateMob(1, "wolf", flags: new[] { "AGGRESSIVE" });
@@ -218,14 +229,14 @@ public class MobAiServiceTests
         AddMobToWorld(worldState, mob, 100);
         EnterGame(worldState, player);
 
-        service.ProcessMobTick(mob, 100, worldState);
+        await service.ProcessMobTickAsync(mob, 100, worldState, Unseen);
 
         Assert.Null(mob.Fighting);
     }
 
     /// <summary>It wanders first, and the attack rules want both in the same room.</summary>
     [Fact]
-    public void Aggressive_HavingJustWanderedOff_LeavesThePlayerAlone()
+    public async Task Aggressive_HavingJustWanderedOff_LeavesThePlayerAlone()
     {
         var (service, worldState) = CreateTestEnvironment(roomsWithExits: true, random: new FixedRandom(0));
         var mob = CreateMob(1, "wolf", flags: new[] { "AGGRESSIVE" });
@@ -233,7 +244,7 @@ public class MobAiServiceTests
         AddMobToWorld(worldState, mob, 100);
         EnterGame(worldState, player);
 
-        service.ProcessMobTick(mob, 100, worldState);
+        await service.ProcessMobTickAsync(mob, 100, worldState, Unseen);
 
         Assert.Equal(101, mob.RoomId);
         Assert.Null(mob.Fighting);
@@ -243,7 +254,7 @@ public class MobAiServiceTests
     // ===== Memory Behavior Tests =====
 
     [Fact]
-    public void Memory_AttacksRememberedPlayerInSameRoom()
+    public async Task Memory_AttacksRememberedPlayerInSameRoom()
     {
         // Arrange
         var (service, worldState) = CreateTestEnvironment();
@@ -254,7 +265,7 @@ public class MobAiServiceTests
         EnterGame(worldState, player);
 
         // Act
-        service.ProcessMobTick(mob, 100, worldState);
+        await service.ProcessMobTickAsync(mob, 100, worldState, Unseen);
 
         // Assert - Mob should attack remembered player
         Assert.NotNull(mob.Fighting);
@@ -262,7 +273,7 @@ public class MobAiServiceTests
     }
 
     [Fact]
-    public void Memory_DoesNotAttackInLawfulRoom()
+    public async Task Memory_DoesNotAttackInLawfulRoom()
     {
         // Arrange
         var (service, worldState) = CreateTestEnvironment(lawfulRoom: true);
@@ -273,14 +284,14 @@ public class MobAiServiceTests
         EnterGame(worldState, player);
 
         // Act
-        service.ProcessMobTick(mob, 100, worldState);
+        await service.ProcessMobTickAsync(mob, 100, worldState, Unseen);
 
         // Assert - Mob should NOT attack in lawful room
         Assert.Null(mob.Fighting);
     }
 
     [Fact]
-    public void Memory_DoesNotAttackUnrememberedPlayers()
+    public async Task Memory_DoesNotAttackUnrememberedPlayers()
     {
         // Arrange
         var (service, worldState) = CreateTestEnvironment();
@@ -291,14 +302,14 @@ public class MobAiServiceTests
         EnterGame(worldState, player);
 
         // Act
-        service.ProcessMobTick(mob, 100, worldState);
+        await service.ProcessMobTickAsync(mob, 100, worldState, Unseen);
 
         // Assert - Mob should NOT attack unremembered player
         Assert.Null(mob.Fighting);
     }
 
     [Fact]
-    public void Memory_RememberingSomeoneElse_LeavesThePlayerHereAlone()
+    public async Task Memory_RememberingSomeoneElse_LeavesThePlayerHereAlone()
     {
         var (service, worldState) = CreateTestEnvironment();
         var mob = CreateMob(1, "wolf", flags: new[] { "MEMORY" });
@@ -307,7 +318,7 @@ public class MobAiServiceTests
         AddMobToWorld(worldState, mob, 100);
         EnterGame(worldState, player);
 
-        service.ProcessMobTick(mob, 100, worldState);
+        await service.ProcessMobTickAsync(mob, 100, worldState, Unseen);
 
         Assert.Null(mob.Fighting);
     }
@@ -315,7 +326,7 @@ public class MobAiServiceTests
     // ===== Wandering Behavior Tests =====
 
     [Fact]
-    public void Wandering_MobCanMoveToAdjacentRoom()
+    public async Task Wandering_MobCanMoveToAdjacentRoom()
     {
         // Arrange - a roll of 0 is "north", the only exit from room 100
         var (service, worldState) = CreateTestEnvironment(roomsWithExits: true, random: new FixedRandom(0));
@@ -323,7 +334,7 @@ public class MobAiServiceTests
         AddMobToWorld(worldState, mob, 100);
 
         // Act
-        service.ProcessMobTick(mob, 100, worldState);
+        await service.ProcessMobTickAsync(mob, 100, worldState, Unseen);
 
         // Assert
         Assert.Contains(worldState.Population.MobsIn(101), m => m.InstanceId == 1);
@@ -331,7 +342,7 @@ public class MobAiServiceTests
     }
 
     [Fact]
-    public void Wandering_DoesNotPassClosedExit()
+    public async Task Wandering_DoesNotPassClosedExit()
     {
         // Arrange - same setup as above, but the north exit is closed
         var (service, worldState) = CreateTestEnvironment(roomsWithExits: true, random: new FixedRandom(0));
@@ -340,14 +351,14 @@ public class MobAiServiceTests
         CloseExit(worldState, 100, Direction.North);
 
         // Act
-        service.ProcessMobTick(mob, 100, worldState);
+        await service.ProcessMobTickAsync(mob, 100, worldState, Unseen);
 
         // Assert
         Assert.Contains(worldState.Population.MobsIn(100), m => m.InstanceId == 1);
     }
 
     [Fact]
-    public void Wandering_DoesNotMoveWhenNotStanding()
+    public async Task Wandering_DoesNotMoveWhenNotStanding()
     {
         // Arrange
         var (service, worldState) = CreateTestEnvironment(roomsWithExits: true);
@@ -358,7 +369,7 @@ public class MobAiServiceTests
         // Act - Try multiple times
         for (int i = 0; i < 50; i++)
         {
-            service.ProcessMobTick(mob, 100, worldState);
+            await service.ProcessMobTickAsync(mob, 100, worldState, Unseen);
         }
 
         // Assert - Mob should NOT have moved (still in room 100)
@@ -367,7 +378,7 @@ public class MobAiServiceTests
     }
 
     [Fact]
-    public void Wandering_DoesNotEnterNoMobRoom()
+    public async Task Wandering_DoesNotEnterNoMobRoom()
     {
         // Arrange
         var (service, worldState) = CreateTestEnvironment(roomsWithExits: true, noMobTarget: true);
@@ -377,7 +388,7 @@ public class MobAiServiceTests
         // Act - Try multiple times
         for (int i = 0; i < 100; i++)
         {
-            service.ProcessMobTick(mob, 100, worldState);
+            await service.ProcessMobTickAsync(mob, 100, worldState, Unseen);
         }
 
         // Assert - Mob should NOT have moved to NO_MOB room
@@ -385,7 +396,7 @@ public class MobAiServiceTests
     }
 
     [Fact]
-    public void StayZone_DoesNotLeaveZone()
+    public async Task StayZone_DoesNotLeaveZone()
     {
         // Arrange
         var (service, worldState) = CreateTestEnvironment(roomsWithExits: true, differentZones: true);
@@ -395,114 +406,17 @@ public class MobAiServiceTests
         // Act - Try multiple times
         for (int i = 0; i < 100; i++)
         {
-            service.ProcessMobTick(mob, 100, worldState);
+            await service.ProcessMobTickAsync(mob, 100, worldState, Unseen);
         }
 
         // Assert - Mob should NOT have left zone (room 101 is different zone)
         Assert.Empty(worldState.Population.MobsIn(101).Where(m => m.InstanceId == 1));
     }
 
-    // ===== Helper/Assist Behavior Tests =====
-
-    [Fact]
-    public void Helper_AssistsAllyInCombat()
-    {
-        // Arrange
-        var (service, worldState) = CreateTestEnvironment();
-        var aggressor = CreateMob(1, "guard1", flags: Array.Empty<string>(), alignment: 0);
-        var helper = CreateMob(2, "guard2", flags: new[] { "HELPER" }, alignment: 0);
-        var player = CreatePlayer(1, roomId: 100);
-        
-        aggressor.Fighting = player;
-        aggressor.Position = Position.Fighting;
-        
-        AddMobToWorld(worldState, aggressor, 100);
-        AddMobToWorld(worldState, helper, 100);
-        EnterGame(worldState, player);
-
-        // Act
-        service.ProcessAssist(aggressor, 100, worldState);
-
-        // Assert - Helper should assist aggressor and fight player
-        Assert.NotNull(helper.Fighting);
-        Assert.Same(player, helper.Fighting);
-        Assert.Equal(Position.Fighting, helper.Position);
-    }
-
-    [Fact]
-    public void Helper_DoesNotAssistInLawfulRoom()
-    {
-        var (service, worldState) = CreateTestEnvironment(lawfulRoom: true);
-        var aggressor = CreateMob(1, "guard1");
-        var helper = CreateMob(2, "guard2", flags: new[] { "HELPER" });
-        var player = CreatePlayer(1, roomId: 100);
-        aggressor.Fighting = player;
-        AddMobToWorld(worldState, aggressor, 100);
-        AddMobToWorld(worldState, helper, 100);
-        EnterGame(worldState, player);
-
-        service.ProcessAssist(aggressor, 100, worldState);
-
-        Assert.Null(helper.Fighting);
-        Assert.Equal(Position.Standing, helper.Position);
-        Assert.Null(player.Fighting);
-    }
-
-    [Fact]
-    public void Helper_DoesNotAssistDifferentAlignment()
-    {
-        // Arrange
-        var (service, worldState) = CreateTestEnvironment();
-        var aggressor = CreateMob(1, "evil guard", flags: Array.Empty<string>(), alignment: -900); // Evil
-        var helper = CreateMob(2, "good guard", flags: new[] { "HELPER" }, alignment: 900); // Good
-        var player = CreatePlayer(1, roomId: 100);
-        
-        aggressor.Fighting = player;
-        aggressor.Position = Position.Fighting;
-        
-        AddMobToWorld(worldState, aggressor, 100);
-        AddMobToWorld(worldState, helper, 100);
-        EnterGame(worldState, player);
-
-        // Act
-        service.ProcessAssist(aggressor, 100, worldState);
-
-        // Assert - Helper should NOT assist (alignment difference > 750)
-        Assert.Null(helper.Fighting);
-    }
-
-    [Fact]
-    public void Helper_DoesNotAssistWhenAlreadyFighting()
-    {
-        // Arrange
-        var (service, worldState) = CreateTestEnvironment();
-        var aggressor = CreateMob(1, "guard1", flags: Array.Empty<string>(), alignment: 0);
-        var helper = CreateMob(2, "guard2", flags: new[] { "HELPER" }, alignment: 0);
-        var player1 = CreatePlayer(1, roomId: 100);
-        var player2 = CreatePlayer(2, roomId: 100);
-        
-        aggressor.Fighting = player1;
-        aggressor.Position = Position.Fighting;
-        
-        helper.Fighting = player2; // Already fighting player 2
-        helper.Position = Position.Fighting;
-        
-        AddMobToWorld(worldState, aggressor, 100);
-        AddMobToWorld(worldState, helper, 100);
-        EnterGame(worldState, player1);
-        EnterGame(worldState, player2);
-
-        // Act
-        service.ProcessAssist(aggressor, 100, worldState);
-
-        // Assert - Helper should still be fighting player 2, not switch
-        Assert.Same(player2, helper.Fighting);
-    }
-
     // ===== Position/State Tests =====
 
     [Fact]
-    public void ProcessMobTick_SkipsWhenNotAwake()
+    public async Task ProcessMobTick_SkipsWhenNotAwake()
     {
         // Arrange
         var (service, worldState) = CreateTestEnvironment();
@@ -513,14 +427,14 @@ public class MobAiServiceTests
         EnterGame(worldState, player);
 
         // Act
-        service.ProcessMobTick(mob, 100, worldState);
+        await service.ProcessMobTickAsync(mob, 100, worldState, Unseen);
 
         // Assert - Mob should NOT process AI (dead/not awake)
         Assert.Null(mob.Fighting);
     }
 
     [Fact]
-    public void ProcessMobTick_SkipsInvalidRoom()
+    public async Task ProcessMobTick_SkipsInvalidRoom()
     {
         // Arrange
         var (service, worldState) = CreateTestEnvironment();
@@ -529,7 +443,7 @@ public class MobAiServiceTests
         EnterGame(worldState, player);
 
         // Act
-        service.ProcessMobTick(mob, -1, worldState);
+        await service.ProcessMobTickAsync(mob, -1, worldState, Unseen);
 
         // Assert - Should not crash or process (invalid room)
         Assert.Null(mob.Fighting);
@@ -538,7 +452,7 @@ public class MobAiServiceTests
     // ===== Scavenger Tests =====
 
     [Fact]
-    public void Scavenger_PicksUpMostValuableItem()
+    public async Task Scavenger_PicksUpMostValuableItem()
     {
         // Arrange
         var (service, worldState) = CreateTestEnvironment();
@@ -557,7 +471,7 @@ public class MobAiServiceTests
         bool picked = false;
         for (int i = 0; i < 200; i++)
         {
-            service.ProcessMobTick(mob, 100, worldState);
+            await service.ProcessMobTickAsync(mob, 100, worldState, Unseen);
             if (mob.Inventory.Any())
             {
                 picked = true;
@@ -572,7 +486,7 @@ public class MobAiServiceTests
     }
 
     [Fact]
-    public void Scavenger_HasRandomChance()
+    public async Task Scavenger_HasRandomChance()
     {
         // Arrange
         var (service, worldState) = CreateTestEnvironment();
@@ -586,7 +500,7 @@ public class MobAiServiceTests
         bool pickedUp = false;
         for (int i = 0; i < 200; i++)
         {
-            service.ProcessMobTick(mob, 100, worldState);
+            await service.ProcessMobTickAsync(mob, 100, worldState, Unseen);
             if (mob.Inventory.Any())
             {
                 pickedUp = true;
@@ -599,7 +513,7 @@ public class MobAiServiceTests
     }
 
     [Fact]
-    public void Scavenger_IgnoresEmptyRoom()
+    public async Task Scavenger_IgnoresEmptyRoom()
     {
         // Arrange
         var (service, worldState) = CreateTestEnvironment();
@@ -609,7 +523,7 @@ public class MobAiServiceTests
         // Act - Try multiple times with no objects in room
         for (int i = 0; i < 50; i++)
         {
-            service.ProcessMobTick(mob, 100, worldState);
+            await service.ProcessMobTickAsync(mob, 100, worldState, Unseen);
         }
         
         // Assert - Mob inventory should be empty
@@ -617,7 +531,7 @@ public class MobAiServiceTests
     }
 
     [Fact]
-    public void Scavenger_StoresInInventory()
+    public async Task Scavenger_StoresInInventory()
     {
         // Arrange
         var (service, worldState) = CreateTestEnvironment();
@@ -630,7 +544,7 @@ public class MobAiServiceTests
         // Act - Keep trying until object is picked up (9% chance)
         for (int i = 0; i < 200; i++)
         {
-            service.ProcessMobTick(mob, 100, worldState);
+            await service.ProcessMobTickAsync(mob, 100, worldState, Unseen);
             if (mob.Inventory.Any())
             {
                 break;
@@ -655,9 +569,6 @@ public class MobAiServiceTests
             bool differentZones = false,
             Random? random = null)
     {
-        var scriptEngine = new MockScriptEngine();
-        var pathfinding = new PathfindingService();
-
         var roomFlags = lawfulRoom ? RoomFlags.Lawful : RoomFlags.None;
         var targetRoomFlags = noMobTarget ? RoomFlags.NoMob : RoomFlags.None;
         
@@ -685,10 +596,9 @@ public class MobAiServiceTests
         var zones = new List<ZoneDefinition>();
 
         var worldState = new WorldState(worldDef, mobDefs, objDefs, roomMobs, roomObjs, zones);
-        var service = new MobAiService(
-            scriptEngine, pathfinding, AttackRules.Standard(worldState), new CombatCalculator(null, null), random);
-
-        return (service, worldState);
+        var game = new TestGame(worldState, random);
+        _games.Add(game);
+        return (game.Service<MobAiService>(), worldState);
     }
 
     private MobInstance CreateMob(
