@@ -20,20 +20,26 @@ public abstract class MobFight : IDisposable
     private protected static readonly MobAttack.Blow Claw = new(50, DamageType.Claw, new Dice(1, 4, 0));
     private protected static readonly MobAttack.Blow Bite = new(50, DamageType.Bite, new Dice(2, 6, 0));
 
-    private const int Yard = 1;
+    private protected const int Yard = 1;
+    private protected const int Alley = 2;
 
     private readonly List<IDisposable> _disposables = [];
     private int _ids;
 
-    private protected MobFight(RoomFlags flags = RoomFlags.None)
+    /// <param name="waysOut">Every way out of the yard leads to the alley, so a flee doesn't depend on its direction</param>
+    private protected MobFight(RoomFlags flags = RoomFlags.None, bool waysOut = false)
     {
-        var yard = new RoomDefinition(Yard, "Yard", "Gravel.", new List<ExitDefinition>(), flags);
+        var exits = waysOut
+            ? Enum.GetValues<Direction>().Select(direction => new ExitDefinition(direction, Alley)).ToList()
+            : new List<ExitDefinition>();
+        var yard = new RoomDefinition(Yard, "Yard", "Gravel.", exits, flags);
+        var alley = new RoomDefinition(Alley, "Alley", "Narrow.", new List<ExitDefinition>());
         World = new WorldState(
-            new WorldDefinition(new Dictionary<int, RoomDefinition> { [Yard] = yard }),
+            new WorldDefinition(new Dictionary<int, RoomDefinition> { [Yard] = yard, [Alley] = alley }),
             new Dictionary<int, MobDefinition>(),
             new Dictionary<int, ObjectDefinition>(),
-            new Dictionary<int, List<MobInstance>> { [Yard] = [] },
-            new Dictionary<int, List<ObjectInstance>> { [Yard] = [] },
+            new Dictionary<int, List<MobInstance>> { [Yard] = [], [Alley] = [] },
+            new Dictionary<int, List<ObjectInstance>> { [Yard] = [], [Alley] = [] },
             new List<ZoneDefinition>());
     }
 
@@ -91,6 +97,21 @@ public abstract class MobFight : IDisposable
         });
         _disposables.Insert(0, connection);
         return connection;
+    }
+
+    /// <summary>With a shield, and every skill its triggers name. Its blow is a bite.</summary>
+    private protected MobInstance Guard(params Trigger[] triggers) => Guard(MobFlags.None, triggers);
+
+    private protected MobInstance Guard(MobFlags flags, params Trigger[] triggers)
+    {
+        var guard = Enter(Definition("guard", "an elite guard", Bite) with { Triggers = triggers, ParsedFlags = flags });
+        guard.Equip(Item("Armor"), EquipmentSlot.Shield);
+        foreach (var trigger in triggers)
+        {
+            guard.SetProficiency(trigger.Skill, 100);
+        }
+
+        return guard;
     }
 
     private protected MobInstance Orc(params MobAttack[] attacks) => Enter(Definition("orc", "an orc", attacks));

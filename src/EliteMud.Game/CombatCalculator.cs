@@ -64,8 +64,8 @@ public class CombatCalculator
         _random = random ?? Random.Shared;
     }
     /// <summary>
-    /// Start fighting an opponent (legacy set_fighting). A player gets up and takes the fighting position; a mob
-    /// keeps its position, as in legacy.
+    /// Start fighting an opponent (legacy set_fighting). A conscious player gets up and takes the fighting position; the
+    /// stunned and the dying stay down. A mob keeps its position, as in legacy.
     /// </summary>
     public void SetFighting(ICombatant combatant, ICombatant opponent)
     {
@@ -75,7 +75,7 @@ public class CombatCalculator
         }
 
         combatant.Fighting = opponent;
-        if (combatant is PlayerState)
+        if (combatant is PlayerState && combatant.Position > Position.Stunned)
         {
             combatant.Position = Position.Fighting;
         }
@@ -253,23 +253,12 @@ public class CombatCalculator
     }
 
     /// <summary>
-    /// Update character position based on current HP.
-    /// Legacy: update_pos(ch) from fight.c:160
-    /// 
-    /// Auto-stand behavior:
-    /// - If HP > 0 and position is Sleeping/Resting/Sitting → force to Standing
-    /// - If HP > 0 and position is Fighting/Standing → keep current position
-    /// - If HP <= 0 → set to dying/dead positions
-    ///
-    /// This prevents the bug where victims get stuck sitting/sleeping while fighting.
-    /// Only for someone being hit: <see cref="ICombatant.RestoreHitPoints"/> leaves a sleeper asleep.
+    /// A player's position after damage (legacy update_pos, fight.c:159). Someone conscious with hit points left keeps
+    /// theirs, so damage gets nobody up; anyone else is where their hit points put them.
     /// </summary>
     public void UpdatePosition(PlayerState character)
     {
-        // Legacy: if (GET_HIT(victim) > 0 && GET_POS(victim) > POS_STUNNED) return;
-        //         else if (GET_HIT(victim) > 0) GET_POS(victim) = POS_STANDING;
-        // Here only the fighting and the standing keep their position; the sleeping, resting and sitting get up too
-        if (character.HitPoints > 0 && character.Position >= Position.Fighting)
+        if (character.HitPoints > 0 && character.Position > Position.Stunned)
         {
             return;
         }

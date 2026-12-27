@@ -36,6 +36,7 @@ public sealed class CombatDamage
             new CapDamage(),
             new LoseHitPoints(combatExperience),
             new UpdatePosition(combatCalculator),
+            new Fall(),
             new PositionMessages(stats),
             new Wimpy(flee),
             new StopFightingBelowStunned(),
@@ -52,17 +53,19 @@ public sealed class CombatDamage
     /// Deal an attack's damage. A miss is damage 0: it still starts the fight. The messages cover what follows the
     /// source's own hit message (death, kill experience), in order.
     /// </summary>
-    public DamageOutcome Apply(Attack attack, int damage) => Apply(attack.Attacker, attack.Victim, damage);
+    /// <param name="fallsTo">The position a victim who is still conscious is knocked into; null leaves them as they are</param>
+    public DamageOutcome Apply(Attack attack, int damage, Position? fallsTo = null) =>
+        Apply(attack.Attacker, attack.Victim, damage, fallsTo);
 
     /// <summary>
     /// Damage someone does to themselves, such as poison (legacy damage(ch, ch, ...)). It is no attack: no rules and no
     /// fight, and nobody is rewarded if they die.
     /// </summary>
-    public DamageOutcome HurtSelf(ICombatant who, int damage) => Apply(who, who, damage);
+    public DamageOutcome HurtSelf(ICombatant who, int damage) => Apply(who, who, damage, fallsTo: null);
 
-    private DamageOutcome Apply(ICombatant attacker, ICombatant victim, int damage)
+    private DamageOutcome Apply(ICombatant attacker, ICombatant victim, int damage, Position? fallsTo)
     {
-        var context = new DamageContext(attacker, victim, damage);
+        var context = new DamageContext(attacker, victim, damage, fallsTo);
         foreach (var step in Steps)
         {
             step.Apply(context);

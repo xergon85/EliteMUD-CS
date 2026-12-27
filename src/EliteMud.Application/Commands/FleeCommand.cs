@@ -17,10 +17,9 @@ public sealed class FleeCommand(IWorldState worldState, CombatExperience experie
     {
         var actor = context.Actor;
 
-        // Legacy: act.offensive.c:388
-        if (actor.Position < Position.Fighting)
+        if (WhyNot(actor) is { } reason)
         {
-            context.Reply("You are in pretty bad shape, unable to flee!");
+            context.Reply(reason);
             return;
         }
 
@@ -42,8 +41,12 @@ public sealed class FleeCommand(IWorldState worldState, CombatExperience experie
         context.LookAfterwards();
     }
 
+    /// <summary>Why this character can't even try to flee, or null if they can (legacy act.offensive.c:388).</summary>
+    public static string? WhyNot(ICombatant actor) =>
+        actor.Position < Position.Fighting ? "You are in pretty bad shape, unable to flee!" : null;
+
     /// <summary>
-    ///     Attempts to flee in a random direction.
+    ///     Attempts to flee in a random direction. Doesn't ask whether the actor is able to (<see cref="WhyNot" />).
     ///     Returns FleeResult indicating success/failure and any state changes.
     /// </summary>
     public FleeResult AttemptFlee(ICombatant actor, int currentRoomId)

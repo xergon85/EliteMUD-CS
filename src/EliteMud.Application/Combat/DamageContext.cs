@@ -9,11 +9,12 @@ namespace EliteMud.Application.Combat;
 /// </summary>
 public sealed class DamageContext
 {
-    public DamageContext(ICombatant attacker, ICombatant victim, int damage)
+    public DamageContext(ICombatant attacker, ICombatant victim, int damage, Position? fallsTo = null)
     {
         Attacker = attacker;
         Victim = victim;
         Damage = damage;
+        FallsTo = fallsTo;
     }
 
     public ICombatant Attacker { get; }
@@ -22,6 +23,9 @@ public sealed class DamageContext
 
     /// <summary>The damage to deal; steps may change it (e.g. the cap). 0 is a miss.</summary>
     public int Damage { get; set; }
+
+    /// <summary>The position the hit knocks the victim into, or null when it knocks nobody down.</summary>
+    public Position? FallsTo { get; }
 
     /// <summary>Set by a step that ends the hit: no later step runs.</summary>
     public bool Stopped { get; set; }

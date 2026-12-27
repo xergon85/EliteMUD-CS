@@ -43,7 +43,7 @@ can stop the hit, and steps don't call each other. In order:
   opponent, #62)
 - `NotifyHurt`: `ICombatListener`s (`Hurt`, `Killed`); `MobMemory` (Application/Ai) remembers attackers and forgets
   the dead
-- `CapDamage` (0–500), `LoseHitPoints` (with damage XP), `UpdatePosition`
+- `CapDamage` (0–500), `LoseHitPoints` (with damage XP), `UpdatePosition`, `Fall` (a hit that knocks its victim down)
 - `PositionMessages` (player victims: stunned, incapacitated, mortally wounded to them and the room; "That Really
   did HURT!" and BLEEDING each on its own), `Wimpy` (flees inside the hit; its lines, then a `VictimLooks` message),
   `StopFightingBelowStunned` (the stunned fight on)
@@ -156,7 +156,7 @@ Oct 14 (step 7, with #78):
 ## Related cards
 
 - Combat behavior: #47 alignment rounding, #48 no to-hit roll between players and mobs, #72 mobs have no skills,
-  #74 mob switching, #76 mob wimpy, #77 autoassist, #49 bash doesn't knock a player down, #51 player victims miss
+  #74 mob switching, #76 mob wimpy, #77 autoassist, #51 player victims miss
   skill victim lines, #55 player killing rules, #70 flee escape skill and death traps.
 - Architecture: #59 affects design, #31 spells as composed effects, #71 skills as composed building blocks (design
   #31 and #71 together, after this card), #53 one broadcast helper; from an outside review: #79

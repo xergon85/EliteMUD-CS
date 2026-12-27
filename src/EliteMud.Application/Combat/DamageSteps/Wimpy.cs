@@ -7,7 +7,8 @@ namespace EliteMud.Application.Combat.DamageSteps;
 /// <summary>
 /// A player hurt below their wimpy level flees right away, inside the hit (legacy damage() calls do_flee,
 /// fight.c:995), so the attacker's next attack finds them gone. The flee's lines join the hit's messages, then the
-/// victim sees the room they fled to. Not for hurting yourself (legacy victim != ch).
+/// victim sees the room they fled to. Someone on the ground is told that they can't, and stays. Not for hurting
+/// yourself (legacy victim != ch).
 /// </summary>
 public sealed class Wimpy : IDamageStep
 {
@@ -30,6 +31,12 @@ public sealed class Wimpy : IDamageStep
 
         var messages = context.Messages;
         messages.Add(new SkillMessage(SkillMessageTarget.Victim, "You wimp out, and attempt to flee!", victim));
+
+        if (FleeCommand.WhyNot(victim) is { } reason)
+        {
+            messages.Add(new SkillMessage(SkillMessageTarget.Victim, reason, victim));
+            return;
+        }
 
         var roomId = victim.RoomId;
         var result = _flee.AttemptFlee(victim, roomId);

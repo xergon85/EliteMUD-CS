@@ -166,7 +166,7 @@ public sealed class CombatTickTests : IDisposable
             stats,
             new SkillMessageSender(TestActMessenger.For(_world, connections), connections, look),
             saves,
-            new MobAiService(new MockScriptEngine(), new PathfindingService(), attackRules),
+            new MobAiService(new MockScriptEngine(), new PathfindingService(), attackRules, calculator),
             departures,
             new IdleCharacters(
                 _world, TestActMessenger.For(_world, connections), new SessionCharacterOutput(connections),
