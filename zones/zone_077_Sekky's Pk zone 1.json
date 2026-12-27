@@ -2532,9 +2532,9 @@
           "DamageDice": "25d25+100"
         }
       ],
-      "Skills": [
-        "Skill_322:100"
-      ],
+      "Skills": {
+        "critical-hit": 100
+      },
       "Gold": 0,
       "Experience": 1,
       "DefaultPosition": "Standing",
@@ -2580,9 +2580,9 @@
           "DamageDice": "20d20+100"
         }
       ],
-      "Skills": [
-        "Skill_322:100"
-      ],
+      "Skills": {
+        "critical-hit": 100
+      },
       "Gold": 0,
       "Experience": 1,
       "DefaultPosition": "Standing",
@@ -2628,9 +2628,9 @@
           "DamageDice": "20d20+100"
         }
       ],
-      "Skills": [
-        "Skill_322:100"
-      ],
+      "Skills": {
+        "critical-hit": 100
+      },
       "Gold": 0,
       "Experience": 1,
       "DefaultPosition": "Standing",
@@ -2675,9 +2675,9 @@
           "DamageDice": "25d25+100"
         }
       ],
-      "Skills": [
-        "Skill_322:100"
-      ],
+      "Skills": {
+        "critical-hit": 100
+      },
       "Gold": 0,
       "Experience": 1,
       "DefaultPosition": "Standing",

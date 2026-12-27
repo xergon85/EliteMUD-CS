@@ -1398,7 +1398,6 @@
         "Sanctuary"
       ],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Female",
       "ActionScript": "%%20 emote holds her finger to her pursed lips and hisses, 'Shhhh!'",
@@ -1422,7 +1421,6 @@
         "Sanctuary"
       ],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Female",
       "ActionScript": "%%20 emote flips through the pages of her book.",
@@ -1446,7 +1444,6 @@
         "Sanctuary"
       ],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%%10 giggle;%10 smile;%5 gasp",
@@ -1470,7 +1467,6 @@
         "Sanctuary"
       ],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Female",
       "ActionScript": "%%10 smile;%5 'Can I help you find anything?;%5 'This library has a\nwonderful collection.  We have something for everyone.",
@@ -1494,7 +1490,6 @@
         "Sanctuary"
       ],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Female",
       "ActionScript": "%%10 'Can I help you?",

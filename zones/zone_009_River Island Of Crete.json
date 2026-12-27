@@ -1069,7 +1069,6 @@
         "Light"
       ],
       "Alignment": -100,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": null,
@@ -1093,7 +1092,6 @@
         "Light"
       ],
       "Alignment": -200,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": null,
@@ -1117,7 +1115,6 @@
         "Light"
       ],
       "Alignment": -380,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": null,
@@ -1141,7 +1138,6 @@
         "Light"
       ],
       "Alignment": 100,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": null,
@@ -1165,7 +1161,6 @@
         "Light"
       ],
       "Alignment": -400,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": null,
@@ -1189,7 +1184,6 @@
         "Light"
       ],
       "Alignment": -300,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": null,
@@ -1213,7 +1207,6 @@
         "Light"
       ],
       "Alignment": -300,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": null,
@@ -1255,7 +1248,6 @@
           "DamageDice": "1d20+20"
         }
       ],
-      "Skills": [],
       "Gold": 5000,
       "Experience": 130000,
       "DefaultPosition": "Standing",
@@ -1281,7 +1273,6 @@
         "Light"
       ],
       "Alignment": -300,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Female",
       "ActionScript": null,
@@ -1305,7 +1296,6 @@
         "Light"
       ],
       "Alignment": 350,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": null,
@@ -1329,7 +1319,6 @@
         "Light"
       ],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Neutral",
       "ActionScript": null,

@@ -160,6 +160,36 @@ public sealed class AbilityStoreTests
     }
 
     [Fact]
+    public void Load_FillsAStoreWithWhatIsKnown_AndWhenItImproved()
+    {
+        AbilityId track = new SkillId(333);
+        AbilityId bless = new SpellId(3);
+        var time = new DateTime(2026, 1, 23, 12, 34, 56, DateTimeKind.Utc);
+
+        _abilities.Load([new KnownAbility(track, 75, time), new KnownAbility(bless, 40)]);
+
+        Assert.Equal(75, _abilities.GetProficiency(track));
+        Assert.Equal(40, _abilities.GetProficiency(bless));
+        Assert.Equal([track, bless], _abilities.Proficiencies.Keys);
+        Assert.Equal(time, Assert.Single(_abilities.ImprovedAt).Value);
+    }
+
+    [Fact]
+    public void EachMob_HasAStoreOfItsOwn()
+    {
+        var bash = new SkillId(324);
+        var guard = Mob().Definition with { Skills = [new KnownAbility(bash, 60)] };
+        var first = new MobInstance(1, guard);
+        var second = new MobInstance(2, guard);
+
+        first.SetProficiency(bash, 5);
+
+        Assert.Equal(5, first.GetProficiency(bash));
+        Assert.Equal(60, second.GetProficiency(bash));
+        Assert.Equal(60, new MobInstance(3, guard).GetProficiency(bash));
+    }
+
+    [Fact]
     public void AMob_KnowsEverySpellAndNoSkill_AndNeverImproves()
     {
         ICombatant mob = Mob();

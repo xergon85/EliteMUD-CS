@@ -90,8 +90,8 @@ public sealed class MobAttackTurnTests : IDisposable
     }
 
     /// <summary>
-    /// The real one has circle 20, bite 10 and sting 70, and knows no skills yet (#72). Its bite does 150 and its sting
-    /// 110, and its strength adds 7.
+    /// The real one has circle 20, bite 10 and sting 70. It knows how to circle, but the game doesn't have that yet. Its
+    /// bite does 150 and its sting 110, and its strength adds 7.
     /// </summary>
     [Theory]
     [InlineData(20, "The soulhunter bites you hard. [3843/4000 HP]")]
@@ -212,6 +212,47 @@ public sealed class MobAttackTurnTests : IDisposable
             [bashes ? "An orc easily bashes you! [10]" : "an orc bites you extremely hard. [88/100 HP]"], runa.Lines());
         // A player who is hurt is on their feet again at once, whoever bashed them; the round they lose is the sign
         Assert.Equal(bashes ? CombatConstants.PULSE_VIOLENCE : 0, runa.Context.Player.WaitState);
+    }
+
+    /// <summary>Every real mob with bash in its list, with what its class and its file give it.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task EveryRealMobWithBashInItsList_BashesWithAShield_AndGivesABlowWithout(bool shield)
+    {
+        var game = Game();
+        var runa = Player(game, "Runa", hitPoints: 4000);
+        var definitions = RealWorld.State.MobDefinitions.Values
+            .Where(mob => mob.Attacks.OfType<MobAttack.UseSkill>().Any(attack => attack.Skill == Bash))
+            .ToList();
+        Assert.NotEmpty(definitions);
+
+        foreach (var definition in definitions)
+        {
+            var mob = Enter(definition);
+            if (shield)
+            {
+                mob.Equip(Item("Armor"), EquipmentSlot.Shield);
+            }
+
+            var player = runa.Context.Player;
+            player.HitPoints = 4000;
+            player.WaitState = 0;
+            player.Position = Position.Resting;
+            player.Fighting = mob;
+            mob.Fighting = player;
+            mob.Position = Position.Fighting;
+            var before = definition.Attacks.TakeWhile(attack => attack is not MobAttack.UseSkill { Skill: var skill } || skill != Bash);
+            Draw(before.Sum(attack => attack.Chance) + 1);
+
+            await Round(game);
+
+            var read = runa.Lines();
+            Assert.NotEmpty(read);
+            Assert.True(read.Any(line => line.Contains("bash")) == shield, $"mob {definition.Id}: {string.Join(" | ", read)}");
+            CombatCalculator.StopFighting(mob);
+            _world.Population.Leave(mob);
+        }
     }
 
     // ===== The round after =====

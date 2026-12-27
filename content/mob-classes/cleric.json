@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "id": "cleric",
+  "name": "Cleric",
+  "skills": {
+    "second-attack": "Level3",
+    "third-attack": "Level2",
+    "fourth-attack": "Level",
+    "dodge": "Level2",
+    "parry": "Level",
+    "tumble": "Level",
+    "martial-arts": "Level",
+    "scout": 95,
+    "track": 95
+  }
+}

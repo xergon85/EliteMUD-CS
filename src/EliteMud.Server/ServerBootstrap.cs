@@ -46,6 +46,7 @@ internal static class ServerBootstrap
         IReadOnlyList<ZoneDefinition> zones;
         IReadOnlyList<ContentFinding> loadFindings;
         var byLevel = ContentLoader.MobsByLevel(contentRoot);
+        var mobSkills = ContentLoader.MobSkills(contentRoot);
 
         // Try loading from zone-grouped files first
         var zonesDirectory = Path.Combine(contentRoot, "..", "zones");
@@ -53,11 +54,11 @@ internal static class ServerBootstrap
         {
             Log.LogInformation("Found zone-grouped content in {Path}", zonesDirectory);
             (world, mobs, objects, zones, loadFindings) =
-                ContentLoader.LoadFromZoneFiles(zonesDirectory, byLevel: byLevel);
+                ContentLoader.LoadFromZoneFiles(zonesDirectory, byLevel: byLevel, mobSkills: mobSkills);
 
             if (world is not null)
             {
-                PrintValidationSummary(world, mobs, objects, zones, loadFindings);
+                PrintValidationSummary(world, mobs, objects, zones, [.. mobSkills.Findings, .. loadFindings]);
                 return CreateServerFromContent(port, world, mobs, objects, zones, contentRoot, configure);
             }
         }
@@ -75,10 +76,10 @@ internal static class ServerBootstrap
             Log.LogInformation("Loaded {Count} rooms from {Path}.", world.Rooms.Count, contentRoot);
         }
 
-        (mobs, var mobFindings) = ContentLoader.LoadMobs(contentRoot, byLevel);
+        (mobs, var mobFindings) = ContentLoader.LoadMobs(contentRoot, byLevel, mobSkills);
         (objects, var objectFindings) = ContentLoader.LoadObjects(contentRoot);
         zones = ContentLoader.LoadZones(contentRoot);
-        loadFindings = [.. mobFindings, .. objectFindings];
+        loadFindings = [.. mobSkills.Findings, .. mobFindings, .. objectFindings];
         foreach (var line in ContentValidationReport.Details(loadFindings))
         {
             Log.LogWarning("Mistake in the content: {Finding}", line);
@@ -341,11 +342,16 @@ internal static class ServerBootstrap
     internal static int ValidateContent(string contentRoot, TextWriter output)
     {
         var zonesDirectory = Path.Combine(contentRoot, "..", "zones");
-        var (world, mobs, objects, zones, loadFindings) =
-            ContentLoader.LoadFromZoneFiles(zonesDirectory, byLevel: ContentLoader.MobsByLevel(contentRoot));
+        var mobSkills = ContentLoader.MobSkills(contentRoot);
+        var (world, mobs, objects, zones, loadFindings) = ContentLoader.LoadFromZoneFiles(
+            zonesDirectory, byLevel: ContentLoader.MobsByLevel(contentRoot), mobSkills: mobSkills);
         var findings = world is null
-            ? [new ContentFinding(ContentSeverity.Error, "No world content", zonesDirectory, "no grouped zone files")]
-            : Validate(world, mobs, objects, zones, loadFindings, contentRoot).ToList();
+            ?
+            [
+                new ContentFinding(ContentSeverity.Error, "No world content", zonesDirectory, "no grouped zone files"),
+                .. mobSkills.Findings
+            ]
+            : Validate(world, mobs, objects, zones, [.. mobSkills.Findings, .. loadFindings], contentRoot).ToList();
 
         // A bad skill document doesn't hide other skill or spell findings.
         var rules = BuildRules(contentRoot);

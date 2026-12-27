@@ -165,18 +165,18 @@ public class LegacyImporterTests
             Assert.True(attacks[1].TryGetProperty("Chance", out var attackChance2) && attackChance2.GetInt32() == 75);
             Assert.True(attacks[1].TryGetProperty("DamageDice", out var attackDice2) && attackDice2.GetString() == "1d2+0");
 
-            Assert.True(simpleMob.TryGetProperty("Skills", out var skills) && skills.GetArrayLength() == 5);
-            Assert.True(skills[0].GetString() == "Skill_304:60");
-            Assert.True(skills[1].GetString() == "Skill_305:40");
-            Assert.Equal("Skill_326:61", skills[2].GetString());
-            Assert.Equal("Skill_327:72", skills[3].GetString());
-            Assert.Equal("Skill_328:83", skills[4].GetString());
+            Assert.Equal(
+                [("second-attack", 60), ("cook", 40), ("third-attack", 61), ("fourth-attack", 72), ("parry", 83)],
+                simpleMob.GetProperty("Skills").EnumerateObject().Select(skill => (skill.Name, skill.Value.GetInt32())));
 
-            var definition = Assert.Single(EliteMud.Server.ContentLoader.LoadMobs(outputRoot).Mobs, mob => mob.Id == 1);
+            var known = EliteMud.Server.ContentLoader.MobSkills(
+                Path.Combine(Server.RealWorld.RepositoryRoot, "content"));
+            var definition = Assert.Single(
+                EliteMud.Server.ContentLoader.LoadMobs(outputRoot, mobSkills: known).Mobs, mob => mob.Id == 1);
             var instance = new EliteMud.Application.World.MobInstance(1, definition);
-            Assert.Equal(0, instance.GetSkill(new EliteMud.Game.SkillId(326)));
-            Assert.Equal(0, instance.GetSkill(new EliteMud.Game.SkillId(327)));
-            Assert.Equal(0, instance.GetSkill(new EliteMud.Game.SkillId(328)));
+            Assert.Equal(61, instance.GetSkill(new EliteMud.Game.SkillId(326)));
+            Assert.Equal(72, instance.GetSkill(new EliteMud.Game.SkillId(327)));
+            Assert.Equal(83, instance.GetSkill(new EliteMud.Game.SkillId(328)));
 
             Assert.False(simpleMob.TryGetProperty("Saves", out _));
             Assert.True(simpleMob.TryGetProperty("Resists", out var resists) && resists.GetArrayLength() == 2);
@@ -199,8 +199,8 @@ public class LegacyImporterTests
             Assert.True(legacyAttacks[0].TryGetProperty("Chance", out var legacyChance) && legacyChance.GetInt32() == 80);
             Assert.True(legacyAttacks[0].TryGetProperty("DamageDice", out var legacyDice) && legacyDice.GetString() == "2d1+0");
 
-            Assert.True(legacyMob.TryGetProperty("Skills", out var legacySkills) && legacySkills.GetArrayLength() == 1);
-            Assert.True(legacySkills[0].GetString() == "Skill_310:55");
+            var legacySkill = Assert.Single(legacyMob.GetProperty("Skills").EnumerateObject().ToList());
+            Assert.Equal(("climb", 55), (legacySkill.Name, legacySkill.Value.GetInt32()));
 
             Assert.False(legacyMob.TryGetProperty("Saves", out _));
             Assert.True(legacyMob.TryGetProperty("Resists", out var legacyResists) && legacyResists.GetArrayLength() == 1);
@@ -213,7 +213,7 @@ public class LegacyImporterTests
             Assert.True(autoMob.TryGetProperty("DefaultPosition", out var autoPosition) && autoPosition.GetString() == "Standing");
             // The rest comes from its level when it is loaded, so the import doesn't write it
             Assert.All(
-                new[] { "Stats", "Resources", "Combat", "Attacks", "Gold", "Experience" },
+                new[] { "Stats", "Resources", "Combat", "Attacks", "Skills", "Gold", "Experience" },
                 field => Assert.False(autoMob.TryGetProperty(field, out _), field));
         }
         finally

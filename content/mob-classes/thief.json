@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "id": "thief",
+  "name": "Thief",
+  "skills": {
+    "second-attack": "Level",
+    "circle-around": "Level",
+    "scout": 95,
+    "track": 95
+  }
+}

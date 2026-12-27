@@ -70,6 +70,11 @@ public sealed class SkillAvailabilityTests : IDisposable
         await game.Type(connection, "track guard");
         Assert.Equal(["The track skill isn't available right now."], connection.Lines());
 
+        // Parrying takes a shield
+        hero.Equip(
+            new ObjectInstance(1, new ObjectDefinition(
+                1, "shield", "a shield", "A shield is here.", "Desc", "Armor", ["Take", "Shield"], [], null, [], 1, 10, [])),
+            EquipmentSlot.Shield);
         var defense = game.Service<CombatCalculator>().DefendAgainstMelee(hero, 5);
         Assert.False(defense.Dodged);
         Assert.Equal("You parry the attack with your shield!", defense.Message);

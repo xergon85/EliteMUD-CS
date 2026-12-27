@@ -216,8 +216,7 @@ public class CombatCalculator
     /// <summary>
     /// The victim's side of a melee hit (legacy hit(), before damage()): dodge or parry. The damage comes from the
     /// melee roll, the position multiplier included. Changes no hit points; the result is the damage to deal. A
-    /// player or a mob: a mob dodges and parries with its skills like anyone (decision 1 of #42; mobs have none yet,
-    /// #72).
+    /// player or a mob: a mob dodges and parries with its skills like anyone (decision 1 of #42).
     /// </summary>
     public DamageResult DefendAgainstMelee(ICombatant victim, int damage)
     {
@@ -225,7 +224,7 @@ public class CombatCalculator
         // Legacy: fight.c:1543-1551 (dodge), fight.c:1523-1535 (parry)
         var dodgeResult = _dodgeSkill?.TryActivate(victim, damage) ?? new PassiveSkillResult(false, damage, null);
         bool dodged = dodgeResult.Activated;
-        string? defenseMessage = dodgeResult.Message;
+        var messages = dodgeResult.Messages;
         
         if (dodged)
         {
@@ -243,7 +242,7 @@ public class CombatCalculator
             if (parried)
             {
                 damage = parryResult.ModifiedValue;
-                defenseMessage = parryResult.Message;
+                messages = parryResult.Messages;
                 
                 // Improve skill on successful parry
                 victim.TryImprove(_parrySkill!.SkillId);
@@ -254,7 +253,7 @@ public class CombatCalculator
         damage = Math.Min(damage, 500);
         damage = Math.Max(damage, 0);
 
-        return new DamageResult(damage, dodged, defenseMessage);
+        return new DamageResult(damage, dodged, messages);
     }
 
     /// <summary>
@@ -339,7 +338,12 @@ public class CombatCalculator
 /// <summary>
 /// Result of applying damage (includes dodge check).
 /// </summary>
-public sealed record DamageResult(int Damage, bool Dodged, string? Message);
+/// <param name="Messages">What is read about the dodge or the parry; null when there was neither</param>
+public sealed record DamageResult(int Damage, bool Dodged, DefenseMessages? Messages)
+{
+    /// <summary>What the one who defended reads.</summary>
+    public string? Message => Messages?.ToDefender;
+}
 
 /// <summary>
 /// Message perspective for combat messages.

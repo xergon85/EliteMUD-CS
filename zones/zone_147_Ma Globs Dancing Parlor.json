@@ -6608,9 +6608,9 @@
           "DamageDice": "1d23+24"
         }
       ],
-      "Skills": [
-        "Skill_363:100"
-      ],
+      "Skills": {
+        "unfair-fight": 100
+      },
       "Gold": 2002,
       "Experience": 264417,
       "DefaultPosition": "Standing",
@@ -6657,11 +6657,11 @@
           "DamageDice": "1d26+27"
         }
       ],
-      "Skills": [
-        "Skill_373:100",
-        "Skill_339:100",
-        "Skill_325:100"
-      ],
+      "Skills": {
+        "pugilism": 100,
+        "blindfight": 100,
+        "rescue": 100
+      },
       "Gold": 704,
       "Experience": 319832,
       "DefaultPosition": "Standing",
@@ -6714,11 +6714,11 @@
           "DamageDice": "1d0+75"
         }
       ],
-      "Skills": [
-        "Skill_373:100",
-        "Skill_339:100",
-        "Skill_325:100"
-      ],
+      "Skills": {
+        "pugilism": 100,
+        "blindfight": 100,
+        "rescue": 100
+      },
       "Gold": 2500,
       "Experience": 297665,
       "DefaultPosition": "Resting",
@@ -6773,14 +6773,14 @@
           "DamageDice": "1d0+80"
         }
       ],
-      "Skills": [
-        "Skill_373:100",
-        "Skill_339:100",
-        "Skill_325:100",
-        "Skill_324:100",
-        "Skill_328:100",
-        "Skill_338:100"
-      ],
+      "Skills": {
+        "pugilism": 100,
+        "blindfight": 100,
+        "rescue": 100,
+        "bash": 100,
+        "parry": 100,
+        "tumble": 100
+      },
       "Resists": [
         {
           "Type": "CircleAround",
@@ -6849,12 +6849,12 @@
           "DamageDice": "1d0+95"
         }
       ],
-      "Skills": [
-        "Skill_373:100",
-        "Skill_339:100",
-        "Skill_325:100",
-        "Skill_345:50"
-      ],
+      "Skills": {
+        "pugilism": 100,
+        "blindfight": 100,
+        "rescue": 100,
+        "disarm-foe": 50
+      },
       "Gold": 2704,
       "Experience": 319832,
       "DefaultPosition": "Standing",
@@ -6902,11 +6902,11 @@
           "DamageDice": "1d23+14"
         }
       ],
-      "Skills": [
-        "Skill_345:60",
-        "Skill_338:50",
-        "Skill_318:70"
-      ],
+      "Skills": {
+        "disarm-foe": 60,
+        "tumble": 50,
+        "dodge": 70
+      },
       "Resists": [
         {
           "Type": "CircleAround",
@@ -6974,7 +6974,6 @@
           "DamageDice": "2d0+80"
         }
       ],
-      "Skills": [],
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -7044,14 +7043,14 @@
           "DamageDice": "2d10+10"
         }
       ],
-      "Skills": [
-        "Skill_318:100",
-        "Skill_317:100",
-        "Skill_321:60",
-        "Skill_363:100",
-        "Skill_338:100",
-        "Skill_373:60"
-      ],
+      "Skills": {
+        "dodge": 100,
+        "dual-wield": 100,
+        "martial-arts": 60,
+        "unfair-fight": 100,
+        "tumble": 100,
+        "pugilism": 60
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -7112,7 +7111,6 @@
           "DamageDice": "1d24+25"
         }
       ],
-      "Skills": [],
       "Gold": 401,
       "Experience": 286581,
       "DefaultPosition": "Standing",
@@ -7172,7 +7170,6 @@
           "DamageDice": "2d0+60"
         }
       ],
-      "Skills": [],
       "Gold": 1,
       "Experience": 308749,
       "DefaultPosition": "Standing",
@@ -7228,7 +7225,6 @@
           "DamageDice": "2d0+90"
         }
       ],
-      "Skills": [],
       "Gold": 2500,
       "Experience": 264417,
       "DefaultPosition": "Standing",
@@ -7292,9 +7288,9 @@
           "DamageDice": "2d0+80"
         }
       ],
-      "Skills": [
-        "Skill_324:100"
-      ],
+      "Skills": {
+        "bash": 100
+      },
       "Gold": 3025,
       "Experience": 351499,
       "DefaultPosition": "Standing",
@@ -7350,9 +7346,9 @@
           "DamageDice": "2d0+90"
         }
       ],
-      "Skills": [
-        "Skill_318:100"
-      ],
+      "Skills": {
+        "dodge": 100
+      },
       "Gold": 5809,
       "Experience": 330916,
       "DefaultPosition": "Standing",
@@ -7396,9 +7392,9 @@
           "DamageDice": "1d24+25"
         }
       ],
-      "Skills": [
-        "Skill_329:75"
-      ],
+      "Skills": {
+        "berzerk": 75
+      },
       "Gold": 1,
       "Experience": 286581,
       "DefaultPosition": "Sitting",
@@ -7453,9 +7449,9 @@
           "DamageDice": "2d0+90"
         }
       ],
-      "Skills": [
-        "Skill_321:100"
-      ],
+      "Skills": {
+        "martial-arts": 100
+      },
       "Gold": 5433,
       "Experience": 330916,
       "DefaultPosition": "Sitting",
@@ -7498,7 +7494,6 @@
           "DamageDice": "1d25+26"
         }
       ],
-      "Skills": [],
       "Gold": 601,
       "Experience": 308749,
       "DefaultPosition": "Standing",
@@ -7546,7 +7541,6 @@
           "DamageDice": "2d0+100"
         }
       ],
-      "Skills": [],
       "Gold": 2209,
       "Experience": 264417,
       "DefaultPosition": "Standing",
@@ -7604,11 +7598,11 @@
           "DamageDice": "2d0+100"
         }
       ],
-      "Skills": [
-        "Skill_319:100",
-        "Skill_318:100",
-        "Skill_331:100"
-      ],
+      "Skills": {
+        "throw": 100,
+        "dodge": 100,
+        "poison-blade": 100
+      },
       "Gold": 2500,
       "Experience": 297665,
       "DefaultPosition": "Standing",
@@ -7665,9 +7659,9 @@
           "DamageDice": "1d0+80"
         }
       ],
-      "Skills": [
-        "Skill_313:20"
-      ],
+      "Skills": {
+        "hide": 20
+      },
       "Gold": 500,
       "Experience": 297665,
       "DefaultPosition": "Sitting",
@@ -7714,12 +7708,12 @@
           "DamageDice": "1d26+27"
         }
       ],
-      "Skills": [
-        "Skill_323:100",
-        "Skill_373:100",
-        "Skill_339:100",
-        "Skill_325:100"
-      ],
+      "Skills": {
+        "kick": 100,
+        "pugilism": 100,
+        "blindfight": 100,
+        "rescue": 100
+      },
       "Gold": 2704,
       "Experience": 319832,
       "DefaultPosition": "Standing",
@@ -7809,10 +7803,10 @@
           "DamageDice": "1d0+90"
         }
       ],
-      "Skills": [
-        "Skill_329:70",
-        "Skill_321:100"
-      ],
+      "Skills": {
+        "berzerk": 70,
+        "martial-arts": 100
+      },
       "Gold": 8209,
       "Experience": 330916,
       "DefaultPosition": "Standing",
@@ -7860,10 +7854,10 @@
           "DamageDice": "1d0+75"
         }
       ],
-      "Skills": [
-        "Skill_329:70",
-        "Skill_321:100"
-      ],
+      "Skills": {
+        "berzerk": 70,
+        "martial-arts": 100
+      },
       "Gold": 2500,
       "Experience": 297665,
       "DefaultPosition": "Standing",
@@ -7911,9 +7905,9 @@
           "DamageDice": "1d0+60"
         }
       ],
-      "Skills": [
-        "Skill_328:100"
-      ],
+      "Skills": {
+        "parry": 100
+      },
       "Gold": 2500,
       "Experience": 297665,
       "DefaultPosition": "Standing",
@@ -7956,7 +7950,6 @@
           "DamageDice": "1d26+27"
         }
       ],
-      "Skills": [],
       "Gold": 2704,
       "Experience": 319832,
       "DefaultPosition": "Standing",
@@ -8018,9 +8011,9 @@
           "DamageDice": "2d0+100"
         }
       ],
-      "Skills": [
-        "Skill_317:100"
-      ],
+      "Skills": {
+        "dual-wield": 100
+      },
       "Gold": 2704,
       "Experience": 319832,
       "DefaultPosition": "Standing",
@@ -8065,7 +8058,6 @@
           "DamageDice": "1d26+27"
         }
       ],
-      "Skills": [],
       "Gold": 2704,
       "Experience": 319832,
       "DefaultPosition": "Standing",
@@ -8120,9 +8112,9 @@
           "DamageDice": "1d0+80"
         }
       ],
-      "Skills": [
-        "Skill_363:100"
-      ],
+      "Skills": {
+        "unfair-fight": 100
+      },
       "Gold": 3025,
       "Experience": 351499,
       "DefaultPosition": "Standing",
@@ -8165,7 +8157,6 @@
           "DamageDice": "1d23+24"
         }
       ],
-      "Skills": [],
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -8233,7 +8224,6 @@
           "DamageDice": "1d0+100"
         }
       ],
-      "Skills": [],
       "Gold": 500,
       "Experience": 297665,
       "DefaultPosition": "Standing",
@@ -8278,12 +8268,12 @@
           "DamageDice": "1d26+27"
         }
       ],
-      "Skills": [
-        "Skill_317:100",
-        "Skill_323:50",
-        "Skill_324:50",
-        "Skill_345:60"
-      ],
+      "Skills": {
+        "dual-wield": 100,
+        "kick": 50,
+        "bash": 50,
+        "disarm-foe": 60
+      },
       "Gold": 5704,
       "Experience": 319832,
       "DefaultPosition": "Resting",
@@ -8327,10 +8317,10 @@
           "DamageDice": "1d25+26"
         }
       ],
-      "Skills": [
-        "Skill_318:100",
-        "Skill_338:100"
-      ],
+      "Skills": {
+        "dodge": 100,
+        "tumble": 100
+      },
       "Gold": 201,
       "Experience": 308749,
       "DefaultPosition": "Standing",
@@ -8380,9 +8370,9 @@
           "DamageDice": "2d0+80"
         }
       ],
-      "Skills": [
-        "Skill_325:100"
-      ],
+      "Skills": {
+        "rescue": 100
+      },
       "Gold": 2025,
       "Experience": 242250,
       "DefaultPosition": "Sitting",
@@ -8432,10 +8422,10 @@
           "DamageDice": "2d0+90"
         }
       ],
-      "Skills": [
-        "Skill_325:100",
-        "Skill_329:100"
-      ],
+      "Skills": {
+        "rescue": 100,
+        "berzerk": 100
+      },
       "Gold": 2025,
       "Experience": 242250,
       "DefaultPosition": "Sitting",
@@ -8478,7 +8468,6 @@
           "DamageDice": "1d25+26"
         }
       ],
-      "Skills": [],
       "Gold": 3500,
       "Experience": 297665,
       "DefaultPosition": "Sitting",
@@ -8521,7 +8510,6 @@
           "DamageDice": "1d25+26"
         }
       ],
-      "Skills": [],
       "Gold": 500,
       "Experience": 297665,
       "DefaultPosition": "Sitting",
@@ -8570,9 +8558,9 @@
           "DamageDice": "1d0+95"
         }
       ],
-      "Skills": [
-        "Skill_363:100"
-      ],
+      "Skills": {
+        "unfair-fight": 100
+      },
       "Gold": 2025,
       "Experience": 242250,
       "DefaultPosition": "Standing",
@@ -8623,9 +8611,9 @@
           "DamageDice": "2d0+80"
         }
       ],
-      "Skills": [
-        "Skill_345:20"
-      ],
+      "Skills": {
+        "disarm-foe": 20
+      },
       "Gold": 2936,
       "Experience": 231166,
       "DefaultPosition": "Standing",
@@ -8669,11 +8657,11 @@
           "DamageDice": "1d24+25"
         }
       ],
-      "Skills": [
-        "Skill_318:100",
-        "Skill_328:100",
-        "Skill_338:100"
-      ],
+      "Skills": {
+        "dodge": 100,
+        "parry": 100,
+        "tumble": 100
+      },
       "Gold": 304,
       "Experience": 275500,
       "DefaultPosition": "Standing",
@@ -8718,11 +8706,11 @@
           "DamageDice": "1d26+27"
         }
       ],
-      "Skills": [
-        "Skill_318:100",
-        "Skill_328:100",
-        "Skill_338:100"
-      ],
+      "Skills": {
+        "dodge": 100,
+        "parry": 100,
+        "tumble": 100
+      },
       "Gold": 2704,
       "Experience": 319832,
       "DefaultPosition": "Standing",
@@ -8770,9 +8758,9 @@
           "DamageDice": "2d0+90"
         }
       ],
-      "Skills": [
-        "Skill_329:100"
-      ],
+      "Skills": {
+        "berzerk": 100
+      },
       "Gold": 2500,
       "Experience": 297665,
       "DefaultPosition": "Standing",
@@ -8826,7 +8814,6 @@
           "DamageDice": "2d0+70"
         }
       ],
-      "Skills": [],
       "Gold": 2704,
       "Experience": 319832,
       "DefaultPosition": "Standing",
@@ -8880,7 +8867,6 @@
           "DamageDice": "2d0+80"
         }
       ],
-      "Skills": [],
       "Gold": 2704,
       "Experience": 319832,
       "DefaultPosition": "Standing",
@@ -8928,10 +8914,10 @@
           "DamageDice": "2d0+100"
         }
       ],
-      "Skills": [
-        "Skill_321:50",
-        "Skill_323:50"
-      ],
+      "Skills": {
+        "martial-arts": 50,
+        "kick": 50
+      },
       "Gold": 304,
       "Experience": 275500,
       "DefaultPosition": "Standing",
@@ -8981,9 +8967,9 @@
           "DamageDice": "2d0+90"
         }
       ],
-      "Skills": [
-        "Skill_317:100"
-      ],
+      "Skills": {
+        "dual-wield": 100
+      },
       "Gold": 25,
       "Experience": 351499,
       "DefaultPosition": "Standing",
@@ -9039,9 +9025,9 @@
           "DamageDice": "1d0+90"
         }
       ],
-      "Skills": [
-        "Skill_365:50"
-      ],
+      "Skills": {
+        "extra-damage": 50
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -9104,7 +9090,6 @@
           "DamageDice": "1d24+15"
         }
       ],
-      "Skills": [],
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -9184,7 +9169,6 @@
           "DamageDice": "2d0+100"
         }
       ],
-      "Skills": [],
       "Gold": 2809,
       "Experience": 330916,
       "DefaultPosition": "Standing",
@@ -9250,7 +9234,6 @@
           "DamageDice": "2d0+100"
         }
       ],
-      "Skills": [],
       "Gold": 5249,
       "Experience": 370500,
       "DefaultPosition": "Standing",
@@ -9307,9 +9290,9 @@
           "DamageDice": "2d0+100"
         }
       ],
-      "Skills": [
-        "Skill_363:100"
-      ],
+      "Skills": {
+        "unfair-fight": 100
+      },
       "Gold": 136,
       "Experience": 361000,
       "DefaultPosition": "Standing",
@@ -9355,10 +9338,10 @@
           "DamageDice": "1d26+27"
         }
       ],
-      "Skills": [
-        "Skill_325:70",
-        "Skill_345:25"
-      ],
+      "Skills": {
+        "rescue": 70,
+        "disarm-foe": 25
+      },
       "Gold": 2809,
       "Experience": 330916,
       "DefaultPosition": "Standing",
@@ -9403,10 +9386,10 @@
           "DamageDice": "1d25+26"
         }
       ],
-      "Skills": [
-        "Skill_373:100",
-        "Skill_324:70"
-      ],
+      "Skills": {
+        "pugilism": 100,
+        "bash": 70
+      },
       "Gold": 601,
       "Experience": 308749,
       "DefaultPosition": "Standing",
@@ -9457,7 +9440,6 @@
           "DamageDice": "1d0+80"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 319832,
       "DefaultPosition": "Standing",
@@ -9506,9 +9488,9 @@
           "DamageDice": "1d0+100"
         }
       ],
-      "Skills": [
-        "Skill_373:100"
-      ],
+      "Skills": {
+        "pugilism": 100
+      },
       "Gold": 2704,
       "Experience": 319832,
       "DefaultPosition": "Standing",
@@ -9564,9 +9546,9 @@
           "DamageDice": "2d0+100"
         }
       ],
-      "Skills": [
-        "Skill_331:100"
-      ],
+      "Skills": {
+        "poison-blade": 100
+      },
       "Gold": 0,
       "Experience": 330916,
       "DefaultPosition": "Standing",
@@ -9625,9 +9607,9 @@
           "DamageDice": "2d0+100"
         }
       ],
-      "Skills": [
-        "Skill_363:100"
-      ],
+      "Skills": {
+        "unfair-fight": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -9700,9 +9682,9 @@
           "DamageDice": "1d0+100"
         }
       ],
-      "Skills": [
-        "Skill_331:100"
-      ],
+      "Skills": {
+        "poison-blade": 100
+      },
       "Gold": 64,
       "Experience": 379999,
       "DefaultPosition": "Standing",
@@ -9751,7 +9733,6 @@
           "DamageDice": "2d0+100"
         }
       ],
-      "Skills": [],
       "Gold": 2500,
       "Experience": 297665,
       "DefaultPosition": "Resting",
@@ -9798,11 +9779,11 @@
           "DamageDice": "1d26+27"
         }
       ],
-      "Skills": [
-        "Skill_373:100",
-        "Skill_339:100",
-        "Skill_325:100"
-      ],
+      "Skills": {
+        "pugilism": 100,
+        "blindfight": 100,
+        "rescue": 100
+      },
       "Gold": 2704,
       "Experience": 319832,
       "DefaultPosition": "Resting",
@@ -9880,11 +9861,11 @@
           "DamageDice": "1d0+100"
         }
       ],
-      "Skills": [
-        "Skill_317:100",
-        "Skill_318:100",
-        "Skill_363:100"
-      ],
+      "Skills": {
+        "dual-wield": 100,
+        "dodge": 100,
+        "unfair-fight": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -9973,7 +9954,6 @@
           "DamageDice": "2d0+80"
         }
       ],
-      "Skills": [],
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -10105,15 +10085,15 @@
           "DamageDice": "1d0+100"
         }
       ],
-      "Skills": [
-        "Skill_317:100",
-        "Skill_318:100",
-        "Skill_338:100",
-        "Skill_363:100",
-        "Skill_331:100",
-        "Skill_328:100",
-        "Skill_373:100"
-      ],
+      "Skills": {
+        "dual-wield": 100,
+        "dodge": 100,
+        "tumble": 100,
+        "unfair-fight": 100,
+        "poison-blade": 100,
+        "parry": 100,
+        "pugilism": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -10204,12 +10184,12 @@
           "DamageDice": "1d27+28"
         }
       ],
-      "Skills": [
-        "Skill_324:100",
-        "Skill_373:100",
-        "Skill_339:100",
-        "Skill_325:100"
-      ],
+      "Skills": {
+        "bash": 100,
+        "pugilism": 100,
+        "blindfight": 100,
+        "rescue": 100
+      },
       "Gold": 3000,
       "Experience": 408499,
       "DefaultPosition": "Standing",
@@ -10267,9 +10247,9 @@
           "DamageDice": "2d0+80"
         }
       ],
-      "Skills": [
-        "Skill_363:100"
-      ],
+      "Skills": {
+        "unfair-fight": 100
+      },
       "Gold": 0,
       "Experience": 319832,
       "DefaultPosition": "Standing",
@@ -10314,9 +10294,9 @@
           "DamageDice": "1d25+26"
         }
       ],
-      "Skills": [
-        "Skill_373:80"
-      ],
+      "Skills": {
+        "pugilism": 80
+      },
       "Gold": 1250,
       "Experience": 297665,
       "DefaultPosition": "Sitting",
@@ -10365,11 +10345,11 @@
           "DamageDice": "1d27+28"
         }
       ],
-      "Skills": [
-        "Skill_373:100",
-        "Skill_339:100",
-        "Skill_325:100"
-      ],
+      "Skills": {
+        "pugilism": 100,
+        "blindfight": 100,
+        "rescue": 100
+      },
       "Gold": 3000,
       "Experience": 408499,
       "DefaultPosition": "Standing",
@@ -10424,7 +10404,6 @@
           "DamageDice": "3d25+15"
         }
       ],
-      "Skills": [],
       "Gold": 25000,
       "Experience": 297665,
       "DefaultPosition": "Standing",
@@ -10470,12 +10449,12 @@
           "DamageDice": "1d26+27"
         }
       ],
-      "Skills": [
-        "Skill_345:20",
-        "Skill_317:100",
-        "Skill_321:60",
-        "Skill_373:60"
-      ],
+      "Skills": {
+        "disarm-foe": 20,
+        "dual-wield": 100,
+        "martial-arts": 60,
+        "pugilism": 60
+      },
       "Gold": 5809,
       "Experience": 330916,
       "DefaultPosition": "Standing",
@@ -10521,12 +10500,12 @@
           "DamageDice": "1d26+27"
         }
       ],
-      "Skills": [
-        "Skill_345:20",
-        "Skill_317:100",
-        "Skill_321:60",
-        "Skill_373:60"
-      ],
+      "Skills": {
+        "disarm-foe": 20,
+        "dual-wield": 100,
+        "martial-arts": 60,
+        "pugilism": 60
+      },
       "Gold": 5809,
       "Experience": 330916,
       "DefaultPosition": "Standing",
@@ -10572,12 +10551,12 @@
           "DamageDice": "1d26+27"
         }
       ],
-      "Skills": [
-        "Skill_345:20",
-        "Skill_317:100",
-        "Skill_321:60",
-        "Skill_373:60"
-      ],
+      "Skills": {
+        "disarm-foe": 20,
+        "dual-wield": 100,
+        "martial-arts": 60,
+        "pugilism": 60
+      },
       "Gold": 5809,
       "Experience": 330916,
       "DefaultPosition": "Standing",

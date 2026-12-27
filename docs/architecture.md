@@ -103,6 +103,7 @@ action. A caller should get the reason for refusal without repeating the rule.
 | Another [damage type](intents/51-damage-type.md) | One line in `DamageType`: its name, its words and what it can do | The fight's messages, the loaders, the validation and the tests |
 | Another [mob](intents/52-mob-by-level.md) | Its name, its level and what is special about it | `MobByLevel`, which gives every mob the rest, and both loaders |
 | Another [skill usable as an attack](intents/53-mob-attacks.md) | A class that is an `IAttackSkill`: its number, why someone can't use it, and what it does | `AttackTurn`, `CombatRound`, the registration and the loaders; a player's command can use the same class |
+| Another [mob class](intents/54-mob-skills.md), or a change to one | A file under `content/mob-classes/` with its skills | The mobs, both loaders, the store and the fight |
 | Another rule for every attack | An `IAttackRule` and its place in the ordered list | Individual skills, spells and mob callers |
 | Another content type in its own folder | Its folder and a reader for its documents | `ContentDiscovery` and the other readers |
 
@@ -289,9 +290,12 @@ may not define both. An empty `AbilityId` is refused.
 Only two places ask which kind an ability is: `CharacterMapper`, since a saved row says its
 kind, and `MobInstance`, since a mob knows every spell at 100%.
 `AbilityStoreRuleTests` fails if another does, or if a character gets a skill or spell
-version of these methods again. A mob's skills are in a store like a player's, which stays
-empty until mobs get skills by their class
-([#72](https://github.com/xergon85/EliteMUD-CS/issues/72)).
+version of these methods again.
+
+Players and mobs fill their store through the same method, `AbilityStore.Load`, as they enter
+the world. Only the source differs: a player's skills come from the database, which holds what
+has happened to them, and a mob's from the content, its class (`content/mob-classes/`) and its
+own file ([a mob's skills](intents/54-mob-skills.md)).
 
 The database keeps the store as one row per ability, `CharacterAbilities`
 ([ability rows](intents/41-ability-rows.md)). The database refuses a bad row, so loading has

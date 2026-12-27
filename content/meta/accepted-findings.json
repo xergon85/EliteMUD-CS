@@ -207,6 +207,12 @@
       "reason": "Legacy APPLY_CHAR_WEIGHT changes the wearer's weight (handler.c:150); the port has no character weight yet, so it does nothing, as before."
     },
 
+    // ===== Mob classes (docs/intents/54-mob-skills.md) =====
+    {
+      "category": "Unknown mob class", "location": "zones/zone_099_Three of Swords.json, mob 9903 (", "message": "'Class_7'",
+      "reason": "The horse has class 7 in the legacy file, and mobs have only 0 to 4 there. It gets the skills of a normal mob."
+    },
+
     // ===== Groups =====
     {
       "category": "Exit leads nowhere", "location": "", "message": "",

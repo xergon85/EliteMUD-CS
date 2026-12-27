@@ -3170,7 +3170,6 @@
           "DamageDice": "3d6+8"
         }
       ],
-      "Skills": [],
       "Gold": 500,
       "Experience": 100000,
       "DefaultPosition": "Standing",
@@ -3215,7 +3214,6 @@
           "DamageDice": "3d6+10"
         }
       ],
-      "Skills": [],
       "Gold": 700,
       "Experience": 125000,
       "DefaultPosition": "Standing",
@@ -3262,7 +3260,6 @@
           "DamageDice": "3d8+8"
         }
       ],
-      "Skills": [],
       "Gold": 600,
       "Experience": 142000,
       "DefaultPosition": "Standing",
@@ -3306,7 +3303,6 @@
           "DamageDice": "3d5+2"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 20000,
       "DefaultPosition": "Standing",
@@ -3353,7 +3349,6 @@
           "DamageDice": "3d10+15"
         }
       ],
-      "Skills": [],
       "Gold": 10000,
       "Experience": 300000,
       "DefaultPosition": "Standing",
@@ -3397,7 +3392,6 @@
           "DamageDice": "3d10+10"
         }
       ],
-      "Skills": [],
       "Gold": 2000,
       "Experience": 200000,
       "DefaultPosition": "Standing",
@@ -3444,7 +3438,6 @@
           "DamageDice": "3d15+15"
         }
       ],
-      "Skills": [],
       "Gold": 10000,
       "Experience": 300000,
       "DefaultPosition": "Standing",
@@ -3491,7 +3484,6 @@
           "DamageDice": "3d8+6"
         }
       ],
-      "Skills": [],
       "Gold": 600,
       "Experience": 110000,
       "DefaultPosition": "Standing",
@@ -3541,7 +3533,6 @@
           "DamageDice": "3d10+10"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 150000,
       "DefaultPosition": "Standing",
@@ -3610,7 +3601,6 @@
           "DamageDice": "2d0+90"
         }
       ],
-      "Skills": [],
       "Gold": 10000,
       "Experience": 250000,
       "DefaultPosition": "Standing",
@@ -3655,7 +3645,6 @@
           "DamageDice": "3d8+10"
         }
       ],
-      "Skills": [],
       "Gold": 1000,
       "Experience": 180000,
       "DefaultPosition": "Standing",
@@ -3702,7 +3691,6 @@
           "DamageDice": "3d8+8"
         }
       ],
-      "Skills": [],
       "Gold": 700,
       "Experience": 125000,
       "DefaultPosition": "Standing",
@@ -3746,7 +3734,6 @@
           "DamageDice": "3d8+6"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 116000,
       "DefaultPosition": "Standing",

@@ -7293,10 +7293,8 @@
           "DamageDice": "10d10+100"
         },
         {
-          "Type": "Attack_322",
-          "DamageType": 0,
-          "Chance": 5,
-          "DamageDice": "0d0+0"
+          "Skill": "critical-hit",
+          "Chance": 5
         },
         {
           "Type": "Attack_56",
@@ -7305,7 +7303,6 @@
           "DamageDice": "1d0+95"
         }
       ],
-      "Skills": [],
       "Gold": 10504,
       "Experience": 1000000,
       "DefaultPosition": "Standing",
@@ -7368,7 +7365,6 @@
           "DamageDice": "2d10+20"
         }
       ],
-      "Skills": [],
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -7454,7 +7450,6 @@
           "DamageDice": "1d0+90"
         }
       ],
-      "Skills": [],
       "Resists": [
         {
           "Type": "Blindness",
@@ -7522,10 +7517,8 @@
           "DamageDice": "20d6+10"
         },
         {
-          "Type": "Attack_322",
-          "DamageType": 0,
-          "Chance": 5,
-          "DamageDice": "0d0+0"
+          "Skill": "critical-hit",
+          "Chance": 5
         },
         {
           "Type": "Attack_4",
@@ -7546,7 +7539,6 @@
           "DamageDice": "1d0+75"
         }
       ],
-      "Skills": [],
       "Resists": [
         {
           "Type": "Blindness",
@@ -7618,16 +7610,12 @@
           "DamageDice": "3d40+10"
         },
         {
-          "Type": "Attack_322",
-          "DamageType": 0,
-          "Chance": 10,
-          "DamageDice": "0d0+0"
+          "Skill": "critical-hit",
+          "Chance": 10
         },
         {
-          "Type": "Attack_372",
-          "DamageType": 0,
-          "Chance": 10,
-          "DamageDice": "0d0+0"
+          "Skill": "circle-around",
+          "Chance": 10
         },
         {
           "Type": "bite",
@@ -7635,9 +7623,9 @@
           "DamageDice": "3d90+20"
         }
       ],
-      "Skills": [
-        "Skill_315:100"
-      ],
+      "Skills": {
+        "backstab": 100
+      },
       "Gold": 5230,
       "Experience": 1100000,
       "DefaultPosition": "Standing",
@@ -7693,13 +7681,10 @@
           "DamageDice": "5d20+20"
         },
         {
-          "Type": "Attack_322",
-          "DamageType": 0,
-          "Chance": 5,
-          "DamageDice": "0d0+0"
+          "Skill": "critical-hit",
+          "Chance": 5
         }
       ],
-      "Skills": [],
       "Resists": [
         {
           "Type": "Blindness",
@@ -7763,10 +7748,8 @@
       },
       "Attacks": [
         {
-          "Type": "Attack_372",
-          "DamageType": 0,
-          "Chance": 20,
-          "DamageDice": "0d0+0"
+          "Skill": "circle-around",
+          "Chance": 20
         },
         {
           "Type": "bite",
@@ -7779,10 +7762,10 @@
           "DamageDice": "5d20+10"
         }
       ],
-      "Skills": [
-        "Skill_321:100",
-        "Skill_317:90"
-      ],
+      "Skills": {
+        "martial-arts": 100,
+        "dual-wield": 90
+      },
       "Resists": [
         {
           "Type": "Blindness",
@@ -7853,10 +7836,8 @@
           "DamageDice": "5d30+50"
         },
         {
-          "Type": "Attack_322",
-          "DamageType": 0,
-          "Chance": 7,
-          "DamageDice": "0d0+0"
+          "Skill": "critical-hit",
+          "Chance": 7
         },
         {
           "Type": "Attack_26",
@@ -7865,7 +7846,6 @@
           "DamageDice": "1d0+85"
         }
       ],
-      "Skills": [],
       "Resists": [
         {
           "Type": "Blindness",
@@ -7953,15 +7933,13 @@
           "DamageDice": "6d30+30"
         },
         {
-          "Type": "Attack_322",
-          "DamageType": 0,
-          "Chance": 10,
-          "DamageDice": "0d0+0"
+          "Skill": "critical-hit",
+          "Chance": 10
         }
       ],
-      "Skills": [
-        "Skill_317:90"
-      ],
+      "Skills": {
+        "dual-wield": 90
+      },
       "Gold": 7125,
       "Experience": 1200000,
       "DefaultPosition": "Standing",
@@ -8043,7 +8021,6 @@
           "DamageDice": "1d0+40"
         }
       ],
-      "Skills": [],
       "Gold": 10908,
       "Experience": 1500000,
       "DefaultPosition": "Standing",
@@ -8119,7 +8096,6 @@
           "DamageDice": "1d0+75"
         }
       ],
-      "Skills": [],
       "Gold": 9634,
       "Experience": 1500000,
       "DefaultPosition": "Position_9",
@@ -8170,10 +8146,8 @@
           "DamageDice": "10d20+20"
         },
         {
-          "Type": "Attack_322",
-          "DamageType": 0,
-          "Chance": 7,
-          "DamageDice": "0d0+0"
+          "Skill": "critical-hit",
+          "Chance": 7
         },
         {
           "Type": "Attack_100",
@@ -8188,7 +8162,6 @@
           "DamageDice": "1d0+75"
         }
       ],
-      "Skills": [],
       "Resists": [
         {
           "Type": "Blindness",
@@ -8276,10 +8249,8 @@
           "DamageDice": "5d20+50"
         },
         {
-          "Type": "Attack_322",
-          "DamageType": 0,
-          "Chance": 7,
-          "DamageDice": "0d0+0"
+          "Skill": "critical-hit",
+          "Chance": 7
         },
         {
           "Type": "Attack_27",
@@ -8288,7 +8259,6 @@
           "DamageDice": "1d0+95"
         }
       ],
-      "Skills": [],
       "Gold": 7840,
       "Experience": 1000000,
       "DefaultPosition": "Standing",
@@ -8336,21 +8306,17 @@
           "DamageDice": "4d24+60"
         },
         {
-          "Type": "Attack_322",
-          "DamageType": 0,
-          "Chance": 10,
-          "DamageDice": "0d0+0"
+          "Skill": "critical-hit",
+          "Chance": 10
         },
         {
-          "Type": "Attack_372",
-          "DamageType": 0,
-          "Chance": 15,
-          "DamageDice": "0d0+0"
+          "Skill": "circle-around",
+          "Chance": 15
         }
       ],
-      "Skills": [
-        "Skill_315:100"
-      ],
+      "Skills": {
+        "backstab": 100
+      },
       "Gold": 10099,
       "Experience": 1500000,
       "DefaultPosition": "Standing",
@@ -8406,7 +8372,6 @@
           "DamageDice": "1d0+75"
         }
       ],
-      "Skills": [],
       "Gold": 3021,
       "Experience": 600000,
       "DefaultPosition": "Standing",
@@ -8450,13 +8415,10 @@
           "DamageDice": "30d4+0"
         },
         {
-          "Type": "Attack_322",
-          "DamageType": 0,
-          "Chance": 10,
-          "DamageDice": "0d0+0"
+          "Skill": "critical-hit",
+          "Chance": 10
         }
       ],
-      "Skills": [],
       "Gold": 7510,
       "Experience": 1350000,
       "DefaultPosition": "Standing",
@@ -8499,15 +8461,13 @@
           "DamageDice": "25d4+0"
         },
         {
-          "Type": "Attack_322",
-          "DamageType": 0,
-          "Chance": 3,
-          "DamageDice": "0d0+0"
+          "Skill": "critical-hit",
+          "Chance": 3
         }
       ],
-      "Skills": [
-        "Skill_325:100"
-      ],
+      "Skills": {
+        "rescue": 100
+      },
       "Gold": 2210,
       "Experience": 750000,
       "DefaultPosition": "Standing",
@@ -8560,10 +8520,8 @@
           "DamageDice": "4d50+10"
         },
         {
-          "Type": "Attack_322",
-          "DamageType": 0,
-          "Chance": 5,
-          "DamageDice": "0d0+0"
+          "Skill": "critical-hit",
+          "Chance": 5
         },
         {
           "Type": "Attack_27",
@@ -8578,7 +8536,6 @@
           "DamageDice": "1d0+50"
         }
       ],
-      "Skills": [],
       "Gold": 15327,
       "Experience": 1400000,
       "DefaultPosition": "Standing",
@@ -8637,7 +8594,6 @@
           "DamageDice": "2d0+100"
         }
       ],
-      "Skills": [],
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -8722,10 +8678,8 @@
           "DamageDice": "8d60+0"
         },
         {
-          "Type": "Attack_322",
-          "DamageType": 0,
-          "Chance": 5,
-          "DamageDice": "0d0+0"
+          "Skill": "critical-hit",
+          "Chance": 5
         },
         {
           "Type": "Attack_4",
@@ -8740,7 +8694,6 @@
           "DamageDice": "1d0+90"
         }
       ],
-      "Skills": [],
       "Resists": [
         {
           "Type": "Blindness",
@@ -8847,7 +8800,6 @@
           "DamageDice": "1d0+75"
         }
       ],
-      "Skills": [],
       "Resists": [
         {
           "Type": "Blindness",
@@ -8934,7 +8886,6 @@
           "DamageDice": "1d0+90"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 2300000,
       "DefaultPosition": "Standing",
@@ -8987,7 +8938,6 @@
           "DamageDice": "1d0+90"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 2300000,
       "DefaultPosition": "Standing",
@@ -9029,10 +8979,8 @@
       },
       "Attacks": [
         {
-          "Type": "Attack_372",
-          "DamageType": 0,
-          "Chance": 15,
-          "DamageDice": "0d0+0"
+          "Skill": "circle-around",
+          "Chance": 15
         },
         {
           "Type": "stab",
@@ -9046,7 +8994,6 @@
           "DamageDice": "1d0+75"
         }
       ],
-      "Skills": [],
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -9129,13 +9076,10 @@
           "DamageDice": "50d3+0"
         },
         {
-          "Type": "Attack_322",
-          "DamageType": 0,
-          "Chance": 10,
-          "DamageDice": "0d0+0"
+          "Skill": "critical-hit",
+          "Chance": 10
         }
       ],
-      "Skills": [],
       "Gold": 5021,
       "Experience": 600000,
       "DefaultPosition": "Standing",
@@ -9179,13 +9123,10 @@
           "DamageDice": "1d80+10"
         },
         {
-          "Type": "Attack_324",
-          "DamageType": 0,
-          "Chance": 15,
-          "DamageDice": "0d0+0"
+          "Skill": "bash",
+          "Chance": 15
         }
       ],
-      "Skills": [],
       "Resists": [
         {
           "Type": "Blindness",
@@ -9269,7 +9210,6 @@
           "DamageDice": "1d0+90"
         }
       ],
-      "Skills": [],
       "Gold": 26000,
       "Experience": 1250000,
       "DefaultPosition": "Standing",
@@ -9320,7 +9260,6 @@
           "DamageDice": "3d20+10"
         }
       ],
-      "Skills": [],
       "Gold": 100000,
       "Experience": 750000,
       "DefaultPosition": "Standing",
@@ -9371,10 +9310,8 @@
           "DamageDice": "3d100+30"
         },
         {
-          "Type": "Attack_322",
-          "DamageType": 0,
-          "Chance": 10,
-          "DamageDice": "0d0+0"
+          "Skill": "critical-hit",
+          "Chance": 10
         },
         {
           "Type": "Attack_30",
@@ -9383,9 +9320,9 @@
           "DamageDice": "1d0+95"
         }
       ],
-      "Skills": [
-        "Skill_321:100"
-      ],
+      "Skills": {
+        "martial-arts": 100
+      },
       "Resists": [
         {
           "Type": "Blindness",
@@ -9466,7 +9403,6 @@
           "DamageDice": "5d20+30"
         }
       ],
-      "Skills": [],
       "Gold": 43,
       "Experience": 450000,
       "DefaultPosition": "Standing",
@@ -9509,7 +9445,6 @@
           "DamageDice": "5d20+20"
         }
       ],
-      "Skills": [],
       "Gold": 144,
       "Experience": 450000,
       "DefaultPosition": "Standing",
@@ -9549,7 +9484,6 @@
           "DamageDice": "5d40+30"
         }
       ],
-      "Skills": [],
       "Gold": 764,
       "Experience": 450000,
       "DefaultPosition": "Standing",
@@ -9589,7 +9523,6 @@
           "DamageDice": "5d30+30"
         }
       ],
-      "Skills": [],
       "Gold": 42,
       "Experience": 450000,
       "DefaultPosition": "Standing",
@@ -9631,7 +9564,6 @@
           "DamageDice": "5d40+30"
         }
       ],
-      "Skills": [],
       "Gold": 4,
       "Experience": 450000,
       "DefaultPosition": "Standing",
@@ -9684,10 +9616,8 @@
           "DamageDice": "10d10+100"
         },
         {
-          "Type": "Attack_322",
-          "DamageType": 500,
-          "Chance": 5,
-          "DamageDice": "0d0+0"
+          "Skill": "critical-hit",
+          "Chance": 5
         },
         {
           "Type": "Attack_57",
@@ -9696,7 +9626,6 @@
           "DamageDice": "1d0+95"
         }
       ],
-      "Skills": [],
       "Gold": 10504,
       "Experience": 1100000,
       "DefaultPosition": "Standing",
@@ -9749,10 +9678,8 @@
           "DamageDice": "10d10+100"
         },
         {
-          "Type": "Attack_322",
-          "DamageType": 500,
-          "Chance": 5,
-          "DamageDice": "0d0+0"
+          "Skill": "critical-hit",
+          "Chance": 5
         },
         {
           "Type": "Attack_59",
@@ -9761,7 +9688,6 @@
           "DamageDice": "1d0+95"
         }
       ],
-      "Skills": [],
       "Gold": 10504,
       "Experience": 1100000,
       "DefaultPosition": "Standing",
@@ -9814,10 +9740,8 @@
           "DamageDice": "10d10+100"
         },
         {
-          "Type": "Attack_322",
-          "DamageType": 500,
-          "Chance": 5,
-          "DamageDice": "0d0+0"
+          "Skill": "critical-hit",
+          "Chance": 5
         },
         {
           "Type": "Attack_60",
@@ -9826,7 +9750,6 @@
           "DamageDice": "1d0+95"
         }
       ],
-      "Skills": [],
       "Gold": 10504,
       "Experience": 1100000,
       "DefaultPosition": "Standing",
@@ -9889,7 +9812,6 @@
           "DamageDice": "2d10+20"
         }
       ],
-      "Skills": [],
       "Gold": 2823,
       "Experience": 330000,
       "DefaultPosition": "Standing",
@@ -9952,7 +9874,6 @@
           "DamageDice": "2d10+20"
         }
       ],
-      "Skills": [],
       "Gold": 2823,
       "Experience": 330000,
       "DefaultPosition": "Standing",
@@ -9995,15 +9916,13 @@
           "DamageDice": "25d4+0"
         },
         {
-          "Type": "Attack_322",
-          "DamageType": 0,
-          "Chance": 3,
-          "DamageDice": "0d0+0"
+          "Skill": "critical-hit",
+          "Chance": 3
         }
       ],
-      "Skills": [
-        "Skill_325:100"
-      ],
+      "Skills": {
+        "rescue": 100
+      },
       "Gold": 2210,
       "Experience": 750000,
       "DefaultPosition": "Standing",
@@ -10046,15 +9965,13 @@
           "DamageDice": "25d4+0"
         },
         {
-          "Type": "Attack_322",
-          "DamageType": 0,
-          "Chance": 3,
-          "DamageDice": "0d0+0"
+          "Skill": "critical-hit",
+          "Chance": 3
         }
       ],
-      "Skills": [
-        "Skill_325:100"
-      ],
+      "Skills": {
+        "rescue": 100
+      },
       "Gold": 2210,
       "Experience": 750000,
       "DefaultPosition": "Standing",
@@ -10097,15 +10014,13 @@
           "DamageDice": "25d4+0"
         },
         {
-          "Type": "Attack_322",
-          "DamageType": 0,
-          "Chance": 3,
-          "DamageDice": "0d0+0"
+          "Skill": "critical-hit",
+          "Chance": 3
         }
       ],
-      "Skills": [
-        "Skill_325:100"
-      ],
+      "Skills": {
+        "rescue": 100
+      },
       "Gold": 2210,
       "Experience": 750000,
       "DefaultPosition": "Standing",
@@ -10148,15 +10063,13 @@
           "DamageDice": "25d4+0"
         },
         {
-          "Type": "Attack_322",
-          "DamageType": 0,
-          "Chance": 3,
-          "DamageDice": "0d0+0"
+          "Skill": "critical-hit",
+          "Chance": 3
         }
       ],
-      "Skills": [
-        "Skill_325:100"
-      ],
+      "Skills": {
+        "rescue": 100
+      },
       "Gold": 2210,
       "Experience": 750000,
       "DefaultPosition": "Standing",
@@ -10199,15 +10112,13 @@
           "DamageDice": "25d4+0"
         },
         {
-          "Type": "Attack_322",
-          "DamageType": 0,
-          "Chance": 3,
-          "DamageDice": "0d0+0"
+          "Skill": "critical-hit",
+          "Chance": 3
         }
       ],
-      "Skills": [
-        "Skill_325:100"
-      ],
+      "Skills": {
+        "rescue": 100
+      },
       "Gold": 2210,
       "Experience": 750000,
       "DefaultPosition": "Standing",
@@ -10250,15 +10161,13 @@
           "DamageDice": "25d4+0"
         },
         {
-          "Type": "Attack_322",
-          "DamageType": 0,
-          "Chance": 3,
-          "DamageDice": "0d0+0"
+          "Skill": "critical-hit",
+          "Chance": 3
         }
       ],
-      "Skills": [
-        "Skill_325:100"
-      ],
+      "Skills": {
+        "rescue": 100
+      },
       "Gold": 2210,
       "Experience": 750000,
       "DefaultPosition": "Standing",
@@ -10301,15 +10210,13 @@
           "DamageDice": "25d4+0"
         },
         {
-          "Type": "Attack_322",
-          "DamageType": 0,
-          "Chance": 3,
-          "DamageDice": "0d0+0"
+          "Skill": "critical-hit",
+          "Chance": 3
         }
       ],
-      "Skills": [
-        "Skill_325:100"
-      ],
+      "Skills": {
+        "rescue": 100
+      },
       "Gold": 2210,
       "Experience": 750000,
       "DefaultPosition": "Standing",
@@ -10352,15 +10259,13 @@
           "DamageDice": "25d4+0"
         },
         {
-          "Type": "Attack_322",
-          "DamageType": 0,
-          "Chance": 3,
-          "DamageDice": "0d0+0"
+          "Skill": "critical-hit",
+          "Chance": 3
         }
       ],
-      "Skills": [
-        "Skill_325:100"
-      ],
+      "Skills": {
+        "rescue": 100
+      },
       "Gold": 2210,
       "Experience": 750000,
       "DefaultPosition": "Standing",
@@ -10403,15 +10308,13 @@
           "DamageDice": "25d4+0"
         },
         {
-          "Type": "Attack_322",
-          "DamageType": 0,
-          "Chance": 3,
-          "DamageDice": "0d0+0"
+          "Skill": "critical-hit",
+          "Chance": 3
         }
       ],
-      "Skills": [
-        "Skill_325:100"
-      ],
+      "Skills": {
+        "rescue": 100
+      },
       "Gold": 2210,
       "Experience": 750000,
       "DefaultPosition": "Standing",
@@ -10454,15 +10357,13 @@
           "DamageDice": "25d4+0"
         },
         {
-          "Type": "Attack_322",
-          "DamageType": 0,
-          "Chance": 3,
-          "DamageDice": "0d0+0"
+          "Skill": "critical-hit",
+          "Chance": 3
         }
       ],
-      "Skills": [
-        "Skill_325:100"
-      ],
+      "Skills": {
+        "rescue": 100
+      },
       "Gold": 2210,
       "Experience": 750000,
       "DefaultPosition": "Standing",
@@ -10505,15 +10406,13 @@
           "DamageDice": "25d4+0"
         },
         {
-          "Type": "Attack_322",
-          "DamageType": 0,
-          "Chance": 3,
-          "DamageDice": "0d0+0"
+          "Skill": "critical-hit",
+          "Chance": 3
         }
       ],
-      "Skills": [
-        "Skill_325:100"
-      ],
+      "Skills": {
+        "rescue": 100
+      },
       "Gold": 2210,
       "Experience": 750000,
       "DefaultPosition": "Standing",

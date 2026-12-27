@@ -84,8 +84,8 @@ public interface ICombatant
     int Alignment { get; }
     
     /// <summary>
-    /// How well the combatant knows a skill or a spell (0-100); 0 if not at all. A mob knows every spell at 100 and,
-    /// until #72, no skill.
+    /// How well the combatant knows a skill or a spell (0-100); 0 if not at all. A mob knows every spell at 100, and the
+    /// skills of its class and its own file.
     /// </summary>
     byte GetProficiency(AbilityId ability);
 

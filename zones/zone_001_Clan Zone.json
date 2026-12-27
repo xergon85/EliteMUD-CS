@@ -6862,7 +6862,6 @@
           "DamageDice": "2d10+42"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 900000,
       "DefaultPosition": "Standing",
@@ -6909,7 +6908,6 @@
           "DamageDice": "3d8+46"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 960000,
       "DefaultPosition": "Standing",

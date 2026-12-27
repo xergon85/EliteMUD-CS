@@ -19,7 +19,10 @@ public sealed class MobAttackContentTests : IDisposable
 
     private const string Rat = """{ "Id": 3099, "Name": "rat", "ShortDescription": "a rat", "Level": 1 }""";
 
-    private readonly ZoneFolder _zones = new();
+    private static readonly MobSkillContent Skills =
+        ContentLoader.MobSkills(Path.Combine(RealWorld.RepositoryRoot, "content"));
+
+    private readonly ZoneFolder _zones = new() { MobSkills = Skills };
 
     public void Dispose() => _zones.Dispose();
 
@@ -82,15 +85,18 @@ public sealed class MobAttackContentTests : IDisposable
 
     // ===== Skills and spells =====
 
-    /// <summary>Their numbers aren't all dice, and none is a mistake.</summary>
+    /// <summary>
+    /// A spell's numbers aren't all dice, and none is a mistake. A skill with a blow's name is the skill, also one the
+    /// game doesn't have yet.
+    /// </summary>
     [Fact]
     public void SkillsAndSpells_AreKeptAsTheyAreWritten()
     {
         var written = Attacks(
-            """{ "Type": "Attack_372", "DamageType": 500, "Chance": 20, "DamageDice": "0d0+0" }""",
+            """{ "Skill": "circle-around", "Chance": 20 }""",
             """{ "Type": "Attack_28", "DamageType": 6, "Chance": 30, "DamageDice": "1d0+75" }""",
             """{ "Type": "Attack_299", "Chance": 40, "DamageDice": "whatever" }""",
-            """{ "Type": "Attack_300", "Chance": 10 }""");
+            """{ "Skill": "claw", "Chance": 10 }""");
 
         foreach (var mob in LoadBothWays(Mob(written)))
         {
@@ -99,7 +105,7 @@ public sealed class MobAttackContentTests : IDisposable
                     new MobAttack.UseSkill(20, new SkillId(372)),
                     new MobAttack.CastSpell(30, new SpellId(28), new MobAttack.SpellNumbers(6, "1d0+75")),
                     new MobAttack.CastSpell(40, new SpellId(299), new MobAttack.SpellNumbers(null, "whatever")),
-                    new MobAttack.UseSkill(10, new SkillId(300))
+                    new MobAttack.UseSkill(10, new SkillId(384))
                 ],
                 mob.Attacks);
         }
@@ -116,6 +122,8 @@ public sealed class MobAttackContentTests : IDisposable
     [InlineData("\"Type\": null", "Type", "null is not an attack")]
     [InlineData("\"Type\": \"Attack_408\"", "Type", "'Attack_408' is not an attack")]
     [InlineData("\"Type\": \"Attack_0\"", "Type", "'Attack_0' is not an attack")]
+    [InlineData("\"Type\": \"Attack_372\"", "Type",
+        "'Attack_372' is not an attack; a skill is written by its name, such as \"Skill\": \"circle-around\"")]
     [InlineData(null, "Type", "the attack has no type")]
     [InlineData("\"Type\": \"bite\", \"DamageDice\": \"6x20\"", "DamageDice", "'6x20' is not dice, such as \"6d20+30\"")]
     [InlineData("\"Type\": \"bite\", \"DamageDice\": null", "DamageDice", "null is not dice, such as \"6d20+30\"")]
@@ -130,14 +138,30 @@ public sealed class MobAttackContentTests : IDisposable
             wrong?.Contains("Chance") == true ? null : "\"Chance\": 50",
             wrong?.Contains("DamageDice") == true ? null : "\"DamageDice\": \"2d6\""
         }.OfType<string>());
+        AssertOneMistake(
+            line, field, field == "Type" ? MobAttackBinder.UnknownAttack : MobAttackBinder.MalformedAttack, message);
+    }
+
+    [Theory]
+    [InlineData("\"Skill\": \"cirkle-around\", \"Chance\": 20", "Skill", MobAttackBinder.UnknownAttack,
+        "'cirkle-around' is not a skill (did you mean 'circle-around'?)")]
+    [InlineData("\"Skill\": 323, \"Chance\": 20", "Skill", MobAttackBinder.UnknownAttack, "323 is not a skill")]
+    [InlineData("\"Skill\": null, \"Chance\": 20", "Skill", MobAttackBinder.UnknownAttack, "null is not a skill")]
+    [InlineData("\"Skill\": \"kick\"", "Chance", MobAttackBinder.MalformedAttack,
+        "nothing is not a chance, such as 100")]
+    [InlineData("\"Skill\": \"claw\", \"Type\": \"claw\", \"Chance\": 20", "Skill", MobAttackBinder.MalformedAttack,
+        "the attack has both a skill and a type; it is one of them")]
+    public void AMistakeInASkillLine_IsAnErrorAtItsField_AndOnlyThatLineIsLeftOut(
+        string line, string field, string category, string message) => AssertOneMistake(line, field, category, message);
+
+    private void AssertOneMistake(string line, string field, string category, string message)
+    {
         var troll = Mob(Attacks("""{ "Type": "claw", "Chance": 50, "DamageDice": "1d4" }""", $"{{ {line} }}"));
 
         foreach (var (file, mobs, findings) in LoadWithMistakes(troll))
         {
             var finding = Assert.Single(findings);
-            Assert.Equal(ContentSeverity.Error, finding.Severity);
-            Assert.Equal(
-                field == "Type" ? MobAttackBinder.UnknownAttack : MobAttackBinder.MalformedAttack, finding.Category);
+            Assert.Equal((ContentSeverity.Error, category), (finding.Severity, finding.Category));
             Assert.Equal($"{file}, mob 3098 (a troll), Attacks[1].{field}", finding.Location);
             Assert.StartsWith(message, finding.Message);
             Assert.Equal([new MobAttack.Blow(50, DamageType.Claw, new Dice(1, 4, 0))],
@@ -202,14 +226,23 @@ public sealed class MobAttackContentTests : IDisposable
                 {
                     var name = $"{Path.GetFileName(file)}, mob {mob.GetProperty("Id")}: {line}";
                     var hasNumber = line.TryGetProperty("DamageType", out var number);
-                    var attack = MobAttackBinder.Bind(name, new WrittenAttack(
-                        line.GetProperty("Type"), line.GetProperty("Chance"), line.GetProperty("DamageDice"), number), []);
+                    var hasDice = line.TryGetProperty("DamageDice", out var dice);
+                    line.TryGetProperty("Type", out var type);
+                    line.TryGetProperty("Skill", out var skill);
+                    var attack = MobAttackBinder.Bind(
+                        name, new WrittenAttack(type, line.GetProperty("Chance"), dice, number, skill), Skills.Names, []);
                     Assert.True(attack is not null, name);
                     if (attack is MobAttack.Blow)
                     {
                         blows++;
+                    }
+
+                    if (attack is not MobAttack.CastSpell)
+                    {
                         Assert.False(hasNumber, name);
                     }
+
+                    Assert.Equal((name, attack is not MobAttack.UseSkill), (name, hasDice));
                 }
             }
         }
@@ -253,17 +286,20 @@ public sealed class MobAttackContentTests : IDisposable
                 await File.ReadAllTextAsync(Path.Combine(output, "mobs", "mobs.json")));
             var lion = Assert.Single(document.RootElement.GetProperty("mobs").EnumerateArray().ToList());
             Assert.Equal(
-                new (string?, int?)[]
-                {
-                    ("bite", null), ("stab", null), ("pound", null), ("Attack_372", 500), ("Attack_28", 6), ("hit", null)
-                },
-                lion.GetProperty("Attacks").EnumerateArray().Select(attack => (
-                    attack.GetProperty("Type").GetString(),
-                    attack.TryGetProperty("DamageType", out var number) ? number.GetInt32() : (int?)null)));
+                [
+                    """{"Type":"bite","Chance":40,"DamageDice":"6d20+30"}""",
+                    """{"Type":"stab","Chance":20,"DamageDice":"1d8"}""",
+                    """{"Type":"pound","Chance":10,"DamageDice":"1d6"}""",
+                    """{"Skill":"circle-around","Chance":10}""",
+                    """{"Type":"Attack_28","DamageType":6,"Chance":10,"DamageDice":"1d0+75"}""",
+                    """{"Type":"hit","Chance":10,"DamageDice":"1d4"}"""
+                ],
+                lion.GetProperty("Attacks").EnumerateArray()
+                    .Select(attack => JsonSerializer.Serialize(attack).Replace("\\u002B", "+")));
             Assert.Equal("WeaponPierce",
                 Assert.Single(lion.GetProperty("Resists").EnumerateArray().ToList()).GetProperty("Type").GetString());
 
-            var (mobs, findings) = ContentLoader.LoadMobs(output, ByLevel);
+            var (mobs, findings) = ContentLoader.LoadMobs(output, ByLevel, Skills);
             Assert.Empty(findings);
             var attacks = Assert.Single(mobs).Attacks;
             Assert.Equal(6, attacks.Count);
@@ -280,7 +316,7 @@ public sealed class MobAttackContentTests : IDisposable
     private MobDefinition[] LoadBothWays(string mob)
     {
         _zones.With([], [mob], []);
-        var zones = ContentLoader.LoadFromZoneFiles(_zones.Zones, byLevel: ByLevel);
+        var zones = ContentLoader.LoadFromZoneFiles(_zones.Zones, byLevel: ByLevel, mobSkills: Skills);
         var standalone = _zones.LoadStandaloneMobs(ByLevel, mob);
         Assert.Empty(zones.Findings);
         Assert.Empty(standalone.Findings);
@@ -292,7 +328,7 @@ public sealed class MobAttackContentTests : IDisposable
         string mob)
     {
         _zones.With([], [mob, Rat], []);
-        var zones = ContentLoader.LoadFromZoneFiles(_zones.Zones, byLevel: ByLevel);
+        var zones = ContentLoader.LoadFromZoneFiles(_zones.Zones, byLevel: ByLevel, mobSkills: Skills);
         var standalone = _zones.LoadStandaloneMobs(ByLevel, mob, Rat);
         return
         [

@@ -18,6 +18,12 @@ internal sealed class ZoneFolder : IDisposable
 
     public string Zones => Path.Combine(_root, "zones");
 
+    /// <summary>
+    /// The skills' names and mob classes its mobs are read with. The folder has none beside it, so without these its mobs
+    /// know nothing.
+    /// </summary>
+    public MobSkillContent? MobSkills { get; init; }
+
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
     /// <summary>Writes the zone file with these objects, each a JSON object.</summary>
@@ -47,7 +53,7 @@ internal sealed class ZoneFolder : IDisposable
     public (WorldDefinition? World, IReadOnlyList<MobDefinition> Mobs, IReadOnlyList<ObjectDefinition> Objects,
         IReadOnlyList<ContentFinding> Findings) LoadAll()
     {
-        var loaded = ContentLoader.LoadFromZoneFiles(Zones);
+        var loaded = ContentLoader.LoadFromZoneFiles(Zones, mobSkills: MobSkills);
         return (loaded.World, loaded.Mobs, loaded.Objects, loaded.Findings);
     }
 
@@ -79,13 +85,13 @@ internal sealed class ZoneFolder : IDisposable
         Directory.CreateDirectory(Path.Combine(content, "mobs"));
         System.IO.File.WriteAllText(Path.Combine(content, "mobs", "mobs.json"),
             $$"""{ "mobs": [ {{string.Join(",\n", mobs)}} ] }""");
-        return ContentLoader.LoadMobs(content, byLevel);
+        return ContentLoader.LoadMobs(content, byLevel, MobSkills);
     }
 
     /// <summary>Everything --validate reports for this folder.</summary>
     public IReadOnlyList<ContentFinding> Validate(IReadOnlyList<AcceptedFinding>? accepted = null)
     {
-        var (world, mobs, objects, zones, findings) = ContentLoader.LoadFromZoneFiles(Zones);
+        var (world, mobs, objects, zones, findings) = ContentLoader.LoadFromZoneFiles(Zones, mobSkills: MobSkills);
         return ContentValidator.Validate(world!, mobs.ToDictionary(mob => mob.Id), objects.ToDictionary(item => item.Id),
             zones, accepted, findings);
     }

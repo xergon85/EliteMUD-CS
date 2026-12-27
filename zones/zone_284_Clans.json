@@ -1642,7 +1642,6 @@
           "DamageDice": "3d18+50"
         }
       ],
-      "Skills": [],
       "Gold": 800,
       "Experience": 1200000,
       "DefaultPosition": "Standing",

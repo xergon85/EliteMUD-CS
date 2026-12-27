@@ -4036,7 +4036,6 @@
           "DamageDice": "1d6+2"
         }
       ],
-      "Skills": [],
       "Gold": 20,
       "Experience": 666,
       "DefaultPosition": "Standing",
@@ -4079,7 +4078,6 @@
           "DamageDice": "3d6+9"
         }
       ],
-      "Skills": [],
       "Gold": 1000,
       "Experience": 100000,
       "DefaultPosition": "Standing",
@@ -4123,7 +4121,6 @@
           "DamageDice": "1d6+3"
         }
       ],
-      "Skills": [],
       "Gold": 100,
       "Experience": 1066,
       "DefaultPosition": "Standing",
@@ -4166,7 +4163,6 @@
           "DamageDice": "1d6+3"
         }
       ],
-      "Skills": [],
       "Gold": 100,
       "Experience": 1066,
       "DefaultPosition": "Standing",
@@ -4209,7 +4205,6 @@
           "DamageDice": "3d4+7"
         }
       ],
-      "Skills": [],
       "Gold": 400,
       "Experience": 60000,
       "DefaultPosition": "Standing",
@@ -4252,7 +4247,6 @@
           "DamageDice": "3d4+5"
         }
       ],
-      "Skills": [],
       "Gold": 400,
       "Experience": 33000,
       "DefaultPosition": "Standing",
@@ -4295,7 +4289,6 @@
           "DamageDice": "3d5+6"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 29167,
       "DefaultPosition": "Standing",
@@ -4344,7 +4337,6 @@
           "DamageDice": "1d0+100"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 29167,
       "DefaultPosition": "Standing",
@@ -4389,7 +4381,6 @@
           "DamageDice": "1d6+8"
         }
       ],
-      "Skills": [],
       "Gold": 200,
       "Experience": 4266,
       "DefaultPosition": "Standing",
@@ -4433,7 +4424,6 @@
           "DamageDice": "3d6+9"
         }
       ],
-      "Skills": [],
       "Gold": 1000,
       "Experience": 100000,
       "DefaultPosition": "Standing",
@@ -4477,7 +4467,6 @@
           "DamageDice": "3d6+9"
         }
       ],
-      "Skills": [],
       "Gold": 1000,
       "Experience": 100000,
       "DefaultPosition": "Standing",
@@ -4520,7 +4509,6 @@
           "DamageDice": "3d6+4"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 60000,
       "DefaultPosition": "Standing",
@@ -4563,7 +4551,6 @@
           "DamageDice": "1d6+5"
         }
       ],
-      "Skills": [],
       "Gold": 150,
       "Experience": 2133,
       "DefaultPosition": "Standing",
@@ -4608,7 +4595,6 @@
           "DamageDice": "1d6+6"
         }
       ],
-      "Skills": [],
       "Gold": 200,
       "Experience": 4266,
       "DefaultPosition": "Standing",
@@ -4649,7 +4635,6 @@
           "DamageDice": "3d5+6"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 29167,
       "DefaultPosition": "Standing",
@@ -4694,7 +4679,6 @@
           "DamageDice": "3d6+9"
         }
       ],
-      "Skills": [],
       "Gold": 1000,
       "Experience": 100000,
       "DefaultPosition": "Standing",
@@ -4736,7 +4720,6 @@
           "DamageDice": "1d6+5"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 2133,
       "DefaultPosition": "Standing",
@@ -4779,7 +4762,6 @@
           "DamageDice": "1d6+3"
         }
       ],
-      "Skills": [],
       "Gold": 100,
       "Experience": 1066,
       "DefaultPosition": "Sleeping",
@@ -4821,7 +4803,6 @@
           "DamageDice": "1d6+6"
         }
       ],
-      "Skills": [],
       "Gold": 200,
       "Experience": 4266,
       "DefaultPosition": "Standing",
@@ -4864,7 +4845,6 @@
           "DamageDice": "3d6+4"
         }
       ],
-      "Skills": [],
       "Gold": 200,
       "Experience": 60000,
       "DefaultPosition": "Standing",
@@ -4906,7 +4886,6 @@
           "DamageDice": "2d5+1"
         }
       ],
-      "Skills": [],
       "Gold": 150,
       "Experience": 10500,
       "DefaultPosition": "Standing",
@@ -4948,7 +4927,6 @@
           "DamageDice": "2d5+1"
         }
       ],
-      "Skills": [],
       "Gold": 150,
       "Experience": 10500,
       "DefaultPosition": "Standing",
@@ -4990,7 +4968,6 @@
           "DamageDice": "2d5+1"
         }
       ],
-      "Skills": [],
       "Gold": 150,
       "Experience": 10500,
       "DefaultPosition": "Standing",
@@ -5032,7 +5009,6 @@
           "DamageDice": "1d6+5"
         }
       ],
-      "Skills": [],
       "Gold": 150,
       "Experience": 8000,
       "DefaultPosition": "Standing",
@@ -5074,7 +5050,6 @@
           "DamageDice": "2d5+1"
         }
       ],
-      "Skills": [],
       "Gold": 150,
       "Experience": 10500,
       "DefaultPosition": "Standing",
@@ -5116,7 +5091,6 @@
           "DamageDice": "2d5+1"
         }
       ],
-      "Skills": [],
       "Gold": 150,
       "Experience": 10500,
       "DefaultPosition": "Standing",
@@ -5158,7 +5132,6 @@
           "DamageDice": "2d5+1"
         }
       ],
-      "Skills": [],
       "Gold": 150,
       "Experience": 10500,
       "DefaultPosition": "Standing",
@@ -5200,7 +5173,6 @@
           "DamageDice": "2d5+1"
         }
       ],
-      "Skills": [],
       "Gold": 150,
       "Experience": 10500,
       "DefaultPosition": "Standing",
@@ -5251,7 +5223,6 @@
           "DamageDice": "1d0+90"
         }
       ],
-      "Skills": [],
       "Gold": 425,
       "Experience": 145000,
       "DefaultPosition": "Standing",
@@ -5294,7 +5265,6 @@
           "DamageDice": "4d7+3"
         }
       ],
-      "Skills": [],
       "Gold": 425,
       "Experience": 145000,
       "DefaultPosition": "Standing",
@@ -5337,7 +5307,6 @@
           "DamageDice": "4d7+3"
         }
       ],
-      "Skills": [],
       "Gold": 425,
       "Experience": 145000,
       "DefaultPosition": "Standing",
@@ -5396,7 +5365,6 @@
           "DamageDice": "1d0+40"
         }
       ],
-      "Skills": [],
       "Gold": 100,
       "Experience": 29167,
       "DefaultPosition": "Standing",
@@ -5422,7 +5390,6 @@
         "Light"
       ],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%%5 em twitches nervously.;%2 twitch;%2em 's whiskers tremble violently.",
@@ -5463,7 +5430,6 @@
           "DamageDice": "3d4+7"
         }
       ],
-      "Skills": [],
       "Gold": 200,
       "Experience": 60000,
       "DefaultPosition": "Standing",
@@ -5505,7 +5471,6 @@
           "DamageDice": "3d5+5"
         }
       ],
-      "Skills": [],
       "Gold": 400,
       "Experience": 40000,
       "DefaultPosition": "Standing",
@@ -5547,7 +5512,6 @@
           "DamageDice": "3d5+5"
         }
       ],
-      "Skills": [],
       "Gold": 400,
       "Experience": 40000,
       "DefaultPosition": "Standing",
@@ -5588,7 +5552,6 @@
           "DamageDice": "3d10+10"
         }
       ],
-      "Skills": [],
       "Gold": 1000,
       "Experience": 200000,
       "DefaultPosition": "Standing",
@@ -5634,7 +5597,6 @@
           "DamageDice": "4d7+3"
         }
       ],
-      "Skills": [],
       "Gold": 425,
       "Experience": 145000,
       "DefaultPosition": "Standing",
@@ -5659,7 +5621,6 @@
         "Light"
       ],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%%1 yell C'mere little mousey!  I have a nice surprise for you!",
@@ -5682,7 +5643,6 @@
         "Light"
       ],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%%5 em chirps cheerfully.;%2 emote pecks away at the dirt, trying to\nunearth a worm.",
@@ -5705,7 +5665,6 @@
         "Light"
       ],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%%1 emote heads down into the dirt and knocks himself out on a rock.",
@@ -5728,7 +5687,6 @@
         "Light"
       ],
       "Alignment": -500,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%%1 emote slimes along happily.",
@@ -5752,7 +5710,6 @@
         "Light"
       ],
       "Alignment": -1000,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%%2 say C'mon, baby! Let me worm my way into your heart!",
@@ -5793,7 +5750,6 @@
           "DamageDice": "3d1+4"
         }
       ],
-      "Skills": [],
       "Gold": 55,
       "Experience": 270,
       "DefaultPosition": "Standing",
@@ -5836,7 +5792,6 @@
           "DamageDice": "5d1+5"
         }
       ],
-      "Skills": [],
       "Gold": 65,
       "Experience": 333,
       "DefaultPosition": "Standing",

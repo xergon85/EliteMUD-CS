@@ -22,6 +22,22 @@ public sealed class AbilityStore
     /// <summary>When each ability last improved (UTC), in the order they first did.</summary>
     public IReadOnlyDictionary<AbilityId, DateTime> ImprovedAt { get; }
 
+    /// <summary>
+    /// Fills it with what someone knows as they enter the world, a player from the database and a mob from the content.
+    /// What it already has stays, unless the same ability is among <paramref name="abilities"/>.
+    /// </summary>
+    public void Load(IEnumerable<KnownAbility> abilities)
+    {
+        foreach (var known in abilities)
+        {
+            SetProficiency(known.Ability, known.Proficiency);
+            if (known.ImprovedAt is { } time)
+            {
+                SetImprovedAt(known.Ability, time);
+            }
+        }
+    }
+
     /// <summary>How well the character knows it (0-100); 0 if it was never set.</summary>
     public byte GetProficiency(AbilityId ability)
     {

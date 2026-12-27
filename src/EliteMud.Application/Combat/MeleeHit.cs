@@ -41,9 +41,10 @@ public sealed class MeleeHit(
         var outcome = combatDamage.Apply(attack, defended?.Damage ?? 0);
 
         var messages = new List<SkillMessage>();
-        if (defended?.Message is { } defense)
+        if (defended?.Messages is { } defense)
         {
-            messages.Add(new SkillMessage(SkillMessageTarget.Victim, defense, victim));
+            messages.AddRange(attack.Messages(
+                toAttacker: defense.ToAttacker, toVictim: defense.ToDefender, toOthers: defense.ToOthers));
         }
 
         messages.AddRange(attack.Messages(

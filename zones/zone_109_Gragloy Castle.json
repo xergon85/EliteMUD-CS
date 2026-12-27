@@ -2195,7 +2195,6 @@
           "DamageDice": "10d8+10"
         }
       ],
-      "Skills": [],
       "Gold": 600,
       "Experience": 365000,
       "DefaultPosition": "Standing",
@@ -2252,7 +2251,6 @@
           "DamageDice": "8d5+20"
         }
       ],
-      "Skills": [],
       "Gold": 1100,
       "Experience": 410000,
       "DefaultPosition": "Standing",
@@ -2306,7 +2304,6 @@
           "DamageDice": "10d5+5"
         }
       ],
-      "Skills": [],
       "Gold": 800,
       "Experience": 300000,
       "DefaultPosition": "Standing",
@@ -2354,7 +2351,6 @@
           "DamageDice": "2d8+12"
         }
       ],
-      "Skills": [],
       "Gold": 600,
       "Experience": 110000,
       "DefaultPosition": "Standing",
@@ -2402,7 +2398,6 @@
           "DamageDice": "3d6+15"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 151000,
       "DefaultPosition": "Standing",
@@ -2447,7 +2442,6 @@
           "DamageDice": "4d7+15"
         }
       ],
-      "Skills": [],
       "Gold": 400,
       "Experience": 120000,
       "DefaultPosition": "Standing",
@@ -2507,7 +2501,6 @@
           "DamageDice": "10d8+5"
         }
       ],
-      "Skills": [],
       "Gold": 2500,
       "Experience": 480000,
       "DefaultPosition": "Standing",
@@ -2553,7 +2546,6 @@
           "DamageDice": "2d7+10"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 107000,
       "DefaultPosition": "Standing",
@@ -2606,7 +2598,6 @@
           "DamageDice": "1d0+50"
         }
       ],
-      "Skills": [],
       "Gold": 1200,
       "Experience": 275000,
       "DefaultPosition": "Standing",
@@ -2662,7 +2653,6 @@
           "DamageDice": "1d0+40"
         }
       ],
-      "Skills": [],
       "Gold": 10000,
       "Experience": 550000,
       "DefaultPosition": "Standing",

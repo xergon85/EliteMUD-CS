@@ -203,9 +203,10 @@ public sealed class SkillFileTests : IDisposable
         var tree = SkillTree.Shipped();
         tree.Remove(323);
         tree.Skill(324)["waitStateRounds"] = "three";
-        var content = _content.Folder(tree, bundle: bundle);
+        // Without zones, which is an error of its own; the other is that the warriors' kick is no skill any more
+        var content = _content.Folder(tree, zones: false, bundle: bundle);
 
-        var rules = SkillContent.Check(content);
+        var rules = SkillContent.Check(content, world: 2);
 
         Assert.Single(rules.SkillFindings, finding => finding.Category == SkillFinding.OldSkillFile);
         Assert.Contains(rules.SkillFindings, finding => finding.File == "rules/skills/bash.json"

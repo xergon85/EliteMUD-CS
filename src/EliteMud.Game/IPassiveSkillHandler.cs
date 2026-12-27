@@ -1,12 +1,19 @@
 namespace EliteMud.Game;
 
 /// <summary>
+/// What everyone in the room reads when someone defends themselves, as act() templates: $n is the attacker and $N the one
+/// who defends.
+/// </summary>
+public sealed record DefenseMessages(string ToDefender, string ToAttacker, string ToOthers);
+
+/// <summary>
 /// Result of a passive skill activation.
 /// </summary>
+/// <param name="Messages">What is read about it; null when it didn't activate</param>
 public sealed record PassiveSkillResult(
     bool Activated,
     int ModifiedValue,
-    string? Message);
+    DefenseMessages? Messages);
 
 /// <summary>
 /// Contract for passive skill implementations.

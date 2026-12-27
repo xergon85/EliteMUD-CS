@@ -39,6 +39,10 @@ public class DodgeSkillTests
         var calculator = new CombatCalculator(new DodgeSkill(registry, formulas), new ParrySkill(registry, formulas));
         var player = CreatePlayer(level: 10);
         player.SetSkill(new SkillId(id), 100);
+        player.Equip(
+            new ObjectInstance(1, new ObjectDefinition(
+                1, "shield", "a shield", "A shield is here.", "Desc", "Armor", ["Take", "Shield"], [], null, [], 1, 10, [])),
+            EquipmentSlot.Shield); // parrying takes one
 
         var defense = calculator.DefendAgainstMelee(player, 15);
 

@@ -317,6 +317,6 @@ is decided separately.
 | Area | Current status |
 | --- | --- |
 | Training | `skills` and `spells` list known proficiencies. Guild training and eligibility are tracked in [#27](https://github.com/xergon85/EliteMUD-CS/issues/27). |
-| Mob use | Mob proficiency support is tracked in [#72](https://github.com/xergon85/EliteMUD-CS/issues/72). The [roadmap](../roadmap.md) tracks AI selection of skills and spells as future work. |
+| Mob use | Mobs know the skills of their class and their own ([a mob's skills](../intents/54-mob-skills.md)). They use kick, bash, dodge and parry; several attacks a round are tracked in [#72](https://github.com/xergon85/EliteMUD-CS/issues/72). The [roadmap](../roadmap.md) tracks AI selection of skills and spells as future work. |
 | Item spell activation | Imported items can reference spells. Potion and scroll activation are unimplemented. See the [spell vision](../vision/content-driven-spells.md#where-casting-and-drinking-meet) for the proposed invocation path. |
 | Content-driven damage | Burning Hands, Lightning Bolt and Magic Missile use C# spell handlers. Their migration to a reusable damage effect is proposed under [#31](https://github.com/xergon85/EliteMUD-CS/issues/31). |

@@ -17,4 +17,10 @@ internal static class WrittenText
             return null;
         }
     }
+
+    /// <summary>What was written, as a message shows it: a text in quotes, and "nothing" for a field that isn't there.</summary>
+    public static string Shown(JsonElement written) =>
+        written.ValueKind == JsonValueKind.Undefined ? "nothing"
+        : Of(written) is { } text ? $"'{text}'"
+        : written.GetRawText();
 }
