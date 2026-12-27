@@ -71,6 +71,50 @@ public class FightingTests
         Assert.Throws<InvalidOperationException>(() => _calculator.SetFighting(_player, _mob));
     }
 
+    /// <summary>Going from nobody to someone is joining. Another opponent keeps the place, and a new fight is a new one.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WhoeverJoinsLater_HasAHigherNumber_AndKeepsItWithAnotherOpponent(bool isMob)
+    {
+        ICombatant body = isMob ? _mob : _player;
+        ICombatant other = isMob ? _player : _mob;
+        body.Fighting = other;
+        other.Fighting = body;
+        var joined = body.JoinedFight;
+        Assert.True(other.JoinedFight > joined);
+
+        body.Fighting = new MobInstance(2, _mob.Definition);
+        Assert.Equal(joined, body.JoinedFight);
+
+        body.Fighting = null;
+        body.Fighting = other;
+        Assert.True(body.JoinedFight > other.JoinedFight);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PassesToLose_AddUp_AndAreGoneWhenTheFightEnds(bool isMob)
+    {
+        ICombatant body = isMob ? _mob : _player;
+        ICombatant other = isMob ? _player : _mob;
+        body.LosePasses(1);
+        Assert.False(body.TakeLostPass()); // in no fight, so there was nothing to lose
+
+        body.Fighting = other;
+        body.LosePasses(1);
+        body.LosePasses(1);
+        Assert.True(body.TakeLostPass());
+        Assert.True(body.TakeLostPass());
+        Assert.False(body.TakeLostPass());
+
+        body.LosePasses(1);
+        CombatCalculator.StopFighting(body);
+        body.Fighting = other;
+        Assert.False(body.TakeLostPass());
+    }
+
     [Fact]
     public void StoppingAFight_StandsUp()
     {

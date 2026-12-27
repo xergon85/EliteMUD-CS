@@ -92,7 +92,7 @@ public sealed class MobDefenseTests : IDisposable
     {
         var game = Game();
         var orc = Enter(Load("an orc", "Warrior", 10));
-        var thor = Resting(game, orc);
+        var thor = Winded(game, orc);
         thor.Context.Player.SetProficiency(Dodge, 100);
         var onlooker = Player(game, "Onlooker");
         _dice.Then(1, 250, 1);
@@ -142,7 +142,7 @@ public sealed class MobDefenseTests : IDisposable
     {
         var game = Game();
         var orc = Enter(Load("an orc", "Warrior", 10));
-        var thor = Resting(game, orc);
+        var thor = Winded(game, orc);
         thor.Context.Player.SetProficiency(Parry, 100);
         if (shield)
         {
@@ -159,19 +159,26 @@ public sealed class MobDefenseTests : IDisposable
         Assert.Equal(shield, onlooker.Lines().Contains("Thor parries an orc's attack."));
     }
 
-    // ===== What stays the same =====
+    // ===== Attacking =====
 
-    [Fact]
-    public async Task AWarriorOfLevel100_KnowsFourAttacks_AndAttacksOnceARound()
+    /// <summary>The highest rolls give a mob only its first attack, and the lowest all that its class knows.</summary>
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 4)]
+    public async Task AWarriorOfLevel100_KnowsFourAttacks_AndGivesThoseItRolls(bool rolled, int attacks)
     {
         var game = Game();
         var warrior = Enter(Load("the warrior", "Warrior", 100));
-        var thor = Resting(game, warrior);
+        var thor = Winded(game, warrior);
         Assert.All(new[] { 304, 326, 327 }, skill => Assert.Equal(100, warrior.GetProficiency(new SkillId(skill))));
+        if (rolled)
+        {
+            _dice.Then(1, 120, 1).Then(1, 140, 1).Then(1, 160, 1);
+        }
 
         await Round(game);
 
-        Assert.Single(thor.Lines());
+        Assert.Equal(attacks, thor.Lines().Count);
     }
 
     /// <summary>How many hit points the mob loses in one round.</summary>
@@ -207,11 +214,12 @@ public sealed class MobDefenseTests : IDisposable
         return thor;
     }
 
-    /// <summary>Thor in a fight with the mob, but resting, so every line is about the mob's attacks.</summary>
-    private TestConnection Resting(TestGame game, MobInstance mob)
+    /// <summary>Thor in a fight with the mob, but too winded to hit back, so every line is about the mob's attacks.</summary>
+    private TestConnection Winded(TestGame game, MobInstance mob)
     {
         var thor = Player(game, "Thor");
-        thor.Context.Player.Position = Position.Resting;
+        thor.Context.Player.Position = Position.Fighting;
+        thor.Context.Player.Movement = 0;
         Fight(thor, mob);
         mob.Position = Position.Fighting;
         return thor;

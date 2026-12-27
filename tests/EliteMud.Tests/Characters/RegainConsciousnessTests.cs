@@ -155,9 +155,12 @@ public sealed class RegainConsciousnessTests : IDisposable
         Assert.Equal(Position.Fighting, player.Position);
     }
 
-    /// <summary>Scenario 5: the stunned keep their opponent, so he hits in the next round.</summary>
+    /// <summary>
+    /// Scenario 5: the stunned keep their opponent. The cure leaves him standing, so his first turn goes to getting into
+    /// the fighting position, silently, and then he hits.
+    /// </summary>
     [Fact]
-    public async Task CuredWhileStunnedInAFight_HeFightsOnInTheNextRound()
+    public async Task CuredWhileStunnedInAFight_HeGetsIntoPosition_AndFightsOn()
     {
         var game = Game(cure: 50);
         var (thor, runa) = (Player(game, 1, "Thor"), Player(game, 2, "Runa"));
@@ -170,7 +173,10 @@ public sealed class RegainConsciousnessTests : IDisposable
         Assert.Same(troll, player.Fighting);
 
         await Round(game);
+        Assert.Equal(Position.Fighting, player.Position);
+        Assert.Equal(troll.MaxHitPoints, troll.HitPoints);
 
+        await Round(game);
         Assert.True(troll.HitPoints < troll.MaxHitPoints);
         Assert.Same(troll, player.Fighting);
     }

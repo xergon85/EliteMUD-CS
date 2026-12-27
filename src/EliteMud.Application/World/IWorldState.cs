@@ -7,6 +7,7 @@ public sealed class MobInstance : ICombatant
     private readonly Dictionary<EquipmentSlot, ObjectInstance> _equipment = new();
     private readonly AffectList _affects = new();
     private readonly Waiting _waiting = new();
+    private readonly InFight _fight = new();
     private readonly List<long> _memory = new(); // PlayerState.Id of those this mob remembers (for MOB_MEMORY)
     private readonly List<ObjectInstance> _inventory = new();
 
@@ -50,7 +51,20 @@ public sealed class MobInstance : ICombatant
     public const int Nowhere = -1;
     
     // ===== Combat state =====
-    public ICombatant? Fighting { get; set; } // Who this mob is fighting: a player or another mob
+
+    /// <summary>Who this mob is fighting: a player or another mob.</summary>
+    public ICombatant? Fighting
+    {
+        get => _fight.Opponent;
+        set => _fight.Opponent = value;
+    }
+
+    public long JoinedFight => _fight.Joined;
+
+    public void LosePasses(int passes) => _fight.LosePasses(passes);
+
+    public bool TakeLostPass() => _fight.TakeLostPass();
+
     public Position Position { get; set; } = Position.Standing;
     
     // ===== Mob AI state (legacy mobact.c) =====
@@ -172,7 +186,7 @@ public sealed class MobInstance : ICombatant
 
     /// <summary>
     /// Deliberately not legacy, where a mob waits for attacks instead of rounds, and gives no blow meanwhile
-    /// (perform_violence, fight.c:1665).
+    /// (perform_violence, fight.c:1665). What others cost it is counted apart (<see cref="LosePasses"/>).
     /// </summary>
     public void Wait(int rounds) => _waiting.Add(rounds);
 

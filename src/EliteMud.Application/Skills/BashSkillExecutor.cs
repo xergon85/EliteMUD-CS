@@ -85,13 +85,17 @@ public sealed class BashSkillExecutor : IAttackSkill
                 toOthers: "$n tries to bash $N but ends up eating dirt.").Concat(miss.Messages).ToArray());
         }
 
-        // Success: the victim falls as part of the damage, and is down until their next turn, also when this starts the
-        // fight. Legacy knocks them down before it, so there a player who wasn't fighting gets up again at once. The
-        // damage is worked out first, so a formula that fails knocks nobody down
+        // Success: the victim falls as part of the damage, also when this starts the fight. Legacy knocks them down
+        // before it, so there a player who wasn't fighting gets up again at once. The damage is worked out first, so a
+        // formula that fails knocks nobody down
         var damage = bashSkill.CalculateDamage();
         victim.Wait(CombatConstants.PULSE_VIOLENCE);
 
         var outcome = _combatDamage.Apply(attack, damage, fallsTo: Position.Sitting);
+
+        // Senseless for a pass of the round, before the one it takes to get up. After the damage, which is what gives
+        // them an opponent, or takes their life
+        victim.LosePasses(1);
 
         var messages = attack.Messages(
             toAttacker: $"You easily bash $N. [{outcome.Damage}]",

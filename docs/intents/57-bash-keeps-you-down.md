@@ -1,5 +1,8 @@
 # Whoever is bashed is down until their next attack
 
+> Later changed by [one round for everyone](58-one-round-for-everyone.md): whoever is bashed loses two passes of the round,
+> one senseless and one getting up, and can be on their feet again in the same round.
+
 ## Why
 
 An elite guard bashes Runa, and she reads that she was bashed. But she is on her feet again at once, and in the next round

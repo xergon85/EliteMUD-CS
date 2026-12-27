@@ -148,7 +148,7 @@ public sealed class MeleeRoll
     /// </summary>
     private static ObjectInstance? Weapon(ICombatant attacker, bool offHand)
     {
-        if (offHand && attacker.Equipment.GetValueOrDefault(EquipmentSlot.Hold) is { } held && IsWeapon(held))
+        if (offHand && OffHandWeapon(attacker) is { } held)
         {
             return held;
         }
@@ -157,6 +157,10 @@ public sealed class MeleeRoll
                       ?? attacker.Equipment.GetValueOrDefault(EquipmentSlot.BothHands);
         return wielded != null && IsWeapon(wielded) ? wielded : null;
     }
+
+    /// <summary>The weapon in the off hand, or null when it is empty or holds something else, such as a torch.</summary>
+    public static ObjectInstance? OffHandWeapon(ICombatant attacker) =>
+        attacker.Equipment.GetValueOrDefault(EquipmentSlot.Hold) is { } held && IsWeapon(held) ? held : null;
 
     /// <summary>Legacy ITEM_WEAPON or ITEM_FIREWEAPON.</summary>
     private static bool IsWeapon(ObjectInstance item) => item.Definition.Type is "Weapon" or "FireWeapon";

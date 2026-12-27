@@ -227,7 +227,7 @@ is decided separately.
 | 301 | Bludgeon | Planned | — |
 | 302 | Slash | Planned | — |
 | 303 | Chop | Planned | — |
-| 304 | Second Attack | Playable | Second swing on the player’s combat turn. |
+| 304 | Second Attack | Playable | Second attack in a combat round, for players and mobs. |
 | 305 | Cook | Planned | — |
 | 306 | Spellcraft | Planned | — |
 | 307 | Flay | Planned | — |
@@ -240,7 +240,7 @@ is decided separately.
 | 314 | Steal | Planned | — |
 | 315 | Backstab | Playable | `backstab` command. |
 | 316 | Pick Lock | Planned | — |
-| 317 | Dual Wield | Playable | Off-hand swing on the player’s combat turn. Requires a held item. |
+| 317 | Dual Wield | Playable | Off-hand attack in a combat round, for players and mobs. Requires a held weapon. |
 | 318 | Dodge | Playable | Automatic melee defense. |
 | 319 | Throw | Planned | — |
 | 320 | Disarm Traps | Planned | — |
@@ -249,8 +249,8 @@ is decided separately.
 | 323 | Kick | Playable | `kick` command. |
 | 324 | Bash | Playable | `bash` command. |
 | 325 | Rescue | Playable | `rescue` command. |
-| 326 | Third Attack | Playable | Third swing on the player’s combat turn. |
-| 327 | Fourth Attack | Playable | Fourth swing on the player’s combat turn. |
+| 326 | Third Attack | Playable | Third attack in a combat round, for players and mobs. |
+| 327 | Fourth Attack | Playable | Fourth attack in a combat round, for players and mobs. |
 | 328 | Parry | Playable | Automatic melee defense. |
 | 329 | Berzerk | Planned | — |
 | 330 | Two-Handed Weapon | Planned | — |
@@ -317,6 +317,6 @@ is decided separately.
 | Area | Current status |
 | --- | --- |
 | Training | `skills` and `spells` list known proficiencies. Guild training and eligibility are tracked in [#27](https://github.com/xergon85/EliteMUD-CS/issues/27). |
-| Mob use | Mobs know the skills of their class and their own ([a mob's skills](../intents/54-mob-skills.md)). They use kick, bash, dodge and parry; several attacks a round are tracked in [#72](https://github.com/xergon85/EliteMUD-CS/issues/72). The [roadmap](../roadmap.md) tracks AI selection of skills and spells as future work. |
+| Mob use | Mobs know the skills of their class and their own ([a mob's skills](../intents/54-mob-skills.md)). They use kick, bash, dodge, parry and the four extra attacks ([one round for everyone](../intents/58-one-round-for-everyone.md)). The [roadmap](../roadmap.md) tracks AI selection of skills and spells as future work. |
 | Item spell activation | Imported items can reference spells. Potion and scroll activation are unimplemented. See the [spell vision](../vision/content-driven-spells.md#where-casting-and-drinking-meet) for the proposed invocation path. |
 | Content-driven damage | Burning Hands, Lightning Bolt and Magic Missile use C# spell handlers. Their migration to a reusable damage effect is proposed under [#31](https://github.com/xergon85/EliteMUD-CS/issues/31). |

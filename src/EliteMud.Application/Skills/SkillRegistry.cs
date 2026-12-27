@@ -29,7 +29,7 @@ public sealed class SkillRegistry
         _metadata = metadataRegistry;
         var active = DiscoverActiveSkills(metadataRegistry, formulaEvaluator);
         var passive = DiscoverPassiveSkills(metadataRegistry, formulaEvaluator);
-        var roundSkills = CombatRound.ImplementedSkills.ToHashSet();
+        var extraAttacks = AttackPass.ExtraAttackSkills.ToHashSet();
         var formulas = new List<FormulaSlot>();
         var findings = new List<SkillFinding>();
 
@@ -43,7 +43,7 @@ public sealed class SkillRegistry
 
             var activeHandler = active.GetValueOrDefault(id);
             var passiveHandler = passive.GetValueOrDefault(id);
-            if (activeHandler is null && passiveHandler is null && !roundSkills.Contains(id))
+            if (activeHandler is null && passiveHandler is null && !extraAttacks.Contains(id))
             {
                 findings.Add(Finding(definition, "id", "has no executable skill implementation"));
                 continue;

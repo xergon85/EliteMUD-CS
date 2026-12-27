@@ -69,11 +69,15 @@ public abstract class MobFight : IDisposable
         return game;
     }
 
-    /// <summary>In a fight with the mob, but resting, so every line is about the mob's attacks.</summary>
+    /// <summary>
+    /// In a fight with the mob, which started it last and goes first. She is too winded to hit back, and the dice don't
+    /// make her pant, so every line is about the mob's attacks.
+    /// </summary>
     private protected TestConnection Runa(TestGame game, MobInstance mob, short hitPoints = 100)
     {
         var runa = Player(game, "Runa", hitPoints);
-        runa.Context.Player.Position = Position.Resting;
+        runa.Context.Player.Position = Position.Fighting;
+        runa.Context.Player.Movement = 0;
         runa.Context.Player.Fighting = mob;
         mob.Fighting = runa.Context.Player;
         mob.Position = Position.Fighting;
