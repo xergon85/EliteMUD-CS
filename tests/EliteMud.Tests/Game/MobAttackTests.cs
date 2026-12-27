@@ -33,13 +33,13 @@ public class MobAttackTests
     {
         var bite = new MobAttack.Blow(10, DamageType.Bite, Dice);
         var mob = Mob([
-            new MobAttack.UseSkill(20, new SkillId(372)), bite, new MobAttack.Blow(70, DamageType.Sting, Dice)
+            Spell(20), bite, new MobAttack.Blow(70, DamageType.Sting, Dice)
         ]);
 
         Assert.Same(bite, mob.FirstBlow);
     }
 
-    /// <summary>With only a skill written there is still a blow, its level's and race's.</summary>
+    /// <summary>With only a spell written there is still a blow, its level's and race's.</summary>
     [Fact]
     public void WithoutABlowInItsList_ItsLevelAndRaceDecide()
     {
@@ -47,8 +47,11 @@ public class MobAttackTests
 
         Assert.Equal(expected, Mob([]).FirstBlow);
         Assert.Equal(expected, Mob([]).Draw(1));
-        Assert.Equal(expected, Mob([new MobAttack.UseSkill(100, new SkillId(372))]).FirstBlow);
+        Assert.Equal(expected, Mob([Spell(100)]).FirstBlow);
     }
+
+    private static MobAttack.CastSpell Spell(int chance) =>
+        new(chance, new SpellId(28), new MobAttack.SpellNumbers(6, "1d0+75"));
 
     private static void AssertDraws(int[] chances, int roll, int line)
     {

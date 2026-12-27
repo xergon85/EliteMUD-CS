@@ -1,5 +1,8 @@
 # A mob knows the skills of its class and its own
 
+> Later changed by [a skill can trigger instead of a blow](56-triggers.md): `Skill` is no longer a field in the attack
+> list. Skills a mob uses instead of a blow are in `Triggers`.
+
 ## Why
 
 Runa fights a level 50 mage. In legacy it dodges about 3 of 10 blows, and an elite guard bashes its victim to the ground.

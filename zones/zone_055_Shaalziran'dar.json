@@ -6537,16 +6537,15 @@
           "DamageDice": "3d15+25"
         },
         {
-          "Skill": "disarm-foe",
-          "Chance": 15
-        },
-        {
           "Type": "Attack_51",
           "DamageType": 0,
           "Chance": 15,
           "DamageDice": "2d0+95"
         }
       ],
+      "Triggers": {
+        "disarm-foe": 15
+      },
       "Skills": {
         "disarm-foe": 100
       },
@@ -6596,16 +6595,15 @@
           "DamageDice": "4d10+40"
         },
         {
-          "Skill": "disarm-foe",
-          "Chance": 15
-        },
-        {
           "Type": "Attack_51",
           "DamageType": 0,
           "Chance": 15,
           "DamageDice": "2d0+95"
         }
       ],
+      "Triggers": {
+        "disarm-foe": 15
+      },
       "Skills": {
         "disarm-foe": 100
       },
@@ -7408,16 +7406,15 @@
           "DamageDice": "3d10+25"
         },
         {
-          "Skill": "disarm-foe",
-          "Chance": 15
-        },
-        {
           "Type": "Attack_51",
           "DamageType": 0,
           "Chance": 15,
           "DamageDice": "2d0+95"
         }
       ],
+      "Triggers": {
+        "disarm-foe": 15
+      },
       "Skills": {
         "disarm-foe": 100
       },
@@ -8112,16 +8109,15 @@
           "DamageDice": "3d10+25"
         },
         {
-          "Skill": "disarm-foe",
-          "Chance": 15
-        },
-        {
           "Type": "Attack_51",
           "DamageType": 0,
           "Chance": 15,
           "DamageDice": "2d0+95"
         }
       ],
+      "Triggers": {
+        "disarm-foe": 15
+      },
       "Gold": 1500,
       "Experience": 500000,
       "DefaultPosition": "Standing",

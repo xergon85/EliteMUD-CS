@@ -12814,14 +12814,6 @@
           "Type": "hit",
           "Chance": 85,
           "DamageDice": "4d7+3"
-        },
-        {
-          "Skill": "claw",
-          "Chance": 5
-        },
-        {
-          "Skill": "pounce",
-          "Chance": 10
         }
       ],
       "Skills": {
@@ -15410,14 +15402,6 @@
           "Type": "hit",
           "Chance": 85,
           "DamageDice": "1d10+11"
-        },
-        {
-          "Skill": "claw",
-          "Chance": 5
-        },
-        {
-          "Skill": "pounce",
-          "Chance": 10
         }
       ],
       "Skills": {

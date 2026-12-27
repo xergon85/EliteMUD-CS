@@ -175,7 +175,7 @@ internal static partial class ContentLoader
         var type = fields.Text("type") ?? string.Empty;
         var category = fields.Text("category") ?? string.Empty;
         var minimumLevel = fields.Number("minimumLevel") ?? 0;
-        var waitStateRounds = fields.Number("waitStateRounds") ?? 0;
+        var waitStateRounds = fields.NumberFrom0("waitStateRounds") ?? 0;
         var skillgainCooldown = fields.Number("skillgainCooldown") ?? 0;
         var classRestrictions = ReadSkillRestrictions(fields);
         var mechanics = ReadSkillMechanics(fields);

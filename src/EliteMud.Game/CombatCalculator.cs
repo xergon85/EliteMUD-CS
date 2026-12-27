@@ -13,18 +13,14 @@ public static class CombatConstants
     public const int PULSE_VIOLENCE = 1;
     
     /// <summary>
-    /// Wait state constants for common actions.
+    /// Wait state constants for common actions. What kick and bash cost is in their skill files (waitStateRounds).
     /// Legacy values from act.offensive.c:
-    /// - Kick: WAIT_STATE(ch, PULSE_VIOLENCE * 3) = 3 rounds
-    /// - Bash: WAIT_STATE(ch, PULSE_VIOLENCE * 2) = 2 rounds
     /// - Backstab: WAIT_STATE(ch, PULSE_VIOLENCE * 3) = 3 rounds
     /// - Kill: WAIT_STATE(ch, PULSE_VIOLENCE + 2) = 2.2 seconds, so 1 round
     /// </summary>
     public static class WaitStates
     {
-        public const int Kick = PULSE_VIOLENCE * 3;      // 3 rounds (6 seconds)
         public const int Kill = PULSE_VIOLENCE * 1;      // 1 round (2 seconds)
-        public const int Bash = PULSE_VIOLENCE * 2;      // 2 rounds (4 seconds)
         public const int Rescue = PULSE_VIOLENCE * 2;    // 2 rounds (4 seconds)
         public const int Backstab = PULSE_VIOLENCE * 3;  // 3 rounds (6 seconds)
         public const int Flee = PULSE_VIOLENCE * 1;      // 1 round (2 seconds)

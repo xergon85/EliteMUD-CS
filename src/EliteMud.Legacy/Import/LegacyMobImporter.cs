@@ -198,8 +198,8 @@ internal static class LegacyMobImporter
     }
 
     /// <summary>
-    /// Blows, skills and spells (load_mobiles, db.c:1480), each a number, a damage type, a chance and dice, until -1. Of a
-    /// skill only the chance is written: legacy never reads the rest.
+    /// Blows, skills and spells (load_mobiles, db.c:1480), each a number, a damage type, a chance and dice, until -1. A
+    /// skill becomes a trigger, with only its chance: legacy never reads the rest.
     /// </summary>
     private static void ParseAttacks(LegacyImportParser parser, MobContent mob, LegacyImportLog log, string source)
     {
@@ -219,18 +219,23 @@ internal static class LegacyMobImporter
             var chance = parser.ReadNumber();
             var damageDice = parser.ReadDiceString();
 
-            var blow = LegacyImportLookup.BlowFromIndex(attackType);
-            var skill = LegacyImportLookup.SkillFromIndex(attackType);
-            if (blow is null && skill is null && attackType is not (>= 1 and < 300))
+            if (LegacyImportLookup.SkillFromIndex(attackType) is { } skill)
             {
-                blow = DamageType.Hit;
-                log.Warn("Mob attacks", source, $"{attackType}: no such attack; written as '{blow.Name}'");
+                AddTrigger(mob, attackType, skill, chance, log, source);
             }
+            else
+            {
+                var blow = LegacyImportLookup.BlowFromIndex(attackType);
+                if (blow is null && attackType is not (>= 1 and < 300))
+                {
+                    blow = DamageType.Hit;
+                    log.Warn("Mob attacks", source, $"{attackType}: no such attack; written as '{blow.Name}'");
+                }
 
-            attacks.Add(
-                skill is not null ? new MobAttackContent(skill, Type: null, DamageType: null, chance, DamageDice: null)
-                : blow is not null ? new MobAttackContent(Skill: null, blow.Name, DamageType: null, chance, damageDice)
-                : new MobAttackContent(Skill: null, $"Attack_{attackType}", damageType, chance, damageDice));
+                attacks.Add(blow is not null
+                    ? new MobAttackContent(blow.Name, DamageType: null, chance, damageDice)
+                    : new MobAttackContent($"Attack_{attackType}", damageType, chance, damageDice));
+            }
 
             var nextToken = parser.ReadToken();
             if (nextToken is null)
@@ -240,6 +245,30 @@ internal static class LegacyMobImporter
 
             attackType = LegacyImportLookup.ParseInt(nextToken);
         }
+    }
+
+    /// <summary>
+    /// The four skills legacy lets a mob use from its attack list (hit(), fight.c:1300-1352): kick, bash, disarm and
+    /// circle. The others do nothing there, so they are left out. One written twice gets both chances.
+    /// </summary>
+    private static void AddTrigger(
+        MobContent mob, int number, string skill, int chance, LegacyImportLog log, string source)
+    {
+        if (number is not (323 or 324 or 345 or 372))
+        {
+            log.Info("Mob triggers", source, $"{skill} {chance} left out of the attacks: legacy does nothing with it there");
+            return;
+        }
+
+        mob.Triggers ??= [];
+        var total = (long)mob.Triggers.GetValueOrDefault(skill) + chance;
+        var written = (int)Math.Clamp(total, 0, 100);
+        if (written != total)
+        {
+            log.Warn("Mob triggers", source, $"{skill} {total} is no chance; written as {written}");
+        }
+
+        mob.Triggers[skill] = written;
     }
 
     /// <summary>

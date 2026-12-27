@@ -16,19 +16,22 @@ public sealed class MeleeHit(
     EffectiveStats stats)
 {
     /// <summary>
-    /// Everyone in the room sees the hit, then whatever followed it (position, wimpy, death). A miss is a success too;
-    /// it only fails when the attacker is too winded to swing at all.
+    /// The failure when the attacker is too winded to attack at all, or null when they can. May roll a die, so ask once
+    /// for each attack, before anything else about it.
+    /// </summary>
+    public SkillResult? Winded(ICombatant attacker) =>
+        roll.Winded(attacker) is { } panting ? new SkillResult(Success: false, panting.ToArray()) : null;
+
+    /// <summary>
+    /// Everyone in the room sees the hit, then whatever followed it (position, wimpy, death). A miss is a success too.
+    /// Doesn't ask whether the attacker is winded (<see cref="Winded"/>).
     /// </summary>
     /// <param name="offHand">The dual-wield attack, which swings the held weapon</param>
-    /// <param name="mobsBlow">The blow a mob gives, its dice and its word: its first unless given</param>
-    public SkillResult Strike(Attack attack, bool offHand = false, MobAttack.Blow? mobsBlow = null)
+    public SkillResult Strike(Attack attack, bool offHand = false)
     {
         var attacker = attack.Attacker;
         var victim = attack.Victim;
-        if (roll.Winded(attacker) is { } panting)
-        {
-            return new SkillResult(Success: false, panting.ToArray());
-        }
+        var mobsBlow = roll.DrawBlow(attacker);
 
         var defended = roll.Hits(attacker, victim, offHand)
             ? combatCalculator.DefendAgainstMelee(victim, roll.Damage(attacker, victim, offHand, mobsBlow))

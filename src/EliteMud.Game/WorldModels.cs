@@ -249,6 +249,9 @@ public sealed record MobDefinition(
 
     public IReadOnlyList<MobResist> Resists { get; init; } = Resists ?? Array.Empty<MobResist>();
 
+    /// <summary>The skills it may use instead of a blow, in its file's order.</summary>
+    public IReadOnlyList<Trigger> Triggers { get; init; } = [];
+
     // Clean string properties on construction
     public string Name { get; init; } = TextCleaner.Clean(Name);
     public string ShortDescription { get; init; } = TextCleaner.Clean(ShortDescription);
@@ -382,6 +385,7 @@ public sealed class PlayerState : ICombatant
     private readonly List<ObjectInstance> _inventory = new();
     private readonly Dictionary<EquipmentSlot, ObjectInstance> _equipment = new();
     private readonly AffectList _affects = new();
+    private readonly Waiting _waiting = new();
     private ICombatant? _fighting;
 
     public PlayerState(
@@ -564,10 +568,16 @@ public sealed class PlayerState : ICombatant
     /// When > 0, what the player types waits until it is over, except looking and talking.
     /// Legacy: ch->char_specials.wait_state
     /// </summary>
-    public int WaitState { get; set; } = 0;
+    public int WaitState
+    {
+        get => _waiting.Rounds;
+        set => _waiting.Rounds = value;
+    }
 
-    /// <summary>Adds to the wait, as legacy WAIT_STATE does (utils.h:396).</summary>
-    public void Wait(int rounds) => WaitState += rounds;
+    public void Wait(int rounds) => _waiting.Add(rounds);
+
+    /// <summary>None unless they are given some. Never saved.</summary>
+    public IReadOnlyList<Trigger> Triggers { get; set; } = [];
 
     public bool HasMana(int amount) => Mana >= amount;
 
@@ -662,23 +672,9 @@ public sealed class PlayerState : ICombatant
 
     // ===== Combat Lag (WAIT_STATE) =====
     
-    /// <summary>
-    /// Decrement WaitState by one tick if it's greater than zero.
-    /// Called every combat round (2 seconds) by CombatRound.
-    /// Legacy: Implicit in the wait_state decrement in game loop
-    /// </summary>
-    public void DecrementWaitState()
-    {
-        if (WaitState > 0)
-        {
-            WaitState--;
-        }
-    }
-    
-    /// <summary>
-    /// Check if the character can act (not waiting).
-    /// </summary>
-    public bool CanAct() => WaitState <= 0;
+    public void DecrementWaitState() => _waiting.PassRound();
+
+    public bool CanAct() => _waiting.IsOver;
 }
 
 public sealed class WorldDefinition

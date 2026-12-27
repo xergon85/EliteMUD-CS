@@ -5,8 +5,7 @@ namespace EliteMud.Application.Skills;
 
 /// <summary>
 /// Attacking someone with your shield: they end up on the ground, or you do (legacy do_bash,
-/// act.offensive.c:548-582). It doesn't know how the victim was chosen; a player does that with
-/// <see cref="EliteMud.Application.Commands.BashCommand"/>, a mob by its turn (<see cref="AttackTurn"/>).
+/// act.offensive.c:548-582). It doesn't know how the victim was chosen.
 /// </summary>
 public sealed class BashSkillExecutor : IAttackSkill
 {
@@ -22,6 +21,9 @@ public sealed class BashSkillExecutor : IAttackSkill
     public SkillId Id { get; } = new(324);
 
     public bool IsAvailable => _bashSkill is not null;
+
+    /// <summary>What its file says (waitStateRounds). Legacy: 2, act.offensive.c</summary>
+    public int WaitRounds => _bashSkill?.WaitStateRounds ?? 0;
 
     /// <summary>
     /// Why this character can't bash at all right now, or null if they can. Lacking the skill is no reason: legacy
@@ -74,8 +76,8 @@ public sealed class BashSkillExecutor : IAttackSkill
             var miss = _combatDamage.Apply(attack, 0); // a miss can still make them wimp out or bleed
             attacker.Position = Position.Sitting;
 
-            // Attacker gets 2 rounds WAIT_STATE
-            attacker.Wait(CombatConstants.WaitStates.Bash);
+            // Apply combat lag even on miss
+            attacker.Wait(WaitRounds);
 
             return SkillResult.Succeeded(attack.Messages(
                 toAttacker: "You try to bash $N but kiss the ground instead.",
@@ -103,8 +105,8 @@ public sealed class BashSkillExecutor : IAttackSkill
             messages.Add(new SkillMessage(SkillMessageTarget.Actor, "Your skill - bash - just improved!"));
         }
 
-        // Apply combat lag (WAIT_STATE) - bash takes 2 rounds
-        attacker.Wait(CombatConstants.WaitStates.Bash);
+        // Apply combat lag (WAIT_STATE)
+        attacker.Wait(WaitRounds);
 
         return new SkillResult(Success: true, Messages: messages.ToArray());
     }

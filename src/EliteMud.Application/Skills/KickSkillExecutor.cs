@@ -4,9 +4,7 @@ using EliteMud.Game;
 namespace EliteMud.Application.Skills;
 
 /// <summary>
-/// Attacking someone with your foot (legacy do_kick, act.offensive.c:669-689). It doesn't know how the victim was chosen;
-/// a player does that with <see cref="EliteMud.Application.Commands.KickCommand"/>, a mob by its turn
-/// (<see cref="AttackTurn"/>).
+/// Attacking someone with your foot (legacy do_kick, act.offensive.c:669-689). It doesn't know how the victim was chosen.
 /// </summary>
 public sealed class KickSkillExecutor : IAttackSkill
 {
@@ -24,6 +22,9 @@ public sealed class KickSkillExecutor : IAttackSkill
     public SkillId Id { get; } = new(323);
 
     public bool IsAvailable => _kickSkill is not null;
+
+    /// <summary>What its file says (waitStateRounds). Legacy: 3, act.offensive.c:689</summary>
+    public int WaitRounds => _kickSkill?.WaitStateRounds ?? 0;
 
     public string? WhyNot(ICombatant attacker)
     {
@@ -60,7 +61,7 @@ public sealed class KickSkillExecutor : IAttackSkill
             var miss = _combatDamage.Apply(attack, 0); // a miss can still make them wimp out or bleed
 
             // Apply combat lag even on miss (legacy: WAIT_STATE applied after damage())
-            attacker.Wait(CombatConstants.WaitStates.Kick);
+            attacker.Wait(WaitRounds);
 
             return SkillResult.Succeeded(attack.Messages(
                 toAttacker: "you try to kick $N, but miss!",
@@ -83,9 +84,8 @@ public sealed class KickSkillExecutor : IAttackSkill
             messages.Add(new SkillMessage(SkillMessageTarget.Actor, "Your skill - kick - just improved!"));
         }
         
-        // Apply combat lag (WAIT_STATE) - kick takes 3 rounds
-        // Legacy: WAIT_STATE(ch, PULSE_VIOLENCE * 3) in act.offensive.c:689
-        attacker.Wait(CombatConstants.WaitStates.Kick);
+        // Apply combat lag (WAIT_STATE)
+        attacker.Wait(WaitRounds);
 
         return new SkillResult(Success: true, Messages: messages.ToArray());
     }

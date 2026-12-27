@@ -2752,10 +2752,6 @@
           "Type": "hit",
           "Chance": 90,
           "DamageDice": "4d13+5"
-        },
-        {
-          "Skill": "dodge",
-          "Chance": 10
         }
       ],
       "Gold": 1000,
@@ -2903,10 +2899,6 @@
           "Type": "hit",
           "Chance": 95,
           "DamageDice": "3d30+10"
-        },
-        {
-          "Skill": "unfair-fight",
-          "Chance": 5
         }
       ],
       "Gold": 20000,
@@ -3160,10 +3152,6 @@
           "Type": "hit",
           "Chance": 90,
           "DamageDice": "4d13+5"
-        },
-        {
-          "Skill": "dodge",
-          "Chance": 10
         }
       ],
       "Gold": 1000,

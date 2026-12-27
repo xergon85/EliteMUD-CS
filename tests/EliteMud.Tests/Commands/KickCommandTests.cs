@@ -55,7 +55,7 @@ public sealed class KickCommandTests : IDisposable
         Assert.Equal(guard.MaxHitPoints - 5, guard.HitPoints);
         Assert.Same(guard, kicker.Context.Player.Fighting);
         Assert.Same(kicker.Context.Player, guard.Fighting);
-        Assert.Equal(CombatConstants.WaitStates.Kick, kicker.Context.Player.WaitState);
+        Assert.Equal(3, kicker.Context.Player.WaitState);
     }
 
     [Fact]

@@ -37,10 +37,11 @@ public sealed class CombatRound(
     /// </param>
     public async Task RunAsync(ShowMessages show)
     {
+        // Before anyone attacks, so that a wait of two rounds from this one is over in the next but one
         var players = world.Population.Players.ToList();
-        foreach (var player in players)
+        foreach (var body in players.Concat<ICombatant>(Mobs()))
         {
-            player.DecrementWaitState();
+            body.DecrementWaitState();
         }
 
         foreach (var player in players.Where(player => player.Fighting != null).ToList())
@@ -56,10 +57,7 @@ public sealed class CombatRound(
         }
 
         // Mob against mob doesn't attack yet
-        var fightingMobs = world.World.Rooms.Keys
-            .SelectMany(roomId => world.Population.MobsIn(roomId))
-            .Where(mob => mob.Fighting is PlayerState)
-            .ToList();
+        var fightingMobs = Mobs().Where(mob => mob.Fighting is PlayerState).ToList();
         foreach (var mob in fightingMobs)
         {
             try
@@ -72,6 +70,9 @@ public sealed class CombatRound(
             }
         }
     }
+
+    private IEnumerable<MobInstance> Mobs() =>
+        world.World.Rooms.Keys.SelectMany(roomId => world.Population.MobsIn(roomId));
 
     /// <summary>
     /// The first attack always happens, the second to fourth take a skill, and the fifth is the off hand's.

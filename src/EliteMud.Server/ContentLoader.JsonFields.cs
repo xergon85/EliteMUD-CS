@@ -142,6 +142,19 @@ internal static partial class ContentLoader
 
         public int? Number(string name) => Value(name) is { } value ? WholeNumber(name, value, "a whole number") : null;
 
+        /// <summary>As <see cref="Number"/>, where one below 0 is a mistake too.</summary>
+        public int? NumberFrom0(string name)
+        {
+            var number = Number(name);
+            if (number is >= 0 or null)
+            {
+                return number;
+            }
+
+            error(At(name), $"is {number}; it takes a whole number, 0 or more");
+            return null;
+        }
+
         public int? NumberOrNull(string name) => Value(name) is { ValueKind: not JsonValueKind.Null } value
             ? WholeNumber(name, value, "a whole number, or null")
             : null;

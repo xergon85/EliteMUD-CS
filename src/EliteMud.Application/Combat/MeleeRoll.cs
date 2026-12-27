@@ -43,6 +43,22 @@ public sealed class MeleeRoll
     }
 
     /// <summary>
+    /// The blow a mob gives this time, drawn from its list; its first when the line is a spell, which no mob casts yet.
+    /// With one line or none there is nothing to draw, so no die is rolled. Null for a player, whose blow is their
+    /// weapon's. Legacy: hit(), fight.c:1300
+    /// </summary>
+    public MobAttack.Blow? DrawBlow(ICombatant attacker)
+    {
+        if (attacker is not MobInstance { Definition: var mob })
+        {
+            return null;
+        }
+
+        var drawn = mob.Draw(mob.Attacks.Count > 1 ? _calculator.RollDice(1, 100) : 1);
+        return drawn as MobAttack.Blow ?? mob.FirstBlow;
+    }
+
+    /// <summary>
     /// The to-hit roll (legacy hit(), fight.c:1380–1420), for any attacker and victim (#48). A player swinging a
     /// weapon spends weight / 8 movement on it, hit or miss.
     /// </summary>

@@ -217,7 +217,7 @@ internal static partial class ContentLoader
         var minimumLevel = spell.Number("minimumLevel") ?? 0;
         var manaCost = spell.Number("manaCost") ?? 0;
         var castTimeRounds = spell.Number("castTimeRounds") ?? 0;
-        var waitStateRounds = spell.Number("waitStateRounds") ?? 0;
+        var waitStateRounds = spell.NumberFrom0("waitStateRounds") ?? 0;
         var targetType = spell.Text("targetType");
         // Names only, as for minimumPosition: Enum.TryParse would take "999" too, and casting parses it
         if (targetType is not null && !Enum.GetNames<SpellTargetType>()

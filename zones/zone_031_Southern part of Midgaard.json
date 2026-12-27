@@ -2039,12 +2039,11 @@
           "Type": "hit",
           "Chance": 90,
           "DamageDice": "1d8+5"
-        },
-        {
-          "Skill": "disarm-foe",
-          "Chance": 10
         }
       ],
+      "Triggers": {
+        "disarm-foe": 10
+      },
       "Gold": 500,
       "Experience": 3000,
       "DefaultPosition": "Standing",

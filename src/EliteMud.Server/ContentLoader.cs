@@ -119,7 +119,7 @@ internal static partial class ContentLoader
 
     /// <summary>
     /// The mobs of content/mobs/mobs.json, and what reading their hit dice (<see cref="ReadNumbers"/>), attacks
-    /// (<see cref="ReadAttacks"/>) and skills (<see cref="ReadKnown"/>) found.
+    /// (<see cref="ReadAttacks"/>), triggers (<see cref="ReadTriggers"/>) and skills (<see cref="ReadKnown"/>) found.
     /// </summary>
     /// <param name="byLevel">What a mob is that its file doesn't say: by this content's rules unless given</param>
     /// <param name="mobSkills">What mobs can know: this content's skills and mob classes unless given</param>
@@ -176,7 +176,10 @@ internal static partial class ContentLoader
                 CombatOf(mob, numbers),
                 Experience: numbers.Experience,
                 Saves: ParseSaves(mob, Log),
-                Resists: ParseResists(mob, Log)));
+                Resists: ParseResists(mob, Log))
+            {
+                Triggers = ReadTriggers(mob, source, mobSkills.Names, findings)
+            });
         }
 
         return (mobs, findings);
@@ -329,9 +332,9 @@ internal static partial class ContentLoader
 
     /// <summary>
     /// The active zone files, and content/objects/objects.json for objects no zone has. Findings are what reading the
-    /// mobs' hit dice (<see cref="ReadNumbers"/>), attacks (<see cref="ReadAttacks"/>) and skills
-    /// (<see cref="ReadKnown"/>), and binding the objects' bonuses (<see cref="ReadModifiers"/>) and damage types
-    /// (<see cref="ReadDetails"/>) found, for the mobs and objects kept.
+    /// mobs' hit dice (<see cref="ReadNumbers"/>), attacks (<see cref="ReadAttacks"/>), triggers
+    /// (<see cref="ReadTriggers"/>) and skills (<see cref="ReadKnown"/>), and binding the objects' bonuses
+    /// (<see cref="ReadModifiers"/>) and damage types (<see cref="ReadDetails"/>) found, for the mobs and objects kept.
     /// </summary>
     /// <param name="stats">The stats objects' bonuses can name: the game's catalog unless given</param>
     /// <param name="byLevel">
@@ -568,7 +571,10 @@ internal static partial class ContentLoader
             CombatOf(mob, numbers),
             Experience: numbers.Experience,
             Saves: ParseSaves(mob, log),
-            Resists: ParseResists(mob, log));
+            Resists: ParseResists(mob, log))
+        {
+            Triggers = ReadTriggers(mob, source, mobSkills.Names, findings)
+        };
     }
 
     /// <summary>A mob's own saves. The "Resistances" strings written before them are ignored, with a warning.</summary>
@@ -912,6 +918,7 @@ internal static partial class ContentLoader
         public int Alignment { get; set; }
         public CombatContent? Combat { get; set; }
         public JsonElement Attacks { get; set; } // as written, so a wrong line is a finding (ReadAttacks)
+        public JsonElement Triggers { get; set; } // as written, so a wrong one is a finding (ReadTriggers)
     }
     
     private sealed class SavesContent

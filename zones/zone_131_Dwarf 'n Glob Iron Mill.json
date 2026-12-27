@@ -10104,10 +10104,6 @@
           "DamageDice": "1d53+1"
         },
         {
-          "Skill": "bash",
-          "Chance": 5
-        },
-        {
           "Type": "Attack_4",
           "DamageType": 0,
           "Chance": 7,
@@ -10126,6 +10122,9 @@
           "DamageDice": "1d0+90"
         }
       ],
+      "Triggers": {
+        "bash": 5
+      },
       "Skills": {
         "tumble": 100,
         "bash": 100,
@@ -10301,10 +10300,6 @@
           "DamageDice": "1d53+34"
         },
         {
-          "Skill": "disarm-foe",
-          "Chance": 20
-        },
-        {
           "Type": "Attack_104",
           "DamageType": 0,
           "Chance": 2,
@@ -10347,6 +10342,9 @@
           "DamageDice": "1d0+2"
         }
       ],
+      "Triggers": {
+        "disarm-foe": 20
+      },
       "Skills": {
         "disarm-foe": 76
       },
@@ -10840,16 +10838,15 @@
           "DamageDice": "1d51+52"
         },
         {
-          "Skill": "disarm-foe",
-          "Chance": 30
-        },
-        {
           "Type": "Attack_28",
           "DamageType": 0,
           "Chance": 20,
           "DamageDice": "2d0+100"
         }
       ],
+      "Triggers": {
+        "disarm-foe": 30
+      },
       "Skills": {
         "stab": 100,
         "bludgeon": 100,
@@ -11951,10 +11948,6 @@
           "DamageDice": "1d54+55"
         },
         {
-          "Skill": "disarm-foe",
-          "Chance": 5
-        },
-        {
           "Type": "Attack_4",
           "DamageType": 0,
           "Chance": 5,
@@ -11985,6 +11978,9 @@
           "DamageDice": "1d0+100"
         }
       ],
+      "Triggers": {
+        "disarm-foe": 5
+      },
       "Skills": {
         "dodge": 100,
         "poison-blade": 100,
@@ -12387,10 +12383,6 @@
           "DamageDice": "1d55+56"
         },
         {
-          "Skill": "disarm-foe",
-          "Chance": 7
-        },
-        {
           "Type": "Attack_106",
           "DamageType": 0,
           "Chance": 3,
@@ -12415,6 +12407,9 @@
           "DamageDice": "2d0+90"
         }
       ],
+      "Triggers": {
+        "disarm-foe": 7
+      },
       "Skills": {
         "martial-arts": 100,
         "extra-damage": 100,
@@ -12735,10 +12730,6 @@
           "Type": "bite",
           "Chance": 97,
           "DamageDice": "1d52+53"
-        },
-        {
-          "Skill": "poison-blade",
-          "Chance": 3
         }
       ],
       "Skills": {
@@ -12797,20 +12788,11 @@
           "Type": "bite",
           "Chance": 47,
           "DamageDice": "1d55+56"
-        },
-        {
-          "Skill": "extra-damage",
-          "Chance": 1
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 1
-        },
-        {
-          "Skill": "disarm-foe",
-          "Chance": 4
         }
       ],
+      "Triggers": {
+        "disarm-foe": 4
+      },
       "Skills": {
         "dual-wield": 100,
         "critical-hit": 100,
@@ -13000,10 +12982,6 @@
           "DamageDice": "1d20+75"
         },
         {
-          "Skill": "disarm-foe",
-          "Chance": 12
-        },
-        {
           "Type": "Attack_107",
           "DamageType": 0,
           "Chance": 3,
@@ -13016,6 +12994,9 @@
           "DamageDice": "1d0+75"
         }
       ],
+      "Triggers": {
+        "disarm-foe": 12
+      },
       "Skills": {
         "dual-wield": 100,
         "martial-arts": 100,
@@ -14198,10 +14179,6 @@
           "DamageDice": "1d54+45"
         },
         {
-          "Skill": "disarm-foe",
-          "Chance": 5
-        },
-        {
           "Type": "Attack_4",
           "DamageType": 0,
           "Chance": 5,
@@ -14226,6 +14203,9 @@
           "DamageDice": "2d0+100"
         }
       ],
+      "Triggers": {
+        "disarm-foe": 5
+      },
       "Skills": {
         "pugilism": 100,
         "disarm-foe": 100,
@@ -14684,10 +14664,6 @@
           "DamageDice": "1d70+35"
         },
         {
-          "Skill": "disarm-foe",
-          "Chance": 3
-        },
-        {
           "Type": "Attack_103",
           "DamageType": 0,
           "Chance": 4,
@@ -14706,6 +14682,9 @@
           "DamageDice": "1d0+95"
         }
       ],
+      "Triggers": {
+        "disarm-foe": 3
+      },
       "Skills": {
         "dual-wield": 100,
         "poison-blade": 100,
@@ -14781,10 +14760,6 @@
           "Type": "slash",
           "Chance": 95,
           "DamageDice": "1d50+51"
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 5
         }
       ],
       "Skills": {
@@ -14960,10 +14935,6 @@
           "DamageDice": "1d60+67"
         },
         {
-          "Skill": "bash",
-          "Chance": 12
-        },
-        {
           "Type": "Attack_28",
           "DamageType": 0,
           "Chance": 10,
@@ -14988,6 +14959,9 @@
           "DamageDice": "1d0+95"
         }
       ],
+      "Triggers": {
+        "bash": 12
+      },
       "Skills": {
         "poison-blade": 100
       },
@@ -15105,10 +15079,6 @@
           "DamageDice": "1d60+67"
         },
         {
-          "Skill": "disarm-foe",
-          "Chance": 12
-        },
-        {
           "Type": "Attack_28",
           "DamageType": 0,
           "Chance": 10,
@@ -15139,6 +15109,9 @@
           "DamageDice": "1d0+80"
         }
       ],
+      "Triggers": {
+        "disarm-foe": 12
+      },
       "Skills": {
         "disarm-foe": 100
       },
@@ -15798,10 +15771,6 @@
           "Type": "crush",
           "Chance": 19,
           "DamageDice": "1d50+51"
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 4
         }
       ],
       "Skills": {
@@ -16061,10 +16030,6 @@
           "DamageDice": "1d54+45"
         },
         {
-          "Skill": "disarm-foe",
-          "Chance": 5
-        },
-        {
           "Type": "Attack_4",
           "DamageType": 0,
           "Chance": 5,
@@ -16089,6 +16054,9 @@
           "DamageDice": "2d0+100"
         }
       ],
+      "Triggers": {
+        "disarm-foe": 5
+      },
       "Skills": {
         "pugilism": 100,
         "disarm-foe": 100,
@@ -16196,10 +16164,6 @@
           "DamageDice": "1d54+45"
         },
         {
-          "Skill": "disarm-foe",
-          "Chance": 5
-        },
-        {
           "Type": "Attack_4",
           "DamageType": 0,
           "Chance": 5,
@@ -16224,6 +16188,9 @@
           "DamageDice": "2d0+100"
         }
       ],
+      "Triggers": {
+        "disarm-foe": 5
+      },
       "Skills": {
         "pugilism": 100,
         "disarm-foe": 100,
@@ -16331,10 +16298,6 @@
           "DamageDice": "1d54+45"
         },
         {
-          "Skill": "disarm-foe",
-          "Chance": 5
-        },
-        {
           "Type": "Attack_4",
           "DamageType": 0,
           "Chance": 5,
@@ -16359,6 +16322,9 @@
           "DamageDice": "2d0+100"
         }
       ],
+      "Triggers": {
+        "disarm-foe": 5
+      },
       "Skills": {
         "pugilism": 100,
         "disarm-foe": 100,

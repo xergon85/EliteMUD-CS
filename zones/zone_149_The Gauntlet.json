@@ -1673,10 +1673,6 @@
           "DamageDice": "5d30+50"
         },
         {
-          "Skill": "critical-hit",
-          "Chance": 7
-        },
-        {
           "Type": "Attack_26",
           "DamageType": 0,
           "Chance": 10,
@@ -2024,10 +2020,6 @@
           "Type": "sting",
           "Chance": 10,
           "DamageDice": "3d100+30"
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 10
         },
         {
           "Type": "Attack_30",
@@ -2943,16 +2935,15 @@
           "DamageDice": "10d10+100"
         },
         {
-          "Skill": "circle-around",
-          "Chance": 10
-        },
-        {
           "Type": "Attack_103",
           "DamageType": 0,
           "Chance": 10,
           "DamageDice": "1d0+95"
         }
       ],
+      "Triggers": {
+        "circle-around": 10
+      },
       "Skills": {
         "backstab": 95,
         "circle-around": 95,
@@ -3832,10 +3823,6 @@
           "Type": "crush",
           "Chance": 90,
           "DamageDice": "30d4+0"
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 10
         }
       ],
       "Gold": 75,
@@ -4127,10 +4114,6 @@
           "DamageDice": "20d6+10"
         },
         {
-          "Skill": "critical-hit",
-          "Chance": 5
-        },
-        {
           "Type": "Attack_4",
           "DamageType": 0,
           "Chance": 20,
@@ -4304,10 +4287,6 @@
           "Type": "hit",
           "Chance": 10,
           "DamageDice": "1d200+50"
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 5
         },
         {
           "Type": "Attack_59",
