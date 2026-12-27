@@ -249,10 +249,7 @@ public class LegacyImporterTests
                 objects = root;
             }
 
-            if (objects.ValueKind != JsonValueKind.Array || objects.GetArrayLength() == 0)
-            {
-                return;
-            }
+            Assert.Equal(10, objects.GetArrayLength());
 
             JsonElement? baseObject = null;
             foreach (var item in objects.EnumerateArray())
