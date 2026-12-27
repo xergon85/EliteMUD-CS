@@ -6490,8 +6490,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bludgeon",
-          "DamageType": 500,
+          "Type": "pound",
           "Chance": 43,
           "DamageDice": "3d10+20"
         },
@@ -6622,8 +6621,7 @@
       },
       "Attacks": [
         {
-          "Type": "Pierce",
-          "DamageType": 500,
+          "Type": "stab",
           "Chance": 50,
           "DamageDice": "2d10+15"
         },
@@ -6687,8 +6685,7 @@
       },
       "Attacks": [
         {
-          "Type": "Pierce",
-          "DamageType": 500,
+          "Type": "stab",
           "Chance": 70,
           "DamageDice": "2d10+15"
         },
@@ -6857,8 +6854,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bludgeon",
-          "DamageType": 500,
+          "Type": "pound",
           "Chance": 43,
           "DamageDice": "3d10+20"
         },
@@ -6989,8 +6985,7 @@
       },
       "Attacks": [
         {
-          "Type": "Pierce",
-          "DamageType": 500,
+          "Type": "stab",
           "Chance": 50,
           "DamageDice": "2d10+15"
         },
@@ -7054,8 +7049,7 @@
       },
       "Attacks": [
         {
-          "Type": "Pierce",
-          "DamageType": 500,
+          "Type": "stab",
           "Chance": 70,
           "DamageDice": "2d10+15"
         },
@@ -7165,8 +7159,7 @@
       },
       "Attacks": [
         {
-          "Type": "Pierce",
-          "DamageType": 500,
+          "Type": "stab",
           "Chance": 35,
           "DamageDice": "3d10+20"
         },
@@ -7246,8 +7239,7 @@
       },
       "Attacks": [
         {
-          "Type": "Pierce",
-          "DamageType": 500,
+          "Type": "stab",
           "Chance": 35,
           "DamageDice": "3d10+20"
         },

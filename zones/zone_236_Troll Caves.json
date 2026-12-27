@@ -4801,8 +4801,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d42+43"
         }
@@ -4859,8 +4858,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d40+41"
         }
@@ -4914,8 +4912,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d40+41"
         }
@@ -4967,8 +4964,7 @@
       },
       "Attacks": [
         {
-          "Type": "Crush",
-          "DamageType": 500,
+          "Type": "crush",
           "Chance": 100,
           "DamageDice": "1d37+38"
         }
@@ -5016,8 +5012,7 @@
       },
       "Attacks": [
         {
-          "Type": "Crush",
-          "DamageType": 500,
+          "Type": "crush",
           "Chance": 100,
           "DamageDice": "1d35+36"
         }
@@ -5065,8 +5060,7 @@
       },
       "Attacks": [
         {
-          "Type": "Crush",
-          "DamageType": 500,
+          "Type": "crush",
           "Chance": 100,
           "DamageDice": "1d32+33"
         }
@@ -5117,8 +5111,7 @@
       },
       "Attacks": [
         {
-          "Type": "Crush",
-          "DamageType": 500,
+          "Type": "crush",
           "Chance": 100,
           "DamageDice": "1d32+33"
         }
@@ -5167,8 +5160,7 @@
       },
       "Attacks": [
         {
-          "Type": "Crush",
-          "DamageType": 500,
+          "Type": "crush",
           "Chance": 100,
           "DamageDice": "1d30+31"
         }
@@ -5217,8 +5209,7 @@
       },
       "Attacks": [
         {
-          "Type": "Crush",
-          "DamageType": 500,
+          "Type": "crush",
           "Chance": 100,
           "DamageDice": "1d28+29"
         }
@@ -5264,8 +5255,7 @@
       },
       "Attacks": [
         {
-          "Type": "Crush",
-          "DamageType": 500,
+          "Type": "crush",
           "Chance": 100,
           "DamageDice": "1d25+26"
         }
@@ -5312,8 +5302,7 @@
       },
       "Attacks": [
         {
-          "Type": "Crush",
-          "DamageType": 500,
+          "Type": "crush",
           "Chance": 100,
           "DamageDice": "1d30+31"
         }

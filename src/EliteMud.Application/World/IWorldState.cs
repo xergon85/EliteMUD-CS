@@ -6,6 +6,7 @@ public sealed class MobInstance : ICombatant
 {
     private readonly Dictionary<EquipmentSlot, ObjectInstance> _equipment = new();
     private readonly AffectList _affects = new();
+    private readonly AbilityStore _abilities = new();
     private readonly List<long> _memory = new(); // PlayerState.Id of those this mob remembers (for MOB_MEMORY)
     private readonly List<ObjectInstance> _inventory = new();
 
@@ -131,8 +132,7 @@ public sealed class MobInstance : ICombatant
     public int Alignment => Definition.Alignment;
     
     /// <summary>
-    /// A mob knows every spell at 100% and, for now, no skill.
-    /// TODO: Parse the Definition.Skills list and return the actual proficiency (#72).
+    /// A mob knows every spell at 100%, and the skills it was given.
     /// </summary>
     public byte GetProficiency(AbilityId ability)
     {
@@ -140,9 +140,16 @@ public sealed class MobInstance : ICombatant
         return ability switch
         {
             SpellId => (byte)100,
-            _ => (byte)0
+            _ => _abilities.GetProficiency(ability)
         };
     }
+
+    /// <summary>
+    /// Sets how well this mob knows a skill; spells stay at 100%. Nothing in the game calls it yet, so every mob has 0 in
+    /// every skill.
+    /// TODO: Give it the skills of Definition.Skills and its class (#72).
+    /// </summary>
+    public void SetProficiency(AbilityId ability, byte proficiency) => _abilities.SetProficiency(ability, proficiency);
 
     public bool TryImprove(AbilityId ability)
     {
@@ -156,6 +163,11 @@ public sealed class MobInstance : ICombatant
     {
     }
 
+    /// <summary>
+    /// Does nothing, since a mob has one attack a round. Legacy goes through the fight five times each round, once for
+    /// each possible attack, and a mob's wait goes down by one each time (perform_violence, fight.c:1665). So a wait only
+    /// costs it the rest of its attacks in the same round, and belongs with several attacks a round (#72).
+    /// </summary>
     public void Wait(int rounds)
     {
     }

@@ -118,7 +118,8 @@ internal static partial class ContentLoader
     }
 
     /// <summary>
-    /// The mobs of content/mobs/mobs.json, and what reading their hit dice (<see cref="ReadNumbers"/>) found.
+    /// The mobs of content/mobs/mobs.json, and what reading their hit dice (<see cref="ReadNumbers"/>) and attacks
+    /// (<see cref="ReadAttacks"/>) found.
     /// </summary>
     /// <param name="byLevel">What a mob is that its file doesn't say: by this content's rules unless given</param>
     public static (IReadOnlyList<MobDefinition> Mobs, IReadOnlyList<ContentFinding> Findings) LoadMobs(
@@ -154,33 +155,6 @@ internal static partial class ContentLoader
         foreach (var mob in file.Mobs)
         {
             var numbers = ReadNumbers(mob, source, byLevel, findings);
-
-            // Parse attacks
-            var attacks = new List<MobAttack>();
-            if (mob.Attacks != null)
-            {
-                foreach (var attack in mob.Attacks)
-                {
-                    var (diceCount, diceSides, bonus) = ParseDiceString(attack.DamageDice);
-                    attacks.Add(new MobAttack(
-                        attack.Type ?? "Hit",
-                        attack.DamageType,
-                        attack.Chance,
-                        diceCount,
-                        diceSides,
-                        bonus));
-                }
-            }
-            
-            // Parse combat stats
-            MobCombat? combat = null;
-            if (mob.Combat != null)
-            {
-                combat = new MobCombat(
-                    mob.Combat.Hitroll,
-                    mob.Combat.Damroll);
-            }
-            
             mobs.Add(new MobDefinition(
                 mob.Id,
                 mob.Name ?? string.Empty,
@@ -196,8 +170,8 @@ internal static partial class ContentLoader
                 numbers.ArmorClass,
                 numbers.HitDice,
                 mob.Alignment,
-                attacks,
-                combat,
+                ReadAttacks(mob, source, findings),
+                CombatOf(mob, numbers),
                 Experience: numbers.Experience,
                 Saves: ParseSaves(mob, Log),
                 Resists: ParseResists(mob, Log)));
@@ -353,8 +327,9 @@ internal static partial class ContentLoader
 
     /// <summary>
     /// The active zone files, and content/objects/objects.json for objects no zone has. Findings are what reading the
-    /// mobs' hit dice (<see cref="ReadNumbers"/>) and binding the objects' bonuses (<see cref="ReadModifiers"/>) and
-    /// damage types (<see cref="ReadDetails"/>) found, for the mobs and objects kept.
+    /// mobs' hit dice (<see cref="ReadNumbers"/>) and attacks (<see cref="ReadAttacks"/>), and binding the objects'
+    /// bonuses (<see cref="ReadModifiers"/>) and damage types (<see cref="ReadDetails"/>) found, for the mobs and objects
+    /// kept.
     /// </summary>
     /// <param name="stats">The stats objects' bonuses can name: the game's catalog unless given</param>
     /// <param name="byLevel">
@@ -582,8 +557,8 @@ internal static partial class ContentLoader
             numbers.ArmorClass,
             numbers.HitDice,
             mob.Alignment, // Alignment from JSON (defaults to 0 if not set)
-            Array.Empty<MobAttack>(), // Bootstrap mobs have no attacks (zone mobs too, see #34)
-            null, // Bootstrap mobs have no combat stats
+            ReadAttacks(mob, source, findings),
+            CombatOf(mob, numbers),
             Experience: numbers.Experience,
             Saves: ParseSaves(mob, log),
             Resists: ParseResists(mob, log));
@@ -635,68 +610,6 @@ internal static partial class ContentLoader
         }
 
         return resists;
-    }
-
-    /// <summary>
-    /// Parse dice string format "XdY+Z" into components.
-    /// Example: "4d30+10" returns (4, 30, 10)
-    /// </summary>
-    private static (int diceCount, int diceSides, int bonus) ParseDiceString(string? diceString)
-    {
-        if (string.IsNullOrWhiteSpace(diceString))
-        {
-            return (0, 0, 0);
-        }
-
-        try
-        {
-            // Format: "XdY+Z" or "XdY" or "XdY-Z"
-            var parts = diceString.Split('d');
-            if (parts.Length != 2)
-            {
-                return (0, 0, 0);
-            }
-
-            if (!int.TryParse(parts[0], out int numDice))
-            {
-                return (0, 0, 0);
-            }
-
-            var secondPart = parts[1];
-            int bonus = 0;
-            int diceSize;
-
-            if (secondPart.Contains('+'))
-            {
-                var subParts = secondPart.Split('+');
-                if (!int.TryParse(subParts[0], out diceSize) || !int.TryParse(subParts[1], out bonus))
-                {
-                    return (0, 0, 0);
-                }
-            }
-            else if (secondPart.Contains('-'))
-            {
-                var subParts = secondPart.Split('-');
-                if (!int.TryParse(subParts[0], out diceSize) || !int.TryParse(subParts[1], out int penalty))
-                {
-                    return (0, 0, 0);
-                }
-                bonus = -penalty;
-            }
-            else
-            {
-                if (!int.TryParse(secondPart, out diceSize))
-                {
-                    return (0, 0, 0);
-                }
-            }
-
-            return (numDice, diceSize, bonus);
-        }
-        catch
-        {
-            return (0, 0, 0);
-        }
     }
 
     /// <summary>
@@ -991,7 +904,7 @@ internal static partial class ContentLoader
         public ResourcesContent? Resources { get; set; }
         public int Alignment { get; set; }
         public CombatContent? Combat { get; set; }
-        public List<AttackContent>? Attacks { get; set; }
+        public JsonElement Attacks { get; set; } // as written, so a wrong line is a finding (ReadAttacks)
     }
     
     private sealed class SavesContent
@@ -1009,14 +922,6 @@ internal static partial class ContentLoader
         public JsonElement Percent { get; set; }
     }
 
-    private sealed class AttackContent
-    {
-        public string? Type { get; set; }
-        public int DamageType { get; set; }
-        public int Chance { get; set; }
-        public string? DamageDice { get; set; }
-    }
-    
     private sealed class ResourcesContent
     {
         public JsonElement HitDice { get; set; } // as written, so wrong ones are a finding (ReadNumbers)
@@ -1027,7 +932,7 @@ internal static partial class ContentLoader
     private sealed class CombatContent
     {
         public int? Armor { get; set; }
-        public int Hitroll { get; set; }
+        public int? Hitroll { get; set; }
         public int Damroll { get; set; }
     }
 

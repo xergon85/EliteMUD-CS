@@ -50,7 +50,7 @@ public sealed class LinklessTests : IDisposable
         _troll = new MobInstance(1, new MobDefinition(
             100, "troll", "a troll", "A troll is here.", "Desc", 5, "Troll", "None",
             new List<string>(), new StatBlock(10, 10, 10, 10, 10, 10),
-            new List<string>(), 10, 1000, 0, new List<MobAttack> { new("bite", 0, 100, 2, 4, 1) }, null));
+            new List<string>(), 10, 1000, 0, [new MobAttack.Blow(100, DamageType.Bite, new Dice(2, 4, 1))], null));
         _world.Population.Enter(_troll, Yard);
     }
 

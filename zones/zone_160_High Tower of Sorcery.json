@@ -9285,8 +9285,7 @@
       },
       "Attacks": [
         {
-          "Type": "Claw",
-          "DamageType": 500,
+          "Type": "claw",
           "Chance": 100,
           "DamageDice": "3d6+6"
         }
@@ -9328,8 +9327,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d4+2"
         }
@@ -9371,8 +9369,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d4+2"
         }
@@ -9419,8 +9416,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bludgeon",
-          "DamageType": 500,
+          "Type": "pound",
           "Chance": 100,
           "DamageDice": "3d8+8"
         }
@@ -9465,8 +9461,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 80,
           "DamageDice": "3d6+6"
         },
@@ -9535,8 +9530,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 70,
           "DamageDice": "3d8+8"
         },
@@ -9599,8 +9593,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 70,
           "DamageDice": "3d8+10"
         },
@@ -9659,8 +9652,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d12+15"
         }
@@ -9702,8 +9694,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d8+4"
         }
@@ -9747,8 +9738,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d6+4"
         }
@@ -9791,8 +9781,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d6+8"
         }
@@ -9837,8 +9826,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bludgeon",
-          "DamageType": 500,
+          "Type": "pound",
           "Chance": 100,
           "DamageDice": "3d6+6"
         }
@@ -9883,8 +9871,7 @@
       },
       "Attacks": [
         {
-          "Type": "Claw",
-          "DamageType": 500,
+          "Type": "claw",
           "Chance": 100,
           "DamageDice": "3d6+6"
         }
@@ -9929,8 +9916,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 80,
           "DamageDice": "3d6+4"
         },
@@ -9981,8 +9967,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 80,
           "DamageDice": "3d6+6"
         },
@@ -10036,8 +10021,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 80,
           "DamageDice": "3d6+4"
         },
@@ -10091,8 +10075,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 80,
           "DamageDice": "3d6+4"
         },
@@ -10146,8 +10129,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 80,
           "DamageDice": "3d6+4"
         },
@@ -10201,8 +10183,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 80,
           "DamageDice": "3d6+4"
         },
@@ -10256,8 +10237,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bite",
-          "DamageType": 500,
+          "Type": "bite",
           "Chance": 100,
           "DamageDice": "1d6+1"
         }
@@ -10299,8 +10279,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 70,
           "DamageDice": "3d6+6"
         },
@@ -10362,8 +10341,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 60,
           "DamageDice": "3d8+8"
         },
@@ -10432,8 +10410,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 70,
           "DamageDice": "3d6+6"
         },
@@ -10495,8 +10472,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 60,
           "DamageDice": "3d8+8"
         },
@@ -10565,8 +10541,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 70,
           "DamageDice": "3d6+6"
         },
@@ -10628,8 +10603,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 70,
           "DamageDice": "3d8+15"
         },
@@ -10691,8 +10665,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 90,
           "DamageDice": "3d8+6"
         },
@@ -10742,8 +10715,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d8+20"
         }
@@ -10787,8 +10759,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 60,
           "DamageDice": "3d8+8"
         },
@@ -10857,8 +10828,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 70,
           "DamageDice": "3d8+16"
         },
@@ -10921,8 +10891,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 70,
           "DamageDice": "3d8+10"
         },
@@ -10985,8 +10954,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 70,
           "DamageDice": "3d8+10"
         },
@@ -11048,8 +11016,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 70,
           "DamageDice": "3d8+10"
         },
@@ -11111,8 +11078,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 70,
           "DamageDice": "3d8+6"
         },
@@ -11174,8 +11140,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 70,
           "DamageDice": "3d10+20"
         },
@@ -11237,8 +11202,7 @@
       },
       "Attacks": [
         {
-          "Type": "Slash",
-          "DamageType": 500,
+          "Type": "slash",
           "Chance": 100,
           "DamageDice": "3d10+10"
         }
@@ -11283,8 +11247,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 70,
           "DamageDice": "3d10+20"
         },
@@ -11348,8 +11311,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 70,
           "DamageDice": "3d10+20"
         },
@@ -11410,8 +11372,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 70,
           "DamageDice": "3d10+20"
         },
@@ -11475,8 +11436,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bludgeon",
-          "DamageType": 500,
+          "Type": "pound",
           "Chance": 100,
           "DamageDice": "3d8+6"
         }
@@ -11522,8 +11482,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 60,
           "DamageDice": "3d12+30"
         },
@@ -11599,8 +11558,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 70,
           "DamageDice": "3d15+30"
         },
@@ -11669,8 +11627,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bludgeon",
-          "DamageType": 500,
+          "Type": "pound",
           "Chance": 100,
           "DamageDice": "3d15+15"
         }
@@ -11715,8 +11672,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bludgeon",
-          "DamageType": 500,
+          "Type": "pound",
           "Chance": 100,
           "DamageDice": "3d15+15"
         }
@@ -11762,8 +11718,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bludgeon",
-          "DamageType": 500,
+          "Type": "pound",
           "Chance": 100,
           "DamageDice": "3d10+15"
         }
@@ -11808,8 +11763,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bludgeon",
-          "DamageType": 500,
+          "Type": "pound",
           "Chance": 100,
           "DamageDice": "3d10+15"
         }
@@ -11854,8 +11808,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bludgeon",
-          "DamageType": 500,
+          "Type": "pound",
           "Chance": 100,
           "DamageDice": "3d15+20"
         }
@@ -11901,8 +11854,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bludgeon",
-          "DamageType": 500,
+          "Type": "pound",
           "Chance": 100,
           "DamageDice": "3d15+10"
         }
@@ -11947,8 +11899,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 60,
           "DamageDice": "3d12+30"
         },
@@ -12024,8 +11975,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 60,
           "DamageDice": "3d12+30"
         },
@@ -12097,8 +12047,7 @@
       },
       "Attacks": [
         {
-          "Type": "Claw",
-          "DamageType": 500,
+          "Type": "claw",
           "Chance": 100,
           "DamageDice": "3d10+15"
         }
@@ -12143,8 +12092,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bludgeon",
-          "DamageType": 500,
+          "Type": "pound",
           "Chance": 100,
           "DamageDice": "3d10+30"
         }
@@ -12190,8 +12138,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 60,
           "DamageDice": "3d15+20"
         },
@@ -12278,8 +12225,7 @@
       },
       "Attacks": [
         {
-          "Type": "Slash",
-          "DamageType": 500,
+          "Type": "slash",
           "Chance": 100,
           "DamageDice": "3d20+30"
         }
@@ -12325,8 +12271,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 70,
           "DamageDice": "3d15+25"
         },
@@ -12388,8 +12333,7 @@
       },
       "Attacks": [
         {
-          "Type": "Claw",
-          "DamageType": 500,
+          "Type": "claw",
           "Chance": 100,
           "DamageDice": "3d10+25"
         }
@@ -12434,8 +12378,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 50,
           "DamageDice": "3d20+30"
         },
@@ -12517,8 +12460,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 70,
           "DamageDice": "3d15+25"
         },
@@ -12580,8 +12522,7 @@
       },
       "Attacks": [
         {
-          "Type": "Claw",
-          "DamageType": 500,
+          "Type": "claw",
           "Chance": 100,
           "DamageDice": "3d10+25"
         }
@@ -12626,8 +12567,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 50,
           "DamageDice": "3d20+30"
         },
@@ -12709,8 +12649,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 70,
           "DamageDice": "3d15+25"
         },
@@ -12772,8 +12711,7 @@
       },
       "Attacks": [
         {
-          "Type": "Claw",
-          "DamageType": 500,
+          "Type": "claw",
           "Chance": 100,
           "DamageDice": "3d10+25"
         }
@@ -12818,8 +12756,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 50,
           "DamageDice": "3d20+30"
         },
@@ -12899,8 +12836,7 @@
       },
       "Attacks": [
         {
-          "Type": "Claw",
-          "DamageType": 500,
+          "Type": "claw",
           "Chance": 100,
           "DamageDice": "3d20+20"
         }
@@ -12946,8 +12882,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 40,
           "DamageDice": "3d20+30"
         },

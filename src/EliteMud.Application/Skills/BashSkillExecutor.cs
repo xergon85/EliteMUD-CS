@@ -6,18 +6,20 @@ namespace EliteMud.Application.Skills;
 /// <summary>
 /// Attacking someone with your shield: they end up on the ground, or you do (legacy do_bash,
 /// act.offensive.c:548-582). It doesn't know how the victim was chosen; a player does that with
-/// <see cref="EliteMud.Application.Commands.BashCommand"/>.
+/// <see cref="EliteMud.Application.Commands.BashCommand"/>, a mob by its turn (<see cref="AttackTurn"/>).
 /// </summary>
-public sealed class BashSkillExecutor
+public sealed class BashSkillExecutor : IAttackSkill
 {
     private readonly BashSkill? _bashSkill;
     private readonly CombatDamage _combatDamage;
 
     public BashSkillExecutor(SkillRegistry skillRegistry, CombatDamage combatDamage)
     {
-        _bashSkill = skillRegistry.TryGetActiveSkill(new SkillId(324), out var skill) ? (BashSkill)skill! : null;
+        _bashSkill = skillRegistry.TryGetActiveSkill(Id, out var skill) ? (BashSkill)skill! : null;
         _combatDamage = combatDamage;
     }
+
+    public SkillId Id { get; } = new(324);
 
     public bool IsAvailable => _bashSkill is not null;
 
@@ -49,7 +51,7 @@ public sealed class BashSkillExecutor
     /// <summary>
     /// Rolls hit and knocks someone down; the shared damage path handles combat, death and experience.
     /// </summary>
-    public SkillResult Execute(Attack attack)
+    public SkillResult Use(Attack attack)
     {
         var attacker = attack.Attacker;
         var victim = attack.Victim;

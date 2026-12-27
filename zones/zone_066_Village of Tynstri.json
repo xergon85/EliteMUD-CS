@@ -14036,8 +14036,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d12+13"
         }
@@ -14082,8 +14081,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d17+18"
         }
@@ -14128,8 +14126,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d17+18"
         }
@@ -14173,8 +14170,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bite",
-          "DamageType": 500,
+          "Type": "bite",
           "Chance": 100,
           "DamageDice": "3d6+50"
         }
@@ -14221,8 +14217,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "100d100+99"
         }
@@ -14267,8 +14262,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d15+16"
         }
@@ -14312,14 +14306,12 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 55,
           "DamageDice": "4d6+4"
         },
         {
-          "Type": "Claw",
-          "DamageType": 500,
+          "Type": "claw",
           "Chance": 45,
           "DamageDice": "4d7+3"
         }
@@ -14366,8 +14358,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d15+16"
         }
@@ -14412,8 +14403,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d16+17"
         }
@@ -14456,8 +14446,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d14+15"
         }
@@ -14501,8 +14490,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d15+16"
         }
@@ -14542,8 +14530,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d25+26"
         }
@@ -14583,8 +14570,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d15+16"
         }
@@ -14628,8 +14614,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d17+18"
         }
@@ -14673,8 +14658,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "100d100+99"
         }
@@ -14718,8 +14702,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "100d100+99"
         }
@@ -14763,8 +14746,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "100d100+99"
         }
@@ -14808,8 +14790,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "100d100+99"
         }
@@ -14851,8 +14832,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d12+13"
         }
@@ -14892,8 +14872,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bite",
-          "DamageType": 500,
+          "Type": "bite",
           "Chance": 70,
           "DamageDice": "4d4+15"
         },
@@ -14949,8 +14928,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d12+13"
         }
@@ -14993,8 +14971,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d21+22"
         }
@@ -15038,8 +15015,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "100d100+99"
         }
@@ -15084,8 +15060,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bite",
-          "DamageType": 500,
+          "Type": "bite",
           "Chance": 100,
           "DamageDice": "1d14+15"
         }
@@ -15129,8 +15104,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bite",
-          "DamageType": 500,
+          "Type": "bite",
           "Chance": 100,
           "DamageDice": "1d14+15"
         }
@@ -15173,8 +15147,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bite",
-          "DamageType": 500,
+          "Type": "bite",
           "Chance": 100,
           "DamageDice": "1d15+16"
         }
@@ -15218,8 +15191,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d25+26"
         }
@@ -15263,8 +15235,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "100d100+99"
         }
@@ -15306,8 +15277,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d19+20"
         }
@@ -15349,8 +15319,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d30+31"
         }
@@ -15391,8 +15360,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d20+21"
         }
@@ -15434,8 +15402,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bite",
-          "DamageType": 500,
+          "Type": "bite",
           "Chance": 100,
           "DamageDice": "1d25+26"
         }
@@ -15478,8 +15445,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d35+36"
         }
@@ -15521,8 +15487,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d36+37"
         }
@@ -15563,8 +15528,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d36+37"
         }
@@ -15610,8 +15574,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d25+27"
         }
@@ -15653,8 +15616,7 @@
       },
       "Attacks": [
         {
-          "Type": "NoBsPierce",
-          "DamageType": 500,
+          "Type": "pierce",
           "Chance": 85,
           "DamageDice": "14d4+45"
         },
@@ -15708,8 +15670,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bite",
-          "DamageType": 500,
+          "Type": "bite",
           "Chance": 100,
           "DamageDice": "1d37+38"
         }
@@ -15752,8 +15713,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d35+36"
         }
@@ -15797,8 +15757,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 30,
           "DamageDice": "8d8+40"
         },
@@ -15872,8 +15831,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d35+36"
         }
@@ -15916,8 +15874,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d34+35"
         }
@@ -15962,8 +15919,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d36+37"
         }
@@ -16007,8 +15963,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d37+38"
         }
@@ -16053,8 +16008,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bite",
-          "DamageType": 500,
+          "Type": "bite",
           "Chance": 70,
           "DamageDice": "2d50+60"
         },
@@ -16109,8 +16063,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d39+40"
         }
@@ -16151,8 +16104,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d34+35"
         }
@@ -16195,8 +16147,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d38+39"
         }
@@ -16242,8 +16193,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 70,
           "DamageDice": "7d8+30"
         },
@@ -16293,8 +16243,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d17+18"
         }
@@ -16336,8 +16285,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 80,
           "DamageDice": "2d20+30"
         },
@@ -16394,8 +16342,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bite",
-          "DamageType": 500,
+          "Type": "bite",
           "Chance": 100,
           "DamageDice": "1d34+35"
         }
@@ -16442,8 +16389,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d41+42"
         }
@@ -16490,8 +16436,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d42+43"
         }
@@ -16534,8 +16479,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d35+36"
         }
@@ -16576,8 +16520,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d36+37"
         }
@@ -16621,8 +16564,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d37+38"
         }
@@ -16663,8 +16605,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d35+36"
         }
@@ -16708,8 +16649,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d37+38"
         }
@@ -16757,8 +16697,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d39+40"
         }
@@ -16796,8 +16735,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d37+38"
         }
@@ -16839,8 +16777,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d39+40"
         }
@@ -16880,8 +16817,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d37+38"
         }
@@ -16921,8 +16857,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d37+38"
         }
@@ -16960,8 +16895,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d38+39"
         }
@@ -17001,8 +16935,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d30+31"
         }
@@ -17040,8 +16973,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d32+33"
         }
@@ -17081,8 +17013,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d33+34"
         }
@@ -17126,8 +17057,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 70,
           "DamageDice": "6d7+35"
         },
@@ -17191,8 +17121,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 70,
           "DamageDice": "6d7+40"
         },
@@ -17248,8 +17177,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d32+33"
         }
@@ -17289,8 +17217,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d34+35"
         }
@@ -17331,8 +17258,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d34+35"
         }
@@ -17376,8 +17302,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d30+31"
         }
@@ -17415,8 +17340,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d15+16"
         }
@@ -17456,8 +17380,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d22+23"
         }
@@ -17498,8 +17421,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d22+23"
         }
@@ -17539,8 +17461,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d21+22"
         }
@@ -17578,8 +17499,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d35+36"
         }
@@ -17619,8 +17539,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d39+40"
         }
@@ -17658,8 +17577,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d17+18"
         }
@@ -17697,8 +17615,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d17+18"
         }
@@ -17738,8 +17655,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d27+28"
         }
@@ -17781,8 +17697,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d27+25"
         }
@@ -17822,8 +17737,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d35+36"
         }
@@ -17866,8 +17780,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d32+33"
         }
@@ -17910,8 +17823,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d38+39"
         }
@@ -17951,14 +17863,12 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 80,
           "DamageDice": "6d8+50"
         },
         {
-          "Type": "Pierce",
-          "DamageType": 500,
+          "Type": "stab",
           "Chance": 10,
           "DamageDice": "5d8+20"
         },
@@ -18004,8 +17914,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d36+37"
         }
@@ -18046,8 +17955,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d30+31"
         }
@@ -18089,8 +17997,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d38+39"
         }
@@ -18134,14 +18041,12 @@
       },
       "Attacks": [
         {
-          "Type": "Pierce",
-          "DamageType": 500,
+          "Type": "stab",
           "Chance": 15,
           "DamageDice": "2d10+100"
         },
         {
-          "Type": "Blast",
-          "DamageType": 500,
+          "Type": "blast",
           "Chance": 35,
           "DamageDice": "2d5+100"
         },
@@ -18207,8 +18112,7 @@
       },
       "Attacks": [
         {
-          "Type": "Blast",
-          "DamageType": 500,
+          "Type": "blast",
           "Chance": 40,
           "DamageDice": "2d20+100"
         },
@@ -18264,8 +18168,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 50,
           "DamageDice": "2d40+80"
         },
@@ -18331,8 +18234,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bite",
-          "DamageType": 500,
+          "Type": "bite",
           "Chance": 70,
           "DamageDice": "3d50+100"
         },
@@ -18392,8 +18294,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bite",
-          "DamageType": 500,
+          "Type": "bite",
           "Chance": 70,
           "DamageDice": "3d50+100"
         },
@@ -18449,14 +18350,12 @@
       },
       "Attacks": [
         {
-          "Type": "Claw",
-          "DamageType": 500,
+          "Type": "claw",
           "Chance": 50,
           "DamageDice": "2d20+80"
         },
         {
-          "Type": "Bite",
-          "DamageType": 500,
+          "Type": "bite",
           "Chance": 50,
           "DamageDice": "2d20+80"
         }
@@ -18501,14 +18400,12 @@
       },
       "Attacks": [
         {
-          "Type": "Claw",
-          "DamageType": 500,
+          "Type": "claw",
           "Chance": 50,
           "DamageDice": "2d15+80"
         },
         {
-          "Type": "Bite",
-          "DamageType": 500,
+          "Type": "bite",
           "Chance": 50,
           "DamageDice": "2d15+80"
         }
@@ -18552,8 +18449,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bite",
-          "DamageType": 500,
+          "Type": "bite",
           "Chance": 100,
           "DamageDice": "1d39+40"
         }
@@ -18597,8 +18493,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d42+43"
         }
@@ -18648,14 +18543,12 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 80,
           "DamageDice": "14d4+60"
         },
         {
-          "Type": "Pierce",
-          "DamageType": 500,
+          "Type": "stab",
           "Chance": 20,
           "DamageDice": "10d5+40"
         }
@@ -18705,8 +18598,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d40+41"
         }
@@ -18746,8 +18638,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d42+43"
         }
@@ -18789,8 +18680,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 30,
           "DamageDice": "6d6+30"
         },
@@ -18868,8 +18758,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 30,
           "DamageDice": "3d20+90"
         },
@@ -18943,8 +18832,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bite",
-          "DamageType": 500,
+          "Type": "bite",
           "Chance": 100,
           "DamageDice": "1d32+33"
         }
@@ -18989,8 +18877,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 50,
           "DamageDice": "7d7+45"
         },
@@ -19051,14 +18938,12 @@
       },
       "Attacks": [
         {
-          "Type": "Blast",
-          "DamageType": 500,
+          "Type": "blast",
           "Chance": 20,
           "DamageDice": "30d2+100"
         },
         {
-          "Type": "Claw",
-          "DamageType": 500,
+          "Type": "claw",
           "Chance": 20,
           "DamageDice": "30d2+100"
         },
@@ -19123,14 +19008,12 @@
       },
       "Attacks": [
         {
-          "Type": "Blast",
-          "DamageType": 500,
+          "Type": "blast",
           "Chance": 20,
           "DamageDice": "30d2+100"
         },
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 20,
           "DamageDice": "30d2+80"
         },
@@ -19199,14 +19082,12 @@
       },
       "Attacks": [
         {
-          "Type": "Claw",
-          "DamageType": 500,
+          "Type": "claw",
           "Chance": 10,
           "DamageDice": "30d2+100"
         },
         {
-          "Type": "Blast",
-          "DamageType": 500,
+          "Type": "blast",
           "Chance": 30,
           "DamageDice": "15d4+80"
         },
@@ -19277,8 +19158,7 @@
       },
       "Attacks": [
         {
-          "Type": "Blast",
-          "DamageType": 500,
+          "Type": "blast",
           "Chance": 40,
           "DamageDice": "20d5+100"
         },
@@ -19340,8 +19220,7 @@
       },
       "Attacks": [
         {
-          "Type": "Blast",
-          "DamageType": 500,
+          "Type": "blast",
           "Chance": 40,
           "DamageDice": "20d5+50"
         },
@@ -19407,8 +19286,7 @@
       },
       "Attacks": [
         {
-          "Type": "Blast",
-          "DamageType": 500,
+          "Type": "blast",
           "Chance": 40,
           "DamageDice": "20d5+50"
         },
@@ -19488,14 +19366,12 @@
       },
       "Attacks": [
         {
-          "Type": "Sting",
-          "DamageType": 500,
+          "Type": "sting",
           "Chance": 25,
           "DamageDice": "4d20+100"
         },
         {
-          "Type": "Claw",
-          "DamageType": 500,
+          "Type": "claw",
           "Chance": 15,
           "DamageDice": "20d4+100"
         },
@@ -19560,8 +19436,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d37+38"
         }
@@ -19608,8 +19483,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d39+40"
         }
@@ -19656,8 +19530,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d37+38"
         }
@@ -19704,8 +19577,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d37+38"
         }
@@ -19752,8 +19624,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d37+38"
         }
@@ -19800,8 +19671,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d37+38"
         }
@@ -19846,8 +19716,7 @@
       },
       "Attacks": [
         {
-          "Type": "Sting",
-          "DamageType": 500,
+          "Type": "sting",
           "Chance": 40,
           "DamageDice": "2d15+100"
         },
@@ -19917,8 +19786,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d18+19"
         }
@@ -19962,14 +19830,12 @@
       },
       "Attacks": [
         {
-          "Type": "Pierce",
-          "DamageType": 500,
+          "Type": "stab",
           "Chance": 15,
           "DamageDice": "2d10+100"
         },
         {
-          "Type": "Blast",
-          "DamageType": 500,
+          "Type": "blast",
           "Chance": 35,
           "DamageDice": "2d5+100"
         },
@@ -20033,8 +19899,7 @@
       },
       "Attacks": [
         {
-          "Type": "Blast",
-          "DamageType": 500,
+          "Type": "blast",
           "Chance": 40,
           "DamageDice": "2d20+100"
         },
@@ -20088,8 +19953,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 50,
           "DamageDice": "2d40+60"
         },
@@ -20152,8 +20016,7 @@
       },
       "Attacks": [
         {
-          "Type": "Blast",
-          "DamageType": 500,
+          "Type": "blast",
           "Chance": 40,
           "DamageDice": "2d40+100"
         },
@@ -20221,8 +20084,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d13+14"
         }
@@ -20265,8 +20127,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d14+15"
         }
@@ -20306,8 +20167,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d14+15"
         }
@@ -20352,8 +20212,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d11+12"
         }
@@ -20395,8 +20254,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d12+13"
         }
@@ -20438,8 +20296,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d13+14"
         }
@@ -20484,8 +20341,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d10+11"
         }
@@ -20527,8 +20383,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d14+15"
         }
@@ -20571,8 +20426,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d16+17"
         }
@@ -20616,8 +20470,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d13+14"
         }
@@ -20659,8 +20512,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bite",
-          "DamageType": 500,
+          "Type": "bite",
           "Chance": 100,
           "DamageDice": "1d15+16"
         }
@@ -20703,8 +20555,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d12+13"
         }
@@ -20747,8 +20598,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d12+13"
         }
@@ -20794,8 +20644,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d11+12"
         }
@@ -20838,8 +20687,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d13+14"
         }
@@ -20883,8 +20731,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d13+14"
         }
@@ -20928,8 +20775,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d15+16"
         }
@@ -20970,8 +20816,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d12+13"
         }
@@ -21015,8 +20860,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d10+11"
         }
@@ -21061,8 +20905,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d17+18"
         }
@@ -21103,8 +20946,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d13+14"
         }
@@ -21145,8 +20987,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d13+14"
         }
@@ -21189,8 +21030,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d13+14"
         }
@@ -21233,8 +21073,7 @@
       },
       "Attacks": [
         {
-          "Type": "Bite",
-          "DamageType": 500,
+          "Type": "bite",
           "Chance": 100,
           "DamageDice": "1d16+17"
         }
@@ -21278,8 +21117,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d9+10"
         }
@@ -21320,8 +21158,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d11+12"
         }
@@ -21364,8 +21201,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d14+15"
         }
@@ -21407,8 +21243,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d11+12"
         }
@@ -21452,8 +21287,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d16+17"
         }
@@ -21497,8 +21331,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d16+17"
         }
@@ -21539,8 +21372,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d10+11"
         }
@@ -21581,8 +21413,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d17+18"
         }
@@ -21624,8 +21455,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d14+15"
         }
@@ -21669,8 +21499,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d12+13"
         }
@@ -21713,8 +21542,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d14+15"
         }
@@ -21757,8 +21585,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d54+55"
         }
@@ -21800,8 +21627,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d54+55"
         }
@@ -21843,8 +21669,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d15+16"
         }
@@ -21888,8 +21713,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d50+51"
         }
@@ -21932,8 +21756,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d9+10"
         }
@@ -21976,8 +21799,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d12+13"
         }
@@ -22018,8 +21840,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d12+13"
         }
@@ -22062,8 +21883,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 70,
           "DamageDice": "7d7+70"
         },
@@ -22117,8 +21937,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d11+12"
         }
@@ -22160,8 +21979,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d9+10"
         }
@@ -22205,8 +22023,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d11+12"
         }
@@ -22248,8 +22065,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d16+17"
         }
@@ -22293,8 +22109,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d12+13"
         }
@@ -22340,8 +22155,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d16+17"
         }
@@ -22383,8 +22197,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d9+10"
         }
@@ -22425,8 +22238,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d16+17"
         }
@@ -22469,8 +22281,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d17+18"
         }
@@ -22511,8 +22322,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d17+18"
         }
@@ -22554,8 +22364,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d10+11"
         }
@@ -22599,8 +22408,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d17+18"
         }
@@ -22644,8 +22452,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d18+19"
         }
@@ -22688,8 +22495,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d12+13"
         }
@@ -22731,8 +22537,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d9+10"
         }
@@ -22775,8 +22580,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d18+19"
         }
@@ -22823,8 +22627,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d15+16"
         }
@@ -22866,8 +22669,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d15+16"
         }
@@ -22908,8 +22710,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d11+12"
         }
@@ -22950,8 +22751,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d18+19"
         }
@@ -22994,8 +22794,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d18+19"
         }
@@ -23036,8 +22835,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d18+19"
         }
@@ -23079,8 +22877,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d18+19"
         }
@@ -23121,8 +22918,7 @@
       },
       "Attacks": [
         {
-          "Type": "Whip",
-          "DamageType": 500,
+          "Type": "whip",
           "Chance": 100,
           "DamageDice": "1d14+15"
         }
@@ -23166,8 +22962,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "1d17+18"
         }

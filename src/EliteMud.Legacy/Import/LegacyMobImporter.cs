@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using EliteMud.Game;
 
 namespace EliteMud.Legacy.Import;
 
@@ -126,7 +127,7 @@ internal static class LegacyMobImporter
         mob.Combat = new MobCombatContent(armorBase * 10, 20 - hitrollBase, 0);
         mob.Resources = new MobResourceContent(hitDice, 100 + level * 10, 80 + level * 15);
 
-        ParseAttacks(parser, mob);
+        ParseAttacks(parser, mob, log, source);
         ParseSkills(parser, mob);
         ParseResists(parser, mob, log, source);
 
@@ -192,12 +193,15 @@ internal static class LegacyMobImporter
         mob.DefaultPosition = LegacyImportLookup.PositionFromIndex(defaultPosition);
         mob.Sex = LegacyImportLookup.SexFromIndex(sex);
 
-        ParseAttacks(parser, mob);
+        ParseAttacks(parser, mob, log, source);
         ParseSkills(parser, mob);
         ParseResists(parser, mob, log, source);
     }
 
-    private static void ParseAttacks(LegacyImportParser parser, MobContent mob)
+    /// <summary>
+    /// Blows, skills and spells (load_mobiles, db.c:1480), each a number, a damage type, a chance and dice, until -1.
+    /// </summary>
+    private static void ParseAttacks(LegacyImportParser parser, MobContent mob, LegacyImportLog log, string source)
     {
         var attacks = new List<MobAttackContent>();
         mob.Attacks = attacks;
@@ -215,11 +219,16 @@ internal static class LegacyMobImporter
             var chance = parser.ReadNumber();
             var damageDice = parser.ReadDiceString();
 
-            attacks.Add(new MobAttackContent(
-                LegacyImportLookup.AttackTypeFromIndex(attackType),
-                damageType,
-                chance,
-                damageDice));
+            var blow = LegacyImportLookup.BlowFromIndex(attackType);
+            if (blow is null && attackType is not (>= 1 and < 400))
+            {
+                blow = DamageType.Hit;
+                log.Warn("Mob attacks", source, $"{attackType}: no such attack; written as '{blow.Name}'");
+            }
+
+            attacks.Add(blow is null
+                ? new MobAttackContent($"Attack_{attackType}", damageType, chance, damageDice)
+                : new MobAttackContent(blow.Name, DamageType: null, chance, damageDice));
 
             var nextToken = parser.ReadToken();
             if (nextToken is null)

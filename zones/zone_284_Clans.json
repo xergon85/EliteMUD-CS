@@ -1632,14 +1632,12 @@
       },
       "Attacks": [
         {
-          "Type": "Bludgeon",
-          "DamageType": 500,
+          "Type": "pound",
           "Chance": 50,
           "DamageDice": "3d18+50"
         },
         {
-          "Type": "Slash",
-          "DamageType": 500,
+          "Type": "slash",
           "Chance": 50,
           "DamageDice": "3d18+50"
         }

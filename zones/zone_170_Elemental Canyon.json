@@ -3724,8 +3724,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d5+5"
         }
@@ -3767,8 +3766,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d10+10"
         }
@@ -3809,8 +3807,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 60,
           "DamageDice": "3d5+6"
         },
@@ -3871,8 +3868,7 @@
       },
       "Attacks": [
         {
-          "Type": "Crush",
-          "DamageType": 500,
+          "Type": "crush",
           "Chance": 60,
           "DamageDice": "3d9+11"
         },
@@ -3931,8 +3927,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 70,
           "DamageDice": "3d6+7"
         },
@@ -3979,8 +3974,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 70,
           "DamageDice": "3d7+9"
         },
@@ -4039,8 +4033,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 65,
           "DamageDice": "3d8+10"
         },
@@ -4101,8 +4094,7 @@
       },
       "Attacks": [
         {
-          "Type": "Crush",
-          "DamageType": 500,
+          "Type": "crush",
           "Chance": 60,
           "DamageDice": "3d10+15"
         },
@@ -4157,8 +4149,7 @@
       },
       "Attacks": [
         {
-          "Type": "Blast",
-          "DamageType": 500,
+          "Type": "blast",
           "Chance": 55,
           "DamageDice": "3d10+15"
         },
@@ -4213,8 +4204,7 @@
       },
       "Attacks": [
         {
-          "Type": "Blast",
-          "DamageType": 500,
+          "Type": "blast",
           "Chance": 55,
           "DamageDice": "3d10+15"
         },
@@ -4269,8 +4259,7 @@
       },
       "Attacks": [
         {
-          "Type": "Blast",
-          "DamageType": 500,
+          "Type": "blast",
           "Chance": 55,
           "DamageDice": "3d10+20"
         },
@@ -4349,8 +4338,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 80,
           "DamageDice": "3d6+6"
         },
@@ -4411,8 +4399,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 85,
           "DamageDice": "3d5+6"
         },
@@ -4467,8 +4454,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 85,
           "DamageDice": "3d5+6"
         },
@@ -4521,8 +4507,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 90,
           "DamageDice": "3d5+6"
         },
@@ -4571,8 +4556,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 80,
           "DamageDice": "3d6+8"
         },
@@ -4619,8 +4603,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 95,
           "DamageDice": "3d6+8"
         },
@@ -4667,8 +4650,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 75,
           "DamageDice": "3d7+9"
         }
@@ -4709,8 +4691,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 90,
           "DamageDice": "3d7+9"
         },
@@ -4759,8 +4740,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 75,
           "DamageDice": "3d6+8"
         },
@@ -4809,8 +4789,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d5+4"
         }
@@ -4853,8 +4832,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d8+6"
         }
@@ -4897,8 +4875,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 100,
           "DamageDice": "3d6+4"
         }
@@ -4942,8 +4919,7 @@
       },
       "Attacks": [
         {
-          "Type": "Pierce",
-          "DamageType": 500,
+          "Type": "stab",
           "Chance": 70,
           "DamageDice": "3d9+11"
         },
@@ -4994,8 +4970,7 @@
       },
       "Attacks": [
         {
-          "Type": "Pierce",
-          "DamageType": 500,
+          "Type": "stab",
           "Chance": 60,
           "DamageDice": "3d9+11"
         },
@@ -5049,14 +5024,12 @@
       },
       "Attacks": [
         {
-          "Type": "Pierce",
-          "DamageType": 500,
+          "Type": "stab",
           "Chance": 20,
           "DamageDice": "3d9+11"
         },
         {
-          "Type": "Slash",
-          "DamageType": 500,
+          "Type": "slash",
           "Chance": 30,
           "DamageDice": "3d9+11"
         },
@@ -5117,8 +5090,7 @@
       },
       "Attacks": [
         {
-          "Type": "Crush",
-          "DamageType": 500,
+          "Type": "crush",
           "Chance": 75,
           "DamageDice": "3d9+11"
         },
@@ -5166,8 +5138,7 @@
       },
       "Attacks": [
         {
-          "Type": "Blast",
-          "DamageType": 500,
+          "Type": "blast",
           "Chance": 50,
           "DamageDice": "3d9+11"
         },
@@ -5224,8 +5195,7 @@
       },
       "Attacks": [
         {
-          "Type": "Pierce",
-          "DamageType": 500,
+          "Type": "stab",
           "Chance": 50,
           "DamageDice": "3d8+10"
         },
@@ -5323,8 +5293,7 @@
       },
       "Attacks": [
         {
-          "Type": "Pierce",
-          "DamageType": 500,
+          "Type": "stab",
           "Chance": 50,
           "DamageDice": "3d8+10"
         },
@@ -5411,8 +5380,7 @@
       },
       "Attacks": [
         {
-          "Type": "Pierce",
-          "DamageType": 500,
+          "Type": "stab",
           "Chance": 50,
           "DamageDice": "3d8+10"
         },
@@ -5489,14 +5457,12 @@
       },
       "Attacks": [
         {
-          "Type": "Claw",
-          "DamageType": 500,
+          "Type": "claw",
           "Chance": 30,
           "DamageDice": "3d9+12"
         },
         {
-          "Type": "Bite",
-          "DamageType": 500,
+          "Type": "bite",
           "Chance": 30,
           "DamageDice": "3d9+12"
         },
@@ -5572,8 +5538,7 @@
       },
       "Attacks": [
         {
-          "Type": "Crush",
-          "DamageType": 500,
+          "Type": "crush",
           "Chance": 50,
           "DamageDice": "3d10+12"
         },
@@ -5646,8 +5611,7 @@
       },
       "Attacks": [
         {
-          "Type": "Slash",
-          "DamageType": 500,
+          "Type": "slash",
           "Chance": 75,
           "DamageDice": "1d20+50"
         },
@@ -5702,8 +5666,7 @@
       },
       "Attacks": [
         {
-          "Type": "Blast",
-          "DamageType": 500,
+          "Type": "blast",
           "Chance": 60,
           "DamageDice": "3d10+15"
         },

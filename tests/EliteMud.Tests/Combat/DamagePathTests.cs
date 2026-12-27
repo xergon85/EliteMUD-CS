@@ -527,10 +527,10 @@ public class DamagePathTests
         }
 
         public SkillResult Kick(ICombatant attacker, ICombatant victim) =>
-            Run(attacker, victim, new KickSkillExecutor(_skills, Damage()).Execute);
+            Run(attacker, victim, new KickSkillExecutor(_skills, Damage()).Use);
 
         public SkillResult Bash(ICombatant attacker, ICombatant victim) =>
-            Run(attacker, victim, new BashSkillExecutor(_skills, Damage()).Execute);
+            Run(attacker, victim, new BashSkillExecutor(_skills, Damage()).Use);
 
         public SkillResult Backstab(ICombatant attacker, ICombatant victim) =>
             Run(attacker, victim,
@@ -540,7 +540,10 @@ public class DamagePathTests
             Run(attacker, victim, new MeleeAttackExecutor(
                 World,
                 new MobAiService(new MockScriptEngine(), new PathfindingService(), AttackRules.Standard(World)),
-                new MeleeHit(new MeleeRoll(_calculator, Stats), _calculator, Damage(), Stats)).Execute);
+                new AttackTurn(
+                    _calculator,
+                    new AttackSkills([]),
+                    new MeleeHit(new MeleeRoll(_calculator, Stats), _calculator, Damage(), Stats))).Execute);
 
         private SkillResult Run(ICombatant attacker, ICombatant victim, Func<Attack, SkillResult> skill) =>
             Attack.Start(attacker, victim, AttackRules.Standard(World)) switch

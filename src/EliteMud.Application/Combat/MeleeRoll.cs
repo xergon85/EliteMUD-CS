@@ -65,14 +65,16 @@ public sealed class MeleeRoll
 
     /// <summary>
     /// The damage of a melee hit that lands: strength bonus and damroll, then the wielded weapon's dice and effects
-    /// (bless, evil, flame) and, for a mob, its attack dice too; bare-handed, a mob's attack dice or a player's 0–2.
+    /// (bless, evil, flame) and, for a mob, its blow's dice too; bare-handed, a mob's blow's dice or a player's 0–2.
     /// Then more against a victim who isn't on their feet, and at least 1 (legacy MAX(1, dam)). Backstab multiplies
     /// this; other hits go on to the victim's dodge or parry.
     /// </summary>
     /// <param name="offHand">The dual-wield attack, which swings the held weapon</param>
-    public int Damage(ICombatant attacker, ICombatant victim, bool offHand = false)
+    /// <param name="blow">The blow a mob gives: its first unless given. A player has none.</param>
+    public int Damage(ICombatant attacker, ICombatant victim, bool offHand = false, MobAttack.Blow? blow = null)
     {
-        var damage = StrengthDamage(attacker) + _stats.Read<Damroll>(attacker).Value;
+        // A long, since a blow's dice alone can come to the most an int can hold
+        var damage = (long)StrengthDamage(attacker) + _stats.Read<Damroll>(attacker).Value;
 
         var weapon = Weapon(attacker, offHand);
         var weaponDetails = weapon?.Definition.Details?.Weapon;
@@ -85,48 +87,44 @@ public sealed class MeleeRoll
             {
                 damage += _calculator.RollDice(3, 6);
             }
+        }
 
-            if (attacker is MobInstance armedMob && armedMob.Definition.Attacks.Count > 0)
-            {
-                damage += MobAttack(armedMob);
-            }
-        }
-        else if (attacker is MobInstance mob)
+        if (BlowOf(attacker, blow) is { Dice: var dice })
         {
-            // A mob without attack data (legacy always has it) hits for its level + 1d4
-            damage += mob.Definition.Attacks.Count > 0
-                ? MobAttack(mob)
-                : mob.Definition.Level + _calculator.RollDice(1, 4);
+            damage += (long)_calculator.RollDice(dice.Count, dice.Sides) + dice.Bonus; // with or without a weapon
         }
-        else
+        else if (weaponDetails is null)
         {
             damage += _calculator.RollDice(1, 3) - 1; // legacy number(0, 2)
         }
 
-        return Math.Max(1, _calculator.CalculateDamageWithPositionMultiplier(damage, victim.Position));
+        var withinReason = (int)Math.Clamp(damage, 0, MostDamage);
+        return Math.Max(1, _calculator.CalculateDamageWithPositionMultiplier(withinReason, victim.Position));
     }
 
-    /// <summary>A mob's natural attack dice, with or without a weapon (legacy hit()).</summary>
-    private int MobAttack(MobInstance mob)
-    {
-        var attack = mob.Definition.Attacks[0];
-        return _calculator.RollDice(attack.DamageDiceCount, attack.DamageDiceSides) + attack.DamageBonus;
-    }
+    /// <summary>
+    /// Far above the 500 any hit is capped at in the end, and small enough that the victim's position, a backstab and a
+    /// dodge or parry can work with it without going past an int.
+    /// </summary>
+    private const int MostDamage = 1_000_000;
+
+    private static MobAttack.Blow? BlowOf(ICombatant attacker, MobAttack.Blow? given) =>
+        attacker is MobInstance mob ? given ?? mob.Definition.FirstBlow : null;
 
     /// <summary>Legacy str_app[STRENGTH_APPLY_INDEX(ch)].todam.</summary>
     private int StrengthDamage(ICombatant combatant) =>
         StrengthApply.ToDamage(_stats.Read<Strength>(combatant).Value, _stats.StrengthAdd(combatant));
 
     /// <summary>
-    /// What kind of blow an attack is: a player's is their weapon's, and a hit with bare hands. A mob's is a hit, with
-    /// or without a weapon, until mobs have their own attacks (#34): legacy takes a mob's word from its attack, never
-    /// from its weapon.
+    /// What kind of blow an attack is: a player's is their weapon's, and a hit with bare hands. A mob's is its own, with
+    /// or without a weapon: legacy takes a mob's word from its attack, never from its weapon.
     /// </summary>
     /// <param name="offHand">The dual-wield attack, which swings the held weapon</param>
-    public static DamageType BlowType(ICombatant attacker, bool offHand = false) =>
-        attacker is not MobInstance && Weapon(attacker, offHand)?.Definition.Details?.Weapon is { } weapon
-            ? weapon.DamageType
-            : DamageType.Hit;
+    /// <param name="blow">The blow a mob gives, the same as for <see cref="Damage"/></param>
+    public static DamageType BlowType(ICombatant attacker, bool offHand = false, MobAttack.Blow? blow = null) =>
+        BlowOf(attacker, blow)?.DamageType
+        ?? Weapon(attacker, offHand)?.Definition.Details?.Weapon?.DamageType
+        ?? DamageType.Hit;
 
     /// <summary>
     /// The weapon an attack swings (legacy hit(), fight.c:1244): for the dual-wield attack the held item if it's a

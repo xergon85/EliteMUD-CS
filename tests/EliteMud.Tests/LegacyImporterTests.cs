@@ -156,12 +156,12 @@ public class LegacyImporterTests
             Assert.True(simpleMob.TryGetProperty("Programs", out var programs) && programs.GetArrayLength() == 1);
 
             Assert.True(simpleMob.TryGetProperty("Attacks", out var attacks) && attacks.GetArrayLength() == 2);
-            Assert.True(attacks[0].TryGetProperty("Type", out var attackType) && attackType.GetString() == "Bludgeon");
-            Assert.True(attacks[0].TryGetProperty("DamageType", out var attackDamageType) && attackDamageType.GetInt32() == 500);
+            Assert.True(attacks[0].TryGetProperty("Type", out var attackType) && attackType.GetString() == "pound");
+            Assert.False(attacks[0].TryGetProperty("DamageType", out _));
             Assert.True(attacks[0].TryGetProperty("Chance", out var attackChance) && attackChance.GetInt32() == 100);
             Assert.True(attacks[0].TryGetProperty("DamageDice", out var attackDice) && attackDice.GetString() == "1d1+1");
-            Assert.True(attacks[1].TryGetProperty("Type", out var attackType2) && attackType2.GetString() == "Pierce");
-            Assert.True(attacks[1].TryGetProperty("DamageType", out var attackDamageType2) && attackDamageType2.GetInt32() == 501);
+            Assert.True(attacks[1].TryGetProperty("Type", out var attackType2) && attackType2.GetString() == "stab");
+            Assert.False(attacks[1].TryGetProperty("DamageType", out _));
             Assert.True(attacks[1].TryGetProperty("Chance", out var attackChance2) && attackChance2.GetInt32() == 75);
             Assert.True(attacks[1].TryGetProperty("DamageDice", out var attackDice2) && attackDice2.GetString() == "1d2+0");
 
@@ -194,8 +194,8 @@ public class LegacyImporterTests
             Assert.True(legacyMob.TryGetProperty("DefaultPosition", out var legacyPos));
 
             Assert.True(legacyMob.TryGetProperty("Attacks", out var legacyAttacks) && legacyAttacks.GetArrayLength() == 1);
-            Assert.True(legacyAttacks[0].TryGetProperty("Type", out var legacyAttackType) && legacyAttackType.GetString() == "Claw");
-            Assert.True(legacyAttacks[0].TryGetProperty("DamageType", out var legacyDamageType) && legacyDamageType.GetInt32() == 500);
+            Assert.True(legacyAttacks[0].TryGetProperty("Type", out var legacyAttackType) && legacyAttackType.GetString() == "claw");
+            Assert.False(legacyAttacks[0].TryGetProperty("DamageType", out _));
             Assert.True(legacyAttacks[0].TryGetProperty("Chance", out var legacyChance) && legacyChance.GetInt32() == 80);
             Assert.True(legacyAttacks[0].TryGetProperty("DamageDice", out var legacyDice) && legacyDice.GetString() == "2d1+0");
 

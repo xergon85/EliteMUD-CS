@@ -1,7 +1,7 @@
 namespace EliteMud.Game;
 
 /// <summary>
-/// What kind of blow it is: from a weapon, from bare hands, or later from a mob's own claws and teeth (#34). It knows
+/// What kind of blow it is: from a weapon, from bare hands, or from a mob's own claws and teeth. It knows
 /// its words and what it can do; how hard the blow was and who reads it is <c>CombatMessageFormatter</c>'s, and what it
 /// does to someone is theirs. Content names it ("slash"); legacy's numbers are known only by the legacy import. A new
 /// type is one line here (docs/intents/51-damage-type.md).

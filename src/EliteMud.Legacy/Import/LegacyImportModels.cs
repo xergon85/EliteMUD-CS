@@ -153,9 +153,11 @@ internal sealed record MobSavesContent(
 /// <param name="Percent">A number from -100 to 100, or "Level", "Level2" or "Level3".</param>
 internal sealed record MobResistContent(string Type, object Percent);
 
+/// <param name="Type">A blow by its name, or a skill or a spell as "Attack_" and its legacy number</param>
+/// <param name="DamageType">Only for a skill or a spell: legacy's fight never reads a blow's</param>
 internal sealed record MobAttackContent(
     string Type,
-    int DamageType,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? DamageType,
     int Chance,
     string DamageDice);
 

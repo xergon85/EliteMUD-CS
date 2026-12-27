@@ -42,7 +42,7 @@ public class MeleeRollTests
             100, "rat", "a rat", "A rat is here.", "Desc", 5, "Animal", "None",
             new List<string>(), new StatBlock(10, 10, 10, 10, 10, 10),
             new List<string>(), 10, 100, 0,
-            new List<MobAttack> { new("bite", 0, 100, 2, 4, 1) }, null);
+            [new MobAttack.Blow(100, DamageType.Bite, new Dice(2, 4, 1))], null);
         _mob = new MobInstance(1, mobDefinition);
 
         _world = new WorldState(
@@ -140,18 +140,19 @@ public class MeleeRollTests
     }
 
     /// <summary>
-    /// A mob from the zone files hits for its level + 1d4, whether its file says what it is (the cityguard) or only its
-    /// level (the Janitor). Their own attacks and to-hit are #34.
+    /// A mob from the zone files deals what its file says (the cityguard's 1d8+5) or what its level gives (the Janitor's
+    /// 1d6), and has the to-hit bonus of the same place.
     /// </summary>
     [Theory]
-    [InlineData(3061, 1 + 1)]
-    [InlineData(3060, 10 + 1)]
-    public void ARealMob_HitsForItsLevel(int id, int damage)
+    [InlineData(3061, 1, 6, 0)]
+    [InlineData(3060, 1 + 5, 8 + 5, 3)]
+    public void ARealMob_DealsWhatItsFileOrLevelSays_AndAims(int id, int lowest, int highest, int hitroll)
     {
         var mob = new MobInstance(2, RealWorld.State.MobDefinitions[id]);
 
-        Assert.Equal(damage, Roll(1).Damage(mob, _victim));
-        Assert.Null(mob.Definition.Combat);
+        Assert.Equal((lowest, highest), (Roll(1).Damage(mob, _victim), Roll(100).Damage(mob, _victim)));
+        Assert.Same(DamageType.Hit, MeleeRoll.BlowType(mob));
+        Assert.Equal(hitroll, new EffectiveStats(Rules).Read<Hitroll>(mob).Value);
     }
 
     /// <summary>The strength a high level gives counts: 18 at level 90, for 2 more damage.</summary>
@@ -163,12 +164,11 @@ public class MeleeRollTests
             Level = 90, Attacks = [], Stats = ContentLoader.MobsByLevel(Content).For(90).Stats
         });
 
-        Assert.Equal(90 + 1 + 2, Roll(1).Damage(mob, _victim));
+        Assert.Equal(1 + 45 + 2, Roll(1).Damage(mob, _victim)); // 1d45 rolling 1, + 45
     }
 
     /// <summary>
-    /// The dice a mob's hit rolls are its attack dice, in order: nothing else is rolled first (the fallback for a mob
-    /// without attack data is only rolled when used).
+    /// The dice a mob's hit rolls are its attack dice, in order: nothing else is rolled first.
     /// </summary>
     [Fact]
     public void AMobsHit_RollsOnlyItsAttackDice()
@@ -387,10 +387,10 @@ public class MeleeRollTests
 
     /// <summary>
     /// A player's blow is their weapon's kind, the held one's for the dual attack; bare hands, or a wielded wand, hit.
-    /// A mob hits, whatever it wields (#34).
+    /// A mob's is its own, whatever it wields.
     /// </summary>
     [Fact]
-    public void TheKindOfBlow_IsThePlayersWeapons_AndAMobHits()
+    public void TheKindOfBlow_IsThePlayersWeapons_AndAMobsOwn()
     {
         Assert.Same(DamageType.Hit, MeleeRoll.BlowType(_attacker));
 
@@ -403,7 +403,7 @@ public class MeleeRollTests
         Assert.Same(DamageType.Hit, MeleeRoll.BlowType(_victim));
 
         _mob.Equip(_world.CreateObjectInstance(Sword)!, EquipmentSlot.Wield);
-        Assert.Same(DamageType.Hit, MeleeRoll.BlowType(_mob));
+        Assert.Same(DamageType.Bite, MeleeRoll.BlowType(_mob));
     }
 
     /// <summary>

@@ -20,7 +20,8 @@ public sealed class MeleeHit(
     /// it only fails when the attacker is too winded to swing at all.
     /// </summary>
     /// <param name="offHand">The dual-wield attack, which swings the held weapon</param>
-    public SkillResult Strike(Attack attack, bool offHand = false)
+    /// <param name="mobsBlow">The blow a mob gives, its dice and its word: its first unless given</param>
+    public SkillResult Strike(Attack attack, bool offHand = false, MobAttack.Blow? mobsBlow = null)
     {
         var attacker = attack.Attacker;
         var victim = attack.Victim;
@@ -30,13 +31,13 @@ public sealed class MeleeHit(
         }
 
         var defended = roll.Hits(attacker, victim, offHand)
-            ? combatCalculator.DefendAgainstMelee(victim, roll.Damage(attacker, victim, offHand))
+            ? combatCalculator.DefendAgainstMelee(victim, roll.Damage(attacker, victim, offHand, mobsBlow))
             : null;
 
         // Before the hit: a death moves the victim's gear, and its bonuses, into the corpse, and leaves them 1 hit point
         var hitPointsBefore = victim.HitPoints;
         var maxHitPoints = stats.Read<MaxHit>(victim).Value;
-        var blow = MeleeRoll.BlowType(attacker, offHand);
+        var blow = MeleeRoll.BlowType(attacker, offHand, mobsBlow);
         var outcome = combatDamage.Apply(attack, defended?.Damage ?? 0);
 
         var messages = new List<SkillMessage>();

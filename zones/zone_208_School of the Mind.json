@@ -4954,8 +4954,7 @@
       },
       "Attacks": [
         {
-          "Type": "Blast",
-          "DamageType": 500,
+          "Type": "blast",
           "Chance": 40,
           "DamageDice": "1d100+100"
         },
@@ -5141,20 +5140,17 @@
       },
       "Attacks": [
         {
-          "Type": "Slash",
-          "DamageType": 500,
+          "Type": "slash",
           "Chance": 78,
           "DamageDice": "2d8+9"
         },
         {
-          "Type": "Pierce",
-          "DamageType": 500,
+          "Type": "stab",
           "Chance": 15,
           "DamageDice": "2d7+11"
         },
         {
-          "Type": "Bludgeon",
-          "DamageType": 500,
+          "Type": "pound",
           "Chance": 7,
           "DamageDice": "2d10+10"
         }
@@ -5198,8 +5194,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 45,
           "DamageDice": "2d6+4"
         },
@@ -5255,8 +5250,7 @@
       },
       "Attacks": [
         {
-          "Type": "Hit",
-          "DamageType": 500,
+          "Type": "hit",
           "Chance": 40,
           "DamageDice": "5d4+4"
         },
@@ -5312,8 +5306,7 @@
       },
       "Attacks": [
         {
-          "Type": "Blast",
-          "DamageType": 500,
+          "Type": "blast",
           "Chance": 33,
           "DamageDice": "5d5+5"
         },
@@ -5375,8 +5368,7 @@
       },
       "Attacks": [
         {
-          "Type": "Blast",
-          "DamageType": 500,
+          "Type": "blast",
           "Chance": 35,
           "DamageDice": "7d4+5"
         },
@@ -5439,8 +5431,7 @@
       },
       "Attacks": [
         {
-          "Type": "Blast",
-          "DamageType": 500,
+          "Type": "blast",
           "Chance": 25,
           "DamageDice": "5d5+5"
         },
@@ -5509,8 +5500,7 @@
       },
       "Attacks": [
         {
-          "Type": "Blast",
-          "DamageType": 500,
+          "Type": "blast",
           "Chance": 22,
           "DamageDice": "5d5+5"
         },
@@ -5751,14 +5741,12 @@
       },
       "Attacks": [
         {
-          "Type": "Blast",
-          "DamageType": 500,
+          "Type": "blast",
           "Chance": 55,
           "DamageDice": "2d12+2"
         },
         {
-          "Type": "Bludgeon",
-          "DamageType": 500,
+          "Type": "pound",
           "Chance": 10,
           "DamageDice": "5d3+5"
         },
@@ -5845,8 +5833,7 @@
       },
       "Attacks": [
         {
-          "Type": "Crush",
-          "DamageType": 500,
+          "Type": "crush",
           "Chance": 60,
           "DamageDice": "5d8+1"
         },
