@@ -9,8 +9,9 @@ namespace EliteMud.Application.Combat;
 public delegate Task ShowMessages(IEnumerable<SkillMessage> messages, ICombatant actor);
 
 /// <summary>
-/// One round of every fight (legacy perform_violence(), fight.c:1665): the players' attacks, then the mobs'. Each swing
-/// is a new <see cref="Attack"/>, so a rule also counts in a fight that is already going on.
+/// One round of every fight, in passes (<see cref="AttackPass"/>). In each, everyone in a fight gets a turn, whoever
+/// joined last first, by the same rule for every body. Each swing is a new <see cref="Attack"/>, so a rule also counts in
+/// a fight that is already going on. Legacy: perform_violence(), fight.c:1665
 /// </summary>
 public sealed class CombatRound(
     IWorldState world,
@@ -20,144 +21,115 @@ public sealed class CombatRound(
     SkillRegistry skills,
     ILogger<CombatRound> log)
 {
-    private static readonly (SkillId Skill, int Difficulty, bool NeedsOffHand)[] ExtraAttacks =
-    [
-        (new SkillId(304), 120, false),
-        (new SkillId(326), 140, false),
-        (new SkillId(327), 160, false),
-        (new SkillId(317), 160, true)
-    ];
-
-    internal static IEnumerable<SkillId> ImplementedSkills => ExtraAttacks.Select(attack => attack.Skill);
-
-    private static int MaxAttacks => 1 + ExtraAttacks.Length;
+    internal static IEnumerable<SkillId> ImplementedSkills =>
+        AttackPass.InOrder.Select(pass => pass.Skill).OfType<SkillId>();
 
     /// <param name="show">
     /// Called after each thing that happens and not at the end, since a later hit can move someone to another room
     /// </param>
     public async Task RunAsync(ShowMessages show)
     {
+        // Listed once a round, since going through every room is slow in a large world. Nobody enters it during a round,
+        // and whoever leaves it has no opponent any more
+        var everyone = world.Population.Players.Concat<ICombatant>(world.Population.Mobs).ToList();
+
         // Before anyone attacks, so that a wait of two rounds from this one is over in the next but one
-        var players = world.Population.Players.ToList();
-        foreach (var body in players.Concat<ICombatant>(Mobs()))
+        foreach (var body in everyone)
         {
             body.DecrementWaitState();
         }
 
-        foreach (var player in players.Where(player => player.Fighting != null).ToList())
+        foreach (var pass in AttackPass.InOrder)
         {
-            try
+            foreach (var (body, joined) in Fighting(everyone))
             {
-                await PlayerTurnAsync(player, show);
-            }
-            catch (Exception ex)
-            {
-                log.LogError(ex, "[Combat] Error processing combat for {Player}", player.Name);
-            }
-        }
+                // Whoever joins a fight during the pass, or leaves one and joins another, has their turn in the next
+                if (body.JoinedFight != joined)
+                {
+                    continue;
+                }
 
-        // Mob against mob doesn't attack yet
-        var fightingMobs = Mobs().Where(mob => mob.Fighting is PlayerState).ToList();
-        foreach (var mob in fightingMobs)
-        {
-            try
-            {
-                await MobTurnAsync(mob, show);
-            }
-            catch (Exception ex)
-            {
-                log.LogError(ex, "[Combat] Error processing the attack of {Mob}", mob.Name);
+                try
+                {
+                    await TakeTurnAsync(body, pass, show);
+                }
+                catch (Exception ex)
+                {
+                    log.LogError(ex, "[Combat] Error processing combat for {Fighter}", body.Name);
+                }
             }
         }
     }
 
-    private IEnumerable<MobInstance> Mobs() =>
-        world.World.Rooms.Keys.SelectMany(roomId => world.Population.MobsIn(roomId));
+    /// <summary>Those who have an opponent now, whoever joined last first, and when each joined.</summary>
+    private static List<(ICombatant Body, long Joined)> Fighting(List<ICombatant> everyone) =>
+        everyone
+            .Where(body => body.Fighting is not null)
+            .Select(body => (Body: body, Joined: body.JoinedFight))
+            .OrderByDescending(fighter => fighter.Joined)
+            .ToList();
 
     /// <summary>
-    /// The first attack always happens, the second to fourth take a skill, and the fifth is the off hand's.
+    /// What a body does in one pass: nothing if someone has knocked it senseless, gets into the fighting position if it
+    /// isn't, and otherwise attacks if the pass gives it an attack.
     /// </summary>
-    private async Task PlayerTurnAsync(PlayerState player, ShowMessages show)
+    private async Task TakeTurnAsync(ICombatant body, AttackPass pass, ShowMessages show)
     {
-        // A player knocked down in a fight gets up instead of their first attack (legacy perform_violence,
-        // fight.c:1701); the extra attacks still roll
-        var firstAttack = 1;
-        if (player.Position == Position.Sitting)
+        if (body.Fighting is not { } opponent)
         {
-            player.Position = Position.Fighting;
+            return; // the fight ended earlier in the pass, e.g. the opponent died or fled
+        }
+
+        // A mob that died or left is in another room or nowhere
+        if (opponent.RoomId != body.RoomId)
+        {
+            CombatCalculator.StopFighting(body);
+            await show([new SkillMessage(SkillMessageTarget.Actor, "Your opponent has left.")], body);
+            return;
+        }
+
+        if (body.TakeLostPass())
+        {
+            return;
+        }
+
+        if (body.Position != Position.Fighting)
+        {
+            await GetIntoPositionAsync(body, show);
+            return;
+        }
+
+        if (pass.IsGivenTo(body, skills, combatCalculator))
+        {
+            await SwingAsync(body, opponent, show, pass.OffHand);
+        }
+    }
+
+    /// <summary>
+    /// It costs the pass, whether or not it would have given an attack (legacy perform_violence, fight.c:1690-1706).
+    /// Silent for someone standing; anyone who was down is seen getting up. The stunned, and worse, stay down.
+    /// </summary>
+    private static async Task GetIntoPositionAsync(ICombatant body, ShowMessages show)
+    {
+        if (body.Position <= Position.Stunned)
+        {
+            return;
+        }
+
+        var wasDown = body.Position < Position.Fighting;
+        body.Position = Position.Fighting;
+        if (wasDown)
+        {
             await show(
                 [
                     new SkillMessage(SkillMessageTarget.Actor, "You regain your senses and scramble to your feet."),
                     new SkillMessage(SkillMessageTarget.Others, "$n scrambles to $s feet!")
                 ],
-                player);
-            firstAttack = 2;
-        }
-        else if (player.Position < Position.Fighting)
-        {
-            // Can't fight (resting, sleeping, stunned or worse), but can still be attacked
-            return;
-        }
-
-        for (var attackNumber = firstAttack; attackNumber <= MaxAttacks; attackNumber++)
-        {
-            if (player.Fighting is not { } opponent)
-            {
-                return; // the fight ended, e.g. the opponent died or fled
-            }
-
-            if (attackNumber > 1 && !CanPerformExtraAttack(player, attackNumber))
-            {
-                continue;
-            }
-
-            // A mob that died or left is in another room or nowhere
-            if (opponent.RoomId != player.RoomId)
-            {
-                CombatCalculator.StopFighting(player);
-                await show([new SkillMessage(SkillMessageTarget.Actor, "Your opponent has left.")], player);
-                return;
-            }
-
-            await SwingAsync(player, opponent, show, offHand: attackNumber == MaxAttacks);
+                body);
         }
     }
 
-    /// <summary>
-    /// A mob attacks once, whether or not the player can fight back. One not yet in the fighting position gets into it
-    /// instead.
-    /// </summary>
-    private async Task MobTurnAsync(MobInstance mob, ShowMessages show)
-    {
-        if (mob.Fighting is not { } opponent)
-        {
-            return; // the fight ended earlier this round, e.g. the player fled
-        }
-
-        if (opponent.RoomId != mob.RoomId)
-        {
-            // Player left or disconnected
-            CombatCalculator.StopFighting(mob);
-            return;
-        }
-
-        // A mob joins a fight in whatever position it was in (legacy set_fighting); it spends its turn getting into the
-        // fighting position, scrambling up if it was down (legacy perform_violence, fight.c:1690)
-        if (mob.Position != Position.Fighting)
-        {
-            if (mob.Position < Position.Standing)
-            {
-                await show([new SkillMessage(SkillMessageTarget.Others, "$n scrambles to $s feet!")], mob);
-            }
-
-            mob.Position = Position.Fighting;
-            return;
-        }
-
-        await SwingAsync(mob, opponent, show);
-    }
-
-    private async Task SwingAsync(ICombatant attacker, ICombatant victim, ShowMessages show, bool offHand = false)
+    private async Task SwingAsync(ICombatant attacker, ICombatant victim, ShowMessages show, bool offHand)
     {
         switch (Attack.Start(attacker, victim, rules))
         {
@@ -182,26 +154,5 @@ public sealed class CombatRound(
                     attacker);
                 break;
         }
-    }
-
-    /// <summary>
-    /// Whether a player gets an attack beyond the first (legacy perform_violence): number(1, difficulty) &lt; skill. The
-    /// fifth also takes something in the off hand.
-    /// </summary>
-    private bool CanPerformExtraAttack(PlayerState player, int attackNumber)
-    {
-        var (skill, difficulty, needsOffHand) = ExtraAttacks[attackNumber - 2];
-        if (!skills.IsAvailable(skill))
-        {
-            return false;
-        }
-
-        if (needsOffHand && !player.Equipment.ContainsKey(EquipmentSlot.Hold))
-        {
-            return false;
-        }
-
-        var skillPercent = player.GetProficiency(skill);
-        return skillPercent > 0 && combatCalculator.RollDice(1, difficulty) < skillPercent;
     }
 }

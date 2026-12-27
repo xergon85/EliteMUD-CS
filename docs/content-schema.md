@@ -233,7 +233,8 @@ world.
 - `class` names the mob class. `MagicUser` is the class `magic-user`; upper and lower case and the hyphen don't matter. A
   mob without a class is `normal`. So is one whose class isn't there, with a warning (`Unknown mob class`).
 - Mobs dodge if they know `dodge`, and parry if they know `parry` and wear a shield. A mob with `kick` or `bash` among its
-  `triggers` uses it if it knows it. It attacks once a round, however many attacks it knows. The other skills do nothing
+  `triggers` uses it if it knows it. `second-attack`, `third-attack` and `fourth-attack` give it more attacks in a round,
+  by chance, and so does `dual-wield` with a weapon in the off hand, as for players. The other skills do nothing
   yet. They can be written all the same, and work the day the game has them.
 
 **File:** `content/mob-classes/<id>.json`

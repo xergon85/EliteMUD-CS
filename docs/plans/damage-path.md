@@ -60,8 +60,9 @@ multiplies that; the tick and `kill` go on to `CombatCalculator.DefendAgainstMel
 `CombatDamage`. Messages are `SkillMessage`s (act templates), sent by `SkillMessageSender` from any actor,
 player or mob, in its room.
 
-The combat round (`CombatRound`, run by the tick): each fighting player hits their target (up to 5 attacks), then
-each mob fighting a player hits once; one `MeleeHit` for all of them, and for the first hit of `kill`. Every swing
+The combat round (`CombatRound`, run by the tick): five passes, in which every fighter, player or mob, gets a chance at
+one attack ([one round for everyone](../intents/58-one-round-for-everyone.md)); one `MeleeHit` for all of them, and for
+the first hit of `kill`. Every swing
 asks the attack rules, and a refusal ends the fight. An opponent who left ends it too. A fighter not in the fighting
 position spends its turn getting there (a mob drawn into a fight, a bashed mob, a player sitting after a failed bash),
 as legacy. `CombatTickTests` and `CombatRoundRuleTests` cover each path.
@@ -76,7 +77,6 @@ Not done in #42; the ones without a card are worth one each if wanted:
 - **Mob wimpy** (legacy `MOB_WIMPY` flees when bleeding, fight.c:983): #76.
 - **Autoassist in the tick:** helpers join only on `kill`'s first hit; legacy `perform_violence` runs `autoassist`
   every round: #77.
-- **Mobs fighting mobs** don't attack in the tick (only mobs fighting players).
 - **Sleep and berserk:** "You wake up a little groggy" and berserk's wimpy exemption need affects (#59).
 - **Flee message order:** legacy shows the new room before "You flee head over heels." (do_simple_move looks
   first); the flee command and wimpy send the look last. #70 is about flee too.

@@ -386,7 +386,7 @@ public sealed class PlayerState : ICombatant
     private readonly Dictionary<EquipmentSlot, ObjectInstance> _equipment = new();
     private readonly AffectList _affects = new();
     private readonly Waiting _waiting = new();
-    private ICombatant? _fighting;
+    private readonly InFight _fight = new();
 
     public PlayerState(
         int id,
@@ -528,18 +528,24 @@ public sealed class PlayerState : ICombatant
     /// </summary>
     public ICombatant? Fighting
     {
-        get => _fighting;
+        get => _fight.Opponent;
         set
         {
-            if (_fighting is null && value is not null)
+            if (_fight.Opponent is null && value is not null)
             {
                 StopIdling();
             }
 
-            _fighting = value;
+            _fight.Opponent = value;
         }
     }
-    
+
+    public long JoinedFight => _fight.Joined;
+
+    public void LosePasses(int passes) => _fight.LosePasses(passes);
+
+    public bool TakeLostPass() => _fight.TakeLostPass();
+
     /// <summary>
     /// Position of the character (standing, fighting, sleeping, etc.)
     /// Legacy: GET_POS(ch) - POS_DEAD=0, POS_MORTALLYW=1, POS_INCAP=2, POS_STUNNED=3,

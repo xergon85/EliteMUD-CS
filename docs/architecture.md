@@ -154,7 +154,20 @@ messages and what it costs (`WaitRounds`).
 
 Waiting is one count (`Waiting`) for players and mobs, in rounds. `CombatRound` counts it down
 for everyone before anyone attacks. It holds typed commands and triggers, and never a blow.
-Dodge, parry and extra attacks are other moments, without triggers so far.
+Dodge and parry are other moments, without triggers so far.
+
+### The round is the same for every body
+
+`CombatRound` goes through five passes, and in each everyone in a fight gets one turn
+([one round for everyone](intents/58-one-round-for-everyone.md)). It asks nowhere who is a mob, and names no skill
+that triggers. `AttackPass` says what each pass takes, so another extra attack is one more line there.
+
+There is no list of fighters. Each body has an `InFight`: its opponent, when it joined and the passes it has yet
+to lose. Whatever sets `Fighting` keeps the order right by itself: whoever joined last goes first, another
+opponent keeps the place, and the end of the fight clears the rest.
+
+What someone did to you costs passes (`ICombatant.LosePasses`), and what you did yourself costs waiting. A skill that
+knocks its victim senseless says how many passes after its damage, and the round needs no change for it.
 
 ## Run what we validated
 
@@ -226,8 +239,8 @@ through `AbilityLookup`, over both catalogs: a number, slug or full name, in any
 gives one entry with an `AbilityId`, whatever the kind. `ContentLoader.AbilityClashes`
 checks every file's claims by the same texts (`AbilityLookup.Texts`), so startup
 allows nothing the lookup can't tell apart ([skillset](intents/40-skillset.md)). The skill and spell registries validate implementations
-and expose playable entries with active status. CombatRound owns the four
-extra attacks, including the IDs the skill registry recognizes as implemented.
+and expose playable entries with active status. `AttackPass` owns the four
+extra attacks, and `CombatRound` gives the IDs the skill registry recognizes as implemented.
 To add another planned ability, supply one identity-only file.
 
 Telling a regular file from a named pipe without opening it needs the file's type,
@@ -323,8 +336,8 @@ also put someone down. `HitPointRules` holds the limits both use.
 
 Neither gets a conscious player up from the ground or from sleep. In a fight two things do
 ([bash keeps you down](intents/57-bash-keeps-you-down.md)): the start of the fight
-(`CombatCalculator.SetFighting`), so whatever starts one goes through it, and the player's own turn in
-`CombatRound`, if they sit. A hit that knocks its victim down gives `CombatDamage.Apply` the position they
+(`CombatCalculator.SetFighting`), so whatever starts one goes through it, and their own turn in
+`CombatRound`, which it costs them. A hit that knocks its victim down gives `CombatDamage.Apply` the position they
 fall to, and never sets it itself: the fall comes after the start of the fight and before wimpy.
 
 ### Dying ends in death or with help

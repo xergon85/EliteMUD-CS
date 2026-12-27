@@ -2,7 +2,8 @@ namespace EliteMud.Game;
 
 /// <summary>
 /// How many combat rounds a body still has to wait after what it did or what was done to it. The same count for players
-/// and mobs. Legacy: ch->char_specials.wait_state
+/// and mobs. It never costs a pass of the round (<see cref="InFight"/> counts those). Legacy:
+/// ch->char_specials.wait_state
 /// </summary>
 public sealed class Waiting
 {

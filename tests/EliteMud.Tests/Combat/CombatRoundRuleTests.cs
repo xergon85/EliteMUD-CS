@@ -46,8 +46,8 @@ public sealed class CombatRoundRuleTests : IDisposable
         player.Context.Player.SetSkill(new SkillId(304), 100); // a 20 is under 100: every extra attack happens
         player.Context.Player.SetSkill(new SkillId(326), 100);
         var guard = Mob("guard");
-        Fight(player.Context.Player, guard);
         Fight(guard, player.Context.Player);
+        Fight(player.Context.Player, guard); // joined last, so theirs is the swing that is refused
         await _game.Tick();
         Assert.Equal(4, player.Lines().Count); // three hits, and the guard's
         var (guardHitPoints, playerHitPoints) = (guard.HitPoints, player.Context.Player.HitPoints);
@@ -63,7 +63,7 @@ public sealed class CombatRoundRuleTests : IDisposable
         AssertNotFighting(guard);
     }
 
-    /// <summary>The player rests, so the guard's swing is the one that is refused.</summary>
+    /// <summary>The guard joined last, so its swing is the one that is refused.</summary>
     [Fact]
     public async Task ANewRule_EndsAMobsFight_AndTellsThePlayerOnce()
     {
@@ -71,7 +71,6 @@ public sealed class CombatRoundRuleTests : IDisposable
         var guard = Mob("guard");
         Fight(player.Context.Player, guard);
         Fight(guard, player.Context.Player);
-        player.Context.Player.Position = Position.Resting;
 
         _rules.Add(new NotOnASunday());
         await _game.Tick();
@@ -89,8 +88,8 @@ public sealed class CombatRoundRuleTests : IDisposable
         var player = Player("Fighter");
         var rival = Player("Rival");
         var onlooker = Player("Onlooker");
-        Fight(player.Context.Player, rival.Context.Player);
         Fight(rival.Context.Player, player.Context.Player);
+        Fight(player.Context.Player, rival.Context.Player); // joined last, and goes first
 
         _rules.Add(new NotOnASunday());
         await _game.Tick();

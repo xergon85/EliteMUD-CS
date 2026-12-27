@@ -185,9 +185,9 @@ public sealed class CombatTickTests : IDisposable
     private PlayerState Fighter => _fighter.Context.Player;
     private PlayerState Victim => _victim.Context.Player;
 
-    /// <summary>The mob hits back once a round, on its own turn (legacy perform_violence; decision 10).</summary>
+    /// <summary>Each hits on their own turn, and the mob, which joined last, comes first (legacy perform_violence).</summary>
     [Fact]
-    public async Task PlayerHittingAMob_TheMobHitsBackOnItsOwnTurn()
+    public async Task APlayerAndAMob_HitOnTheirOwnTurns_AndWhoeverJoinedLastComesFirst()
     {
         Fight(Fighter, _mob);
         Fight(_mob, Fighter);
@@ -197,10 +197,10 @@ public sealed class CombatTickTests : IDisposable
         Assert.Equal(89, _mob.HitPoints);
         Assert.Equal(91, Fighter.HitPoints);
         Assert.Equal(
-            new[] { "You hit a rat extremely hard.", "a rat bites you extremely hard. [91/100 HP]" },
+            new[] { "a rat bites you extremely hard. [91/100 HP]", "You hit a rat extremely hard." },
             _fighter.Lines());
         Assert.Equal(
-            new[] { "Fighter hits a rat extremely hard.", "A rat bites Fighter extremely hard." },
+            new[] { "A rat bites Fighter extremely hard.", "Fighter hits a rat extremely hard." },
             _observer.Lines());
     }
 
@@ -235,10 +235,10 @@ public sealed class CombatTickTests : IDisposable
         Assert.Equal(Position.Fighting, _mob.Position);
         Assert.Equal(100, Fighter.HitPoints);
         Assert.Equal(
-            new[] { "You hit a rat extremely hard.", "A rat scrambles to its feet!" }, // sitting: no extra damage
+            new[] { "A rat scrambles to its feet!", "You hit a rat extremely hard." },
             _fighter.Lines());
         Assert.Equal(
-            new[] { "Fighter hits a rat extremely hard.", "A rat scrambles to its feet!" },
+            new[] { "A rat scrambles to its feet!", "Fighter hits a rat extremely hard." },
             _observer.Lines());
     }
 
@@ -273,10 +273,10 @@ public sealed class CombatTickTests : IDisposable
         Assert.Equal(100, _mob.HitPoints);
         Assert.Equal(100, Fighter.HitPoints);
         Assert.Equal(
-            new[] { "You miss a rat with your hit.", "a rat misses you with their bite. [100/100 HP]" },
+            new[] { "a rat misses you with their bite. [100/100 HP]", "You miss a rat with your hit." },
             _fighter.Lines());
         Assert.Equal(
-            new[] { "Fighter misses a rat with their hit.", "A rat misses Fighter with their bite." },
+            new[] { "A rat misses Fighter with their bite.", "Fighter misses a rat with their hit." },
             _observer.Lines());
     }
 
@@ -375,8 +375,8 @@ public sealed class CombatTickTests : IDisposable
     [Fact]
     public async Task PlayerKillingAMob_LeavesACorpse_AndGivesKillExperience()
     {
-        Fight(Fighter, _mob);
         Fight(_mob, Fighter);
+        Fight(Fighter, _mob); // joined last, so the mob is dead before its turn
         _mob.HitPoints = 5;
 
         await Round();
@@ -414,10 +414,10 @@ public sealed class CombatTickTests : IDisposable
     [Fact]
     public async Task AfterTheirTargetDies_APlayerFightsTheNextMobThatHitsThem()
     {
-        Fight(Fighter, _mob);
-        Fight(_mob, Fighter);
-        _mob.HitPoints = 5;
         Fight(_secondMob, Fighter);
+        Fight(_mob, Fighter);
+        Fight(Fighter, _mob); // joined last, and goes first
+        _mob.HitPoints = 5;
 
         await Round();
 
@@ -452,6 +452,26 @@ public sealed class CombatTickTests : IDisposable
             _observer.Lines());
     }
 
+    /// <summary>The mob goes first, and the attacks the victim had coming never do.</summary>
+    [Fact]
+    public async Task APlayerWhoIsKilled_GivesNoMoreBlows()
+    {
+        Fight(Victim, _mob);
+        Fight(_mob, Victim);
+        Victim.HitPoints = -5;
+        foreach (var skill in new[] { 304, 326, 327 })
+        {
+            Victim.SetSkill(new SkillId(skill), 100);
+        }
+
+        await Round();
+
+        Assert.DoesNotContain(Victim, _world.Population.Players);
+        Assert.Equal(100, _mob.HitPoints);
+        Assert.Null(_mob.Fighting);
+        Assert.Empty(_combatLog.Collector.GetSnapshot());
+    }
+
     /// <summary>
     /// The killing hit is worded and shown against the max hit points the victim had when it landed, not after
     /// their gear went into the corpse.
@@ -474,10 +494,9 @@ public sealed class CombatTickTests : IDisposable
     [Fact]
     public async Task MobStunningAPlayer_TellsThemAndTheRoom_AndBothFightOn()
     {
-        Fight(_mob, Victim);
-        Victim.Fighting = _mob; // fighting back, but resting, so this round is only about the mob's hit
-        Victim.Position = Position.Resting;
-        Victim.HitPoints = 8; // the 9 of the bite (no extra against a resting victim) leaves -1: stunned
+        Fight(Victim, _mob);
+        Fight(_mob, Victim); // joined last, so its hit comes before the victim's turn
+        Victim.HitPoints = 8; // the 9 of the bite leaves -1: stunned
 
         await Round();
 

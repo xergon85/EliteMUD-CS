@@ -53,6 +53,21 @@ public interface ICombatant
     /// </summary>
     ICombatant? Fighting { get; set; }
 
+    /// <summary>
+    /// When the combatant went from no opponent to one: higher for whoever joined later (<see cref="InFight"/>). Another
+    /// opponent instead of the one they have doesn't change it.
+    /// </summary>
+    long JoinedFight { get; }
+
+    /// <summary>
+    /// What someone did to them costs them this many more passes of the combat round, in which they do nothing. Gone when
+    /// the fight ends, and nothing without one. Not the same as <see cref="Wait"/>, which never stops a blow.
+    /// </summary>
+    void LosePasses(int passes);
+
+    /// <summary>Whether they lose this pass. If they do, there is one less to lose.</summary>
+    bool TakeLostPass();
+
     /// <summary>What the combatant carries (legacy ch->carrying). Container contents stay inside their container.</summary>
     IReadOnlyList<ObjectInstance> Inventory { get; }
 

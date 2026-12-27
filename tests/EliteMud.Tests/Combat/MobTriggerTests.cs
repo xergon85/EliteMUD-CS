@@ -22,10 +22,14 @@ public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
     private const string Bashed = "An elite guard easily bashes you! [10]";
     private const string Kicked = "An elite guard kicks you! [5]";
     private const string Circled = "An elite guard circles around you.";
+    private const string GetsUp = "You regain your senses and scramble to your feet.";
 
     // ===== 1. Instead of the blow =====
 
-    /// <summary>The same as when Thor types it: the lines, the hit points, the position and the wait.</summary>
+    /// <summary>
+    /// The same as when Thor types it: the lines, the hit points and the wait. The guard's comes in a round, so Runa is up
+    /// again before it ends, and Freya is still on the ground.
+    /// </summary>
     [Fact]
     public async Task AGuardsBash_TakesThePlaceOfItsBlow_AndIsTheSameAsThors()
     {
@@ -36,26 +40,21 @@ public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
         await Round(game);
 
         var player = runa.Context.Player;
-        var byTheGuard = (runa.Lines(), onlooker.Lines(), player.HitPoints, player.Position, player.WaitState);
-        Assert.Equal([Bashed], byTheGuard.Item1);
-        Assert.Equal(["An elite guard easily bashes Runa."], byTheGuard.Item2);
-        Assert.Equal(
-            (90, Position.Sitting, 1), (byTheGuard.HitPoints, byTheGuard.Position, byTheGuard.WaitState));
+        Assert.Equal([Bashed, GetsUp], runa.Lines());
+        Assert.Equal(["An elite guard easily bashes Runa.", "Runa scrambles to his feet!"], onlooker.Lines());
+        Assert.Equal((90, 1), (player.HitPoints, player.WaitState));
 
-        // Freya starts as Runa did: in a fight with the one who bashes her, and resting
+        // Freya starts as Runa did: in a fight with the one who bashes her
         var thor = Basher(game);
         var freya = Player(game, "Freya");
         player = freya.Context.Player;
-        player.Position = Position.Resting;
+        player.Position = Position.Fighting;
         player.Fighting = thor.Context.Player;
         await game.Type(thor, "bash freya");
 
-        Assert.Equal(byTheGuard.Item1, freya.Lines().Select(line => line.Replace("Thor", "An elite guard")));
-        Assert.Equal(byTheGuard.Item2,
-            onlooker.Lines().Select(line => line.Replace("Thor", "An elite guard").Replace("Freya", "Runa")));
-        Assert.Equal(
-            (byTheGuard.HitPoints, byTheGuard.Position, byTheGuard.WaitState),
-            (player.HitPoints, player.Position, player.WaitState));
+        Assert.Equal([Bashed], freya.Lines().Select(line => line.Replace("Thor", "An elite guard")));
+        Assert.Equal(["Thor easily bashes Freya."], onlooker.Lines());
+        Assert.Equal((90, 1, Position.Sitting), (player.HitPoints, player.WaitState, player.Position));
     }
 
     // ===== 2. Waiting =====
@@ -72,9 +71,9 @@ public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
 
         for (var round = 1; round <= rounds[^1]; round++)
         {
-            await RoundAtRest(game, runa);
+            await Round(game);
 
-            var line = Assert.Single(runa.Lines());
+            var line = Assert.Single(OfTheGuard(runa));
             if (line == read)
             {
                 triggered.Add(round);
@@ -91,7 +90,7 @@ public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
 
     // ===== 3. A bashed player waits =====
 
-    /// <summary>By then she is on her feet, so she isn't told to get up first.</summary>
+    /// <summary>Also when she is on her feet again in the same round: what she types waits for rounds, not passes.</summary>
     [Fact]
     public async Task WhatABashedPlayerTypes_StaysQueuedUntilTheNextRound()
     {
@@ -99,14 +98,14 @@ public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
         var runa = Runa(game, Guard(new Trigger(Bash, 100)), hitPoints: 4000);
         runa.Context.Player.SetSkill(Kick, 100);
         await Round(game);
-        Assert.Equal([Bashed], runa.Lines());
+        Assert.Equal([Bashed, GetsUp], runa.Lines());
 
         game.Queue(runa, "kick guard");
         await game.Pulse();
         Assert.Empty(runa.Lines());
 
         await Round(game);
-        Assert.Equal("You regain your senses and scramble to your feet.", runa.Lines()[0]);
+        Assert.Contains("bites you", Assert.Single(runa.Lines()));
         await game.Pulse();
         Assert.Equal(["Your kick hits an elite guard [5]"], runa.Lines());
     }
@@ -168,7 +167,7 @@ public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
 
         await Round(game);
 
-        Assert.Equal([read], runa.Lines());
+        Assert.Equal([read], OfTheGuard(runa));
         Assert.Equal(rolls, Dice100.Rolls(1, 100));
     }
 
@@ -346,7 +345,7 @@ public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
             mob.Equip(Item("Armor"), EquipmentSlot.Shield);
             player.HitPoints = 4000;
             player.WaitState = 0;
-            player.Position = Position.Resting;
+            player.Position = Position.Fighting;
             player.Fighting = mob;
             mob.Fighting = player;
             mob.Position = Position.Fighting;
@@ -367,12 +366,8 @@ public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
     public void TwoAttackSkillsWithOneNumber_AreRefused() =>
         Assert.Throws<InvalidOperationException>(() => new AttackSkills([new Circle(), new Circle()]));
 
-    /// <summary>After a bash she would scramble up in her turn; she rests instead, so that she doesn't hit back.</summary>
-    private static Task RoundAtRest(TestGame game, TestConnection runa)
-    {
-        runa.Context.Player.Position = Position.Resting;
-        return Round(game);
-    }
+    /// <summary>What she has read, except that she scrambled up after a bash.</summary>
+    private static List<string> OfTheGuard(TestConnection runa) => runa.Lines().Where(line => line != GetsUp).ToList();
 
     private TestConnection Smaug(TestGame game, Trigger trigger)
     {
