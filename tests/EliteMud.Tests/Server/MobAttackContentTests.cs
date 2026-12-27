@@ -83,29 +83,22 @@ public sealed class MobAttackContentTests : IDisposable
         }
     }
 
-    // ===== Skills and spells =====
+    // ===== Spells =====
 
-    /// <summary>
-    /// A spell's numbers aren't all dice, and none is a mistake. A skill with a blow's name is the skill, also one the
-    /// game doesn't have yet.
-    /// </summary>
+    /// <summary>A spell's numbers aren't all dice, and none is a mistake.</summary>
     [Fact]
-    public void SkillsAndSpells_AreKeptAsTheyAreWritten()
+    public void Spells_AreKeptAsTheyAreWritten()
     {
         var written = Attacks(
-            """{ "Skill": "circle-around", "Chance": 20 }""",
             """{ "Type": "Attack_28", "DamageType": 6, "Chance": 30, "DamageDice": "1d0+75" }""",
-            """{ "Type": "Attack_299", "Chance": 40, "DamageDice": "whatever" }""",
-            """{ "Skill": "claw", "Chance": 10 }""");
+            """{ "Type": "Attack_299", "Chance": 40, "DamageDice": "whatever" }""");
 
         foreach (var mob in LoadBothWays(Mob(written)))
         {
             Assert.Equal(
                 [
-                    new MobAttack.UseSkill(20, new SkillId(372)),
                     new MobAttack.CastSpell(30, new SpellId(28), new MobAttack.SpellNumbers(6, "1d0+75")),
-                    new MobAttack.CastSpell(40, new SpellId(299), new MobAttack.SpellNumbers(null, "whatever")),
-                    new MobAttack.UseSkill(10, new SkillId(384))
+                    new MobAttack.CastSpell(40, new SpellId(299), new MobAttack.SpellNumbers(null, "whatever"))
                 ],
                 mob.Attacks);
         }
@@ -123,7 +116,7 @@ public sealed class MobAttackContentTests : IDisposable
     [InlineData("\"Type\": \"Attack_408\"", "Type", "'Attack_408' is not an attack")]
     [InlineData("\"Type\": \"Attack_0\"", "Type", "'Attack_0' is not an attack")]
     [InlineData("\"Type\": \"Attack_372\"", "Type",
-        "'Attack_372' is not an attack; a skill is written by its name, such as \"Skill\": \"circle-around\"")]
+        "'Attack_372' is not an attack; a skill goes in the mob's Triggers, such as \"Triggers\": { \"circle-around\": 12 }")]
     [InlineData(null, "Type", "the attack has no type")]
     [InlineData("\"Type\": \"bite\", \"DamageDice\": \"6x20\"", "DamageDice", "'6x20' is not dice, such as \"6d20+30\"")]
     [InlineData("\"Type\": \"bite\", \"DamageDice\": null", "DamageDice", "null is not dice, such as \"6d20+30\"")]
@@ -142,17 +135,18 @@ public sealed class MobAttackContentTests : IDisposable
             line, field, field == "Type" ? MobAttackBinder.UnknownAttack : MobAttackBinder.MalformedAttack, message);
     }
 
+    /// <summary>One error says where it goes, whatever else is wrong with the line.</summary>
     [Theory]
-    [InlineData("\"Skill\": \"cirkle-around\", \"Chance\": 20", "Skill", MobAttackBinder.UnknownAttack,
-        "'cirkle-around' is not a skill (did you mean 'circle-around'?)")]
-    [InlineData("\"Skill\": 323, \"Chance\": 20", "Skill", MobAttackBinder.UnknownAttack, "323 is not a skill")]
-    [InlineData("\"Skill\": null, \"Chance\": 20", "Skill", MobAttackBinder.UnknownAttack, "null is not a skill")]
-    [InlineData("\"Skill\": \"kick\"", "Chance", MobAttackBinder.MalformedAttack,
-        "nothing is not a chance, such as 100")]
-    [InlineData("\"Skill\": \"claw\", \"Type\": \"claw\", \"Chance\": 20", "Skill", MobAttackBinder.MalformedAttack,
-        "the attack has both a skill and a type; it is one of them")]
-    public void AMistakeInASkillLine_IsAnErrorAtItsField_AndOnlyThatLineIsLeftOut(
-        string line, string field, string category, string message) => AssertOneMistake(line, field, category, message);
+    [InlineData("\"Skill\": \"bash\", \"Chance\": 20",
+        "'bash': a skill goes in the mob's Triggers, such as \"Triggers\": { \"bash\": 12 }")]
+    [InlineData("\"Skill\": \"kick\", \"Type\": \"claw\"",
+        "'kick': a skill goes in the mob's Triggers, such as \"Triggers\": { \"kick\": 12 }")]
+    [InlineData("\"Skill\": \"cirkle-around\", \"Chance\": 20",
+        "'cirkle-around': a skill goes in the mob's Triggers, such as \"Triggers\": { \"bash\": 12 } (did you mean 'circle-around'?)")]
+    [InlineData("\"Skill\": null, \"Chance\": 20",
+        "null: a skill goes in the mob's Triggers, such as \"Triggers\": { \"bash\": 12 }")]
+    public void ASkillAmongTheAttacks_IsOneError_ThatSaysToUseTriggers(string line, string message) =>
+        AssertOneMistake(line, "Skill", MobAttackBinder.MalformedAttack, message);
 
     private void AssertOneMistake(string line, string field, string category, string message)
     {
@@ -242,7 +236,7 @@ public sealed class MobAttackContentTests : IDisposable
                         Assert.False(hasNumber, name);
                     }
 
-                    Assert.Equal((name, attack is not MobAttack.UseSkill), (name, hasDice));
+                    Assert.True(hasDice, name);
                 }
             }
         }
@@ -253,7 +247,7 @@ public sealed class MobAttackContentTests : IDisposable
     // ===== The import =====
 
     [Fact]
-    public async Task TheImport_WritesBlowsByName_AndTheFileLoadsAgain()
+    public async Task TheImport_WritesBlowsByName_AndSkillsAsTriggers_AndTheFileLoadsAgain()
     {
         const string Records = """
             #1
@@ -264,7 +258,7 @@ public sealed class MobAttackContentTests : IDisposable
             ~
             1 0 0 0 0 S
             25 0 -5 6d6+500
-            408 500 40 6d20+30 402 500 20 1d8 401 500 10 1d6 372 500 10 0d0+0 28 6 10 1d0+75 411 500 10 1d4 -1
+            408 500 40 6d20+30 402 500 20 1d8 401 500 10 1d6 372 500 10 0d0+0 324 500 12 0d0+0 28 6 10 1d0+75 411 500 10 1d4 -1
             -1
             402 90 -1
             425 145000 8 8 1
@@ -290,21 +284,21 @@ public sealed class MobAttackContentTests : IDisposable
                     """{"Type":"bite","Chance":40,"DamageDice":"6d20+30"}""",
                     """{"Type":"stab","Chance":20,"DamageDice":"1d8"}""",
                     """{"Type":"pound","Chance":10,"DamageDice":"1d6"}""",
-                    """{"Skill":"circle-around","Chance":10}""",
                     """{"Type":"Attack_28","DamageType":6,"Chance":10,"DamageDice":"1d0+75"}""",
                     """{"Type":"hit","Chance":10,"DamageDice":"1d4"}"""
                 ],
                 lion.GetProperty("Attacks").EnumerateArray()
                     .Select(attack => JsonSerializer.Serialize(attack).Replace("\\u002B", "+")));
+            Assert.Equal("""{"circle-around":10,"bash":12}""", JsonSerializer.Serialize(lion.GetProperty("Triggers")));
             Assert.Equal("WeaponPierce",
                 Assert.Single(lion.GetProperty("Resists").EnumerateArray().ToList()).GetProperty("Type").GetString());
 
             var (mobs, findings) = ContentLoader.LoadMobs(output, ByLevel, Skills);
             Assert.Empty(findings);
-            var attacks = Assert.Single(mobs).Attacks;
-            Assert.Equal(6, attacks.Count);
-            Assert.Equal(new MobAttack.Blow(40, DamageType.Bite, new Dice(6, 20, 30)), attacks[0]);
-            Assert.Equal(new MobAttack.UseSkill(10, new SkillId(372)), attacks[3]);
+            var loaded = Assert.Single(mobs);
+            Assert.Equal(5, loaded.Attacks.Count);
+            Assert.Equal(new MobAttack.Blow(40, DamageType.Bite, new Dice(6, 20, 30)), loaded.Attacks[0]);
+            Assert.Equal([new Trigger(new SkillId(372), 10), new Trigger(new SkillId(324), 12)], loaded.Triggers);
         }
         finally
         {

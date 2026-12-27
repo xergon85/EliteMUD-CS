@@ -11,8 +11,9 @@ public readonly record struct WrittenAttack(
 
 /// <summary>
 /// Reads one line of a mob's attacks, once, when the mob is loaded: a blow by the same names as a weapon's damage type,
-/// a skill by the name of its file ("Skill": "circle-around"), or a spell by its legacy number ("Attack_28"). The first
-/// mistake in a line is an error at its field and the line is left out, so the rest of the mob still loads.
+/// or a spell by its legacy number ("Attack_28"). A skill is a mistake here: it goes in the mob's triggers
+/// (<see cref="MobTriggerBinder"/>). The first mistake in a line is an error at its field and the line is left out, so the
+/// rest of the mob still loads.
 /// </summary>
 public static partial class MobAttackBinder
 {
@@ -26,7 +27,11 @@ public static partial class MobAttackBinder
     {
         if (written.Skill.ValueKind != JsonValueKind.Undefined)
         {
-            return BindSkill();
+            var slug = WrittenText.Of(written.Skill);
+            var known = slug is not null && skills.TryFind(slug, out _);
+            return Mistake(MalformedAttack, "Skill",
+                $"{WrittenText.Shown(written.Skill)}: {UseTriggers(known ? slug : null)}" +
+                (slug is null || known ? "" : skills.Suggestion(slug)));
         }
 
         if (written.Type.ValueKind == JsonValueKind.Undefined)
@@ -42,9 +47,10 @@ public static partial class MobAttackBinder
             return Mistake(UnknownAttack, "Type", $"{WrittenText.Shown(written.Type)} is not an attack{Instead()}");
         }
 
-        if (Chance() is not { } chance)
+        if (written.Chance.ValueKind != JsonValueKind.Number || !written.Chance.TryGetInt32(out var chance) || chance < 0)
         {
-            return NoChance();
+            return Mistake(
+                MalformedAttack, "Chance", $"{WrittenText.Shown(written.Chance)} is not a chance, such as 100");
         }
 
         if (blow is not null)
@@ -66,42 +72,9 @@ public static partial class MobAttackBinder
             chance, new SpellId(number.GetValueOrDefault()),
             new MobAttack.SpellNumbers(damageType, TextOrNumber(written.DamageDice)));
 
-        // Legacy never reads a skill's damage type and dice, so they aren't asked for
-        MobAttack? BindSkill()
-        {
-            if (written.Type.ValueKind != JsonValueKind.Undefined)
-            {
-                return Mistake(MalformedAttack, "Skill", "the attack has both a skill and a type; it is one of them");
-            }
-
-            var slug = WrittenText.Of(written.Skill);
-            SkillId? id = null;
-            if (slug is null || skills.AreThere && !skills.TryFind(slug, out id))
-            {
-                return Mistake(UnknownAttack, "Skill",
-                    $"{WrittenText.Shown(written.Skill)} is not a skill{(slug is null ? "" : skills.Suggestion(slug))}");
-            }
-
-            if (Chance() is not { } skillChance)
-            {
-                return NoChance();
-            }
-
-            return id is { } skill ? new MobAttack.UseSkill(skillChance, skill) : null;
-        }
-
-        int? Chance() =>
-            written.Chance.ValueKind == JsonValueKind.Number && written.Chance.TryGetInt32(out var rolls) && rolls >= 0
-                ? rolls
-                : null;
-
-        MobAttack? NoChance() => Mistake(
-            MalformedAttack, "Chance", $"{WrittenText.Shown(written.Chance)} is not a chance, such as 100");
-
         // A number isn't a name, not even one legacy had
         string Instead() =>
-            number is { } legacy
-                ? $"; a skill is written by its name, such as \"Skill\": \"{skills.NameOf(new SkillId(legacy)) ?? "kick"}\""
+            number is { } legacy ? $"; {UseTriggers(skills.NameOf(new SkillId(legacy)))}"
             : name is null ? ""
             : ClosestName.Suggestion(name, DamageType.All.Select(known => known.Name));
 
@@ -111,6 +84,9 @@ public static partial class MobAttackBinder
             return null;
         }
     }
+
+    private static string UseTriggers(string? skill) =>
+        $"a skill goes in the mob's Triggers, such as \"Triggers\": {{ \"{skill ?? "bash"}\": 12 }}";
 
     /// <summary>Legacy numbers spells from 1, skills from 300 and blows from 400 (spells.h).</summary>
     private const int FirstSkill = 300;

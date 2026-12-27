@@ -19,7 +19,7 @@ public static class MobSkillBinder
         if (written.ValueKind != JsonValueKind.Object)
         {
             findings.Add(new ContentFinding(ContentSeverity.Error, MalformedSkill, location,
-                $"{Kind(written)} is not an object of skills and percents, such as {{ \"dodge\": 40 }}"));
+                $"{WrittenText.Kind(written)} is not an object of skills and percents, such as {{ \"dodge\": 40 }}"));
             return [];
         }
 
@@ -31,7 +31,7 @@ public static class MobSkillBinder
 
         foreach (var field in written.EnumerateObject())
         {
-            if (NameOf(field) is not { } name)
+            if (WrittenText.NameOf(field) is not { } name)
             {
                 findings.Add(new ContentFinding(ContentSeverity.Error, UnknownSkill, location,
                     "a skill's name isn't valid Unicode, such as a lone \\uD800"));
@@ -68,20 +68,4 @@ public static class MobSkillBinder
         },
         _ => null
     };
-
-    private static string? NameOf(JsonProperty field)
-    {
-        try
-        {
-            return field.Name;
-        }
-        catch (InvalidOperationException) // not valid Unicode
-        {
-            return null;
-        }
-    }
-
-    /// <summary>A list can be long, so it isn't shown.</summary>
-    private static string Kind(JsonElement written) =>
-        written.ValueKind == JsonValueKind.Array ? "a list" : WrittenText.Shown(written);
 }

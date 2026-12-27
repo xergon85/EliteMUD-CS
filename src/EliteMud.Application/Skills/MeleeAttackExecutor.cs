@@ -28,10 +28,18 @@ public sealed class MeleeAttackExecutor(IWorldState worldState, MobAiService mob
             return SkillResult.Failed("You do the best you can!");
         }
 
-        attacker.Wait(CombatConstants.WaitStates.Kill);
-
         // Out of movement, there's no attack at all, so no fight starts either (legacy hit())
-        var hit = attackTurn.Take(attack);
+        SkillResult hit;
+        try
+        {
+            hit = attackTurn.Take(attack);
+        }
+        finally
+        {
+            // After the attack, so that it doesn't stop a trigger in it, and whatever came of it
+            attacker.Wait(CombatConstants.WaitStates.Kill);
+        }
+
         if (!hit.Success)
         {
             return hit;

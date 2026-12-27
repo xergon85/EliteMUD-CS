@@ -23,4 +23,21 @@ internal static class WrittenText
         written.ValueKind == JsonValueKind.Undefined ? "nothing"
         : Of(written) is { } text ? $"'{text}'"
         : written.GetRawText();
+
+    /// <summary>What stands where an object should be. A list can be long, so it isn't shown.</summary>
+    public static string Kind(JsonElement written) =>
+        written.ValueKind == JsonValueKind.Array ? "a list" : Shown(written);
+
+    /// <summary>The field's name, or null when it isn't valid Unicode.</summary>
+    public static string? NameOf(JsonProperty field)
+    {
+        try
+        {
+            return field.Name;
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+    }
 }

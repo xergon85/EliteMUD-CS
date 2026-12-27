@@ -75,7 +75,7 @@ public sealed class BashCommandTests : IDisposable
         Assert.Equal(guard.MaxHitPoints - 10, guard.HitPoints);
         Assert.Same(guard, basher.Context.Player.Fighting);
         Assert.Same(basher.Context.Player, guard.Fighting);
-        Assert.Equal(CombatConstants.WaitStates.Bash, basher.Context.Player.WaitState);
+        Assert.Equal(2, basher.Context.Player.WaitState);
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public sealed class BashCommandTests : IDisposable
         Assert.Equal(Position.Standing, guard.Position);
         Assert.Equal(guard.MaxHitPoints, guard.HitPoints);
         Assert.Same(basher.Context.Player, guard.Fighting);
-        Assert.Equal(CombatConstants.WaitStates.Bash, basher.Context.Player.WaitState);
+        Assert.Equal(2, basher.Context.Player.WaitState);
     }
 
     /// <summary>Legacy rolls for anyone: without the skill you always end up on the ground.</summary>

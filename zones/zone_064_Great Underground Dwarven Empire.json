@@ -14006,12 +14006,11 @@
           "Type": "claw",
           "Chance": 32,
           "DamageDice": "1d50+31"
-        },
-        {
-          "Skill": "kick",
-          "Chance": 4
         }
       ],
+      "Triggers": {
+        "kick": 4
+      },
       "Skills": {
         "kick": 100,
         "martial-arts": 100,
@@ -14184,10 +14183,6 @@
           "DamageDice": "1d54+35"
         },
         {
-          "Skill": "disarm-foe",
-          "Chance": 5
-        },
-        {
           "Type": "Attack_4",
           "DamageType": 0,
           "Chance": 5,
@@ -14212,6 +14207,9 @@
           "DamageDice": "2d0+100"
         }
       ],
+      "Triggers": {
+        "disarm-foe": 5
+      },
       "Skills": {
         "pugilism": 100,
         "disarm-foe": 100,
@@ -14316,10 +14314,6 @@
           "DamageDice": "1d54+35"
         },
         {
-          "Skill": "disarm-foe",
-          "Chance": 5
-        },
-        {
           "Type": "Attack_4",
           "DamageType": 0,
           "Chance": 5,
@@ -14344,6 +14338,9 @@
           "DamageDice": "2d0+100"
         }
       ],
+      "Triggers": {
+        "disarm-foe": 5
+      },
       "Skills": {
         "pugilism": 100,
         "disarm-foe": 100,
@@ -14450,10 +14447,6 @@
           "DamageDice": "1d54+25"
         },
         {
-          "Skill": "disarm-foe",
-          "Chance": 5
-        },
-        {
           "Type": "Attack_4",
           "DamageType": 0,
           "Chance": 5,
@@ -14478,6 +14471,9 @@
           "DamageDice": "2d0+100"
         }
       ],
+      "Triggers": {
+        "disarm-foe": 5
+      },
       "Skills": {
         "pugilism": 100,
         "disarm-foe": 100,
@@ -14582,10 +14578,6 @@
           "DamageDice": "1d64+25"
         },
         {
-          "Skill": "disarm-foe",
-          "Chance": 5
-        },
-        {
           "Type": "Attack_4",
           "DamageType": 0,
           "Chance": 5,
@@ -14610,6 +14602,9 @@
           "DamageDice": "2d0+100"
         }
       ],
+      "Triggers": {
+        "disarm-foe": 5
+      },
       "Skills": {
         "pugilism": 100,
         "disarm-foe": 100,

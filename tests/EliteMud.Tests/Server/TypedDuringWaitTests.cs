@@ -57,7 +57,7 @@ public sealed class TypedDuringWaitTests : IDisposable
     [Fact]
     public async Task WhatIsTypedDuringAWait_RunsWhenItIsOver_InOrder()
     {
-        Player.Wait(CombatConstants.WaitStates.Bash);
+        Player.Wait(2);
         _game.Queue(_player, "north");
         _game.Queue(_player, "south");
 
@@ -90,9 +90,9 @@ public sealed class TypedDuringWaitTests : IDisposable
         await _game.Pulse();
         Assert.Equal(["Your kick hits a guard [5]"], _player.Lines());
         Assert.Equal(guard.MaxHitPoints - 5, guard.HitPoints);
-        Assert.Equal(CombatConstants.WaitStates.Kick, Player.WaitState);
+        Assert.Equal(3, Player.WaitState);
 
-        for (var round = 0; round < CombatConstants.WaitStates.Kick; round++)
+        for (var round = 0; round < 3; round++)
         {
             await _game.Pulse();
             Assert.Empty(_player.Lines());
@@ -109,7 +109,7 @@ public sealed class TypedDuringWaitTests : IDisposable
     public async Task LookingAndTalking_DontWait_AndGoAheadOfTheQueue()
     {
         var guard = Mob("guard");
-        Player.Wait(CombatConstants.WaitStates.Bash);
+        Player.Wait(2);
         _game.Queue(_player, "kick guard");
         _game.Queue(_player, "say help!");
         _game.Queue(_player, "score");

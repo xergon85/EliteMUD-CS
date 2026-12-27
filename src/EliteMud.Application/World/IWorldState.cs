@@ -6,6 +6,7 @@ public sealed class MobInstance : ICombatant
 {
     private readonly Dictionary<EquipmentSlot, ObjectInstance> _equipment = new();
     private readonly AffectList _affects = new();
+    private readonly Waiting _waiting = new();
     private readonly List<long> _memory = new(); // PlayerState.Id of those this mob remembers (for MOB_MEMORY)
     private readonly List<ObjectInstance> _inventory = new();
 
@@ -167,14 +168,19 @@ public sealed class MobInstance : ICombatant
     {
     }
 
+    public IReadOnlyList<Trigger> Triggers => Definition.Triggers;
+
     /// <summary>
-    /// Does nothing, since a mob has one attack a round. Legacy goes through the fight five times each round, once for
-    /// each possible attack, and a mob's wait goes down by one each time (perform_violence, fight.c:1665). So a wait only
-    /// costs it the rest of its attacks in the same round, and belongs with several attacks a round (#72).
+    /// Deliberately not legacy, where a mob waits for attacks instead of rounds, and gives no blow meanwhile
+    /// (perform_violence, fight.c:1665).
     /// </summary>
-    public void Wait(int rounds)
-    {
-    }
+    public void Wait(int rounds) => _waiting.Add(rounds);
+
+    public int WaitState => _waiting.Rounds;
+
+    public void DecrementWaitState() => _waiting.PassRound();
+
+    public bool CanAct() => _waiting.IsOver;
 
     public AliasList? Aliases => null;
     

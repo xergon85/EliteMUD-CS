@@ -108,6 +108,10 @@ internal sealed class MobContent
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<MobAttackContent>? Attacks { get; set; }
 
+    /// <summary>The skills the mob may use instead of a blow, by name, and the chance of each, in the file's order.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, int>? Triggers { get; set; }
+
     /// <summary>What the mob knows besides its class's skills, by name: a percent, or "Level", "Level2" or "Level3".</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<string, object>? Skills { get; set; }
@@ -155,15 +159,13 @@ internal sealed record MobSavesContent(
 /// <param name="Percent">A number from -100 to 100, or "Level", "Level2" or "Level3".</param>
 internal sealed record MobResistContent(string Type, object Percent);
 
-/// <param name="Skill">A skill by its name; it has neither type, damage type nor dice</param>
 /// <param name="Type">A blow by its name, or a spell as "Attack_" and its legacy number</param>
 /// <param name="DamageType">Only for a spell: legacy's fight never reads a blow's</param>
 internal sealed record MobAttackContent(
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Skill,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Type,
+    string Type,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? DamageType,
     int Chance,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? DamageDice);
+    string? DamageDice);
 
 internal sealed class ObjectsFile
 {

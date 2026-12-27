@@ -6361,12 +6361,11 @@
           "Type": "hit",
           "Chance": 90,
           "DamageDice": "1d8+5"
-        },
-        {
-          "Skill": "disarm-foe",
-          "Chance": 10
         }
       ],
+      "Triggers": {
+        "disarm-foe": 10
+      },
       "Gold": 500,
       "Experience": 3000,
       "DefaultPosition": "Standing",
@@ -6571,20 +6570,13 @@
           "Type": "hit",
           "Chance": 80,
           "DamageDice": "1d8+5"
-        },
-        {
-          "Skill": "disarm-foe",
-          "Chance": 10
-        },
-        {
-          "Skill": "kick",
-          "Chance": 5
-        },
-        {
-          "Skill": "bash",
-          "Chance": 5
         }
       ],
+      "Triggers": {
+        "disarm-foe": 10,
+        "kick": 5,
+        "bash": 5
+      },
       "Gold": 500,
       "Experience": 3000,
       "DefaultPosition": "Standing",

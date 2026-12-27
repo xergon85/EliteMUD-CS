@@ -265,7 +265,8 @@ public sealed class MobSkillContentTests : IDisposable
         Assert.NotEmpty(mobs);
         var finding = Assert.Single(findings, finding => finding.Category is MobSkillBinder.UnknownSkill
             or MobSkillBinder.MalformedSkill or MobClasses.UnknownClass
-            or MobAttackBinder.UnknownAttack or MobAttackBinder.MalformedAttack);
+            or MobAttackBinder.UnknownAttack or MobAttackBinder.MalformedAttack
+            or MobTriggerBinder.UnknownTrigger or MobTriggerBinder.MalformedTrigger);
         Assert.Equal((ContentSeverity.Warning, MobClasses.UnknownClass), (finding.Severity, finding.Category));
         Assert.Contains($"mob {Horse} (", finding.Location);
         Assert.Contains("'Class_7'", finding.Message);
@@ -284,10 +285,10 @@ public sealed class MobSkillContentTests : IDisposable
     }
 
     [Fact]
-    public void EveryRealMobWithKickOrBashInItsList_KnowsIt()
+    public void EveryRealMobWithKickOrBashAmongItsTriggers_KnowsIt()
     {
         var uses = RealWorld.State.MobDefinitions.Values
-            .SelectMany(mob => mob.Attacks.OfType<MobAttack.UseSkill>().Select(attack => (Mob: mob, attack.Skill)))
+            .SelectMany(mob => mob.Triggers.Select(trigger => (Mob: mob, trigger.Skill)))
             .Where(use => use.Skill.Value is 323 or 324)
             .ToList();
 

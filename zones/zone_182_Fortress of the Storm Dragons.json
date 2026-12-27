@@ -7215,16 +7215,15 @@
           "DamageDice": "10d10+50"
         },
         {
-          "Skill": "circle-around",
-          "Chance": 10
-        },
-        {
           "Type": "Attack_26",
           "DamageType": 0,
           "Chance": 10,
           "DamageDice": "1d0+95"
         }
       ],
+      "Triggers": {
+        "circle-around": 10
+      },
       "Skills": {
         "backstab": 95,
         "circle-around": 95
@@ -7720,16 +7719,15 @@
           "DamageDice": "10d10+120"
         },
         {
-          "Skill": "circle-around",
-          "Chance": 10
-        },
-        {
           "Type": "Attack_103",
           "DamageType": 0,
           "Chance": 10,
           "DamageDice": "1d0+95"
         }
       ],
+      "Triggers": {
+        "circle-around": 10
+      },
       "Skills": {
         "backstab": 95,
         "circle-around": 95,
@@ -7783,16 +7781,15 @@
           "DamageDice": "10d10+100"
         },
         {
-          "Skill": "circle-around",
-          "Chance": 10
-        },
-        {
           "Type": "Attack_103",
           "DamageType": 0,
           "Chance": 10,
           "DamageDice": "1d0+95"
         }
       ],
+      "Triggers": {
+        "circle-around": 10
+      },
       "Skills": {
         "backstab": 95,
         "circle-around": 95,

@@ -8521,10 +8521,6 @@
           "Type": "hit",
           "Chance": 97,
           "DamageDice": "1d52+53"
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 3
         }
       ],
       "Skills": {
@@ -8575,16 +8571,11 @@
           "Type": "hit",
           "Chance": 92,
           "DamageDice": "1d53+54"
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 6
-        },
-        {
-          "Skill": "disarm-foe",
-          "Chance": 2
         }
       ],
+      "Triggers": {
+        "disarm-foe": 2
+      },
       "Skills": {
         "ninjitsu": 90,
         "critical-hit": 90,
@@ -8639,10 +8630,6 @@
           "Type": "hit",
           "Chance": 97,
           "DamageDice": "1d52+53"
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 3
         }
       ],
       "Skills": {
@@ -8694,10 +8681,6 @@
           "Type": "hit",
           "Chance": 80,
           "DamageDice": "1d54+55"
-        },
-        {
-          "Skill": "claw",
-          "Chance": 20
         }
       ],
       "Skills": {
@@ -8857,14 +8840,6 @@
           "DamageDice": "1d54+55"
         },
         {
-          "Skill": "disarm-foe",
-          "Chance": 4
-        },
-        {
-          "Skill": "circle-around",
-          "Chance": 1
-        },
-        {
           "Type": "Attack_29",
           "DamageType": 0,
           "Chance": 7,
@@ -8877,6 +8852,10 @@
           "DamageDice": "1d0+100"
         }
       ],
+      "Triggers": {
+        "disarm-foe": 4,
+        "circle-around": 1
+      },
       "Skills": {
         "disarm-foe": 80,
         "circle-around": 100
@@ -9378,16 +9357,15 @@
           "DamageDice": "1d50+51"
         },
         {
-          "Skill": "kick",
-          "Chance": 15
-        },
-        {
           "Type": "Attack_28",
           "DamageType": 0,
           "Chance": 7,
           "DamageDice": "2d0+100"
         }
       ],
+      "Triggers": {
+        "kick": 15
+      },
       "Skills": {
         "kick": 100
       },
@@ -9433,16 +9411,15 @@
           "DamageDice": "1d51+52"
         },
         {
-          "Skill": "kick",
-          "Chance": 15
-        },
-        {
           "Type": "Attack_28",
           "DamageType": 0,
           "Chance": 10,
           "DamageDice": "2d0+100"
         }
       ],
+      "Triggers": {
+        "kick": 15
+      },
       "Skills": {
         "kick": 100
       },
@@ -9583,12 +9560,11 @@
           "Type": "hit",
           "Chance": 90,
           "DamageDice": "1d50+51"
-        },
-        {
-          "Skill": "bash",
-          "Chance": 10
         }
       ],
+      "Triggers": {
+        "bash": 10
+      },
       "Skills": {
         "pugilism": 80,
         "bash": 80,
@@ -9635,12 +9611,11 @@
           "Type": "hit",
           "Chance": 90,
           "DamageDice": "1d51+52"
-        },
-        {
-          "Skill": "bash",
-          "Chance": 10
         }
       ],
+      "Triggers": {
+        "bash": 10
+      },
       "Skills": {
         "pugilism": 80,
         "rescue": 100,
@@ -10083,12 +10058,11 @@
           "Type": "hit",
           "Chance": 97,
           "DamageDice": "1d52+53"
-        },
-        {
-          "Skill": "disarm-foe",
-          "Chance": 3
         }
       ],
+      "Triggers": {
+        "disarm-foe": 3
+      },
       "Skills": {
         "pugilism": 70,
         "disarm-foe": 70
@@ -10214,16 +10188,15 @@
           "DamageDice": "1d54+55"
         },
         {
-          "Skill": "bash",
-          "Chance": 7
-        },
-        {
           "Type": "Attack_28",
           "DamageType": 0,
           "Chance": 17,
           "DamageDice": "2d0+100"
         }
       ],
+      "Triggers": {
+        "bash": 7
+      },
       "Skills": {
         "pugilism": 85,
         "bash": 80
@@ -10404,14 +10377,6 @@
           "Type": "hit",
           "Chance": 61,
           "DamageDice": "1d43+44"
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 1
-        },
-        {
-          "Skill": "poison-blade",
-          "Chance": 38
         }
       ],
       "Skills": {
@@ -10904,10 +10869,6 @@
           "Type": "hit",
           "Chance": 96,
           "DamageDice": "1d52+53"
-        },
-        {
-          "Skill": "pugilism",
-          "Chance": 4
         }
       ],
       "Skills": {
@@ -10956,10 +10917,6 @@
           "Type": "hit",
           "Chance": 96,
           "DamageDice": "1d53+54"
-        },
-        {
-          "Skill": "pugilism",
-          "Chance": 4
         }
       ],
       "Skills": {
@@ -11007,10 +10964,6 @@
           "Type": "crush",
           "Chance": 87,
           "DamageDice": "1d52+53"
-        },
-        {
-          "Skill": "pugilism",
-          "Chance": 5
         },
         {
           "Type": "Attack_39",
@@ -11066,18 +11019,6 @@
           "DamageDice": "1d52+53"
         },
         {
-          "Skill": "horn-butt",
-          "Chance": 5
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 1
-        },
-        {
-          "Skill": "pugilism",
-          "Chance": 5
-        },
-        {
           "Type": "Attack_39",
           "DamageType": 0,
           "Chance": 4,
@@ -11131,10 +11072,6 @@
           "Type": "hit",
           "Chance": 88,
           "DamageDice": "1d53+54"
-        },
-        {
-          "Skill": "pugilism",
-          "Chance": 4
         },
         {
           "Type": "Attack_39",
@@ -11352,12 +11289,11 @@
           "Type": "hit",
           "Chance": 90,
           "DamageDice": "1d54+55"
-        },
-        {
-          "Skill": "bash",
-          "Chance": 10
         }
       ],
+      "Triggers": {
+        "bash": 10
+      },
       "Skills": {
         "swim": 100,
         "bash": 80
@@ -11404,16 +11340,11 @@
           "Type": "hit",
           "Chance": 88,
           "DamageDice": "1d50+51"
-        },
-        {
-          "Skill": "pugilism",
-          "Chance": 10
-        },
-        {
-          "Skill": "bash",
-          "Chance": 2
         }
       ],
+      "Triggers": {
+        "bash": 2
+      },
       "Skills": {
         "pugilism": 80,
         "bash": 80
@@ -11564,20 +11495,12 @@
           "Type": "hit",
           "Chance": 90,
           "DamageDice": "1d54+55"
-        },
-        {
-          "Skill": "disarm-foe",
-          "Chance": 2
-        },
-        {
-          "Skill": "bash",
-          "Chance": 3
-        },
-        {
-          "Skill": "pugilism",
-          "Chance": 5
         }
       ],
+      "Triggers": {
+        "disarm-foe": 2,
+        "bash": 3
+      },
       "Skills": {
         "pugilism": 40,
         "bash": 80,
@@ -11623,14 +11546,6 @@
           "Type": "hit",
           "Chance": 83,
           "DamageDice": "1d52+53"
-        },
-        {
-          "Skill": "pugilism",
-          "Chance": 5
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 3
         },
         {
           "Type": "Attack_8",

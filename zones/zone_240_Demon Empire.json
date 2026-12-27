@@ -7293,10 +7293,6 @@
           "DamageDice": "10d10+100"
         },
         {
-          "Skill": "critical-hit",
-          "Chance": 5
-        },
-        {
           "Type": "Attack_56",
           "DamageType": 0,
           "Chance": 10,
@@ -7517,10 +7513,6 @@
           "DamageDice": "20d6+10"
         },
         {
-          "Skill": "critical-hit",
-          "Chance": 5
-        },
-        {
           "Type": "Attack_4",
           "DamageType": 0,
           "Chance": 20,
@@ -7610,19 +7602,14 @@
           "DamageDice": "3d40+10"
         },
         {
-          "Skill": "critical-hit",
-          "Chance": 10
-        },
-        {
-          "Skill": "circle-around",
-          "Chance": 10
-        },
-        {
           "Type": "bite",
           "Chance": 5,
           "DamageDice": "3d90+20"
         }
       ],
+      "Triggers": {
+        "circle-around": 10
+      },
       "Skills": {
         "backstab": 100
       },
@@ -7679,10 +7666,6 @@
           "Type": "sting",
           "Chance": 10,
           "DamageDice": "5d20+20"
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 5
         }
       ],
       "Resists": [
@@ -7748,10 +7731,6 @@
       },
       "Attacks": [
         {
-          "Skill": "circle-around",
-          "Chance": 20
-        },
-        {
           "Type": "bite",
           "Chance": 10,
           "DamageDice": "6d20+30"
@@ -7762,6 +7741,9 @@
           "DamageDice": "5d20+10"
         }
       ],
+      "Triggers": {
+        "circle-around": 20
+      },
       "Skills": {
         "martial-arts": 100,
         "dual-wield": 90
@@ -7834,10 +7816,6 @@
           "Type": "crush",
           "Chance": 83,
           "DamageDice": "5d30+50"
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 7
         },
         {
           "Type": "Attack_26",
@@ -7931,10 +7909,6 @@
           "Type": "bite",
           "Chance": 10,
           "DamageDice": "6d30+30"
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 10
         }
       ],
       "Skills": {
@@ -8146,10 +8120,6 @@
           "DamageDice": "10d20+20"
         },
         {
-          "Skill": "critical-hit",
-          "Chance": 7
-        },
-        {
           "Type": "Attack_100",
           "DamageType": 0,
           "Chance": 10,
@@ -8249,10 +8219,6 @@
           "DamageDice": "5d20+50"
         },
         {
-          "Skill": "critical-hit",
-          "Chance": 7
-        },
-        {
           "Type": "Attack_27",
           "DamageType": 0,
           "Chance": 10,
@@ -8304,16 +8270,11 @@
           "Type": "stab",
           "Chance": 75,
           "DamageDice": "4d24+60"
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 10
-        },
-        {
-          "Skill": "circle-around",
-          "Chance": 15
         }
       ],
+      "Triggers": {
+        "circle-around": 15
+      },
       "Skills": {
         "backstab": 100
       },
@@ -8413,10 +8374,6 @@
           "Type": "crush",
           "Chance": 90,
           "DamageDice": "30d4+0"
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 10
         }
       ],
       "Gold": 7510,
@@ -8459,10 +8416,6 @@
           "Type": "crush",
           "Chance": 97,
           "DamageDice": "25d4+0"
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 3
         }
       ],
       "Skills": {
@@ -8518,10 +8471,6 @@
           "Type": "crush",
           "Chance": 20,
           "DamageDice": "4d50+10"
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 5
         },
         {
           "Type": "Attack_27",
@@ -8676,10 +8625,6 @@
           "Type": "bite",
           "Chance": 10,
           "DamageDice": "8d60+0"
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 5
         },
         {
           "Type": "Attack_4",
@@ -8979,10 +8924,6 @@
       },
       "Attacks": [
         {
-          "Skill": "circle-around",
-          "Chance": 15
-        },
-        {
           "Type": "stab",
           "Chance": 70,
           "DamageDice": "5d10+30"
@@ -8994,6 +8935,9 @@
           "DamageDice": "1d0+75"
         }
       ],
+      "Triggers": {
+        "circle-around": 15
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -9074,10 +9018,6 @@
           "Type": "claw",
           "Chance": 10,
           "DamageDice": "50d3+0"
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 10
         }
       ],
       "Gold": 5021,
@@ -9121,12 +9061,11 @@
           "Type": "hit",
           "Chance": 85,
           "DamageDice": "1d80+10"
-        },
-        {
-          "Skill": "bash",
-          "Chance": 15
         }
       ],
+      "Triggers": {
+        "bash": 15
+      },
       "Resists": [
         {
           "Type": "Blindness",
@@ -9308,10 +9247,6 @@
           "Type": "sting",
           "Chance": 10,
           "DamageDice": "3d100+30"
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 10
         },
         {
           "Type": "Attack_30",
@@ -9616,10 +9551,6 @@
           "DamageDice": "10d10+100"
         },
         {
-          "Skill": "critical-hit",
-          "Chance": 5
-        },
-        {
           "Type": "Attack_57",
           "DamageType": 0,
           "Chance": 10,
@@ -9678,10 +9609,6 @@
           "DamageDice": "10d10+100"
         },
         {
-          "Skill": "critical-hit",
-          "Chance": 5
-        },
-        {
           "Type": "Attack_59",
           "DamageType": 0,
           "Chance": 10,
@@ -9738,10 +9665,6 @@
           "Type": "bite",
           "Chance": 10,
           "DamageDice": "10d10+100"
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 5
         },
         {
           "Type": "Attack_60",
@@ -9914,10 +9837,6 @@
           "Type": "crush",
           "Chance": 97,
           "DamageDice": "25d4+0"
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 3
         }
       ],
       "Skills": {
@@ -9963,10 +9882,6 @@
           "Type": "crush",
           "Chance": 97,
           "DamageDice": "25d4+0"
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 3
         }
       ],
       "Skills": {
@@ -10012,10 +9927,6 @@
           "Type": "crush",
           "Chance": 97,
           "DamageDice": "25d4+0"
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 3
         }
       ],
       "Skills": {
@@ -10061,10 +9972,6 @@
           "Type": "crush",
           "Chance": 97,
           "DamageDice": "25d4+0"
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 3
         }
       ],
       "Skills": {
@@ -10110,10 +10017,6 @@
           "Type": "crush",
           "Chance": 97,
           "DamageDice": "25d4+0"
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 3
         }
       ],
       "Skills": {
@@ -10159,10 +10062,6 @@
           "Type": "crush",
           "Chance": 97,
           "DamageDice": "25d4+0"
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 3
         }
       ],
       "Skills": {
@@ -10208,10 +10107,6 @@
           "Type": "crush",
           "Chance": 97,
           "DamageDice": "25d4+0"
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 3
         }
       ],
       "Skills": {
@@ -10257,10 +10152,6 @@
           "Type": "crush",
           "Chance": 97,
           "DamageDice": "25d4+0"
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 3
         }
       ],
       "Skills": {
@@ -10306,10 +10197,6 @@
           "Type": "crush",
           "Chance": 97,
           "DamageDice": "25d4+0"
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 3
         }
       ],
       "Skills": {
@@ -10355,10 +10242,6 @@
           "Type": "crush",
           "Chance": 97,
           "DamageDice": "25d4+0"
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 3
         }
       ],
       "Skills": {
@@ -10404,10 +10287,6 @@
           "Type": "crush",
           "Chance": 97,
           "DamageDice": "25d4+0"
-        },
-        {
-          "Skill": "critical-hit",
-          "Chance": 3
         }
       ],
       "Skills": {

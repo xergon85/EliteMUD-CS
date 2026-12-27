@@ -80,4 +80,12 @@ internal static partial class ContentLoader
 
         return attacks;
     }
+
+    /// <summary>The skills the mob may use instead of a blow, without those that have a mistake.</summary>
+    private static IReadOnlyList<Trigger> ReadTriggers(
+        MobContent mob, string source, SkillNames skills, List<ContentFinding> findings) =>
+        mob.Triggers.ValueKind == JsonValueKind.Undefined
+            ? []
+            : MobTriggerBinder.Bind(
+                $"{source}, mob {mob.Id} ({mob.ShortDescription}), Triggers", mob.Triggers, skills, findings);
 }

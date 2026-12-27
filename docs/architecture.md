@@ -102,7 +102,7 @@ action. A caller should get the reason for refusal without repeating the rule.
 | Another stat | A stat definition with its inputs and tests | The resolver, generated registration logic and legacy location codes |
 | Another [damage type](intents/51-damage-type.md) | One line in `DamageType`: its name, its words and what it can do | The fight's messages, the loaders, the validation and the tests |
 | Another [mob](intents/52-mob-by-level.md) | Its name, its level and what is special about it | `MobByLevel`, which gives every mob the rest, and both loaders |
-| Another [skill usable as an attack](intents/53-mob-attacks.md) | A class that is an `IAttackSkill`: its number, why someone can't use it, and what it does | `AttackTurn`, `CombatRound`, the registration and the loaders; a player's command can use the same class |
+| Another [skill usable as an attack](intents/55-triggers.md) | A class that is an `IAttackSkill`: its number, what it costs in waiting, why someone can't use it, and what it does | `AttackTurn`, `CombatRound`, the registration and the loaders; a player's command can use the same class |
 | Another [mob class](intents/54-mob-skills.md), or a change to one | A file under `content/mob-classes/` with its skills | The mobs, both loaders, the store and the fight |
 | Another rule for every attack | An `IAttackRule` and its place in the ordered list | Individual skills, spells and mob callers |
 | Another content type in its own folder | Its folder and a reader for its documents | `ContentDiscovery` and the other readers |
@@ -139,14 +139,22 @@ guards that through every signature an effect has, finds any third use in the ga
 assemblies, and shows that the ways around an attack don't compile. An `Attack` is for now: prepare and apply in the same action, and
 never keep one for a later tick.
 
-### A mob's turn is a trigger
+### A skill can trigger instead of a blow
 
-The code owns the moment and what may happen; the zone file chooses what and how often.
-`AttackTurn` is the one place: it draws a line of the mob's list, for the first attack of a
-fight and for every round, and names no skill. A drawn skill is used if something handles its
-number (`AttackSkills`), the mob knows it and its `WhyNot` has no reason against it.
-Everything else is a blow ([a mob attacks the way its file says](intents/53-mob-attacks.md)).
-This is the only trigger so far. Dodge, parry and extra attacks are other moments.
+The code owns the moment and what may happen; the body's `Triggers` say what and how often.
+`AttackTurn` is the one place, for the first attack of a fight and for every later one
+([a skill can trigger instead of a blow](intents/55-triggers.md)). It tries the triggers in
+order, and the first whose roll succeeds takes the place of the blow. It names no skill and
+doesn't ask who is a mob. A mob's triggers come from its zone file; players have none yet.
+
+A trigger is rolled only if something handles its number (`AttackSkills`), the body knows it,
+its `WhyNot` has no reason against it, and the body doesn't wait or the skill costs no waiting.
+Typed and triggered meet at the skill (`IAttackSkill`), which has the rules, the damage, the
+messages and what it costs (`WaitRounds`).
+
+Waiting is one count (`Waiting`) for players and mobs, in rounds. `CombatRound` counts it down
+for everyone before anyone attacks. It holds typed commands and triggers, and never a blow.
+Dodge, parry and extra attacks are other moments, without triggers so far.
 
 ## Run what we validated
 

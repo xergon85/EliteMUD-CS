@@ -135,6 +135,7 @@ content/
           "damageDice": "1d1+1"
         }
       ],
+      "triggers": { "kick": 5, "bash": 12 },
       "skills": { "dual-wield": 90, "parry": 0 },
       "saves": { "magic": 30, "magicResistance": 50 },
       "resists": [
@@ -173,25 +174,35 @@ content/
   | `combat.hitroll` | level / 1.9, decimals cut off | 0 | 5 | 15 | 57 |
   | the blow's dice | `1d6` to level 12, then `1d<level / 2>`; plus level / 2 | 1-6 | 6-11 | 16-30 | 55-108 |
 
-- **`attacks` is what the mob attacks with** ([a mob attacks the way its file says](intents/53-mob-attacks.md)). One line
-  is drawn at each attack: `chance` is how many of 100 rolls draw it, in order. The rest up to 100 goes to the first line,
+- **`attacks` is the blows the mob gives** ([a mob attacks the way its file says](intents/53-mob-attacks.md)). One line
+  is drawn at each blow: `chance` is how many of 100 rolls draw it, in order. The rest up to 100 goes to the first line,
   and what is above 100 is never drawn. A line is one of these:
   - **a blow**, by the same names as [a weapon's damage type](#a-weapons-damage-type-detailsweapondamagetype):
     `{ "type": "bite", "chance": 100, "damageDice": "6d20+30" }`. The name gives the word everyone reads, with a weapon in
     the mob's hand too. The dice are its damage, on top of its strength, `combat.damroll` and its weapon's dice;
-  - **a skill**, by the `slug` of its file in `content/rules/skills`, in a field of its own, since some skills have the
-    same name as a blow: `{ "skill": "circle-around", "chance": 20 }`. It has no `damageType` and no `damageDice`. The mob
-    uses it if it knows it (see [What a mob knows](#what-a-mob-knows-skills)) and can right now, and gives its first blow
-    otherwise, as it does for a skill the game doesn't have yet;
   - **a spell**, `Attack_1` to `Attack_299`. No mob casts one yet, so it gives its first blow. `damageType` and
     `damageDice` stay as legacy wrote them; its dice are other numbers, and nothing checks them.
 - A mob without `attacks`, or with no blow among them, has one blow from its level and its race: `Catbeast`, `Hound`,
   `Bird`, `Mount`, `MountFly` and `Flybeast` `bite`, `Bearbeast` `claw`, `Giant` `crush`, `Dragon` `whip`, `Insect`
   `sting`, and all others `hit`.
 - A mistake in a line is an error at its field, such as `zones/zone_030_Test.json, mob 3098 (a troll), Attacks[1].Type`:
-  a name that is none of these, a number, `null`, a skill as `Attack_372`, or neither `type` nor `skill`
-  (`Unknown mob attack`, with the closest name when one is near), or both of them, or a `chance` or a blow's `damageDice`
-  that can't be read (`Malformed mob attack`). That line is left out, and the rest of the mob and its zone load.
+  a name that is none of these, a number, `null`, a skill as `Attack_372`, or no `type`
+  (`Unknown mob attack`, with the closest name when one is near), or a `skill`, which goes in `triggers`, or a `chance` or
+  a blow's `damageDice` that can't be read (`Malformed mob attack`). That line is left out, and the rest of the mob and its
+  zone load.
+- **`triggers` (optional) is the skills the mob may use instead of a blow**
+  ([a skill can trigger instead of a blow](intents/55-triggers.md)): `{ "kick": 5, "bash": 12 }`. The name is the `slug` of
+  the skill's file in `content/rules/skills`, and the number its chance, 0 to 100, at each attack the mob has.
+  - They are tried in the order they are written, and each rolls for itself. The first that succeeds takes the place of the
+    blow. With none, the mob gives a blow from `attacks`.
+  - One is passed over, without a roll, unless the mob knows the skill (see
+    [What a mob knows](#what-a-mob-knows-skills)) and can use it right now: bash takes a shield. So is one whose skill the
+    game can't use as an attack yet, such as `disarm-foe` and `circle-around`. It can be written all the same.
+  - A skill that costs waiting (`waitStateRounds` in its file) can't trigger while the mob waits. After a bash in round 1
+    it can bash again in round 3. It gives its blows meanwhile.
+  - A mistake is an error at its trigger, such as `zones/zone_030_Test.json, mob 3098 (a troll), Triggers.bahs`: a name that
+    is no skill (`Unknown mob trigger`, with the closest name when one is near), or a chance that isn't a whole number from 0
+    to 100, or something else than an object (`Malformed mob trigger`). Only that trigger is left out.
 - `resources.hitDice` is dice in quotes (`"60d10+10"`, `"2d6"`, `"3d8-4"`), or a whole number, with or without quotes
   (`5000` or `"5000"`), for a mob that always has the same. Each mob rolls its own hit points when it enters the world,
   at least 1. Anything else, such as an empty text, `null`, `-5`, `5.5` or `1e3`, is an error at the field, and the mob
@@ -221,9 +232,9 @@ world.
   its class has. Leave the field out when the class says it all.
 - `class` names the mob class. `MagicUser` is the class `magic-user`; upper and lower case and the hyphen don't matter. A
   mob without a class is `normal`. So is one whose class isn't there, with a warning (`Unknown mob class`).
-- Mobs dodge if they know `dodge`, and parry if they know `parry` and wear a shield. A mob that draws `kick` or `bash` in
-  its `attacks` uses it if it knows it, and bash takes a shield. It attacks once a round, however many attacks it knows. The
-  other skills do nothing yet. They can be written all the same, and work the day the game has them.
+- Mobs dodge if they know `dodge`, and parry if they know `parry` and wear a shield. A mob with `kick` or `bash` among its
+  `triggers` uses it if it knows it. It attacks once a round, however many attacks it knows. The other skills do nothing
+  yet. They can be written all the same, and work the day the game has them.
 
 **File:** `content/mob-classes/<id>.json`
 ```json
@@ -548,7 +559,8 @@ changing that ID or the definition's meaning.
   looked up without regard to case; names take precedence over aliases, and an alias of two skills is the lowest ID's.
   Two skills can't share a name (see Ability identities).
 - `description`, `type`, `category`, `minimumLevel`, `waitStateRounds` and `skillgainCooldown` - The existing optional
-  display and gameplay metadata. Missing optional fields retain their current defaults.
+  display and gameplay metadata. Missing optional fields retain their current defaults. `waitStateRounds` is how many
+  combat rounds whoever uses `kick` or `bash` waits, player or mob; the other skills don't read it yet.
 - `classRestrictions` - Optional list of class access entries. `class` is a stable class ID; `minLevel` may be `null`
   for a class that cannot learn the skill; `maxProficiency` and `difficulty` control the current training checks.
   Every named class must exist. A class may appear only once per skill.

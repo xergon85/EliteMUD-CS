@@ -14,6 +14,8 @@ public sealed class ChainedCommandsTests : IDisposable
 {
     private const int Yard = 1;
     private const int Hall = 2;
+    private const int KickRounds = 3;
+    private const int BashRounds = 2;
     private const string Usage = "alias [SHORT] [REPLACE]  or  alias clear";
 
     private readonly WorldState _world;
@@ -117,7 +119,7 @@ public sealed class ChainedCommandsTests : IDisposable
     {
         Assert.Equal(["You easily bash a guard. [10]"], await Type("bash guard;kick guard"));
 
-        await WaitOut(CombatConstants.WaitStates.Bash);
+        await WaitOut(BashRounds);
         Assert.Equal(["Your kick hits a guard [5]"], _player.Lines());
     }
 
@@ -126,7 +128,7 @@ public sealed class ChainedCommandsTests : IDisposable
     {
         await Type("kick guard;say hi");
 
-        await WaitOut(CombatConstants.WaitStates.Kick);
+        await WaitOut(KickRounds);
         Assert.Equal(["You say, 'hi'."], _player.Lines());
     }
 
@@ -138,7 +140,7 @@ public sealed class ChainedCommandsTests : IDisposable
         await Type("kick guard;kick guard;kick guard");
         _game.Queue(_player, "flee");
 
-        await WaitOut(CombatConstants.WaitStates.Kick);
+        await WaitOut(KickRounds);
         // Flee rolls its own dice
         Assert.Contains(_player.Lines(), line => line is "You flee head over heels." or "PANIC!  You couldn't escape!");
 
@@ -156,7 +158,7 @@ public sealed class ChainedCommandsTests : IDisposable
         await _game.Pulse();
         Assert.Equal(["You say, 'hi'."], _player.Lines());
 
-        await WaitOut(CombatConstants.WaitStates.Kick);
+        await WaitOut(KickRounds);
         Assert.Equal(["Your kick hits a guard [5]"], _player.Lines());
     }
 
@@ -166,7 +168,7 @@ public sealed class ChainedCommandsTests : IDisposable
         await Type("kick guard;kick guard");
 
         _game.Queue(_player, "say hi;say bye");
-        await WaitOut(CombatConstants.WaitStates.Kick);
+        await WaitOut(KickRounds);
         Assert.Equal(["You say, 'hi'."], _player.Lines());
 
         await Pulses(3);
@@ -289,9 +291,9 @@ public sealed class ChainedCommandsTests : IDisposable
     {
         Assert.Equal(["Your kick hits a guard [5]"], await Type(line));
 
-        await WaitOut(CombatConstants.WaitStates.Kick);
+        await WaitOut(KickRounds);
         Assert.Equal(["You easily bash a guard. [10]"], _player.Lines());
-        Assert.Equal(CombatConstants.WaitStates.Bash, Player.WaitState);
+        Assert.Equal(BashRounds, Player.WaitState);
     }
 
     /// <summary>

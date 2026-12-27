@@ -101,10 +101,24 @@ public interface ICombatant
     void UseMana(int amount);
 
     /// <summary>
-    /// Can't act for this many combat rounds more (legacy WAIT_STATE): a player's commands wait. It does nothing for a
-    /// mob, which has one attack a round.
+    /// The skills that may take the place of a blow, in the order they are tried. Empty for a body that has none.
+    /// </summary>
+    IReadOnlyList<Trigger> Triggers { get; }
+
+    /// <summary>
+    /// Waits this many combat rounds more (legacy WAIT_STATE): what a player types stays queued, and no skill that costs
+    /// waiting triggers. It never stops a blow.
     /// </summary>
     void Wait(int rounds);
+
+    /// <summary>How many combat rounds are left to wait.</summary>
+    int WaitState { get; }
+
+    /// <summary>One combat round of the wait has passed.</summary>
+    void DecrementWaitState();
+
+    /// <summary>Whether there is nothing left to wait for.</summary>
+    bool CanAct();
 
     /// <summary>The combatant's own aliases (legacy ch->specials.aliases). A mob has none, as in legacy.</summary>
     AliasList? Aliases { get; }
