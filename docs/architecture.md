@@ -36,7 +36,7 @@ flowchart LR
 ```
 
 A mob can perform an action without a Telnet session. Mob AI still moves mobs
-directly and starts fights through shared attack checks. When changing a rule
+directly, and starts a fight the way a player does ([below](#every-fight-starts-with-an-attack)). When changing a rule
 like who may enter a room, check both player movement and AI movement.
 
 **One change at a time.** Commands, tick passes, joins, leaves and reads for saving
@@ -102,7 +102,7 @@ action. A caller should get the reason for refusal without repeating the rule.
 | Another stat | A stat definition with its inputs and tests | The resolver, generated registration logic and legacy location codes |
 | Another [damage type](intents/51-damage-type.md) | One line in `DamageType`: its name, its words and what it can do | The fight's messages, the loaders, the validation and the tests |
 | Another [mob](intents/52-mob-by-level.md) | Its name, its level and what is special about it | `MobByLevel`, which gives every mob the rest, and both loaders |
-| Another [skill usable as an attack](intents/56-triggers.md) | A class that is an `IAttackSkill`: its number, what it costs in waiting, why someone can't use it, and what it does | `AttackTurn`, `CombatRound`, the registration and the loaders; a player's command can use the same class |
+| Another [skill usable as an attack](intents/56-triggers.md) | A class that is an `IAttackSkill`: its number, what it costs in waiting, why someone can't use it, and what it does | `TriggerOrBlow`, `CombatRound`, the registration and the loaders; a player's command can use the same class |
 | Another [mob class](intents/54-mob-skills.md), or a change to one | A file under `content/mob-classes/` with its skills | The mobs, both loaders, the store and the fight |
 | Another rule for every attack | An `IAttackRule` and its place in the ordered list | Individual skills, spells and mob callers |
 | Another content type in its own folder | Its folder and a reader for its documents | `ContentDiscovery` and the other readers |
@@ -142,7 +142,7 @@ never keep one for a later tick.
 ### A skill can trigger instead of a blow
 
 The code owns the moment and what may happen; the body's `Triggers` say what and how often.
-`AttackTurn` is the one place, for the first attack of a fight and for every later one
+`TriggerOrBlow` is the one place, for the first attack of a fight and for every later one
 ([a skill can trigger instead of a blow](intents/56-triggers.md)). It tries the triggers in
 order, and the first whose roll succeeds takes the place of the blow. It names no skill and
 doesn't ask who is a mob. A mob's triggers come from its zone file; players have none yet.
@@ -155,6 +155,18 @@ messages and what it costs (`WaitRounds`).
 Waiting is one count (`Waiting`) for players and mobs, in rounds. `CombatRound` counts it down
 for everyone before anyone attacks. It holds typed commands and triggers, and never a blow.
 Dodge and parry are other moments, without triggers so far.
+
+### Every fight starts with an attack
+
+Nothing puts two characters in a fight but an attack ([every fight starts with a blow](intents/59-every-fight-starts-with-a-blow.md)).
+`AttackStarter` starts it if the rules allow it, and shows what came of it. A command uses `Start`, which tells the actor why
+not. Mob AI and `Helpers` use `StartAsync`, which says nothing when the rules refuse. What the attack is comes from the
+caller: `kick` gives its skill, while `kill`, an aggressive mob, one that remembers and a helper all give `TriggerOrBlow`.
+Only `kill` costs a wait, and that is in `KillCommand`.
+
+`Helpers` says who joins whose fight. The round asks it after each body's turn, for every body, and doesn't know who has
+friends. Whoever is senseless or has just got into position calls nobody. A helper that fails is logged by its own name, and
+the next is asked. To give players helpers, change `FriendsOf` there.
 
 ### The round is the same for every body
 

@@ -276,11 +276,12 @@ public sealed class IdleCharactersTests : IDisposable
         Assert.Equal(0, Thor.IdleHours);
     }
 
-    /// <summary>A mob that attacks by itself takes the place of the opponent he has, which is no new fight either.</summary>
+    /// <summary>He keeps the opponent he has when another mob attacks him by itself, so it is no new fight either.</summary>
     [Fact]
     public async Task AMobThatJoinsByItself_DoesntStartTheCountAgain()
     {
-        Hit(Troll(), Thor, 1);
+        var first = Troll();
+        Hit(first, Thor, 1);
         await HoursAsync(3);
         _world.Population.Move(_freja.Context.Player, Temple);
         var second = Troll(MobFlags.Aggressive | MobFlags.Sentinel);
@@ -288,6 +289,7 @@ public sealed class IdleCharactersTests : IDisposable
         await _game.Tick();
 
         Assert.Same(Thor, second.Fighting);
+        Assert.Same(first, Thor.Fighting);
         Assert.Equal(3, Thor.IdleHours);
     }
 

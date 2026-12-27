@@ -113,7 +113,7 @@ internal sealed class TestGame : IDisposable
     {
         var tick = _services.GetRequiredService<GameTickService>();
         await tick.ProcessCombatRoundAsync(CancellationToken.None);
-        tick.ProcessMobAi();
+        await tick.ProcessMobAiAsync(CancellationToken.None);
     }
 
     /// <summary>What the game tick does every game hour: affects wearing off, and regeneration.</summary>

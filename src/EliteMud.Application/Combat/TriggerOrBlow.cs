@@ -4,11 +4,11 @@ using EliteMud.Game;
 namespace EliteMud.Application.Combat;
 
 /// <summary>
-/// What happens when an attack is due, the same for every body. Its triggers are tried in order, and the first that
-/// succeeds takes the place of the blow; without one it is an ordinary blow. No skill is named here, and nothing asks
-/// whose body it is. Legacy: hit(), "Skills that replace attacks", fight.c:1171
+/// What an attack is when nobody has picked a skill or a spell: the first of the attacker's triggers that succeeds, or
+/// else an ordinary blow. It is the same for the first attack of a fight and for every one in the rounds. Legacy: hit(),
+/// "Skills that replace attacks", fight.c:1171
 /// </summary>
-public sealed class AttackTurn(CombatCalculator combatCalculator, AttackSkills skills, MeleeHit meleeHit)
+public sealed class TriggerOrBlow(CombatCalculator combatCalculator, AttackSkills skills, MeleeHit meleeHit)
 {
     /// <param name="offHand">The dual-wield attack, which swings the held weapon</param>
     /// <returns>A failure only when the attacker is too winded to do anything at all</returns>

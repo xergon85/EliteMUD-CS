@@ -130,7 +130,7 @@ public sealed class CastDamageTests : IDisposable
                 new SpellRegistry(
                     spellMetadata, GameEffects.Catalog(formulas, stats, () => damage)),
                 new TargetFinder(_world),
-                new Attacks(AttackRules.Standard(_world)),
+                new AttackStarter(AttackRules.Standard(_world)),
                 new SpellCasting(
                     _world,
                     new MagicWords(TestActMessenger.For(_world, connections, dice), _world, dice),

@@ -186,11 +186,12 @@ public sealed class BashKeepsYouDownTests() : MobFight(RoomFlags.PkOk, waysOut: 
 
     // ===== 7. An aggressive mob =====
 
+    /// <summary>A bite of 12, and twice that asleep. In the round she goes first, and the guard gets into position.</summary>
     [Theory]
-    [InlineData(Position.Sitting)]
-    [InlineData(Position.Resting)]
-    [InlineData(Position.Sleeping)]
-    public async Task AnAggressiveMob_FindsHerDown_AndSheIsUpBeforeItsFirstBlow(Position before)
+    [InlineData(Position.Sitting, 988)]
+    [InlineData(Position.Resting, 988)]
+    [InlineData(Position.Sleeping, 976)]
+    public async Task AnAggressiveMob_FindsHerDown_AndSheIsUpAfterItsFirstBlow(Position before, int hitPoints)
     {
         var game = Game();
         var guard = Guard(MobFlags.Aggressive);
@@ -198,17 +199,19 @@ public sealed class BashKeepsYouDownTests() : MobFight(RoomFlags.PkOk, waysOut: 
         runa.Context.Player.Position = before;
 
         await game.Tick();
+        Assert.Contains("bite", Assert.Single(runa.Lines()));
         Assert.Same(guard, runa.Context.Player.Fighting);
-        Assert.Equal((1000, Position.Fighting), (runa.Context.Player.HitPoints, runa.Context.Player.Position));
+        Assert.Equal((hitPoints, Position.Fighting), (runa.Context.Player.HitPoints, runa.Context.Player.Position));
 
-        Dice100.Then(1, 20, 20, 1); // she hits, and it misses
         await game.Tick();
-        Assert.Equal((1000, Position.Fighting), (runa.Context.Player.HitPoints, runa.Context.Player.Position));
+        Assert.DoesNotContain(GetsUp, runa.Lines());
+        Assert.Equal((hitPoints, Position.Fighting), (runa.Context.Player.HitPoints, runa.Context.Player.Position));
         Assert.True(guard.HitPoints < 1000);
     }
 
+    /// <summary>She loses the first pass of the round, and gets up in the second.</summary>
     [Fact]
-    public async Task AnAggressiveMob_WhoseFirstBlowIsABash_PutsHerDownAgain()
+    public async Task AnAggressiveMob_WhoseFirstBlowIsABash_KeepsHerDown()
     {
         var game = Game();
         var guard = Guard(MobFlags.Aggressive, new Trigger(Bash, 100));
@@ -216,11 +219,12 @@ public sealed class BashKeepsYouDownTests() : MobFight(RoomFlags.PkOk, waysOut: 
         runa.Context.Player.Position = Position.Sleeping;
 
         await game.Tick();
-        await game.Tick();
+        Assert.Equal([Bashed], runa.Lines());
+        Assert.Equal((990, Position.Sitting), (runa.Context.Player.HitPoints, runa.Context.Player.Position));
 
-        Assert.True(guard.HitPoints < 1000);
-        Assert.Equal(990, runa.Context.Player.HitPoints);
-        Assert.Equal([Bashed, GetsUp], runa.Lines().TakeLast(2));
+        await game.Tick();
+        Assert.Equal([GetsUp], runa.Lines());
+        Assert.Equal((1000, 990), (guard.HitPoints, runa.Context.Player.HitPoints));
     }
 
     // ===== 8. A bash that fails =====

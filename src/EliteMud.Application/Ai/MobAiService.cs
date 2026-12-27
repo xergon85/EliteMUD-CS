@@ -1,4 +1,6 @@
 using EliteMud.Application.Combat;
+using EliteMud.Application.Commands.Shared;
+using EliteMud.Application.Skills;
 using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Scripting;
@@ -8,7 +10,7 @@ namespace EliteMud.Application.Ai;
 /// <summary>
 /// Handles mob AI behaviors based on legacy mobile_activity() from mobact.c.
 /// Implements hybrid C#/Lua approach:
-/// - Core behaviors (aggro, wander, memory, assist) in C#
+/// - Core behaviors (aggro, wander, memory) in C#
 /// - Lua hooks for custom mob-specific overrides
 /// 
 /// Processing order per tick (matches legacy mobact.c:101-273):
@@ -24,19 +26,19 @@ public class MobAiService
 {
     private readonly IScriptEngine _scriptEngine;
     private readonly PathfindingService _pathfinding;
-    private readonly AttackRules _rules;
-    private readonly CombatCalculator _combatCalculator;
+    private readonly AttackStarter _attackStarter;
+    private readonly TriggerOrBlow _triggerOrBlow;
     private readonly Random _random;
 
     /// <param name="random">Random source; tests can pass a fixed one. Defaults to a new Random.</param>
     public MobAiService(
-        IScriptEngine scriptEngine, PathfindingService pathfinding, AttackRules rules,
-        CombatCalculator combatCalculator, Random? random = null)
+        IScriptEngine scriptEngine, PathfindingService pathfinding, AttackStarter attackStarter,
+        TriggerOrBlow triggerOrBlow, Random? random = null)
     {
         _scriptEngine = scriptEngine;
         _pathfinding = pathfinding;
-        _rules = rules;
-        _combatCalculator = combatCalculator;
+        _attackStarter = attackStarter;
+        _triggerOrBlow = triggerOrBlow;
         _random = random ?? new Random();
     }
 
@@ -45,10 +47,12 @@ public class MobAiService
     /// Called every PULSE_VIOLENCE (2 seconds) or on a separate PULSE_MOBILE tick.
     /// Legacy: mobile_activity() in mobact.c:101-273
     /// </summary>
-    public void ProcessMobTick(
+    /// <param name="show">Shows what the mob's attack did, if it attacks</param>
+    public async Task ProcessMobTickAsync(
         MobInstance mob,
         int roomId,
-        IWorldState worldState)
+        IWorldState worldState,
+        ShowMessages show)
     {
         // Legacy: Skip if mob not in valid room or is switched
         if (roomId < 0)
@@ -95,107 +99,29 @@ public class MobAiService
         }
 
         // 4. Aggressive behavior (attack players on sight)
-        if (mob.Definition.ParsedFlags.HasFlag(MobFlags.Aggressive))
+        if (mob.Definition.ParsedFlags.HasFlag(MobFlags.Aggressive)
+            && await ProcessAggressiveAsync(mob, roomId, worldState, show))
         {
-            ProcessAggressive(mob, roomId, worldState);
+            return; // One attack is enough, also when its victim is dead or gone by now
         }
 
         // 5. Memory behavior (hunt down attackers)
         if (mob.Definition.ParsedFlags.HasFlag(MobFlags.Memory) && mob.Memory.Count > 0)
         {
-            ProcessMemory(mob, roomId, worldState);
-        }
-    }
-
-    /// <summary>
-    /// Process assist/helper behavior when a mob enters combat.
-    /// Called from hit() function when combat starts.
-    /// Legacy: fight.c:1575-1600
-    /// </summary>
-    public void ProcessAssist(
-        MobInstance aggressor,
-        int roomId,
-        IWorldState worldState)
-    {
-        // Get all mobs in the room
-        var mobsInRoom = worldState.Population.MobsIn(roomId);
-
-        foreach (var helper in mobsInRoom)
-        {
-            // Skip self
-            if (helper.InstanceId == aggressor.InstanceId)
-            {
-                continue;
-            }
-
-            // Check if this mob is a helper
-            if (!helper.Definition.ParsedFlags.HasFlag(MobFlags.Helper))
-            {
-                continue;
-            }
-
-            // Already fighting - can't assist
-            if (helper.Fighting != null)
-            {
-                continue;
-            }
-
-            // TODO: Check for WAIT_STATE (mob cooldown)
-            // if (helper.WaitState > 0) continue;
-
-            // Determine who to assist
-            // Legacy logic: if helper has master (charmed), assist master
-            // Otherwise, assist mobs with similar alignment (within 750 points)
-
-            // TODO: Check if helper is charmed/following
-            // For now, use alignment-based assistance
-            int alignmentDifference = Math.Abs(aggressor.Definition.Alignment - helper.Definition.Alignment);
-            if (alignmentDifference <= 750)
-            {
-                // Helper should attack the aggressor's target, player or mob
-                if (aggressor.Fighting is { } opponent && MayAttack(helper, opponent))
-                {
-                    helper.Fighting = opponent;
-                    helper.Position = Position.Fighting;
-                    // TODO: Send message to room about helper joining combat
-                }
-            }
+            await ProcessMemoryAsync(mob, roomId, worldState, show);
         }
     }
 
     // ===== Private Helper Methods =====
 
-    /// <summary>The same rules as for a player's attack. A mob that is refused does nothing, and nobody is told.</summary>
-    private bool MayAttack(MobInstance mob, ICombatant victim) =>
-        Attack.Start(mob, victim, _rules) is AttackAttempt.Allowed;
-
-    /// <summary>
-    /// A mob starts a fight with a player, who gets up and fights back (legacy hit(), which sets both fighting). False if
-    /// the rules are against it.
-    /// </summary>
-    private bool TryStartFight(MobInstance mob, PlayerState player)
+    /// <summary>What everyone in the room reads before the blow (legacy mobile_activity(), mobact.c:218-262).</summary>
+    private static SkillResult AfterRecognizing(Attack attack, SkillResult hit)
     {
-        if (!MayAttack(mob, player))
+        const string line = "'Hey!  You're the fiend that attacked me!!!', exclaims $n.";
+        return hit with
         {
-            return false;
-        }
-
-        mob.Fighting = player;
-        mob.Position = Position.Fighting;
-        if (player.Fighting is null)
-        {
-            _combatCalculator.SetFighting(player, mob);
-            return true;
-        }
-
-        // Already in a fight: the mob becomes their opponent, and whoever is knocked down stays down
-        player.Fighting = mob;
-        if (player.Position > Position.Fighting)
-        {
-            player.Position = Position.Fighting;
-        }
-
-        return true;
+            Messages = [.. attack.Messages(toAttacker: line, toVictim: line, toOthers: line), .. hit.Messages]
+        };
     }
 
     private bool IsAwake(MobInstance mob)
@@ -403,10 +329,12 @@ public class MobAiService
         }
     }
 
-    private void ProcessAggressive(
+    /// <returns>Whether it attacked someone</returns>
+    private async Task<bool> ProcessAggressiveAsync(
         MobInstance mob,
         int roomId,
-        IWorldState worldState)
+        IWorldState worldState,
+        ShowMessages show)
     {
         // Legacy: mobact.c:218-242
         
@@ -415,7 +343,7 @@ public class MobAiService
 
         if (playersInRoom.Count == 0)
         {
-            return;
+            return false;
         }
 
         foreach (var player in playersInRoom)
@@ -458,19 +386,19 @@ public class MobAiService
 
             if (shouldAttack)
             {
-                // TODO: Send act() message about mob attacking
-                TryStartFight(mob, player);
-
                 // Found a target, stop searching
-                return;
+                return await _attackStarter.StartAsync(mob, player, attack => _triggerOrBlow.Take(attack), show);
             }
         }
+
+        return false;
     }
 
-    private void ProcessMemory(
+    private async Task ProcessMemoryAsync(
         MobInstance mob,
         int roomId,
-        IWorldState worldState)
+        IWorldState worldState,
+        ShowMessages show)
     {
         // Legacy: mobact.c:244-270
         
@@ -492,9 +420,9 @@ public class MobAiService
             // If victim is in same room, attack or follow
             if (victim.RoomId == roomId)
             {
-                // Attack the remembered enemy
-                // TODO: Send act() message: "'Hey! You're the fiend that attacked me!!!', exclaims $n."
-                if (TryStartFight(mob, victim))
+                // Attack the remembered enemy. Nobody else is looked at after it: it may have taken them out of the game
+                if (await _attackStarter.StartAsync(
+                        mob, victim, attack => AfterRecognizing(attack, _triggerOrBlow.Take(attack)), show))
                 {
                     return;
                 }

@@ -75,8 +75,8 @@ the game standing.
 
 Not done in #42; the ones without a card are worth one each if wanted:
 - **Mob wimpy** (legacy `MOB_WIMPY` flees when bleeding, fight.c:983): #76.
-- **Autoassist in the tick:** helpers join only on `kill`'s first hit; legacy `perform_violence` runs `autoassist`
-  every round: #77.
+- **Autoassist in the tick:** done, helpers join from the round
+  ([every fight starts with a blow](../intents/59-every-fight-starts-with-a-blow.md)): #77.
 - **Sleep and berserk:** "You wake up a little groggy" and berserk's wimpy exemption need affects (#59).
 - **Flee message order:** legacy shows the new room before "You flee head over heels." (do_simple_move looks
   first); the flee command and wimpy send the look last. #70 is about flee too.
@@ -88,7 +88,7 @@ Not done in #42; the ones without a card are worth one each if wanted:
 - **Duplication:** `SkillMessageSender` and the commands share `ActMessenger` since #79; shout and gossip still
   loop over the players themselves (#53). Players and mobs move through `WorldPopulation` since #79, so nothing
   takes the room's characters as a `Func` any more; the AI still passes a mob's room next to the mob
-  (`ProcessMobTick(mob, roomId, …)`), which `MobInstance.RoomId` makes unnecessary.
+  (`ProcessMobTickAsync(mob, roomId, …)`), which `MobInstance.RoomId` makes unnecessary.
 
 ## Watch out for
 
@@ -98,8 +98,8 @@ Not done in #42; the ones without a card are worth one each if wanted:
 - **The gate:** the tick pass already holds `GameStateGate`; never wait for a save or the gate inside it.
 - **`PlayerState.Id` is the saved character's ID** ([character ID](../intents/43-character-id.md)): what is stored by
   it, such as mob memory, still fits after a new login.
-- **Helpers:** `MobAiService.ProcessAssist` runs after `kill`'s first hit (legacy `autoassist` in
-  `perform_violence`); not yet in the tick.
+- **Helpers** join after a fighter's turn in the round (`Helpers`, legacy `autoassist` in `perform_violence`), and an
+  aggressive mob's or a helper's first attack is a hit like any other: the victim can be dead or gone after it.
 - **A victim's hit line** starts with a color code, so it isn't capitalized ("a rat hits you"), as in legacy.
 
 ## Decisions

@@ -990,21 +990,21 @@ public sealed partial class OneSessionTests : IAsyncLifetime
         await QuitToMenuAsync(a);
 
         await EnterAsync("watcher", "Freya");
-        await InGameAsync(() =>
+        await InGameAsync(async () =>
         {
             var freya = _world.Population.Players.Single();
             Assert.Equal(_thor, _connections.Find(freya)!.Id);
-            _tick.ProcessMobAi();
+            await _tick.ProcessMobAiAsync(CancellationToken.None);
             Assert.Null(mob.Fighting);
         });
 
         await EnterAsync("owner", "Thor");
         var back = await PlayerAsync("Thor");
         Assert.NotSame(thor, back);
-        await InGameAsync(() =>
+        await InGameAsync(async () =>
         {
             Assert.NotEqual(back.Id, _connections.Find(back)!.Id);
-            _tick.ProcessMobAi();
+            await _tick.ProcessMobAiAsync(CancellationToken.None);
             Assert.Same(back, mob.Fighting);
         });
     }

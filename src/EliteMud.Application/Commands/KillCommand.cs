@@ -1,13 +1,17 @@
+using EliteMud.Application.Combat;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Skills;
+using EliteMud.Game;
 
 namespace EliteMud.Application.Commands;
 
 /// <summary>
-/// Start a fight with someone (legacy do_hit, act.offensive.c:125). Attacking is <see cref="MeleeAttackExecutor"/>.
+/// Start a fight with someone (legacy do_hit, act.offensive.c:125) with an attack like any other of the fight
+/// (<see cref="TriggerOrBlow"/>), and then wait a round.
 /// </summary>
 [Command("kill", Aliases = new[] { "k", "hit" })]
-public sealed class KillCommand(TargetFinder targets, Attacks attacks, MeleeAttackExecutor melee) : ICommand
+public sealed class KillCommand(TargetFinder targets, AttackStarter attackStarter, TriggerOrBlow triggerOrBlow)
+    : ICommand
 {
     public void Run(CommandContext context)
     {
@@ -31,6 +35,31 @@ public sealed class KillCommand(TargetFinder targets, Attacks attacks, MeleeAtta
             return;
         }
 
-        attacks.Start(context, victim, melee.Execute);
+        attackStarter.Start(context, victim, Strike);
+    }
+
+    private SkillResult Strike(Attack attack)
+    {
+        var attacker = attack.Attacker;
+        if (attacker.Position < Position.Fighting)
+        {
+            return SkillResult.Failed("You can't attack while sitting down!");
+        }
+
+        // In a fight the combat rounds do the hitting
+        if (attacker.Fighting != null)
+        {
+            return SkillResult.Failed("You do the best you can!");
+        }
+
+        try
+        {
+            return triggerOrBlow.Take(attack);
+        }
+        finally
+        {
+            // After the attack, so that it doesn't stop a trigger in it, and whatever came of it
+            attacker.Wait(CombatConstants.WaitStates.Kill);
+        }
     }
 }

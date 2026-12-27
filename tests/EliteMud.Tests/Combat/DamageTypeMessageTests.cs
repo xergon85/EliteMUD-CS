@@ -54,10 +54,10 @@ public sealed class DamageTypeMessageTests : IDisposable
 
         await game.Type(thor, "kill troll");
 
-        // The first line is who attacks whom; what follows the blow isn't about its word
-        Assert.Equal(toThor, thor.Lines()[1]);
-        Assert.Equal(toTroll, troll.Lines()[1]);
-        Assert.Equal(toFreja, freja.Lines()[1]);
+        // What follows the blow isn't about its word
+        Assert.Equal(toThor, thor.Lines()[0]);
+        Assert.Equal(toTroll, troll.Lines()[0]);
+        Assert.Equal(toFreja, freja.Lines()[0]);
     }
 
     /// <summary>However hard the blow, only the word differs from a hit's.</summary>

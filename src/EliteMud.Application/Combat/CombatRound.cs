@@ -10,13 +10,15 @@ public delegate Task ShowMessages(IEnumerable<SkillMessage> messages, ICombatant
 
 /// <summary>
 /// One round of every fight, in passes (<see cref="AttackPass"/>). In each, everyone in a fight gets a turn, whoever
-/// joined last first, by the same rule for every body. Each swing is a new <see cref="Attack"/>, so a rule also counts in
-/// a fight that is already going on. Legacy: perform_violence(), fight.c:1665
+/// joined last first, by the same rule for every body, and after it their friends may join (<see cref="Helpers"/>). Each
+/// swing is a new <see cref="Attack"/>, so a rule also counts in a fight that is already going on. Legacy:
+/// perform_violence(), fight.c:1665
 /// </summary>
 public sealed class CombatRound(
     IWorldState world,
     AttackRules rules,
-    AttackTurn attackTurn,
+    TriggerOrBlow triggerOrBlow,
+    Helpers helpers,
     CombatCalculator combatCalculator,
     SkillRegistry skills,
     ILogger<CombatRound> log)
@@ -48,7 +50,10 @@ public sealed class CombatRound(
 
                 try
                 {
-                    await TakeTurnAsync(body, pass, show);
+                    if (await TakeTurnAsync(body, pass, show))
+                    {
+                        await helpers.JoinAsync(body, show);
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -70,11 +75,12 @@ public sealed class CombatRound(
     /// What a body does in one pass: nothing if someone has knocked it senseless, gets into the fighting position if it
     /// isn't, and otherwise attacks if the pass gives it an attack.
     /// </summary>
-    private async Task TakeTurnAsync(ICombatant body, AttackPass pass, ShowMessages show)
+    /// <returns>Whether it could have attacked, also when the pass gave it no attack</returns>
+    private async Task<bool> TakeTurnAsync(ICombatant body, AttackPass pass, ShowMessages show)
     {
         if (body.Fighting is not { } opponent)
         {
-            return; // the fight ended earlier in the pass, e.g. the opponent died or fled
+            return false; // the fight ended earlier in the pass, e.g. the opponent died or fled
         }
 
         // A mob that died or left is in another room or nowhere
@@ -82,24 +88,26 @@ public sealed class CombatRound(
         {
             CombatCalculator.StopFighting(body);
             await show([new SkillMessage(SkillMessageTarget.Actor, "Your opponent has left.")], body);
-            return;
+            return false;
         }
 
         if (body.TakeLostPass())
         {
-            return;
+            return false;
         }
 
         if (body.Position != Position.Fighting)
         {
             await GetIntoPositionAsync(body, show);
-            return;
+            return false;
         }
 
         if (pass.IsGivenTo(body, skills, combatCalculator))
         {
             await SwingAsync(body, opponent, show, pass.OffHand);
         }
+
+        return true;
     }
 
     /// <summary>
@@ -131,7 +139,7 @@ public sealed class CombatRound(
         switch (Attack.Start(attacker, victim, rules))
         {
             case AttackAttempt.Allowed(var attack):
-                await show(attackTurn.Take(attack, offHand).Messages, attacker);
+                await show(triggerOrBlow.Take(attack, offHand).Messages, attacker);
                 break;
 
             // The fight is over for both, and each is told once. Deliberately not legacy, where damage() (fight.c:800)

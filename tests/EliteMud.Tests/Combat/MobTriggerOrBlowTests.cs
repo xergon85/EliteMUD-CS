@@ -9,7 +9,7 @@ namespace EliteMud.Tests.Combat;
 /// A mob gives the blows its file says (docs/intents/53-mob-attacks.md), as the player it fights reads it: the line
 /// drawn, and the round after Thor has bashed it.
 /// </summary>
-public sealed class MobAttackTurnTests : MobFight
+public sealed class MobTriggerOrBlowTests : MobFight
 {
     private const int Soulhunter = 24006;
 
