@@ -112,7 +112,10 @@ public sealed class DodgeSkill : IPassiveSkillHandler, IFormulaSource
             return new PassiveSkillResult(
                 Activated: true,
                 ModifiedValue: modifiedDamage,
-                Message: "You dodge the attack!");
+                Messages: new DefenseMessages(
+                    ToDefender: "You dodge the attack!",
+                    ToAttacker: "$N dodges your attack.",
+                    ToOthers: "$N gracefully dodges $n's attack."));
         }
 
         // Dodge failed

@@ -27,6 +27,19 @@ internal static class RealWorld
         }
     }
 
+    /// <summary>Copies the mob classes into another content folder: their reader doesn't follow links.</summary>
+    /// <returns>The folder they are in</returns>
+    public static string CopyMobClasses(string contentRoot)
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(contentRoot, "mob-classes")).FullName;
+        foreach (var file in Directory.GetFiles(Path.Combine(RepositoryRoot, "content", "mob-classes")))
+        {
+            File.Copy(file, Path.Combine(folder, Path.GetFileName(file)));
+        }
+
+        return folder;
+    }
+
     private static WorldState Load()
     {
         var (world, mobs, objects, zones, _) = ContentLoader.LoadFromZoneFiles(Path.Combine(RepositoryRoot, "zones"));

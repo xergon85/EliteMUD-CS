@@ -91,6 +91,8 @@ The importer supports the following legacy EliteMUD formats:
 
 - The tool expects legacy files to be in ASCII format
 - All numeric IDs are preserved from the legacy format
-- Unmapped flags/enums are converted to numeric labels (e.g., `Skill_304`, `Resist_1`)
+- Unmapped flags/enums are converted to numeric labels (e.g., `Class_7`)
+- Mobs' skills are written by the names of the files in `content/rules/skills` (`"dual-wield": 90`), and a skill in a
+  mob's attacks as `"Skill": "circle-around"`
 - Output JSON is formatted with indentation for readability
 - The tool can import large worlds: tested successfully with 7,000+ rooms, 2,600+ mobs, 2,800+ objects, 100+ zones

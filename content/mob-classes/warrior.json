@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "id": "warrior",
+  "name": "Warrior",
+  "skills": {
+    "second-attack": "Level3",
+    "third-attack": "Level2",
+    "fourth-attack": "Level",
+    "kick": 60,
+    "bash": 60,
+    "disarm-foe": 75,
+    "scout": 95,
+    "track": 95
+  }
+}

@@ -4995,7 +4995,6 @@
           "DamageDice": "1d0+95"
         }
       ],
-      "Skills": [],
       "Gold": 18000,
       "Experience": 3000000,
       "DefaultPosition": "Standing",
@@ -5023,7 +5022,6 @@
         "Fly"
       ],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Neutral",
       "ActionScript": null,
@@ -5050,7 +5048,6 @@
         "Fly"
       ],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Neutral",
       "ActionScript": null,
@@ -5077,7 +5074,6 @@
         "Fly"
       ],
       "Alignment": -7,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Neutral",
       "ActionScript": null,
@@ -5103,7 +5099,6 @@
         "Light"
       ],
       "Alignment": -13,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Neutral",
       "ActionScript": null,
@@ -5155,7 +5150,6 @@
           "DamageDice": "2d10+10"
         }
       ],
-      "Skills": [],
       "Gold": 500,
       "Experience": 100001,
       "DefaultPosition": "Standing",
@@ -5211,7 +5205,6 @@
           "DamageDice": "1d0+70"
         }
       ],
-      "Skills": [],
       "Gold": 1000,
       "Experience": 148701,
       "DefaultPosition": "Standing",
@@ -5267,7 +5260,6 @@
           "DamageDice": "1d0+70"
         }
       ],
-      "Skills": [],
       "Gold": 1574,
       "Experience": 157145,
       "DefaultPosition": "Standing",
@@ -5329,7 +5321,6 @@
           "DamageDice": "1d0+95"
         }
       ],
-      "Skills": [],
       "Gold": 3210,
       "Experience": 222222,
       "DefaultPosition": "Standing",
@@ -5391,7 +5382,6 @@
           "DamageDice": "1d0+75"
         }
       ],
-      "Skills": [],
       "Gold": 3331,
       "Experience": 232323,
       "DefaultPosition": "Standing",
@@ -5460,7 +5450,6 @@
           "DamageDice": "1d0+90"
         }
       ],
-      "Skills": [],
       "Gold": 3131,
       "Experience": 243191,
       "DefaultPosition": "Standing",
@@ -5535,7 +5524,6 @@
           "DamageDice": "1d0+87"
         }
       ],
-      "Skills": [],
       "Gold": 3131,
       "Experience": 243191,
       "DefaultPosition": "Standing",
@@ -5563,7 +5551,6 @@
         "Berzerk"
       ],
       "Alignment": -100,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Neutral",
       "ActionScript": null,
@@ -5587,7 +5574,6 @@
         "Fly"
       ],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Neutral",
       "ActionScript": null,
@@ -5613,7 +5599,6 @@
         "Fly"
       ],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Neutral",
       "ActionScript": null,
@@ -5637,7 +5622,6 @@
         "Light"
       ],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Neutral",
       "ActionScript": null,
@@ -5663,7 +5647,6 @@
         "Hover"
       ],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Neutral",
       "ActionScript": null,
@@ -5684,7 +5667,6 @@
       ],
       "Affects": [],
       "Alignment": 101,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": null,
@@ -5706,7 +5688,6 @@
       ],
       "Affects": [],
       "Alignment": 150,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": null,
@@ -5769,7 +5750,6 @@
           "DamageDice": "1d0+75"
         }
       ],
-      "Skills": [],
       "Gold": 740,
       "Experience": 200000,
       "DefaultPosition": "Standing",
@@ -5794,7 +5774,6 @@
         "Light"
       ],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Female",
       "ActionScript": null,
@@ -5868,7 +5847,6 @@
           "DamageDice": "1d0+90"
         }
       ],
-      "Skills": [],
       "Gold": 1000,
       "Experience": 310000,
       "DefaultPosition": "Standing",

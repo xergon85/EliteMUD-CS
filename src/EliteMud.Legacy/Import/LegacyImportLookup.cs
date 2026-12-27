@@ -263,7 +263,18 @@ internal static class LegacyImportLookup
         _ => $"Class_{value}"
     };
 
-    public static string SkillLabel(int value) => $"Skill_{value}";
+    /// <summary>
+    /// The skill with that number by the name of its file in content/rules/skills, or null for a number legacy has no
+    /// skill for. Two have another name in the game than in legacy's list, which a mob's resistances still use
+    /// (<see cref="ResistTypeName"/>).
+    /// </summary>
+    public static string? SkillFromIndex(int value) => value switch
+    {
+        317 => "dual-wield",
+        328 => "parry",
+        >= 300 and <= 387 => SkillNames[value - 300].Replace(".", "").Replace(' ', '-'),
+        _ => null
+    };
 
     /// <summary>
     /// The name of a type in a mob's resistance list (legacy spells.h): a spell or skill by its legacy name in

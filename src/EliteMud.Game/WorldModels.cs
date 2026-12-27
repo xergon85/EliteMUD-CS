@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace EliteMud.Game;
 
 public enum Direction
@@ -182,6 +184,9 @@ public abstract record ResistPercent
     public sealed record TimesLevel(int Times) : ResistPercent;
 }
 
+/// <param name="Skills">
+/// What each mob of it knows when it enters the world, its class's skills and its own (<see cref="MobClass.KnownBy"/>)
+/// </param>
 /// <param name="HitDice">What each mob of it rolls its own hit points with; a plain number is the same for all</param>
 /// <param name="Attacks">What its file gives it to attack with; empty when its level and race decide</param>
 public sealed record MobDefinition(
@@ -195,7 +200,7 @@ public sealed record MobDefinition(
     string Class,
     IReadOnlyList<string> Flags,
     StatBlock Stats,
-    IReadOnlyList<string> Skills,
+    IReadOnlyList<KnownAbility> Skills,
     int ArmorClass,
     HitDice HitDice,
     int Alignment,
@@ -206,6 +211,42 @@ public sealed record MobDefinition(
     MobSaves? Saves = null,
     IReadOnlyList<MobResist>? Resists = null)
 {
+    /// <summary>
+    /// A mob that knows no skill, written with an empty list of texts as before the skills had a type of their own. The
+    /// other constructor is chosen for <c>[]</c>.
+    /// </summary>
+    /// <exception cref="ArgumentException">If there is a text in the list: it can't say how well the skill is known</exception>
+    [OverloadResolutionPriority(-1)]
+    public MobDefinition(
+        int Id,
+        string Name,
+        string ShortDescription,
+        string LongDescription,
+        string Description,
+        int Level,
+        string Race,
+        string Class,
+        IReadOnlyList<string> Flags,
+        StatBlock Stats,
+        IReadOnlyList<string> Skills,
+        int ArmorClass,
+        HitDice HitDice,
+        int Alignment,
+        IReadOnlyList<MobAttack> Attacks,
+        MobCombat? Combat,
+        int? Hometown = null,
+        int Experience = 0,
+        MobSaves? Saves = null,
+        IReadOnlyList<MobResist>? Resists = null)
+        : this(
+            Id, Name, ShortDescription, LongDescription, Description, Level, Race, Class, Flags, Stats,
+            Skills.Count == 0
+                ? Array.Empty<KnownAbility>()
+                : throw new ArgumentException("A mob's skills are known abilities, not texts.", nameof(Skills)),
+            ArmorClass, HitDice, Alignment, Attacks, Combat, Hometown, Experience, Saves, Resists)
+    {
+    }
+
     public IReadOnlyList<MobResist> Resists { get; init; } = Resists ?? Array.Empty<MobResist>();
 
     // Clean string properties on construction

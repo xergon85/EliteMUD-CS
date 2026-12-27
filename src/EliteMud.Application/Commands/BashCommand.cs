@@ -25,13 +25,6 @@ public sealed class BashCommand(
     {
         var actor = context.Actor;
 
-        // Mobs have no skills yet (#72)
-        if (actor is MobInstance)
-        {
-            context.Reply("You don't know how to bash!");
-            return;
-        }
-
         // Legacy asks for the shield before it looks for anyone
         if (bash.WhyNot(actor) is { } reason)
         {

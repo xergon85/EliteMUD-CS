@@ -9,6 +9,8 @@ content/
     rooms.json
   mobs/
     mobs.json
+  mob-classes/
+    <id>.json          one file per mob class
   objects/
     objects.json
   zones/
@@ -133,7 +135,7 @@ content/
           "damageDice": "1d1+1"
         }
       ],
-      "skills": [],
+      "skills": { "dual-wield": 90, "parry": 0 },
       "saves": { "magic": 30, "magicResistance": 50 },
       "resists": [
         { "type": "CharmPerson", "percent": 100 },
@@ -177,18 +179,19 @@ content/
   - **a blow**, by the same names as [a weapon's damage type](#a-weapons-damage-type-detailsweapondamagetype):
     `{ "type": "bite", "chance": 100, "damageDice": "6d20+30" }`. The name gives the word everyone reads, with a weapon in
     the mob's hand too. The dice are its damage, on top of its strength, `combat.damroll` and its weapon's dice;
-  - **a skill**, `Attack_300` to `Attack_399`, by its legacy number (`Attack_372` is circle around). The mob uses it if it
-    knows it and can right now, and gives its first blow otherwise. No mob knows a skill yet
-    ([#72](https://github.com/xergon85/EliteMUD-CS/issues/72));
+  - **a skill**, by the `slug` of its file in `content/rules/skills`, in a field of its own, since some skills have the
+    same name as a blow: `{ "skill": "circle-around", "chance": 20 }`. It has no `damageType` and no `damageDice`. The mob
+    uses it if it knows it (see [What a mob knows](#what-a-mob-knows-skills)) and can right now, and gives its first blow
+    otherwise, as it does for a skill the game doesn't have yet;
   - **a spell**, `Attack_1` to `Attack_299`. No mob casts one yet, so it gives its first blow. `damageType` and
     `damageDice` stay as legacy wrote them; its dice are other numbers, and nothing checks them.
 - A mob without `attacks`, or with no blow among them, has one blow from its level and its race: `Catbeast`, `Hound`,
   `Bird`, `Mount`, `MountFly` and `Flybeast` `bite`, `Bearbeast` `claw`, `Giant` `crush`, `Dragon` `whip`, `Insect`
   `sting`, and all others `hit`.
 - A mistake in a line is an error at its field, such as `zones/zone_030_Test.json, mob 3098 (a troll), Attacks[1].Type`:
-  a name that is none of these, a number, `null` or no `type` (`Unknown mob attack`, with the closest name when one is
-  near), or a `chance` or a blow's `damageDice` that can't be read (`Malformed mob attack`). That line is left out, and
-  the rest of the mob and its zone load.
+  a name that is none of these, a number, `null`, a skill as `Attack_372`, or neither `type` nor `skill`
+  (`Unknown mob attack`, with the closest name when one is near), or both of them, or a `chance` or a blow's `damageDice`
+  that can't be read (`Malformed mob attack`). That line is left out, and the rest of the mob and its zone load.
 - `resources.hitDice` is dice in quotes (`"60d10+10"`, `"2d6"`, `"3d8-4"`), or a whole number, with or without quotes
   (`5000` or `"5000"`), for a mob that always has the same. Each mob rolls its own hit points when it enters the world,
   at least 1. Anything else, such as an empty text, `null`, `-5`, `5.5` or `1e3`, is an error at the field, and the mob
@@ -206,6 +209,47 @@ content/
   - a legacy number with no name, as that number (`"614"`).
 - `resistances` (string list) was written before `saves` and `resists`. It is ignored, with a warning when it isn't
   empty.
+
+### What a mob knows (`skills`)
+**A mob knows the skills of its class, and its own go before them, one skill at a time**
+([a mob knows the skills of its class and its own](intents/54-mob-skills.md)). Each mob gets them when it enters the
+world.
+
+- `skills` (optional) is what is special about the mob: `{ "dual-wield": 90, "parry": 0 }`. The name is the `slug` of the
+  skill's file in `content/rules/skills`, written exactly. The percent is 0 to 100, or `"Level"`, `"Level2"` or
+  `"Level3"`: the mob's level once, twice or three times, at most 100. A written `0` says that the mob doesn't know a skill
+  its class has. Leave the field out when the class says it all.
+- `class` names the mob class. `MagicUser` is the class `magic-user`; upper and lower case and the hyphen don't matter. A
+  mob without a class is `normal`. So is one whose class isn't there, with a warning (`Unknown mob class`).
+- Mobs dodge if they know `dodge`, and parry if they know `parry` and wear a shield. A mob that draws `kick` or `bash` in
+  its `attacks` uses it if it knows it, and bash takes a shield. It attacks once a round, however many attacks it knows. The
+  other skills do nothing yet. They can be written all the same, and work the day the game has them.
+
+**File:** `content/mob-classes/<id>.json`
+```json
+{
+  "version": 1,
+  "id": "thief",
+  "name": "Thief",
+  "skills": {
+    "second-attack": "Level",
+    "circle-around": "Level",
+    "scout": 95,
+    "track": 95
+  }
+}
+```
+
+- `id` is the file's name. `skills` is read just as a mob's own.
+- `normal`, `magic-user`, `cleric`, `thief` and `warrior` must be there. One that is missing or can't be read is an error
+  (`Broken mob class`), and its mobs get the skills of `normal`. Two files for one class, such
+  as `magic-user.json` and `magicuser.json`, are an error too, and neither is used. Another class is a new file, with
+  nothing to change in the code.
+- A mistake in `skills`, a class's or a mob's, is an error at the skill, such as
+  `zones/zone_030_Test.json, mob 3098 (a troll), Skills.doge` or
+  `mob-classes/warrior.json, class warrior (Warrior), skills.doge`: a name that is no skill (`Unknown mob skill`, with the
+  closest name when one is near), or another percent, such as `101`, `"90"` or `null` (`Malformed mob skill`). Only that
+  skill is left out. `skills` that isn't an object is one error, and counts as not written.
 
 ## Objects
 **File:** `content/objects/objects.json`
@@ -277,8 +321,8 @@ can be used here at once.
   a `hit`, and the rest of the item and its zone load as usual.
 - Only the legacy import knows the numbers. It writes the name, and a line in its log for a number not in the table. An
   item's raw `values` keep the number.
-- A mob's blow has the same names, in its `type`. The `damageType` beside a mob's skill or spell is something else:
-  legacy's number for how it hurts. A blow has none.
+- A mob's blow has the same names, in its `type`. The `damageType` beside a mob's spell is something else: legacy's number
+  for how it hurts. A blow and a skill have none.
 
 ### Bonuses (`modifiers`)
 What an item adds to a stat while it is worn. Each entry names a stat by its key and gives the amount:
@@ -377,7 +421,7 @@ The server checks the loaded world at startup and prints a summary (warning mode
 `dotnet run --project src/EliteMud.Server -- --validate` prints every finding and exits with the number of errors.
 It reports broken references (exits, door keys, every reset type, portals), door keys nothing creates, zones that
 can't be reached from the Temple, item bonuses that can't be bound to a stat, weapons without a known damage type (see
-Objects), and hit dice that can't be read (see Mobs). Findings that were looked at and accepted go in
+Objects), and hit dice, attacks, skills and mob classes that can't be read (see Mobs). Findings that were looked at and accepted go in
 `accepted-findings.json`, each with a reason; an entry matches by category plus text in the location and message. An entry that matches nothing is
 reported. A test fails on any open error or warning.
 

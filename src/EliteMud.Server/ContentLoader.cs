@@ -118,12 +118,13 @@ internal static partial class ContentLoader
     }
 
     /// <summary>
-    /// The mobs of content/mobs/mobs.json, and what reading their hit dice (<see cref="ReadNumbers"/>) and attacks
-    /// (<see cref="ReadAttacks"/>) found.
+    /// The mobs of content/mobs/mobs.json, and what reading their hit dice (<see cref="ReadNumbers"/>), attacks
+    /// (<see cref="ReadAttacks"/>) and skills (<see cref="ReadKnown"/>) found.
     /// </summary>
     /// <param name="byLevel">What a mob is that its file doesn't say: by this content's rules unless given</param>
+    /// <param name="mobSkills">What mobs can know: this content's skills and mob classes unless given</param>
     public static (IReadOnlyList<MobDefinition> Mobs, IReadOnlyList<ContentFinding> Findings) LoadMobs(
-        string contentRoot, MobByLevel? byLevel = null)
+        string contentRoot, MobByLevel? byLevel = null, MobSkillContent? mobSkills = null)
     {
         var mobsPath = Path.Combine(contentRoot, "mobs", "mobs.json");
         if (!File.Exists(mobsPath))
@@ -149,6 +150,7 @@ internal static partial class ContentLoader
         }
 
         byLevel ??= MobsByLevel(contentRoot);
+        mobSkills ??= MobSkills(contentRoot);
         var source = SourceName(mobsPath);
         var findings = new List<ContentFinding>();
         var mobs = new List<MobDefinition>();
@@ -166,11 +168,11 @@ internal static partial class ContentLoader
                 mob.Class ?? string.Empty,
                 mob.Flags ?? new List<string>(),
                 numbers.Stats,
-                mob.Skills ?? new List<string>(),
+                ReadKnown(mob, source, mobSkills, findings),
                 numbers.ArmorClass,
                 numbers.HitDice,
                 mob.Alignment,
-                ReadAttacks(mob, source, findings),
+                ReadAttacks(mob, source, mobSkills.Names, findings),
                 CombatOf(mob, numbers),
                 Experience: numbers.Experience,
                 Saves: ParseSaves(mob, Log),
@@ -327,18 +329,21 @@ internal static partial class ContentLoader
 
     /// <summary>
     /// The active zone files, and content/objects/objects.json for objects no zone has. Findings are what reading the
-    /// mobs' hit dice (<see cref="ReadNumbers"/>) and attacks (<see cref="ReadAttacks"/>), and binding the objects'
-    /// bonuses (<see cref="ReadModifiers"/>) and damage types (<see cref="ReadDetails"/>) found, for the mobs and objects
-    /// kept.
+    /// mobs' hit dice (<see cref="ReadNumbers"/>), attacks (<see cref="ReadAttacks"/>) and skills
+    /// (<see cref="ReadKnown"/>), and binding the objects' bonuses (<see cref="ReadModifiers"/>) and damage types
+    /// (<see cref="ReadDetails"/>) found, for the mobs and objects kept.
     /// </summary>
     /// <param name="stats">The stats objects' bonuses can name: the game's catalog unless given</param>
     /// <param name="byLevel">
     /// What a mob is that its file doesn't say: by the rules of the content folder beside the zones unless given
     /// </param>
+    /// <param name="mobSkills">
+    /// What mobs can know: the skills and mob classes of the content folder beside the zones unless given
+    /// </param>
     public static (WorldDefinition? World, IReadOnlyList<MobDefinition> Mobs, IReadOnlyList<ObjectDefinition> Objects,
         IReadOnlyList<ZoneDefinition> Zones, IReadOnlyList<ContentFinding> Findings) LoadFromZoneFiles(
             string zonesDirectory, ILogger? log = null, IReadOnlyList<StatInfo>? stats = null,
-            MobByLevel? byLevel = null)
+            MobByLevel? byLevel = null, MobSkillContent? mobSkills = null)
     {
         log ??= Log;
         var binder = new ItemModifierBinder(stats ?? StatCatalog.All);
@@ -359,6 +364,7 @@ internal static partial class ContentLoader
 
         var contentRoot = Path.Combine(zonesDirectory, "..", "content");
         byLevel ??= MobsByLevel(contentRoot);
+        mobSkills ??= MobSkills(contentRoot);
         var allRooms = new Dictionary<int, RoomDefinition>();
         var allMobs = new Dictionary<int, MobDefinition>();
         var mobFindings = new Dictionary<int, List<ContentFinding>>();
@@ -427,7 +433,7 @@ internal static partial class ContentLoader
                     foreach (var mob in zoneData.Mobs)
                     {
                         var findings = new List<ContentFinding>();
-                        var mobDef = ParseMobDefinition(mob, source, byLevel, findings, log);
+                        var mobDef = ParseMobDefinition(mob, source, byLevel, mobSkills, findings, log);
                         if (mobDef is not null)
                         {
                             allMobs[mobDef.Id] = mobDef;
@@ -534,7 +540,8 @@ internal static partial class ContentLoader
     }
 
     private static MobDefinition? ParseMobDefinition(
-        MobContent mob, string source, MobByLevel byLevel, List<ContentFinding> findings, ILogger log)
+        MobContent mob, string source, MobByLevel byLevel, MobSkillContent mobSkills, List<ContentFinding> findings,
+        ILogger log)
     {
         if (string.IsNullOrWhiteSpace(mob.Name))
         {
@@ -553,11 +560,11 @@ internal static partial class ContentLoader
             mob.Class ?? "Unknown",
             mob.Flags ?? new List<string>(),
             numbers.Stats,
-            mob.Skills ?? new List<string>(),
+            ReadKnown(mob, source, mobSkills, findings),
             numbers.ArmorClass,
             numbers.HitDice,
             mob.Alignment, // Alignment from JSON (defaults to 0 if not set)
-            ReadAttacks(mob, source, findings),
+            ReadAttacks(mob, source, mobSkills.Names, findings),
             CombatOf(mob, numbers),
             Experience: numbers.Experience,
             Saves: ParseSaves(mob, log),
@@ -900,7 +907,7 @@ internal static partial class ContentLoader
         public List<string>? Resistances { get; set; }
         public SavesContent? Saves { get; set; }
         public List<ResistContent>? Resists { get; set; }
-        public List<string>? Skills { get; set; }
+        public JsonElement Skills { get; set; } // as written, so a wrong one is a finding (ReadKnown)
         public ResourcesContent? Resources { get; set; }
         public int Alignment { get; set; }
         public CombatContent? Combat { get; set; }

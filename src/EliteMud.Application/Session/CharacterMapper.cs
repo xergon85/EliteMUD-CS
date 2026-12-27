@@ -96,16 +96,7 @@ public static class CharacterMapper
         var saved = new SavedJson(character, log);
 
         // Whether or not the content defines the ability; whether it can be used is the game's to say
-        foreach (var row in character.Abilities)
-        {
-            var ability = AbilityOf(row);
-            player.SetProficiency(ability, row.Proficiency);
-            if (row.ImprovedAt is { } time)
-            {
-                // SQLite gives it back without saying that it is UTC
-                player.Abilities.SetImprovedAt(ability, DateTime.SpecifyKind(time, DateTimeKind.Utc));
-            }
-        }
+        player.Abilities.Load(character.Abilities.Select(KnownFrom));
 
         // Only affects that haven't worn off yet (0 hours is the last) and that the game can use now
         SavedAffects.Load(character.Affects, affectDefinitions, saved.Warn).ForEach(player.AddAffect);
@@ -264,6 +255,12 @@ public static class CharacterMapper
             });
         }
     }
+
+    /// <summary>What a row says is known. SQLite gives the time back without saying that it is UTC.</summary>
+    private static KnownAbility KnownFrom(CharacterAbility row) => new(
+        AbilityOf(row),
+        row.Proficiency,
+        row.ImprovedAt is { } time ? DateTime.SpecifyKind(time, DateTimeKind.Utc) : null);
 
     /// <summary>The skill or spell a row is about. The database refuses any other kind.</summary>
     private static AbilityId AbilityOf(CharacterAbility row)

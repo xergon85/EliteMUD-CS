@@ -651,7 +651,6 @@
           "DamageDice": "100d100+99"
         }
       ],
-      "Skills": [],
       "Gold": 50000,
       "Experience": 10,
       "DefaultPosition": "Standing",
@@ -695,7 +694,6 @@
           "DamageDice": "100d100+99"
         }
       ],
-      "Skills": [],
       "Gold": 50000,
       "Experience": 10,
       "DefaultPosition": "Standing",
@@ -739,7 +737,6 @@
           "DamageDice": "100d100+99"
         }
       ],
-      "Skills": [],
       "Gold": 50000,
       "Experience": 10,
       "DefaultPosition": "Standing",

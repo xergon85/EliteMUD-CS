@@ -4501,7 +4501,6 @@
         "Infrared"
       ],
       "Alignment": 250,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%%10 emote sizes you up and decides you are not a threat.; \n%10 emote absently rubs the scar over his eye.;\n%10 emote glances at you and takes a firm grip on his sword.",
@@ -4526,7 +4525,6 @@
         "Infrared"
       ],
       "Alignment": 350,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%%10 emote snaps to attention.;\n%10 emote salutes.;\n%10 emote stamps on an unfortunate crab.",
@@ -4552,7 +4550,6 @@
         "Infrared"
       ],
       "Alignment": 250,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%%10 emote flicks a small hermit crab off one of the ornaments.;\n%10 emote brushes sand from a figurine.;\n%10 emote picks up some rubbish.",
@@ -4578,7 +4575,6 @@
         "Dodge"
       ],
       "Alignment": -150,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": null,
@@ -4604,7 +4600,6 @@
         "Dodge"
       ],
       "Alignment": -250,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": null,
@@ -4630,7 +4625,6 @@
         "Berzerk"
       ],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": null,
@@ -4687,7 +4681,6 @@
           "DamageDice": "2d0+50"
         }
       ],
-      "Skills": [],
       "Gold": 2500,
       "Experience": 300000,
       "DefaultPosition": "Standing",
@@ -4714,7 +4707,6 @@
         "Infrared"
       ],
       "Alignment": 350,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%%10 emote gurgles.;\n%10 emote giggles.;\n%10 emote sucks his thumb.",
@@ -4741,7 +4733,6 @@
         "Infrared"
       ],
       "Alignment": 500,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": null,
@@ -4768,7 +4759,6 @@
         "Infrared"
       ],
       "Alignment": 600,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Female",
       "ActionScript": null,
@@ -4795,7 +4785,6 @@
         "Infrared"
       ],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%%10 emote licks your hand.;\n%10 emote bounds around the room excitedly.",
@@ -4824,7 +4813,6 @@
         "Regeneration"
       ],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": null,
@@ -4866,7 +4854,6 @@
           "DamageDice": "1d22+23"
         }
       ],
-      "Skills": [],
       "Resists": [
         {
           "Type": "Summon",
@@ -4906,7 +4893,6 @@
         "Infrared"
       ],
       "Alignment": -400,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%%10 emote sighs.;\n%10 emote counts the marks on the wall.;\n%10 emote yawns.",
@@ -4930,7 +4916,6 @@
         "Infrared"
       ],
       "Alignment": -300,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%%10 emote paces up and down.;\n%10 emote mumbles.",
@@ -4954,7 +4939,6 @@
         "Fly"
       ],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Neutral",
       "ActionScript": "%%10 emote flits towards the north.;\n%10 emote flits towards the east.;\n%10 emote flits towards the south.;\n%10 emote flits towards the west.",
@@ -4978,7 +4962,6 @@
         "Infrared"
       ],
       "Alignment": 400,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%%5 emote whistles a happy tune.;\n%5 emote sneezes, sending up a small stream of bubbles.",
@@ -5002,7 +4985,6 @@
         "Infrared"
       ],
       "Alignment": 350,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%%5 emote flexes his fingers.;\n%5 emote whistles softly to himself.",
@@ -5026,7 +5008,6 @@
         "Infrared"
       ],
       "Alignment": 450,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Female",
       "ActionScript": "%%5 emote hops and skips excitedly.;\n%5 emote giggles merrily.;\n%5 emote bounces joyfully around.",
@@ -5079,7 +5060,6 @@
           "DamageDice": "2d0+90"
         }
       ],
-      "Skills": [],
       "Gold": 2500,
       "Experience": 140000,
       "DefaultPosition": "Standing",
@@ -5123,7 +5103,6 @@
           "DamageDice": "50d50+100"
         }
       ],
-      "Skills": [],
       "Saves": {
         "MagicResistance": 100
       },
@@ -5153,7 +5132,6 @@
         "Infrared"
       ],
       "Alignment": 360,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": null,
@@ -5202,7 +5180,6 @@
           "DamageDice": "1d0+95"
         }
       ],
-      "Skills": [],
       "Saves": {
         "MagicResistance": 20
       },
@@ -5234,7 +5211,6 @@
         "BreathWater"
       ],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": null,
@@ -5259,7 +5235,6 @@
         "Infrared"
       ],
       "Alignment": 100,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": null,
@@ -5285,7 +5260,6 @@
         "BreathWater"
       ],
       "Alignment": -100,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": null,
@@ -5311,7 +5285,6 @@
         "BreathWater"
       ],
       "Alignment": 400,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Female",
       "ActionScript": null,
@@ -5337,7 +5310,6 @@
         "BreathWater"
       ],
       "Alignment": 600,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": null,
@@ -5363,7 +5335,6 @@
         "BreathWater"
       ],
       "Alignment": 300,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Female",
       "ActionScript": null,
@@ -5388,7 +5359,6 @@
         "BreathWater"
       ],
       "Alignment": 300,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Female",
       "ActionScript": null,
@@ -5413,7 +5383,6 @@
         "BreathWater"
       ],
       "Alignment": -100,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": null,
@@ -5438,7 +5407,6 @@
         "BreathWater"
       ],
       "Alignment": -300,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": null,
@@ -5464,7 +5432,6 @@
         "BreathWater"
       ],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Neutral",
       "ActionScript": null,
@@ -5490,7 +5457,6 @@
         "BreathWater"
       ],
       "Alignment": -400,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": null,
@@ -5515,7 +5481,6 @@
         "BreathWater"
       ],
       "Alignment": -500,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Neutral",
       "ActionScript": "%%5 emote swirls towards you on a current of water, choking you!.;\n%5 emote wraps itself around you.",
@@ -5540,7 +5505,6 @@
         "BreathWater"
       ],
       "Alignment": 200,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Female",
       "ActionScript": null,
@@ -5564,7 +5528,6 @@
         "BreathWater"
       ],
       "Alignment": 300,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": null,
@@ -5589,7 +5552,6 @@
         "BreathWater"
       ],
       "Alignment": 200,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": null,
@@ -5613,7 +5575,6 @@
         "Infrared"
       ],
       "Alignment": 400,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Female",
       "ActionScript": null,

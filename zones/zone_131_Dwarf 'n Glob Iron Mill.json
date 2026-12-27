@@ -9529,7 +9529,6 @@
           "DamageDice": "1d4+0"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 25,
       "DefaultPosition": "Standing",
@@ -9567,7 +9566,6 @@
           "DamageDice": "1d1+1"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 0,
       "DefaultPosition": "Standing",
@@ -9633,10 +9631,10 @@
           "DamageDice": "2d0+90"
         }
       ],
-      "Skills": [
-        "Skill_324:100",
-        "Skill_365:100"
-      ],
+      "Skills": {
+        "bash": 100,
+        "extra-damage": 100
+      },
       "Saves": {
         "MagicResistance": 25
       },
@@ -9758,13 +9756,13 @@
           "DamageDice": "1d0+75"
         }
       ],
-      "Skills": [
-        "Skill_317:100",
-        "Skill_365:100",
-        "Skill_329:100",
-        "Skill_339:100",
-        "Skill_373:100"
-      ],
+      "Skills": {
+        "dual-wield": 100,
+        "extra-damage": 100,
+        "berzerk": 100,
+        "blindfight": 100,
+        "pugilism": 100
+      },
       "Saves": {
         "MagicResistance": 50
       },
@@ -9870,10 +9868,10 @@
           "DamageDice": "2d0+90"
         }
       ],
-      "Skills": [
-        "Skill_373:100",
-        "Skill_318:100"
-      ],
+      "Skills": {
+        "pugilism": 100,
+        "dodge": 100
+      },
       "Saves": {
         "Poison": 75
       },
@@ -9966,12 +9964,12 @@
           "DamageDice": "1d0+90"
         }
       ],
-      "Skills": [
-        "Skill_324:100",
-        "Skill_373:100",
-        "Skill_329:100",
-        "Skill_330:100"
-      ],
+      "Skills": {
+        "bash": 100,
+        "pugilism": 100,
+        "berzerk": 100,
+        "two-handed-weapon": 100
+      },
       "Resists": [
         {
           "Type": "Bash",
@@ -10047,11 +10045,11 @@
           "DamageDice": "2d0+70"
         }
       ],
-      "Skills": [
-        "Skill_318:50",
-        "Skill_338:50",
-        "Skill_358:100"
-      ],
+      "Skills": {
+        "dodge": 50,
+        "tumble": 50,
+        "escape": 100
+      },
       "Gold": 0,
       "Experience": 855555,
       "DefaultPosition": "Standing",
@@ -10106,10 +10104,8 @@
           "DamageDice": "1d53+1"
         },
         {
-          "Type": "Attack_324",
-          "DamageType": 0,
-          "Chance": 5,
-          "DamageDice": "0d0+0"
+          "Skill": "bash",
+          "Chance": 5
         },
         {
           "Type": "Attack_4",
@@ -10130,12 +10126,12 @@
           "DamageDice": "1d0+90"
         }
       ],
-      "Skills": [
-        "Skill_338:100",
-        "Skill_324:100",
-        "Skill_321:100",
-        "Skill_373:100"
-      ],
+      "Skills": {
+        "tumble": 100,
+        "bash": 100,
+        "martial-arts": 100,
+        "pugilism": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -10236,12 +10232,12 @@
           "DamageDice": "2d0+80"
         }
       ],
-      "Skills": [
-        "Skill_358:100",
-        "Skill_318:100",
-        "Skill_331:100",
-        "Skill_365:100"
-      ],
+      "Skills": {
+        "escape": 100,
+        "dodge": 100,
+        "poison-blade": 100,
+        "extra-damage": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -10305,10 +10301,8 @@
           "DamageDice": "1d53+34"
         },
         {
-          "Type": "Attack_345",
-          "DamageType": 0,
-          "Chance": 20,
-          "DamageDice": "0d0+0"
+          "Skill": "disarm-foe",
+          "Chance": 20
         },
         {
           "Type": "Attack_104",
@@ -10353,9 +10347,9 @@
           "DamageDice": "1d0+2"
         }
       ],
-      "Skills": [
-        "Skill_345:76"
-      ],
+      "Skills": {
+        "disarm-foe": 76
+      },
       "Saves": {
         "MagicResistance": 25
       },
@@ -10422,14 +10416,14 @@
           "DamageDice": "1d91+12"
         }
       ],
-      "Skills": [
-        "Skill_319:100",
-        "Skill_317:100",
-        "Skill_322:100",
-        "Skill_324:100",
-        "Skill_365:100",
-        "Skill_339:80"
-      ],
+      "Skills": {
+        "throw": 100,
+        "dual-wield": 100,
+        "critical-hit": 100,
+        "bash": 100,
+        "extra-damage": 100,
+        "blindfight": 80
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -10499,12 +10493,12 @@
           "DamageDice": "1d0+100"
         }
       ],
-      "Skills": [
-        "Skill_319:100",
-        "Skill_317:100",
-        "Skill_324:100",
-        "Skill_365:100"
-      ],
+      "Skills": {
+        "throw": 100,
+        "dual-wield": 100,
+        "bash": 100,
+        "extra-damage": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -10594,9 +10588,9 @@
           "DamageDice": "2d0+90"
         }
       ],
-      "Skills": [
-        "Skill_330:100"
-      ],
+      "Skills": {
+        "two-handed-weapon": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -10690,11 +10684,11 @@
           "DamageDice": "1d0+100"
         }
       ],
-      "Skills": [
-        "Skill_317:100",
-        "Skill_338:100",
-        "Skill_365:100"
-      ],
+      "Skills": {
+        "dual-wield": 100,
+        "tumble": 100,
+        "extra-damage": 100
+      },
       "Saves": {
         "Physical": 100,
         "Mental": 100,
@@ -10773,12 +10767,12 @@
           "DamageDice": "2d0+90"
         }
       ],
-      "Skills": [
-        "Skill_328:100",
-        "Skill_330:100",
-        "Skill_373:100",
-        "Skill_358:100"
-      ],
+      "Skills": {
+        "parry": 100,
+        "two-handed-weapon": 100,
+        "pugilism": 100,
+        "escape": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -10846,10 +10840,8 @@
           "DamageDice": "1d51+52"
         },
         {
-          "Type": "Attack_345",
-          "DamageType": 0,
-          "Chance": 30,
-          "DamageDice": "0d0+0"
+          "Skill": "disarm-foe",
+          "Chance": 30
         },
         {
           "Type": "Attack_28",
@@ -10858,16 +10850,16 @@
           "DamageDice": "2d0+100"
         }
       ],
-      "Skills": [
-        "Skill_300:100",
-        "Skill_301:100",
-        "Skill_302:100",
-        "Skill_303:100",
-        "Skill_375:50",
-        "Skill_317:100",
-        "Skill_345:100",
-        "Skill_330:100"
-      ],
+      "Skills": {
+        "stab": 100,
+        "bludgeon": 100,
+        "slash": 100,
+        "chop": 100,
+        "pierce": 50,
+        "dual-wield": 100,
+        "disarm-foe": 100,
+        "two-handed-weapon": 100
+      },
       "Resists": [
         {
           "Type": "Bash",
@@ -10971,14 +10963,14 @@
           "DamageDice": "1d0+90"
         }
       ],
-      "Skills": [
-        "Skill_317:100",
-        "Skill_318:100",
-        "Skill_324:100",
-        "Skill_330:100",
-        "Skill_365:100",
-        "Skill_345:100"
-      ],
+      "Skills": {
+        "dual-wield": 100,
+        "dodge": 100,
+        "bash": 100,
+        "two-handed-weapon": 100,
+        "extra-damage": 100,
+        "disarm-foe": 100
+      },
       "Saves": {
         "MagicResistance": 60
       },
@@ -11050,10 +11042,10 @@
           "DamageDice": "1d48+49"
         }
       ],
-      "Skills": [
-        "Skill_318:100",
-        "Skill_339:100"
-      ],
+      "Skills": {
+        "dodge": 100,
+        "blindfight": 100
+      },
       "Gold": 9409,
       "Experience": 1110061,
       "DefaultPosition": "Standing",
@@ -11105,7 +11097,6 @@
           "DamageDice": "1d0+90"
         }
       ],
-      "Skills": [],
       "Saves": {
         "MagicResistance": 95
       },
@@ -11188,12 +11179,12 @@
           "DamageDice": "2d0+90"
         }
       ],
-      "Skills": [
-        "Skill_375:50",
-        "Skill_329:100",
-        "Skill_330:100",
-        "Skill_363:100"
-      ],
+      "Skills": {
+        "pierce": 50,
+        "berzerk": 100,
+        "two-handed-weapon": 100,
+        "unfair-fight": 100
+      },
       "Resists": [
         {
           "Type": "Bash",
@@ -11287,12 +11278,12 @@
           "DamageDice": "2d0+90"
         }
       ],
-      "Skills": [
-        "Skill_318:100",
-        "Skill_328:100",
-        "Skill_338:100",
-        "Skill_345:75"
-      ],
+      "Skills": {
+        "dodge": 100,
+        "parry": 100,
+        "tumble": 100,
+        "disarm-foe": 75
+      },
       "Gold": 609,
       "Experience": 1264521,
       "DefaultPosition": "Standing",
@@ -11343,11 +11334,11 @@
           "DamageDice": "2d0+90"
         }
       ],
-      "Skills": [
-        "Skill_330:100",
-        "Skill_339:100",
-        "Skill_358:100"
-      ],
+      "Skills": {
+        "two-handed-weapon": 100,
+        "blindfight": 100,
+        "escape": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -11416,11 +11407,11 @@
           "DamageDice": "2d0+90"
         }
       ],
-      "Skills": [
-        "Skill_319:100",
-        "Skill_318:100",
-        "Skill_317:100"
-      ],
+      "Skills": {
+        "throw": 100,
+        "dodge": 100,
+        "dual-wield": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -11483,11 +11474,11 @@
           "DamageDice": "1d51+52"
         }
       ],
-      "Skills": [
-        "Skill_330:100",
-        "Skill_339:100",
-        "Skill_358:100"
-      ],
+      "Skills": {
+        "two-handed-weapon": 100,
+        "blindfight": 100,
+        "escape": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -11562,11 +11553,11 @@
           "DamageDice": "2d0+90"
         }
       ],
-      "Skills": [
-        "Skill_330:100",
-        "Skill_339:100",
-        "Skill_358:100"
-      ],
+      "Skills": {
+        "two-handed-weapon": 100,
+        "blindfight": 100,
+        "escape": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -11641,9 +11632,9 @@
           "DamageDice": "1d0+90"
         }
       ],
-      "Skills": [
-        "Skill_331:100"
-      ],
+      "Skills": {
+        "poison-blade": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -11730,12 +11721,12 @@
           "DamageDice": "1d50+5"
         }
       ],
-      "Skills": [
-        "Skill_318:0",
-        "Skill_328:0",
-        "Skill_338:0",
-        "Skill_358:0"
-      ],
+      "Skills": {
+        "dodge": 0,
+        "parry": 0,
+        "tumble": 0,
+        "escape": 0
+      },
       "Gold": 0,
       "Experience": 584545,
       "DefaultPosition": "Standing",
@@ -11781,10 +11772,10 @@
           "DamageDice": "1d53+54"
         }
       ],
-      "Skills": [
-        "Skill_321:100",
-        "Skill_329:100"
-      ],
+      "Skills": {
+        "martial-arts": 100,
+        "berzerk": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -11872,11 +11863,11 @@
           "DamageDice": "2d0+60"
         }
       ],
-      "Skills": [
-        "Skill_317:100",
-        "Skill_339:100",
-        "Skill_331:100"
-      ],
+      "Skills": {
+        "dual-wield": 100,
+        "blindfight": 100,
+        "poison-blade": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -11960,10 +11951,8 @@
           "DamageDice": "1d54+55"
         },
         {
-          "Type": "Attack_345",
-          "DamageType": 0,
-          "Chance": 5,
-          "DamageDice": "0d0+0"
+          "Skill": "disarm-foe",
+          "Chance": 5
         },
         {
           "Type": "Attack_4",
@@ -11996,11 +11985,11 @@
           "DamageDice": "1d0+100"
         }
       ],
-      "Skills": [
-        "Skill_318:100",
-        "Skill_331:100",
-        "Skill_345:100"
-      ],
+      "Skills": {
+        "dodge": 100,
+        "poison-blade": 100,
+        "disarm-foe": 100
+      },
       "Saves": {
         "MagicResistance": 40
       },
@@ -12079,11 +12068,11 @@
           "DamageDice": "1d0+90"
         }
       ],
-      "Skills": [
-        "Skill_365:100",
-        "Skill_321:100",
-        "Skill_363:100"
-      ],
+      "Skills": {
+        "extra-damage": 100,
+        "martial-arts": 100,
+        "unfair-fight": 100
+      },
       "Gold": 31449,
       "Experience": 1380405,
       "DefaultPosition": "Standing",
@@ -12158,12 +12147,12 @@
           "DamageDice": "1d0+90"
         }
       ],
-      "Skills": [
-        "Skill_318:100",
-        "Skill_331:100",
-        "Skill_345:100",
-        "Skill_328:100"
-      ],
+      "Skills": {
+        "dodge": 100,
+        "poison-blade": 100,
+        "disarm-foe": 100,
+        "parry": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -12252,11 +12241,11 @@
           "DamageDice": "1d0+90"
         }
       ],
-      "Skills": [
-        "Skill_338:100",
-        "Skill_365:100",
-        "Skill_358:100"
-      ],
+      "Skills": {
+        "tumble": 100,
+        "extra-damage": 100,
+        "escape": 100
+      },
       "Saves": {
         "MagicResistance": 65
       },
@@ -12319,10 +12308,10 @@
           "DamageDice": "1d53+54"
         }
       ],
-      "Skills": [
-        "Skill_358:100",
-        "Skill_318:100"
-      ],
+      "Skills": {
+        "escape": 100,
+        "dodge": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -12398,10 +12387,8 @@
           "DamageDice": "1d55+56"
         },
         {
-          "Type": "Attack_345",
-          "DamageType": 0,
-          "Chance": 7,
-          "DamageDice": "0d0+0"
+          "Skill": "disarm-foe",
+          "Chance": 7
         },
         {
           "Type": "Attack_106",
@@ -12428,13 +12415,13 @@
           "DamageDice": "2d0+90"
         }
       ],
-      "Skills": [
-        "Skill_321:100",
-        "Skill_365:100",
-        "Skill_345:100",
-        "Skill_338:100",
-        "Skill_373:100"
-      ],
+      "Skills": {
+        "martial-arts": 100,
+        "extra-damage": 100,
+        "disarm-foe": 100,
+        "tumble": 100,
+        "pugilism": 100
+      },
       "Saves": {
         "MagicResistance": 20
       },
@@ -12538,11 +12525,11 @@
           "DamageDice": "1d0+90"
         }
       ],
-      "Skills": [
-        "Skill_318:100",
-        "Skill_338:100",
-        "Skill_358:100"
-      ],
+      "Skills": {
+        "dodge": 100,
+        "tumble": 100,
+        "escape": 100
+      },
       "Gold": 25,
       "Experience": 1221089,
       "DefaultPosition": "Standing",
@@ -12587,11 +12574,11 @@
           "DamageDice": "1d51+52"
         }
       ],
-      "Skills": [
-        "Skill_330:100",
-        "Skill_339:100",
-        "Skill_358:100"
-      ],
+      "Skills": {
+        "two-handed-weapon": 100,
+        "blindfight": 100,
+        "escape": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -12674,10 +12661,10 @@
           "DamageDice": "1d0+90"
         }
       ],
-      "Skills": [
-        "Skill_330:100",
-        "Skill_365:100"
-      ],
+      "Skills": {
+        "two-handed-weapon": 100,
+        "extra-damage": 100
+      },
       "Saves": {
         "Poison": 75
       },
@@ -12750,16 +12737,14 @@
           "DamageDice": "1d52+53"
         },
         {
-          "Type": "Attack_331",
-          "DamageType": 0,
-          "Chance": 3,
-          "DamageDice": "0d0+0"
+          "Skill": "poison-blade",
+          "Chance": 3
         }
       ],
-      "Skills": [
-        "Skill_331:80",
-        "Skill_321:100"
-      ],
+      "Skills": {
+        "poison-blade": 80,
+        "martial-arts": 100
+      },
       "Gold": 816,
       "Experience": 1192470,
       "DefaultPosition": "Standing",
@@ -12814,32 +12799,26 @@
           "DamageDice": "1d55+56"
         },
         {
-          "Type": "Attack_365",
-          "DamageType": 0,
-          "Chance": 1,
-          "DamageDice": "0d0+0"
+          "Skill": "extra-damage",
+          "Chance": 1
         },
         {
-          "Type": "Attack_322",
-          "DamageType": 0,
-          "Chance": 1,
-          "DamageDice": "0d0+0"
+          "Skill": "critical-hit",
+          "Chance": 1
         },
         {
-          "Type": "Attack_345",
-          "DamageType": 0,
-          "Chance": 4,
-          "DamageDice": "0d0+0"
+          "Skill": "disarm-foe",
+          "Chance": 4
         }
       ],
-      "Skills": [
-        "Skill_317:100",
-        "Skill_322:100",
-        "Skill_365:100",
-        "Skill_339:100",
-        "Skill_331:100",
-        "Skill_345:100"
-      ],
+      "Skills": {
+        "dual-wield": 100,
+        "critical-hit": 100,
+        "extra-damage": 100,
+        "blindfight": 100,
+        "poison-blade": 100,
+        "disarm-foe": 100
+      },
       "Saves": {
         "MagicResistance": 85
       },
@@ -12934,10 +12913,10 @@
           "DamageDice": "2d0+100"
         }
       ],
-      "Skills": [
-        "Skill_317:100",
-        "Skill_339:100"
-      ],
+      "Skills": {
+        "dual-wield": 100,
+        "blindfight": 100
+      },
       "Saves": {
         "MagicResistance": 85
       },
@@ -13021,10 +13000,8 @@
           "DamageDice": "1d20+75"
         },
         {
-          "Type": "Attack_345",
-          "DamageType": 0,
-          "Chance": 12,
-          "DamageDice": "0d0+0"
+          "Skill": "disarm-foe",
+          "Chance": 12
         },
         {
           "Type": "Attack_107",
@@ -13039,14 +13016,14 @@
           "DamageDice": "1d0+75"
         }
       ],
-      "Skills": [
-        "Skill_317:100",
-        "Skill_321:100",
-        "Skill_318:100",
-        "Skill_339:100",
-        "Skill_365:100",
-        "Skill_345:100"
-      ],
+      "Skills": {
+        "dual-wield": 100,
+        "martial-arts": 100,
+        "dodge": 100,
+        "blindfight": 100,
+        "extra-damage": 100,
+        "disarm-foe": 100
+      },
       "Saves": {
         "MagicResistance": 25
       },
@@ -13150,10 +13127,10 @@
           "DamageDice": "2d0+90"
         }
       ],
-      "Skills": [
-        "Skill_317:100",
-        "Skill_339:100"
-      ],
+      "Skills": {
+        "dual-wield": 100,
+        "blindfight": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -13271,11 +13248,11 @@
           "DamageDice": "1d0+90"
         }
       ],
-      "Skills": [
-        "Skill_317:100",
-        "Skill_365:100",
-        "Skill_339:100"
-      ],
+      "Skills": {
+        "dual-wield": 100,
+        "extra-damage": 100,
+        "blindfight": 100
+      },
       "Saves": {
         "MagicResistance": 25
       },
@@ -13411,12 +13388,12 @@
           "DamageDice": "1d0+100"
         }
       ],
-      "Skills": [
-        "Skill_339:100",
-        "Skill_317:100",
-        "Skill_365:100",
-        "Skill_328:100"
-      ],
+      "Skills": {
+        "blindfight": 100,
+        "dual-wield": 100,
+        "extra-damage": 100,
+        "parry": 100
+      },
       "Saves": {
         "MagicResistance": 50
       },
@@ -13516,9 +13493,9 @@
           "DamageDice": "1d0+100"
         }
       ],
-      "Skills": [
-        "Skill_338:100"
-      ],
+      "Skills": {
+        "tumble": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -13645,9 +13622,9 @@
           "DamageDice": "1d0+90"
         }
       ],
-      "Skills": [
-        "Skill_321:100"
-      ],
+      "Skills": {
+        "martial-arts": 100
+      },
       "Saves": {
         "MagicResistance": 40
       },
@@ -13739,10 +13716,10 @@
           "DamageDice": "1d0+100"
         }
       ],
-      "Skills": [
-        "Skill_338:100",
-        "Skill_365:100"
-      ],
+      "Skills": {
+        "tumble": 100,
+        "extra-damage": 100
+      },
       "Gold": 0,
       "Experience": 1450395,
       "DefaultPosition": "Standing",
@@ -13787,11 +13764,11 @@
           "DamageDice": "1d51+52"
         }
       ],
-      "Skills": [
-        "Skill_317:100",
-        "Skill_328:100",
-        "Skill_330:100"
-      ],
+      "Skills": {
+        "dual-wield": 100,
+        "parry": 100,
+        "two-handed-weapon": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -13908,17 +13885,17 @@
           "DamageDice": "1d0+95"
         }
       ],
-      "Skills": [
-        "Skill_317:100",
-        "Skill_324:100",
-        "Skill_329:100",
-        "Skill_365:100",
-        "Skill_338:100",
-        "Skill_339:100",
-        "Skill_345:100",
-        "Skill_373:100",
-        "Skill_358:100"
-      ],
+      "Skills": {
+        "dual-wield": 100,
+        "bash": 100,
+        "berzerk": 100,
+        "extra-damage": 100,
+        "tumble": 100,
+        "blindfight": 100,
+        "disarm-foe": 100,
+        "pugilism": 100,
+        "escape": 100
+      },
       "Saves": {
         "MagicResistance": 50
       },
@@ -14048,9 +14025,9 @@
           "DamageDice": "1d0+90"
         }
       ],
-      "Skills": [
-        "Skill_365:100"
-      ],
+      "Skills": {
+        "extra-damage": 100
+      },
       "Saves": {
         "MagicResistance": 50
       },
@@ -14140,12 +14117,12 @@
           "DamageDice": "1d53+54"
         }
       ],
-      "Skills": [
-        "Skill_365:100",
-        "Skill_329:100",
-        "Skill_321:100",
-        "Skill_322:100"
-      ],
+      "Skills": {
+        "extra-damage": 100,
+        "berzerk": 100,
+        "martial-arts": 100,
+        "critical-hit": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -14221,10 +14198,8 @@
           "DamageDice": "1d54+45"
         },
         {
-          "Type": "Attack_345",
-          "DamageType": 0,
-          "Chance": 5,
-          "DamageDice": "0d0+0"
+          "Skill": "disarm-foe",
+          "Chance": 5
         },
         {
           "Type": "Attack_4",
@@ -14251,14 +14226,14 @@
           "DamageDice": "2d0+100"
         }
       ],
-      "Skills": [
-        "Skill_373:100",
-        "Skill_345:100",
-        "Skill_330:100",
-        "Skill_318:100",
-        "Skill_317:100",
-        "Skill_339:100"
-      ],
+      "Skills": {
+        "pugilism": 100,
+        "disarm-foe": 100,
+        "two-handed-weapon": 100,
+        "dodge": 100,
+        "dual-wield": 100,
+        "blindfight": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -14350,10 +14325,10 @@
           "DamageDice": "2d0+90"
         }
       ],
-      "Skills": [
-        "Skill_328:100",
-        "Skill_321:100"
-      ],
+      "Skills": {
+        "parry": 100,
+        "martial-arts": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -14421,10 +14396,10 @@
           "DamageDice": "2d0+90"
         }
       ],
-      "Skills": [
-        "Skill_328:100",
-        "Skill_321:100"
-      ],
+      "Skills": {
+        "parry": 100,
+        "martial-arts": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -14492,10 +14467,10 @@
           "DamageDice": "2d0+90"
         }
       ],
-      "Skills": [
-        "Skill_328:100",
-        "Skill_321:100"
-      ],
+      "Skills": {
+        "parry": 100,
+        "martial-arts": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -14564,10 +14539,10 @@
           "DamageDice": "2d0+90"
         }
       ],
-      "Skills": [
-        "Skill_328:100",
-        "Skill_321:100"
-      ],
+      "Skills": {
+        "parry": 100,
+        "martial-arts": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -14636,10 +14611,10 @@
           "DamageDice": "2d0+90"
         }
       ],
-      "Skills": [
-        "Skill_328:100",
-        "Skill_321:100"
-      ],
+      "Skills": {
+        "parry": 100,
+        "martial-arts": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -14709,10 +14684,8 @@
           "DamageDice": "1d70+35"
         },
         {
-          "Type": "Attack_345",
-          "DamageType": 0,
-          "Chance": 3,
-          "DamageDice": "0d0+0"
+          "Skill": "disarm-foe",
+          "Chance": 3
         },
         {
           "Type": "Attack_103",
@@ -14733,12 +14706,12 @@
           "DamageDice": "1d0+95"
         }
       ],
-      "Skills": [
-        "Skill_317:100",
-        "Skill_331:100",
-        "Skill_363:100",
-        "Skill_345:100"
-      ],
+      "Skills": {
+        "dual-wield": 100,
+        "poison-blade": 100,
+        "unfair-fight": 100,
+        "disarm-foe": 100
+      },
       "Saves": {
         "MagicResistance": 55
       },
@@ -14810,17 +14783,15 @@
           "DamageDice": "1d50+51"
         },
         {
-          "Type": "Attack_322",
-          "DamageType": 0,
-          "Chance": 5,
-          "DamageDice": "0d0+0"
+          "Skill": "critical-hit",
+          "Chance": 5
         }
       ],
-      "Skills": [
-        "Skill_322:100",
-        "Skill_365:100",
-        "Skill_330:100"
-      ],
+      "Skills": {
+        "critical-hit": 100,
+        "extra-damage": 100,
+        "two-handed-weapon": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -14898,10 +14869,10 @@
           "DamageDice": "1d0+80"
         }
       ],
-      "Skills": [
-        "Skill_373:100",
-        "Skill_365:100"
-      ],
+      "Skills": {
+        "pugilism": 100,
+        "extra-damage": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -14989,10 +14960,8 @@
           "DamageDice": "1d60+67"
         },
         {
-          "Type": "Attack_324",
-          "DamageType": 0,
-          "Chance": 12,
-          "DamageDice": "0d0+0"
+          "Skill": "bash",
+          "Chance": 12
         },
         {
           "Type": "Attack_28",
@@ -15019,9 +14988,9 @@
           "DamageDice": "1d0+95"
         }
       ],
-      "Skills": [
-        "Skill_331:100"
-      ],
+      "Skills": {
+        "poison-blade": 100
+      },
       "Saves": {
         "MagicResistance": 50
       },
@@ -15136,10 +15105,8 @@
           "DamageDice": "1d60+67"
         },
         {
-          "Type": "Attack_345",
-          "DamageType": 0,
-          "Chance": 12,
-          "DamageDice": "0d0+0"
+          "Skill": "disarm-foe",
+          "Chance": 12
         },
         {
           "Type": "Attack_28",
@@ -15172,9 +15139,9 @@
           "DamageDice": "1d0+80"
         }
       ],
-      "Skills": [
-        "Skill_345:100"
-      ],
+      "Skills": {
+        "disarm-foe": 100
+      },
       "Saves": {
         "MagicResistance": 50
       },
@@ -15268,11 +15235,11 @@
           "DamageDice": "1d93+34"
         }
       ],
-      "Skills": [
-        "Skill_365:100",
-        "Skill_324:100",
-        "Skill_329:100"
-      ],
+      "Skills": {
+        "extra-damage": 100,
+        "bash": 100,
+        "berzerk": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -15350,9 +15317,9 @@
           "DamageDice": "1d0+100"
         }
       ],
-      "Skills": [
-        "Skill_365:100"
-      ],
+      "Skills": {
+        "extra-damage": 100
+      },
       "Saves": {
         "Physical": 1,
         "Magic": 40
@@ -15440,13 +15407,13 @@
           "DamageDice": "1d0+75"
         }
       ],
-      "Skills": [
-        "Skill_319:100",
-        "Skill_317:100",
-        "Skill_322:100",
-        "Skill_324:100",
-        "Skill_365:100"
-      ],
+      "Skills": {
+        "throw": 100,
+        "dual-wield": 100,
+        "critical-hit": 100,
+        "bash": 100,
+        "extra-damage": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -15540,14 +15507,14 @@
           "DamageDice": "2d0+100"
         }
       ],
-      "Skills": [
-        "Skill_373:100",
-        "Skill_345:100",
-        "Skill_330:100",
-        "Skill_318:100",
-        "Skill_317:100",
-        "Skill_339:100"
-      ],
+      "Skills": {
+        "pugilism": 100,
+        "disarm-foe": 100,
+        "two-handed-weapon": 100,
+        "dodge": 100,
+        "dual-wield": 100,
+        "blindfight": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -15652,11 +15619,11 @@
           "DamageDice": "1d0+90"
         }
       ],
-      "Skills": [
-        "Skill_318:100",
-        "Skill_338:100",
-        "Skill_358:100"
-      ],
+      "Skills": {
+        "dodge": 100,
+        "tumble": 100,
+        "escape": 100
+      },
       "Saves": {
         "Physical": 100
       },
@@ -15724,7 +15691,6 @@
           "DamageDice": "1d0+100"
         }
       ],
-      "Skills": [],
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -15834,18 +15800,16 @@
           "DamageDice": "1d50+51"
         },
         {
-          "Type": "Attack_322",
-          "DamageType": 0,
-          "Chance": 4,
-          "DamageDice": "0d0+0"
+          "Skill": "critical-hit",
+          "Chance": 4
         }
       ],
-      "Skills": [
-        "Skill_322:100",
-        "Skill_365:100",
-        "Skill_330:100",
-        "Skill_338:100"
-      ],
+      "Skills": {
+        "critical-hit": 100,
+        "extra-damage": 100,
+        "two-handed-weapon": 100,
+        "tumble": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -15906,9 +15870,9 @@
           "DamageDice": "1d53+24"
         }
       ],
-      "Skills": [
-        "Skill_338:100"
-      ],
+      "Skills": {
+        "tumble": 100
+      },
       "Gold": 2,
       "Experience": 450395,
       "DefaultPosition": "Standing",
@@ -15960,12 +15924,12 @@
           "DamageDice": "1d0+100"
         }
       ],
-      "Skills": [
-        "Skill_319:100",
-        "Skill_317:100",
-        "Skill_324:100",
-        "Skill_365:100"
-      ],
+      "Skills": {
+        "throw": 100,
+        "dual-wield": 100,
+        "bash": 100,
+        "extra-damage": 100
+      },
       "Saves": {
         "Physical": 70,
         "Mental": 70,
@@ -16040,7 +16004,6 @@
           "DamageDice": "50d50+50"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 0,
       "DefaultPosition": "Standing",
@@ -16098,10 +16061,8 @@
           "DamageDice": "1d54+45"
         },
         {
-          "Type": "Attack_345",
-          "DamageType": 0,
-          "Chance": 5,
-          "DamageDice": "0d0+0"
+          "Skill": "disarm-foe",
+          "Chance": 5
         },
         {
           "Type": "Attack_4",
@@ -16128,14 +16089,14 @@
           "DamageDice": "2d0+100"
         }
       ],
-      "Skills": [
-        "Skill_373:100",
-        "Skill_345:100",
-        "Skill_330:100",
-        "Skill_318:100",
-        "Skill_317:100",
-        "Skill_339:100"
-      ],
+      "Skills": {
+        "pugilism": 100,
+        "disarm-foe": 100,
+        "two-handed-weapon": 100,
+        "dodge": 100,
+        "dual-wield": 100,
+        "blindfight": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -16235,10 +16196,8 @@
           "DamageDice": "1d54+45"
         },
         {
-          "Type": "Attack_345",
-          "DamageType": 0,
-          "Chance": 5,
-          "DamageDice": "0d0+0"
+          "Skill": "disarm-foe",
+          "Chance": 5
         },
         {
           "Type": "Attack_4",
@@ -16265,14 +16224,14 @@
           "DamageDice": "2d0+100"
         }
       ],
-      "Skills": [
-        "Skill_373:100",
-        "Skill_345:100",
-        "Skill_330:100",
-        "Skill_318:100",
-        "Skill_317:100",
-        "Skill_339:100"
-      ],
+      "Skills": {
+        "pugilism": 100,
+        "disarm-foe": 100,
+        "two-handed-weapon": 100,
+        "dodge": 100,
+        "dual-wield": 100,
+        "blindfight": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",
@@ -16372,10 +16331,8 @@
           "DamageDice": "1d54+45"
         },
         {
-          "Type": "Attack_345",
-          "DamageType": 0,
-          "Chance": 5,
-          "DamageDice": "0d0+0"
+          "Skill": "disarm-foe",
+          "Chance": 5
         },
         {
           "Type": "Attack_4",
@@ -16402,14 +16359,14 @@
           "DamageDice": "2d0+100"
         }
       ],
-      "Skills": [
-        "Skill_373:100",
-        "Skill_345:100",
-        "Skill_330:100",
-        "Skill_318:100",
-        "Skill_317:100",
-        "Skill_339:100"
-      ],
+      "Skills": {
+        "pugilism": 100,
+        "disarm-foe": 100,
+        "two-handed-weapon": 100,
+        "dodge": 100,
+        "dual-wield": 100,
+        "blindfight": 100
+      },
       "Resists": [
         {
           "Type": "CharmPerson",

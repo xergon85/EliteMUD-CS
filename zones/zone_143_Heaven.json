@@ -6627,11 +6627,11 @@
           "DamageDice": "7d10+10"
         }
       ],
-      "Skills": [
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 2000,
       "Experience": 1000000,
       "DefaultPosition": "Standing",
@@ -6682,11 +6682,11 @@
           "DamageDice": "7d10+10"
         }
       ],
-      "Skills": [
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 2000,
       "Experience": 1000000,
       "DefaultPosition": "Standing",
@@ -6737,14 +6737,14 @@
           "DamageDice": "6d10+35"
         }
       ],
-      "Skills": [
-        "Skill_328:70",
-        "Skill_318:70",
-        "Skill_345:70",
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "parry": 70,
+        "dodge": 70,
+        "disarm-foe": 70,
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 2500,
       "Experience": 1100000,
       "DefaultPosition": "Standing",
@@ -6791,14 +6791,14 @@
           "DamageDice": "6d10+35"
         }
       ],
-      "Skills": [
-        "Skill_328:70",
-        "Skill_318:70",
-        "Skill_345:70",
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "parry": 70,
+        "dodge": 70,
+        "disarm-foe": 70,
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 2500,
       "Experience": 1100000,
       "DefaultPosition": "Standing",
@@ -6849,14 +6849,14 @@
           "DamageDice": "6d10+35"
         }
       ],
-      "Skills": [
-        "Skill_328:70",
-        "Skill_318:70",
-        "Skill_345:70",
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "parry": 70,
+        "dodge": 70,
+        "disarm-foe": 70,
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 2500,
       "Experience": 1100000,
       "DefaultPosition": "Standing",
@@ -6907,14 +6907,14 @@
           "DamageDice": "6d10+35"
         }
       ],
-      "Skills": [
-        "Skill_328:70",
-        "Skill_318:70",
-        "Skill_345:70",
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "parry": 70,
+        "dodge": 70,
+        "disarm-foe": 70,
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 2500,
       "Experience": 1100000,
       "DefaultPosition": "Standing",
@@ -6965,14 +6965,14 @@
           "DamageDice": "6d10+35"
         }
       ],
-      "Skills": [
-        "Skill_328:70",
-        "Skill_318:70",
-        "Skill_345:70",
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "parry": 70,
+        "dodge": 70,
+        "disarm-foe": 70,
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 2500,
       "Experience": 1100000,
       "DefaultPosition": "Standing",
@@ -7023,14 +7023,14 @@
           "DamageDice": "6d10+35"
         }
       ],
-      "Skills": [
-        "Skill_328:70",
-        "Skill_318:70",
-        "Skill_345:70",
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "parry": 70,
+        "dodge": 70,
+        "disarm-foe": 70,
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 2500,
       "Experience": 1100000,
       "DefaultPosition": "Standing",
@@ -7073,14 +7073,14 @@
           "DamageDice": "4d10+15"
         }
       ],
-      "Skills": [
-        "Skill_328:70",
-        "Skill_318:70",
-        "Skill_345:70",
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "parry": 70,
+        "dodge": 70,
+        "disarm-foe": 70,
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 2000,
       "Experience": 450000,
       "DefaultPosition": "Standing",
@@ -7123,14 +7123,14 @@
           "DamageDice": "4d10+15"
         }
       ],
-      "Skills": [
-        "Skill_328:70",
-        "Skill_318:70",
-        "Skill_345:70",
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "parry": 70,
+        "dodge": 70,
+        "disarm-foe": 70,
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 2000,
       "Experience": 450000,
       "DefaultPosition": "Standing",
@@ -7173,14 +7173,14 @@
           "DamageDice": "4d10+15"
         }
       ],
-      "Skills": [
-        "Skill_328:70",
-        "Skill_318:70",
-        "Skill_345:70",
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "parry": 70,
+        "dodge": 70,
+        "disarm-foe": 70,
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 2000,
       "Experience": 450000,
       "DefaultPosition": "Standing",
@@ -7224,14 +7224,14 @@
           "DamageDice": "1d100+100"
         }
       ],
-      "Skills": [
-        "Skill_328:70",
-        "Skill_318:70",
-        "Skill_345:70",
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "parry": 70,
+        "dodge": 70,
+        "disarm-foe": 70,
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 1,
       "Experience": 10,
       "DefaultPosition": "Sitting",
@@ -7277,14 +7277,14 @@
           "DamageDice": "1d100+100"
         }
       ],
-      "Skills": [
-        "Skill_328:70",
-        "Skill_318:70",
-        "Skill_345:70",
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "parry": 70,
+        "dodge": 70,
+        "disarm-foe": 70,
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 1,
       "Experience": 10,
       "DefaultPosition": "Standing",
@@ -7333,11 +7333,11 @@
           "DamageDice": "6d10+20"
         }
       ],
-      "Skills": [
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 2000,
       "Experience": 1100000,
       "DefaultPosition": "Standing",
@@ -7382,14 +7382,14 @@
           "DamageDice": "5d10+25"
         }
       ],
-      "Skills": [
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100",
-        "Skill_328:75",
-        "Skill_333:100",
-        "Skill_321:50"
-      ],
+      "Skills": {
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100,
+        "parry": 75,
+        "track": 100,
+        "martial-arts": 50
+      },
       "Gold": 2500,
       "Experience": 1200000,
       "DefaultPosition": "Standing",
@@ -7440,16 +7440,16 @@
           "DamageDice": "5d10+20"
         }
       ],
-      "Skills": [
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100",
-        "Skill_314:100",
-        "Skill_316:100",
-        "Skill_338:75",
-        "Skill_339:100",
-        "Skill_318:75"
-      ],
+      "Skills": {
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100,
+        "steal": 100,
+        "pick-lock": 100,
+        "tumble": 75,
+        "blindfight": 100,
+        "dodge": 75
+      },
       "Gold": 2000,
       "Experience": 900000,
       "DefaultPosition": "Standing",
@@ -7493,11 +7493,11 @@
           "DamageDice": "6d10+10"
         }
       ],
-      "Skills": [
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 2000,
       "Experience": 1000000,
       "DefaultPosition": "Standing",
@@ -7551,11 +7551,11 @@
           "DamageDice": "1d0+75"
         }
       ],
-      "Skills": [
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Saves": {
         "MagicResistance": 25
       },
@@ -7612,11 +7612,11 @@
           "DamageDice": "1d0+75"
         }
       ],
-      "Skills": [
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Saves": {
         "MagicResistance": 25
       },
@@ -7673,11 +7673,11 @@
           "DamageDice": "2d0+95"
         }
       ],
-      "Skills": [
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Saves": {
         "MagicResistance": 25
       },
@@ -7734,11 +7734,11 @@
           "DamageDice": "1d0+95"
         }
       ],
-      "Skills": [
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Saves": {
         "MagicResistance": 25
       },
@@ -7793,11 +7793,11 @@
           "DamageDice": "1d0+80"
         }
       ],
-      "Skills": [
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 2000,
       "Experience": 1000000,
       "DefaultPosition": "Standing",
@@ -7848,11 +7848,11 @@
           "DamageDice": "2d0+80"
         }
       ],
-      "Skills": [
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 2000,
       "Experience": 750000,
       "DefaultPosition": "Standing",
@@ -7903,11 +7903,11 @@
           "DamageDice": "2d0+80"
         }
       ],
-      "Skills": [
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 2000,
       "Experience": 750000,
       "DefaultPosition": "Standing",
@@ -7961,11 +7961,11 @@
           "DamageDice": "1d0+75"
         }
       ],
-      "Skills": [
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Resists": [
         {
           "Type": "Terrorweave",
@@ -8027,14 +8027,14 @@
           "DamageDice": "4d10+15"
         }
       ],
-      "Skills": [
-        "Skill_328:70",
-        "Skill_318:70",
-        "Skill_345:70",
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "parry": 70,
+        "dodge": 70,
+        "disarm-foe": 70,
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 2000,
       "Experience": 450000,
       "DefaultPosition": "Standing",
@@ -8077,14 +8077,14 @@
           "DamageDice": "4d10+15"
         }
       ],
-      "Skills": [
-        "Skill_328:70",
-        "Skill_318:70",
-        "Skill_345:70",
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "parry": 70,
+        "dodge": 70,
+        "disarm-foe": 70,
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 2000,
       "Experience": 450000,
       "DefaultPosition": "Standing",
@@ -8136,11 +8136,11 @@
           "DamageDice": "7d10+10"
         }
       ],
-      "Skills": [
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 2000,
       "Experience": 750000,
       "DefaultPosition": "Sitting",
@@ -8192,11 +8192,11 @@
           "DamageDice": "7d10+10"
         }
       ],
-      "Skills": [
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 2000,
       "Experience": 1000000,
       "DefaultPosition": "Standing",
@@ -8248,11 +8248,11 @@
           "DamageDice": "7d10+10"
         }
       ],
-      "Skills": [
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 2000,
       "Experience": 1000000,
       "DefaultPosition": "Sitting",
@@ -8304,11 +8304,11 @@
           "DamageDice": "7d10+10"
         }
       ],
-      "Skills": [
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 2000,
       "Experience": 1000000,
       "DefaultPosition": "Standing",
@@ -8360,11 +8360,11 @@
           "DamageDice": "7d10+10"
         }
       ],
-      "Skills": [
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 2000,
       "Experience": 1000000,
       "DefaultPosition": "Standing",
@@ -8415,11 +8415,11 @@
           "DamageDice": "7d10+10"
         }
       ],
-      "Skills": [
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 2000,
       "Experience": 1000000,
       "DefaultPosition": "Standing",
@@ -8471,11 +8471,11 @@
           "DamageDice": "7d10+10"
         }
       ],
-      "Skills": [
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 2000,
       "Experience": 1000000,
       "DefaultPosition": "Sitting",
@@ -8536,13 +8536,13 @@
           "DamageDice": "1d0+100"
         }
       ],
-      "Skills": [
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100",
-        "Skill_338:100",
-        "Skill_328:100"
-      ],
+      "Skills": {
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100,
+        "tumble": 100,
+        "parry": 100
+      },
       "Saves": {
         "MagicResistance": 33
       },
@@ -8593,13 +8593,13 @@
           "DamageDice": "7d10+35"
         }
       ],
-      "Skills": [
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100",
-        "Skill_338:100",
-        "Skill_328:100"
-      ],
+      "Skills": {
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100,
+        "tumble": 100,
+        "parry": 100
+      },
       "Saves": {
         "MagicResistance": 40
       },
@@ -8664,14 +8664,14 @@
           "DamageDice": "1d0+100"
         }
       ],
-      "Skills": [
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100",
-        "Skill_338:100",
-        "Skill_328:100",
-        "Skill_331:100"
-      ],
+      "Skills": {
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100,
+        "tumble": 100,
+        "parry": 100,
+        "poison-blade": 100
+      },
       "Saves": {
         "MagicResistance": 33
       },
@@ -8722,13 +8722,13 @@
           "DamageDice": "6d10+30"
         }
       ],
-      "Skills": [
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100",
-        "Skill_338:100",
-        "Skill_328:100"
-      ],
+      "Skills": {
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100,
+        "tumble": 100,
+        "parry": 100
+      },
       "Saves": {
         "MagicResistance": 20
       },
@@ -8800,15 +8800,15 @@
           "DamageDice": "1d0+95"
         }
       ],
-      "Skills": [
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100",
-        "Skill_338:100",
-        "Skill_328:100",
-        "Skill_321:100",
-        "Skill_322:75"
-      ],
+      "Skills": {
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100,
+        "tumble": 100,
+        "parry": 100,
+        "martial-arts": 100,
+        "critical-hit": 75
+      },
       "Saves": {
         "MagicResistance": 35
       },
@@ -8855,14 +8855,14 @@
           "DamageDice": "4d10+15"
         }
       ],
-      "Skills": [
-        "Skill_328:70",
-        "Skill_318:70",
-        "Skill_345:70",
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "parry": 70,
+        "dodge": 70,
+        "disarm-foe": 70,
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 2000,
       "Experience": 450000,
       "DefaultPosition": "Standing",
@@ -8906,14 +8906,14 @@
           "DamageDice": "4d10+15"
         }
       ],
-      "Skills": [
-        "Skill_328:70",
-        "Skill_318:70",
-        "Skill_345:70",
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "parry": 70,
+        "dodge": 70,
+        "disarm-foe": 70,
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 2000,
       "Experience": 450000,
       "DefaultPosition": "Standing",
@@ -8957,14 +8957,14 @@
           "DamageDice": "4d10+15"
         }
       ],
-      "Skills": [
-        "Skill_328:70",
-        "Skill_318:70",
-        "Skill_345:70",
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "parry": 70,
+        "dodge": 70,
+        "disarm-foe": 70,
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 2000,
       "Experience": 450000,
       "DefaultPosition": "Standing",
@@ -9008,14 +9008,14 @@
           "DamageDice": "4d10+15"
         }
       ],
-      "Skills": [
-        "Skill_328:70",
-        "Skill_318:70",
-        "Skill_345:70",
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "parry": 70,
+        "dodge": 70,
+        "disarm-foe": 70,
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 2000,
       "Experience": 450000,
       "DefaultPosition": "Standing",
@@ -9059,14 +9059,14 @@
           "DamageDice": "4d10+15"
         }
       ],
-      "Skills": [
-        "Skill_328:70",
-        "Skill_318:70",
-        "Skill_345:70",
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "parry": 70,
+        "dodge": 70,
+        "disarm-foe": 70,
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 2000,
       "Experience": 450000,
       "DefaultPosition": "Standing",
@@ -9117,11 +9117,11 @@
           "DamageDice": "7d10+10"
         }
       ],
-      "Skills": [
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 2000,
       "Experience": 800000,
       "DefaultPosition": "Standing",
@@ -9165,14 +9165,14 @@
           "DamageDice": "4d10+15"
         }
       ],
-      "Skills": [
-        "Skill_328:70",
-        "Skill_318:70",
-        "Skill_345:70",
-        "Skill_304:100",
-        "Skill_326:100",
-        "Skill_327:100"
-      ],
+      "Skills": {
+        "parry": 70,
+        "dodge": 70,
+        "disarm-foe": 70,
+        "second-attack": 100,
+        "third-attack": 100,
+        "fourth-attack": 100
+      },
       "Gold": 2000,
       "Experience": 450000,
       "DefaultPosition": "Standing",

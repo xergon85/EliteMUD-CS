@@ -80,7 +80,6 @@ internal static class LegacyMobImporter
                     Flags = LegacyImportLookup.MobFlags(flags),
                     Affects = LegacyImportLookup.AffectFlags(affects),
                     Alignment = alignment,
-                    Skills = new List<string>(),
                     DefaultPosition = "Standing",
                     Sex = "Neutral",
                     Programs = new List<string>()
@@ -128,7 +127,7 @@ internal static class LegacyMobImporter
         mob.Resources = new MobResourceContent(hitDice, 100 + level * 10, 80 + level * 15);
 
         ParseAttacks(parser, mob, log, source);
-        ParseSkills(parser, mob);
+        ParseSkills(parser, mob, log, source);
         ParseResists(parser, mob, log, source);
 
         mob.Gold = parser.ReadNumber();
@@ -194,12 +193,13 @@ internal static class LegacyMobImporter
         mob.Sex = LegacyImportLookup.SexFromIndex(sex);
 
         ParseAttacks(parser, mob, log, source);
-        ParseSkills(parser, mob);
+        ParseSkills(parser, mob, log, source);
         ParseResists(parser, mob, log, source);
     }
 
     /// <summary>
-    /// Blows, skills and spells (load_mobiles, db.c:1480), each a number, a damage type, a chance and dice, until -1.
+    /// Blows, skills and spells (load_mobiles, db.c:1480), each a number, a damage type, a chance and dice, until -1. Of a
+    /// skill only the chance is written: legacy never reads the rest.
     /// </summary>
     private static void ParseAttacks(LegacyImportParser parser, MobContent mob, LegacyImportLog log, string source)
     {
@@ -220,15 +220,17 @@ internal static class LegacyMobImporter
             var damageDice = parser.ReadDiceString();
 
             var blow = LegacyImportLookup.BlowFromIndex(attackType);
-            if (blow is null && attackType is not (>= 1 and < 400))
+            var skill = LegacyImportLookup.SkillFromIndex(attackType);
+            if (blow is null && skill is null && attackType is not (>= 1 and < 300))
             {
                 blow = DamageType.Hit;
                 log.Warn("Mob attacks", source, $"{attackType}: no such attack; written as '{blow.Name}'");
             }
 
-            attacks.Add(blow is null
-                ? new MobAttackContent($"Attack_{attackType}", damageType, chance, damageDice)
-                : new MobAttackContent(blow.Name, DamageType: null, chance, damageDice));
+            attacks.Add(
+                skill is not null ? new MobAttackContent(skill, Type: null, DamageType: null, chance, DamageDice: null)
+                : blow is not null ? new MobAttackContent(Skill: null, blow.Name, DamageType: null, chance, damageDice)
+                : new MobAttackContent(Skill: null, $"Attack_{attackType}", damageType, chance, damageDice));
 
             var nextToken = parser.ReadToken();
             if (nextToken is null)
@@ -240,7 +242,11 @@ internal static class LegacyMobImporter
         }
     }
 
-    private static void ParseSkills(LegacyImportParser parser, MobContent mob)
+    /// <summary>
+    /// The skills the mob has besides its class's (load_mobiles, db.c:1504): a number and a percent, until -1. The percent
+    /// can be LVL, LVL2 or LVL3, as in <see cref="ParseResists"/>.
+    /// </summary>
+    private static void ParseSkills(LegacyImportParser parser, MobContent mob, LegacyImportLog log, string source)
     {
         var token = parser.ReadToken();
         if (token is null)
@@ -254,12 +260,19 @@ internal static class LegacyMobImporter
             return;
         }
 
-        var skills = new List<string>();
+        var skills = new Dictionary<string, object>();
         var iterations = 0;
         while (skillType != -1 && iterations++ < LegacyImportConstants.MaxIterations)
         {
             var percentage = parser.ReadNumber();
-            skills.Add($"{LegacyImportLookup.SkillLabel(skillType)}:{percentage}");
+            if (LegacyImportLookup.SkillFromIndex(skillType) is { } skill)
+            {
+                skills[skill] = SkillPercent(skill, percentage, log, source);
+            }
+            else
+            {
+                log.Warn("Mob skills", source, $"skipped {skillType} {percentage}: legacy has no skill with that number");
+            }
 
             var nextToken = parser.ReadToken();
             if (nextToken is null)
@@ -270,7 +283,26 @@ internal static class LegacyMobImporter
             skillType = LegacyImportLookup.ParseInt(nextToken);
         }
 
-        mob.Skills = skills;
+        mob.Skills = skills.Count > 0 ? skills : null;
+    }
+
+    private static object SkillPercent(string skill, int percent, LegacyImportLog log, string source)
+    {
+        switch (percent)
+        {
+            case >= 0 and <= 100:
+                return percent;
+            case -101:
+                return "Level";
+            case -102:
+                return "Level2";
+            case -103:
+                return "Level3";
+            default:
+                var written = percent > 100 ? 100 : 0;
+                log.Warn("Mob skills", source, $"{skill} {percent} is no percent; written as {written}");
+                return written;
+        }
     }
 
     /// <summary>

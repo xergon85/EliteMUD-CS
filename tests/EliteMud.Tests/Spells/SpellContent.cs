@@ -32,11 +32,13 @@ internal sealed class SpellContent(string? repository = null) : IDisposable
         _roots.Add(root);
         var content = Directory.CreateDirectory(Path.Combine(root, "content")).FullName;
         foreach (var folder in Directory.GetDirectories(Path.Combine(_repository, "content"))
-                     .Where(folder => !new[] { "rules", "skills", "spells" }
+                     .Where(folder => !new[] { "rules", "skills", "spells", "mob-classes" }
                          .Contains(Path.GetFileName(folder), StringComparer.OrdinalIgnoreCase)))
         {
             Directory.CreateSymbolicLink(Path.Combine(content, Path.GetFileName(folder)), folder);
         }
+
+        RealWorld.CopyMobClasses(content);
 
         spells?.WriteTo(content);
         SkillTree.Shipped(Path.Combine(RealWorld.RepositoryRoot, "content")).WriteTo(content);

@@ -50,7 +50,8 @@ internal static partial class ContentLoader
     /// The mob's list of attacks, without the lines that have a mistake. Empty when nothing is written: its level and
     /// race then decide (<see cref="MobDefinition.FirstBlow"/>).
     /// </summary>
-    private static List<MobAttack> ReadAttacks(MobContent mob, string source, List<ContentFinding> findings)
+    private static List<MobAttack> ReadAttacks(
+        MobContent mob, string source, SkillNames skills, List<ContentFinding> findings)
     {
         var attacks = new List<MobAttack>();
         var location = $"{source}, mob {mob.Id} ({mob.ShortDescription}), Attacks";
@@ -69,8 +70,9 @@ internal static partial class ContentLoader
         foreach (var (index, line) in mob.Attacks.EnumerateArray().Index())
         {
             var written = new WrittenAttack(
-                Field(line, "Type"), Field(line, "Chance"), Field(line, "DamageDice"), Field(line, "DamageType"));
-            if (MobAttackBinder.Bind($"{location}[{index}]", written, findings) is { } attack)
+                Field(line, "Type"), Field(line, "Chance"), Field(line, "DamageDice"), Field(line, "DamageType"),
+                Field(line, "Skill"));
+            if (MobAttackBinder.Bind($"{location}[{index}]", written, skills, findings) is { } attack)
             {
                 attacks.Add(attack);
             }

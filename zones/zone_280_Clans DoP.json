@@ -2163,7 +2163,6 @@
           "DamageDice": "100d100+99"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 10,
       "DefaultPosition": "Standing",

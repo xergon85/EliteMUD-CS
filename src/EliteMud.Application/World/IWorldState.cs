@@ -6,7 +6,6 @@ public sealed class MobInstance : ICombatant
 {
     private readonly Dictionary<EquipmentSlot, ObjectInstance> _equipment = new();
     private readonly AffectList _affects = new();
-    private readonly AbilityStore _abilities = new();
     private readonly List<long> _memory = new(); // PlayerState.Id of those this mob remembers (for MOB_MEMORY)
     private readonly List<ObjectInstance> _inventory = new();
 
@@ -17,6 +16,7 @@ public sealed class MobInstance : ICombatant
         Definition = definition;
         MaxHitPoints = (short)Math.Min(definition.HitDice.Roll(random ?? Random.Shared), short.MaxValue);
         HitPoints = MaxHitPoints;
+        Abilities.Load(definition.Skills);
 
         // Starts at the content value and grows as the mob damages and kills (legacy GET_EXP on an NPC)
         Experience = definition.Experience;
@@ -132,7 +132,13 @@ public sealed class MobInstance : ICombatant
     public int Alignment => Definition.Alignment;
     
     /// <summary>
-    /// A mob knows every spell at 100%, and the skills it was given.
+    /// This mob's own, filled from its definition when it was made, so a change here reaches no other mob. The spells
+    /// aren't in it: ask <see cref="GetProficiency"/>.
+    /// </summary>
+    public AbilityStore Abilities { get; } = new();
+
+    /// <summary>
+    /// A mob knows every spell at 100%, and the skills of its class and its own file.
     /// </summary>
     public byte GetProficiency(AbilityId ability)
     {
@@ -140,16 +146,14 @@ public sealed class MobInstance : ICombatant
         return ability switch
         {
             SpellId => (byte)100,
-            _ => _abilities.GetProficiency(ability)
+            _ => Abilities.GetProficiency(ability)
         };
     }
 
     /// <summary>
-    /// Sets how well this mob knows a skill; spells stay at 100%. Nothing in the game calls it yet, so every mob has 0 in
-    /// every skill.
-    /// TODO: Give it the skills of Definition.Skills and its class (#72).
+    /// Sets how well this one mob knows a skill; spells stay at 100%. Nothing in the game calls it yet.
     /// </summary>
-    public void SetProficiency(AbilityId ability, byte proficiency) => _abilities.SetProficiency(ability, proficiency);
+    public void SetProficiency(AbilityId ability, byte proficiency) => Abilities.SetProficiency(ability, proficiency);
 
     public bool TryImprove(AbilityId ability)
     {

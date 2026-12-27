@@ -51,11 +51,8 @@ public sealed class ParrySkill : IPassiveSkillHandler, IFormulaSource
             return false;
         }
         
-        // TODO: Must have shield equipped
         // Legacy: victim->equipment[WEAR_SHIELD]
-        // For now, allow parry without shield check (will add when equipment system is implemented)
-        
-        return true;
+        return user.Equipment.ContainsKey(EquipmentSlot.Shield);
     }
     
     /// <summary>
@@ -118,7 +115,11 @@ public sealed class ParrySkill : IPassiveSkillHandler, IFormulaSource
             return new PassiveSkillResult(
                 Activated: true,
                 ModifiedValue: modifiedDamage,
-                Message: "You parry the attack with your shield!");
+                // Legacy tells nobody of a parry, so these follow its texts for a dodge
+                Messages: new DefenseMessages(
+                    ToDefender: "You parry the attack with your shield!",
+                    ToAttacker: "$N parries your attack.",
+                    ToOthers: "$N parries $n's attack."));
         }
         
         // Parry failed

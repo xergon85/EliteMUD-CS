@@ -838,7 +838,6 @@
           "DamageDice": "1d5+1"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 333,
       "DefaultPosition": "Standing",
@@ -878,7 +877,6 @@
           "DamageDice": "1d5+1"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 333,
       "DefaultPosition": "Standing",
@@ -918,7 +916,6 @@
           "DamageDice": "1d4+1"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 333,
       "DefaultPosition": "Standing",
@@ -960,7 +957,6 @@
           "DamageDice": "1d4+0"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 300,
       "DefaultPosition": "Standing",

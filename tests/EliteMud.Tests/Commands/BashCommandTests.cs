@@ -457,22 +457,39 @@ public sealed class BashCommandTests : IDisposable
         Assert.Equal(0, basher.Context.Player.WaitState);
     }
 
-    // ===== Mobs have no skills yet (#72) =====
+    // ===== A mob gets the same answers as a player =====
 
     [Theory]
     [InlineData("basher")]
     [InlineData("north")]
-    public void Bash_ByAMob_IsRefused(string argument)
+    public void Bash_ByAMobWithoutAShield_IsRefused(string argument)
     {
         var game = Game(Lucky);
         var basher = Basher(game);
         var guard = Mob("guard");
+        guard.SetProficiency(new SkillId(324), 100);
 
-        Assert.Equal("You don't know how to bash!\n", game.Run<BashCommand>(guard, argument));
+        Assert.Equal("You need to have a shield, to bash something.\n", game.Run<BashCommand>(guard, argument));
 
         Assert.Empty(basher.Lines());
         Assert.Null(basher.Context.Player.Fighting);
         Assert.True(_world.IsExitClosed(Yard, Direction.North));
+    }
+
+    [Fact]
+    public void Bash_ByAMobWithAShieldAndTheSkill_HitsAPlayer()
+    {
+        var game = Game(Lucky);
+        var victim = Player(game, "Runa");
+        var guard = Mob("guard");
+        guard.SetProficiency(new SkillId(324), 100);
+        guard.Equip(Shield(), EquipmentSlot.Shield);
+
+        game.Run<BashCommand>(guard, "runa");
+
+        Assert.Contains(victim.Lines(), line => line.StartsWith("A guard easily bashes you!"));
+        Assert.Same(guard, victim.Context.Player.Fighting);
+        Assert.True(victim.Context.Player.HitPoints < 100);
     }
 
     private TestGame Game(int roll)
@@ -487,14 +504,14 @@ public sealed class BashCommandTests : IDisposable
     {
         var basher = Player(game, "Basher", room);
         basher.Context.Player.SetSkill(new SkillId(324), 100);
-        basher.Context.Player.Equip(
-            new ObjectInstance(1, new ObjectDefinition(
-                1, "shield", "a shield", "A shield is here.", "Desc", "Armor",
-                new List<string> { "Take", "Shield" }, new List<string>(), null, new List<int>(), 1, 10,
-                new List<IStatModifier>())),
-            EquipmentSlot.Shield);
+        basher.Context.Player.Equip(Shield(), EquipmentSlot.Shield);
         return basher;
     }
+
+    private static ObjectInstance Shield() => new(1, new ObjectDefinition(
+        1, "shield", "a shield", "A shield is here.", "Desc", "Armor",
+        new List<string> { "Take", "Shield" }, new List<string>(), null, new List<int>(), 1, 10,
+        new List<IStatModifier>()));
 
     private TestConnection Player(TestGame game, string name, int room = Yard)
     {

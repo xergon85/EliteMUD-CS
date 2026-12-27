@@ -22,6 +22,22 @@ public sealed class AbilityStore
     /// <summary>When each ability last improved (UTC), in the order they first did.</summary>
     public IReadOnlyDictionary<AbilityId, DateTime> ImprovedAt { get; }
 
+    /// <summary>
+    /// Adds the abilities to the store, with how well each is known and when it last improved. One that is already there is
+    /// overwritten, and the others stay as they are.
+    /// </summary>
+    public void Load(IEnumerable<KnownAbility> abilities)
+    {
+        foreach (var known in abilities)
+        {
+            SetProficiency(known.Ability, known.Proficiency);
+            if (known.ImprovedAt is { } time)
+            {
+                SetImprovedAt(known.Ability, time);
+            }
+        }
+    }
+
     /// <summary>How well the character knows it (0-100); 0 if it was never set.</summary>
     public byte GetProficiency(AbilityId ability)
     {

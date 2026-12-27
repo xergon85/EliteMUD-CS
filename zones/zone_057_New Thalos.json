@@ -13320,7 +13320,6 @@
           "DamageDice": "1d100+100"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 0,
       "DefaultPosition": "Standing",
@@ -13365,7 +13364,6 @@
           "DamageDice": "1d100+100"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 0,
       "DefaultPosition": "Standing",
@@ -13410,7 +13408,6 @@
           "DamageDice": "1d100+100"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 0,
       "DefaultPosition": "Standing",
@@ -13455,7 +13452,6 @@
           "DamageDice": "1d100+100"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 0,
       "DefaultPosition": "Standing",
@@ -13481,7 +13477,6 @@
         "DetectInvis"
       ],
       "Alignment": 800,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Female",
       "ActionScript": "%10 twiddle; %10 daydream; %10 yawn",
@@ -13505,7 +13500,6 @@
         "DetectInvis"
       ],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%10 fart; %10 grumble",
@@ -13526,7 +13520,6 @@
       ],
       "Affects": [],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%10 hum; %10 wiggle; %10 sing",
@@ -13549,7 +13542,6 @@
       ],
       "Affects": [],
       "Alignment": -20,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%10 sigh",
@@ -13572,7 +13564,6 @@
       ],
       "Affects": [],
       "Alignment": -20,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%10 sniff",
@@ -13595,7 +13586,6 @@
       ],
       "Affects": [],
       "Alignment": -20,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%15 beg; %10 grovel",
@@ -13636,7 +13626,6 @@
           "DamageDice": "1d100+100"
         }
       ],
-      "Skills": [],
       "Gold": 50000,
       "Experience": 50000,
       "DefaultPosition": "Standing",
@@ -13679,7 +13668,6 @@
           "DamageDice": "1d100+100"
         }
       ],
-      "Skills": [],
       "Gold": 50000,
       "Experience": 50000,
       "DefaultPosition": "Standing",
@@ -13705,7 +13693,6 @@
         "DetectInvis"
       ],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": null,
@@ -13746,7 +13733,6 @@
           "DamageDice": "1d100+100"
         }
       ],
-      "Skills": [],
       "Gold": 50000,
       "Experience": 50000,
       "DefaultPosition": "Standing",
@@ -13789,7 +13775,6 @@
           "DamageDice": "1d100+100"
         }
       ],
-      "Skills": [],
       "Gold": 50000,
       "Experience": 50000,
       "DefaultPosition": "Standing",
@@ -13832,7 +13817,6 @@
           "DamageDice": "1d100+100"
         }
       ],
-      "Skills": [],
       "Gold": 50000,
       "Experience": 50000,
       "DefaultPosition": "Standing",
@@ -13875,7 +13859,6 @@
           "DamageDice": "1d100+100"
         }
       ],
-      "Skills": [],
       "Gold": 50000,
       "Experience": 50000,
       "DefaultPosition": "Standing",
@@ -13918,7 +13901,6 @@
           "DamageDice": "1d100+100"
         }
       ],
-      "Skills": [],
       "Gold": 50000,
       "Experience": 50000,
       "DefaultPosition": "Standing",
@@ -13961,7 +13943,6 @@
           "DamageDice": "1d100+100"
         }
       ],
-      "Skills": [],
       "Gold": 50000,
       "Experience": 50000,
       "DefaultPosition": "Standing",
@@ -13984,7 +13965,6 @@
       ],
       "Affects": [],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%10 scratch; %15 pace",
@@ -14005,7 +13985,6 @@
       ],
       "Affects": [],
       "Alignment": 10,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%10 emote wipes off his sweaty brow with a handkerchief.; %10 grumble",
@@ -14066,7 +14045,6 @@
           "DamageDice": "1d0+75"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 450000,
       "DefaultPosition": "Standing",
@@ -14123,7 +14101,6 @@
           "DamageDice": "1d0+95"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 400000,
       "DefaultPosition": "Standing",
@@ -14168,7 +14145,6 @@
           "DamageDice": "2d18+20"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 375000,
       "DefaultPosition": "Standing",
@@ -14213,7 +14189,6 @@
           "DamageDice": "2d16+20"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 375000,
       "DefaultPosition": "Standing",
@@ -14258,7 +14233,6 @@
           "DamageDice": "2d16+20"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 375000,
       "DefaultPosition": "Standing",
@@ -14315,7 +14289,6 @@
           "DamageDice": "1d0+75"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 400000,
       "DefaultPosition": "Standing",
@@ -14372,7 +14345,6 @@
           "DamageDice": "1d0+95"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 400000,
       "DefaultPosition": "Standing",
@@ -14417,7 +14389,6 @@
           "DamageDice": "2d16+20"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 375000,
       "DefaultPosition": "Standing",
@@ -14478,7 +14449,6 @@
           "DamageDice": "3d0+95"
         }
       ],
-      "Skills": [],
       "Gold": 3000,
       "Experience": 100000,
       "DefaultPosition": "Standing",
@@ -14521,7 +14491,6 @@
           "DamageDice": "2d12+10"
         }
       ],
-      "Skills": [],
       "Gold": 3200,
       "Experience": 67000,
       "DefaultPosition": "Standing",
@@ -14582,7 +14551,6 @@
           "DamageDice": "2d0+95"
         }
       ],
-      "Skills": [],
       "Gold": 2500,
       "Experience": 65000,
       "DefaultPosition": "Standing",
@@ -14608,7 +14576,6 @@
         "DetectInvis"
       ],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%10 flex; %10 grin",
@@ -14633,7 +14600,6 @@
       ],
       "Affects": [],
       "Alignment": -100,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%10 smirk; %15 say You wanna buy? Spezzial prize for you, mizzter!",
@@ -14660,7 +14626,6 @@
         "Light"
       ],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%5 growl",
@@ -14682,7 +14647,6 @@
       ],
       "Affects": [],
       "Alignment": 100,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%10 apologize",
@@ -14703,7 +14667,6 @@
       ],
       "Affects": [],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%5 spit; %5 burp; %5 fart; %5 swear",
@@ -14725,7 +14688,6 @@
       ],
       "Affects": [],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%10 snicker; \n%15 emote looks you over with a penetrating and somewhat greedy look.",
@@ -14751,7 +14713,6 @@
         "Light"
       ],
       "Alignment": 350,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%10 chuckle",
@@ -14778,7 +14739,6 @@
         "Light"
       ],
       "Alignment": 800,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%10 ponder",
@@ -14850,7 +14810,6 @@
           "DamageDice": "1d0+95"
         }
       ],
-      "Skills": [],
       "Gold": 4500,
       "Experience": 330000,
       "DefaultPosition": "Standing",
@@ -14876,7 +14835,6 @@
         "DetectInvis"
       ],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%10 think",
@@ -14897,7 +14855,6 @@
       ],
       "Affects": [],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%15 emote screams 'Beware! For the end is nigh!!';\n%15 emote drones 'Repent and you shall be forgiven!';\n%10 whine\n%15 emote yells 'The final hour is close at hand!!'\n%10 accuse",
@@ -14935,7 +14892,6 @@
           "DamageDice": "1d6+0"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 333,
       "DefaultPosition": "Standing",
@@ -14979,7 +14935,6 @@
           "DamageDice": "1d7+3"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 1066,
       "DefaultPosition": "Standing",
@@ -15002,7 +14957,6 @@
       ],
       "Affects": [],
       "Alignment": 200,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%10 ponder; %10 scratch; %5 stare",
@@ -15024,7 +14978,6 @@
       ],
       "Affects": [],
       "Alignment": 300,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%10 peer",
@@ -15063,7 +15016,6 @@
           "DamageDice": "1d10+0"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 400,
       "DefaultPosition": "Standing",
@@ -15088,7 +15040,6 @@
       ],
       "Affects": [],
       "Alignment": -500,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Female",
       "ActionScript": "%10 lick",
@@ -15110,7 +15061,6 @@
       ],
       "Affects": [],
       "Alignment": -750,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%10 dizzy",
@@ -15138,7 +15088,6 @@
         "Light"
       ],
       "Alignment": 200,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%10 smile; %10 yawn",
@@ -15159,7 +15108,6 @@
       ],
       "Affects": [],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Female",
       "ActionScript": "%7 giggle",
@@ -15182,7 +15130,6 @@
       ],
       "Affects": [],
       "Alignment": -100,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%10 hiccup; %10 snort",
@@ -15207,7 +15154,6 @@
         "Light"
       ],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Neutral",
       "ActionScript": "%10 glare",
@@ -15232,7 +15178,6 @@
         "Light"
       ],
       "Alignment": 100,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Female",
       "ActionScript": "%10 smirk",
@@ -15261,7 +15206,6 @@
         "Light"
       ],
       "Alignment": 1000,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Neutral",
       "ActionScript": null,
@@ -15322,7 +15266,6 @@
           "DamageDice": "3d0+95"
         }
       ],
-      "Skills": [],
       "Gold": 4000,
       "Experience": 450000,
       "DefaultPosition": "Standing",
@@ -15385,7 +15328,6 @@
           "DamageDice": "3d0+95"
         }
       ],
-      "Skills": [],
       "Gold": 2500,
       "Experience": 420000,
       "DefaultPosition": "Standing",
@@ -15413,7 +15355,6 @@
         "Light"
       ],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": null,
@@ -15456,7 +15397,6 @@
           "DamageDice": "2d16+34"
         }
       ],
-      "Skills": [],
       "Gold": 4000,
       "Experience": 420000,
       "DefaultPosition": "Standing",
@@ -15479,7 +15419,6 @@
       ],
       "Affects": [],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": null,
@@ -15501,7 +15440,6 @@
       ],
       "Affects": [],
       "Alignment": 1000,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%5 say Move on, people!",
@@ -15522,7 +15460,6 @@
       ],
       "Affects": [],
       "Alignment": 1000,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": null,
@@ -15545,7 +15482,6 @@
         "DetectInvis"
       ],
       "Alignment": 1000,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%10 pose; %10 bully",
@@ -15566,7 +15502,6 @@
       ],
       "Affects": [],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%10 peer; %10 fps",
@@ -15605,7 +15540,6 @@
           "DamageDice": "1d100+100"
         }
       ],
-      "Skills": [],
       "Gold": 50000,
       "Experience": 50000,
       "DefaultPosition": "Standing",
@@ -15646,7 +15580,6 @@
           "DamageDice": "1d100+100"
         }
       ],
-      "Skills": [],
       "Gold": 50000,
       "Experience": 50000,
       "DefaultPosition": "Standing",
@@ -15687,7 +15620,6 @@
           "DamageDice": "2d5+0"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 1300,
       "DefaultPosition": "Standing",
@@ -15712,7 +15644,6 @@
       ],
       "Affects": [],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%10 point; %10 gibber",
@@ -15755,7 +15686,6 @@
           "DamageDice": "2d12+10"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 150000,
       "DefaultPosition": "Standing",
@@ -15799,7 +15729,6 @@
           "DamageDice": "2d10+5"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 8400,
       "DefaultPosition": "Standing",
@@ -15842,7 +15771,6 @@
           "DamageDice": "1d12+0"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 3200,
       "DefaultPosition": "Standing",
@@ -15886,7 +15814,6 @@
           "DamageDice": "2d6+2"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 1330,
       "DefaultPosition": "Standing",
@@ -15929,7 +15856,6 @@
           "DamageDice": "2d4+4"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 2133,
       "DefaultPosition": "Standing",
@@ -15973,7 +15899,6 @@
           "DamageDice": "2d6+4"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 3200,
       "DefaultPosition": "Standing",
@@ -16018,7 +15943,6 @@
           "DamageDice": "2d4+5"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 1600,
       "DefaultPosition": "Standing",
@@ -16064,7 +15988,6 @@
           "DamageDice": "2d8+4"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 6400,
       "DefaultPosition": "Standing",
@@ -16109,7 +16032,6 @@
           "DamageDice": "2d5+0"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 2100,
       "DefaultPosition": "Standing",
@@ -16155,7 +16077,6 @@
           "DamageDice": "2d6+4"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 12800,
       "DefaultPosition": "Standing",
@@ -16196,7 +16117,6 @@
           "DamageDice": "1d100+100"
         }
       ],
-      "Skills": [],
       "Gold": 50000,
       "Experience": 50000,
       "DefaultPosition": "Standing",
@@ -16237,7 +16157,6 @@
           "DamageDice": "1d100+100"
         }
       ],
-      "Skills": [],
       "Gold": 50000,
       "Experience": 50000,
       "DefaultPosition": "Standing",
@@ -16294,7 +16213,6 @@
           "DamageDice": "3d0+95"
         }
       ],
-      "Skills": [],
       "Gold": 2000,
       "Experience": 85000,
       "DefaultPosition": "Standing",
@@ -16323,7 +16241,6 @@
         "Light"
       ],
       "Alignment": 1000,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%10 flex",
@@ -16347,7 +16264,6 @@
         "DetectInvis"
       ],
       "Alignment": -500,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": null,
@@ -16388,7 +16304,6 @@
           "DamageDice": "1d100+100"
         }
       ],
-      "Skills": [],
       "Gold": 50000,
       "Experience": 50000,
       "DefaultPosition": "Standing",
@@ -16411,7 +16326,6 @@
       ],
       "Affects": [],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": null,
@@ -16458,7 +16372,6 @@
           "DamageDice": "2d10+4"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 8433,
       "DefaultPosition": "Standing",
@@ -16502,7 +16415,6 @@
           "DamageDice": "2d8+6"
         }
       ],
-      "Skills": [],
       "Gold": 0,
       "Experience": 33700,
       "DefaultPosition": "Standing",
@@ -16525,7 +16437,6 @@
       ],
       "Affects": [],
       "Alignment": 0,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": null,
@@ -16546,7 +16457,6 @@
       ],
       "Affects": [],
       "Alignment": 1000,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%10 chuckle; %10 chortle; %10 say What a beautiful day!",
@@ -16567,7 +16477,6 @@
       ],
       "Affects": [],
       "Alignment": 400,
-      "Skills": [],
       "DefaultPosition": "Standing",
       "Sex": "Male",
       "ActionScript": "%10 burp; %10 gloat",
@@ -16656,7 +16565,6 @@
           "DamageDice": "2d0+100"
         }
       ],
-      "Skills": [],
       "Gold": 30000,
       "Experience": 5000000,
       "DefaultPosition": "Standing",

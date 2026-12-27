@@ -16,7 +16,7 @@ public abstract record MobAttack
     /// <summary>A blow of the mob's own, such as a bite: its word and its dice always go together.</summary>
     public sealed record Blow(int Chance, DamageType DamageType, Dice Dice) : MobAttack;
 
-    /// <summary>A skill, such as circle around ("Attack_372").</summary>
+    /// <summary>A skill, such as circle around ("Skill": "circle-around").</summary>
     public sealed record UseSkill(int Chance, SkillId Skill) : MobAttack;
 
     /// <summary>A spell ("Attack_28"). No mob casts one yet, so its numbers are only kept.</summary>
