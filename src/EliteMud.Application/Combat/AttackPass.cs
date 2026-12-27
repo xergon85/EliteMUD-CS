@@ -22,6 +22,9 @@ internal sealed record AttackPass(SkillId? Skill, int Difficulty = 0, bool OffHa
         new(new SkillId(317), 160, OffHand: true)
     ];
 
+    /// <summary>The skills that give an extra attack. The first pass takes none.</summary>
+    public static IEnumerable<SkillId> ExtraAttackSkills => InOrder.Select(pass => pass.Skill).OfType<SkillId>();
+
     /// <summary>
     /// Whether the body gets this attack: number(1, difficulty) &lt; skill. No die is rolled when it can't.
     /// </summary>

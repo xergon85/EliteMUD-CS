@@ -21,9 +21,6 @@ public sealed class CombatRound(
     SkillRegistry skills,
     ILogger<CombatRound> log)
 {
-    internal static IEnumerable<SkillId> ImplementedSkills =>
-        AttackPass.InOrder.Select(pass => pass.Skill).OfType<SkillId>();
-
     /// <param name="show">
     /// Called after each thing that happens and not at the end, since a later hit can move someone to another room
     /// </param>

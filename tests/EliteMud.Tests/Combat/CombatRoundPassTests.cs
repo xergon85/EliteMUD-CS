@@ -376,6 +376,30 @@ public sealed class CombatRoundPassTests() : MobFight(RoomFlags.PkOk, waysOut: t
         Assert.Null(orc.Fighting);
     }
 
+    /// <summary>The orc spends the first pass getting into position, as anyone standing does, and attacks in the next three.</summary>
+    [Fact]
+    public async Task WhenTheBasherFlees_TheOrcLosesNoPassForItInItsNextFight()
+    {
+        var game = Game();
+        var orc = Orc(Bite);
+        var thor = Basher(game);
+        var runa = Player(game, "Runa", hitPoints: 1000);
+        var onlooker = Player(game, "Onlooker");
+        KnowsEveryAttack(orc, offHand: false);
+
+        await game.Type(thor, "bash orc");
+        Assert.Equal(Position.Sitting, orc.Position);
+        thor.Context.Player.WaitState = 0;
+        await game.Type(thor, "flee");
+        Assert.Equal(Alley, thor.Context.Player.RoomId);
+        await game.Type(runa, "kill orc");
+        onlooker.Lines();
+
+        await Round(game);
+
+        Assert.Equal(["Runa", "orc", "orc", "orc"], WhoActed(onlooker));
+    }
+
     // ===== 12. The order =====
 
     [Fact]
@@ -406,6 +430,30 @@ public sealed class CombatRoundPassTests() : MobFight(RoomFlags.PkOk, waysOut: t
         CombatCalculator.StopFighting(other);
         await Round(game);
         Assert.Equal(["Thor", "Runa", "orc"], WhoActed(onlooker));
+    }
+
+    /// <summary>The troll has no part in the fight when the round begins. Thor's first blow draws it in.</summary>
+    [Fact]
+    public async Task WhoeverIsDrawnInDuringAPass_HasTheirFirstTurnInTheNext_AndGoesFirstInIt()
+    {
+        var game = Game();
+        var orc = Orc(Bite);
+        var troll = Enter(Definition("troll", "a troll", Bite));
+        var thor = Player(game, "Thor", hitPoints: 1000);
+        var onlooker = Player(game, "Onlooker");
+        Fight(thor.Context.Player, troll);
+        Fight(orc, thor.Context.Player);
+        troll.Position = Position.Fighting;
+        foreach (var body in new ICombatant[] { orc, troll, thor.Context.Player })
+        {
+            KnowsEveryAttack(body, offHand: false);
+        }
+
+        await Round(game);
+
+        Assert.Equal(
+            ["orc", "Thor", "troll", "orc", "Thor", "troll", "orc", "Thor", "troll", "orc", "Thor"],
+            WhoActed(onlooker));
     }
 
     /// <summary>The rescuer joins, then the mob, so it goes first; the one rescued is in no fight.</summary>
@@ -444,6 +492,7 @@ public sealed class CombatRoundPassTests() : MobFight(RoomFlags.PkOk, waysOut: t
         KnowsEveryAttack(goblin);
         KnowsEveryAttack(orc, offHand: false);
         goblin.HitPoints = 20;
+        goblin.Experience = 40;
         var experience = (Orc: orc.Experience, Onlooker: onlooker.Context.Player.Experience);
 
         await Round(game);
@@ -454,7 +503,9 @@ public sealed class CombatRoundPassTests() : MobFight(RoomFlags.PkOk, waysOut: t
         Assert.Single(Corpses());
         Assert.False(World.Population.IsInWorld(goblin));
         Assert.Null(orc.Fighting);
-        Assert.True(orc.Experience > experience.Orc);
+
+        // Two bites of 12 at a level 10 goblin are 120. The kill is a quarter of the goblin's own: its 40, and 60 for its bite
+        Assert.Equal(experience.Orc + 120 + 25, orc.Experience);
         Assert.Equal(experience.Onlooker, onlooker.Context.Player.Experience);
     }
 
