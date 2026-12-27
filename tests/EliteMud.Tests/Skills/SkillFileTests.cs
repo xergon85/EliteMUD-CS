@@ -178,6 +178,23 @@ public sealed class SkillFileTests : IDisposable
         Assert.DoesNotContain(rules.Skills.GetAll(), skill => skill.Id.Value == 323);
     }
 
+    /// <summary>A cost below 0 would make a wait shorter. 0 is a skill that costs nothing.</summary>
+    [Fact]
+    public void AWaitBelow0_IsAnErrorAtItsField_And0IsNot()
+    {
+        var tree = SkillTree.Shipped();
+        tree.Skill(324)["waitStateRounds"] = -1;
+        tree.Skill(323)["waitStateRounds"] = 0;
+
+        var rules = SkillContent.Check(_content.Folder(tree));
+
+        var finding = Assert.Single(rules.SkillFindings);
+        Assert.Equal(("waitStateRounds", "is -1; it takes a whole number, 0 or more"), (finding.Path, finding.Message));
+        Assert.DoesNotContain(rules.Skills.GetAll(), skill => skill.Id.Value == 324);
+        Assert.True(rules.SkillRegistry.TryGetActiveSkill(new SkillId(323), out var kick));
+        Assert.Equal(0, kick!.WaitStateRounds);
+    }
+
     [Fact]
     public void OldBundleIsOneError_AndNoSkillsIsAWarningWithoutConstructionFailures()
     {

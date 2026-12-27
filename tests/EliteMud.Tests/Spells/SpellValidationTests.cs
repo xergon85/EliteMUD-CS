@@ -490,6 +490,7 @@ public sealed class SpellValidationTests : IDisposable
     [InlineData("manaCost", "1.5", "manaCost", "is 1.5; it takes a whole number")]
     [InlineData("castTimeRounds", "null", "castTimeRounds", "is null; it takes a whole number")]
     [InlineData("waitStateRounds", "3000000000", "waitStateRounds", "is 3000000000; it takes a whole number")]
+    [InlineData("waitStateRounds", "-1", "waitStateRounds", "is -1; it takes a whole number, 0 or more")]
     [InlineData("targetType", "1", "targetType", "is 1; it takes text")]
     [InlineData("minimumPosition", "8", "minimumPosition", "is 8; it takes text")]
     [InlineData("classRestrictions", "{}", "classRestrictions", "is an object; it takes a list of class restrictions")]

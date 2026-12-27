@@ -560,7 +560,7 @@ changing that ID or the definition's meaning.
   Two skills can't share a name (see Ability identities).
 - `description`, `type`, `category`, `minimumLevel`, `waitStateRounds` and `skillgainCooldown` - The existing optional
   display and gameplay metadata. Missing optional fields retain their current defaults. `waitStateRounds` is how many
-  combat rounds whoever uses `kick` or `bash` waits, player or mob; the other skills don't read it yet.
+  combat rounds, 0 or more, whoever uses `kick` or `bash` waits, player or mob; the other skills don't read it yet.
 - `classRestrictions` - Optional list of class access entries. `class` is a stable class ID; `minLevel` may be `null`
   for a class that cannot learn the skill; `maxProficiency` and `difficulty` control the current training checks.
   Every named class must exist. A class may appear only once per skill.
