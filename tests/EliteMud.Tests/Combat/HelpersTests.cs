@@ -417,23 +417,48 @@ public sealed class HelpersTests() : MobFight(waysOut: true)
         .ToList();
 }
 
-/// <summary>Nobody may fight here, so a fight that was going on ends at the first blow, and nobody joins it.</summary>
+/// <summary>Nobody may fight here.</summary>
 public sealed class HelpersInALawfulRoomTests() : MobFight(RoomFlags.Lawful)
 {
     [Fact]
-    public async Task NobodyJoins()
+    public async Task AHelper_WhoseFriendIsStillFighting_StaysOut_AndNobodyReadsAnything()
     {
         var game = Game();
         var orc = Orc(Bite);
-        var wolf = Enter(Definition("wolf", "a wolf", Bite) with { ParsedFlags = MobFlags.Helper });
+        var wolf = Wolf();
         var thor = Player(game, "Thor");
-        orc.Fighting = thor.Context.Player;
-        orc.Position = Position.Fighting;
+        InAFight(orc, thor);
+
+        await game.Service<Helpers>().JoinAsync(orc, (_, _) => throw new InvalidOperationException("Something was shown"));
+
+        Assert.Same(thor.Context.Player, orc.Fighting); // so the wolf was asked
+        Assert.Null(wolf.Fighting);
+        Assert.Equal(100, thor.Context.Player.HitPoints);
+        Assert.DoesNotContain(game.Log.GetSnapshot(), record => record.Level == LogLevel.Error);
+    }
+
+    [Fact]
+    public async Task AFightThatWasGoingOn_EndsInTheRound_AndNobodyJoins()
+    {
+        var game = Game();
+        var orc = Orc(Bite);
+        var wolf = Wolf();
+        var thor = Player(game, "Thor");
+        InAFight(orc, thor);
 
         await Round(game);
 
+        Assert.Null(orc.Fighting);
         Assert.Null(wolf.Fighting);
         Assert.Equal(100, thor.Context.Player.HitPoints);
         Assert.DoesNotContain(thor.Lines(), line => line.Contains("wolf"));
+    }
+
+    private MobInstance Wolf() => Enter(Definition("wolf", "a wolf", Bite) with { ParsedFlags = MobFlags.Helper });
+
+    private static void InAFight(MobInstance orc, TestConnection thor)
+    {
+        orc.Fighting = thor.Context.Player;
+        orc.Position = Position.Fighting;
     }
 }
