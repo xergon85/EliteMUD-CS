@@ -23,8 +23,8 @@ public sealed class AbilityStore
     public IReadOnlyDictionary<AbilityId, DateTime> ImprovedAt { get; }
 
     /// <summary>
-    /// Fills it with what someone knows as they enter the world, a player from the database and a mob from the content.
-    /// What it already has stays, unless the same ability is among <paramref name="abilities"/>.
+    /// Adds the abilities to the store, with how well each is known and when it last improved. One that is already there is
+    /// overwritten, and the others stay as they are.
     /// </summary>
     public void Load(IEnumerable<KnownAbility> abilities)
     {
