@@ -21,11 +21,13 @@ internal sealed class SkillContent(string? repository = null) : IDisposable
         _roots.Add(root);
         var content = Directory.CreateDirectory(Path.Combine(root, "content")).FullName;
         foreach (var folder in Directory.GetDirectories(Path.Combine(_repository, "content"))
-                     .Where(folder => !new[] { "rules", "skills", "spells" }
+                     .Where(folder => !new[] { "rules", "skills", "spells", "mob-classes" }
                          .Contains(Path.GetFileName(folder), StringComparer.OrdinalIgnoreCase)))
         {
             Directory.CreateSymbolicLink(Path.Combine(content, Path.GetFileName(folder)), folder);
         }
+
+        RealWorld.CopyMobClasses(content);
 
         // Do not link rules or skills: the fixture writes beneath both, and case-only names alias on some file systems.
         if (skills is not null)

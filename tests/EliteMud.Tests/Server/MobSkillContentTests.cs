@@ -215,6 +215,46 @@ public sealed class MobSkillContentTests : IDisposable
         }
     }
 
+    /// <summary>Which file is read last must not decide what a mage knows.</summary>
+    [Fact]
+    public void TwoFilesForOneClass_AreAnErrorAtEach_AndNeitherIsUsed()
+    {
+        var classes = Classes(("magicuser", ClassFile("magicuser", """{ "kick": 100 }""")));
+
+        Assert.All(classes.Findings, finding =>
+            Assert.Equal((ContentSeverity.Error, ContentLoader.BrokenMobClass), (finding.Severity, finding.Category)));
+        Assert.Equal(
+            [
+                ("mob-classes/magic-user.json", true), ("mob-classes/magicuser.json", true)
+            ],
+            classes.Findings.Select(finding => (finding.Location, finding.Message.StartsWith("is the same class as "))));
+        foreach (var (_, mobs, findings) in LoadWithMistakes(Mob("MagicUser", 60), classes))
+        {
+            Assert.Empty(findings);
+            Assert.Equal(EverythingAt60, Known(mobs.Single(mob => mob.Id == 3098)));
+        }
+    }
+
+    /// <summary>As for skill and spell files: a link isn't followed, and a file of macOS's own is skipped.</summary>
+    [Fact]
+    public void ALinkIsOneError_AndADotFileIsSkipped()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return; // making links needs rights Windows doesn't give by default
+        }
+
+        Classes(("thief", null));
+        var folder = Path.Combine(_content, "mob-classes");
+        File.WriteAllText(Path.Combine(folder, "._warrior.json"), "not JSON");
+        File.CreateSymbolicLink(Path.Combine(folder, "thief.json"), Path.Combine(Content, "mob-classes", "thief.json"));
+
+        var finding = Assert.Single(ContentLoader.MobSkills(_content).Findings);
+
+        Assert.Equal((ContentSeverity.Error, ContentLoader.BrokenMobClass), (finding.Severity, finding.Category));
+        Assert.Equal(("mob-classes/thief.json", "is a link, which isn't followed"), (finding.Location, finding.Message));
+    }
+
     // ===== The real content =====
 
     [Fact]
@@ -265,11 +305,7 @@ public sealed class MobSkillContentTests : IDisposable
     private MobSkillContent Classes(params (string Id, string? File)[] changed)
     {
         SkillTree.Shipped().WriteTo(_content); // copies, since the reader doesn't follow links
-        var folder = Directory.CreateDirectory(Path.Combine(_content, "mob-classes")).FullName;
-        foreach (var file in Directory.GetFiles(Path.Combine(Content, "mob-classes")))
-        {
-            File.Copy(file, Path.Combine(folder, Path.GetFileName(file)));
-        }
+        var folder = RealWorld.CopyMobClasses(_content);
 
         foreach (var (id, file) in changed)
         {

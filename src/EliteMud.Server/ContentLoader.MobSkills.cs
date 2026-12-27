@@ -31,20 +31,29 @@ internal static partial class ContentLoader
 
         var findings = new List<ContentFinding>();
         var classes = new List<MobClass>();
-        var directory = Path.Combine(contentRoot, MobClassFolder);
-        var files = Directory.Exists(directory)
-            ? Directory.GetFiles(directory, "*.json").Order(StringComparer.Ordinal).ToArray()
-            : [];
-        foreach (var path in files)
+        var found = ContentDiscovery.Find(contentRoot, MobClassFolder);
+        findings.AddRange(found.Failures.Select(failure =>
+            new ContentFinding(ContentSeverity.Error, BrokenMobClass, failure.Path, failure.Reason)));
+        foreach (var sameClass in found.Files.GroupBy(file => MobClasses.Key(IdOf(file.Path))))
         {
-            if (ReadMobClass(path, names, findings) is { } mobClass)
+            // Nothing says which of them a mob means, so it gets none of them
+            if (sameClass.Count() > 1)
+            {
+                findings.AddRange(sameClass.Select(file => new ContentFinding(
+                    ContentSeverity.Error, BrokenMobClass, file.Path,
+                    $"is the same class as {string.Join(" and ", sameClass.Where(other => other != file).Select(other => other.Path))}; " +
+                    "upper and lower case and hyphens don't matter, so all of them are left out")));
+            }
+            else if (ReadMobClass(sameClass.Single(), names, findings) is { } mobClass)
             {
                 classes.Add(mobClass);
             }
         }
 
-        var written = files.Select(path => Path.GetFileNameWithoutExtension(path)).ToList();
-        foreach (var missing in MobClass.Required.Except(written))
+        // One that is there but can't be read has its own finding
+        var written = found.Files.Select(file => file.Path).Concat(found.Failures.Select(failure => failure.Path))
+            .Select(IdOf).ToList();
+        foreach (var missing in MobClass.Required.ExceptBy(written.Select(MobClasses.Key), MobClasses.Key))
         {
             findings.Add(new ContentFinding(ContentSeverity.Error, BrokenMobClass, $"{MobClassFolder}/{missing}.json",
                 "isn't there, and mobs have the class"));
@@ -52,18 +61,20 @@ internal static partial class ContentLoader
 
         return new MobSkillContent(names, new MobClasses(classes, MobClass.Required.Concat(written)), findings);
 
+        static string IdOf(string path) => Path.GetFileNameWithoutExtension(path);
+
         // Files that share a slug but not a number don't say which skill it is
         static SkillId? OnlyId(IEnumerable<AbilityFileIdentity> claims) =>
             claims.Select(claim => claim.Id).Distinct().ToArray() is [{ } id] ? new SkillId(id) : null;
     }
 
     /// <summary>One class. A skill with a mistake is left out; with any other mistake the class is.</summary>
-    private static MobClass? ReadMobClass(string path, SkillNames names, List<ContentFinding> findings)
+    private static MobClass? ReadMobClass(ContentFile file, SkillNames names, List<ContentFinding> findings)
     {
-        var source = $"{MobClassFolder}/{Path.GetFileName(path)}";
+        var source = file.Path;
         try
         {
-            using var document = JsonDocument.Parse(File.ReadAllText(path));
+            using var document = JsonDocument.Parse(File.ReadAllText(file.FullPath));
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
@@ -76,7 +87,7 @@ internal static partial class ContentLoader
                 return Broken(", version", $"is {Shown(version)}; it takes 1");
             }
 
-            var fileName = Path.GetFileNameWithoutExtension(path);
+            var fileName = Path.GetFileNameWithoutExtension(file.Path);
             var id = Field(root, "id");
             if (id.ValueKind != JsonValueKind.String || id.GetString() != fileName)
             {

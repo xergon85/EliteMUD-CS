@@ -9,7 +9,7 @@ public sealed class MobClasses
 {
     public const string UnknownClass = "Unknown mob class";
 
-    private readonly Dictionary<string, MobClass?> _byWritten = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, MobClass?> _byWritten = new(StringComparer.Ordinal);
     private readonly MobClass? _normal;
 
     /// <param name="leftOut">
@@ -58,5 +58,8 @@ public sealed class MobClasses
         return _normal;
     }
 
-    private static string Key(string written) => written.Replace("-", "");
+    /// <summary>
+    /// What a class is found by: upper and lower case and hyphens don't matter, so magic-user and MagicUser are one class.
+    /// </summary>
+    public static string Key(string written) => written.Replace("-", "").ToLowerInvariant();
 }

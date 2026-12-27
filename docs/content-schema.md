@@ -242,8 +242,9 @@ world.
 
 - `id` is the file's name. `skills` is read just as a mob's own.
 - `normal`, `magic-user`, `cleric`, `thief` and `warrior` must be there. One that is missing or can't be read is an error
-  (`Broken mob class`), and its mobs get the skills of `normal`. Another class is a new file, with nothing to change in the
-  code.
+  (`Broken mob class`), and its mobs get the skills of `normal`. Two files for one class, such
+  as `magic-user.json` and `magicuser.json`, are an error too, and neither is used. Another class is a new file, with
+  nothing to change in the code.
 - A mistake in `skills`, a class's or a mob's, is an error at the skill, such as
   `zones/zone_030_Test.json, mob 3098 (a troll), Skills.doge` or
   `mob-classes/warrior.json, class warrior (Warrior), skills.doge`: a name that is no skill (`Unknown mob skill`, with the
