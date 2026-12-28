@@ -201,7 +201,6 @@ public sealed class SkillsetCommandTests : IDisposable
     }
 
     [Theory]
-    [InlineData("", WholeNumber)]
     [InlineData(" abc", WholeNumber)]
     [InlineData(" 75.5", WholeNumber)]
     [InlineData(" -10", WholeNumber)]
@@ -286,16 +285,42 @@ public sealed class SkillsetCommandTests : IDisposable
     [InlineData("skillset")]
     [InlineData("skillset thor")]
     [InlineData("skillset thor \"second attack 75")]
-    public async Task WithoutWhomAndWhat_ItSaysHow(string line)
+    [InlineData("skillset thor dodge")]
+    [InlineData("skillset thor \"second attack\"")]
+    [InlineData("skillset unfair-fight 100")]
+    [InlineData("skillset \"unfair fight\" 100")]
+    [InlineData("skillset 'unfair fight' 100")]
+    public async Task WithoutWhomWhatAndHowWell_ItSaysHow(string line)
     {
         var game = Game();
         var freya = Player(game, "Freya");
-        Player(game, "Thor");
+        var thor = Player(game, "Thor");
+        State(thor).SetProficiency(Dodge, 75);
 
         await game.Type(freya, line);
 
-        Assert.Equal("Usage: skillset <online-player|me> <ability> <proficiency>", freya.Lines()[0]);
-        Assert.Empty(Changes(game));
+        Assert.Equal(
+            [
+                "Usage: skillset <online-player|me> <ability> <proficiency>",
+                "The ability is a skill's or spell's full name, slug or number. Put a name of several words in quotes: " +
+                "skillset me \"second attack\" 75. Write a quote inside them twice."
+            ],
+            freya.Lines());
+        AssertUnchanged(game, freya, thor);
+    }
+
+    [Theory]
+    [InlineData("unfair-fight")]
+    [InlineData("\"unfair fight\"")]
+    public async Task WithThePlayerFirst_UnfairFightIsSet(string ability)
+    {
+        var game = Game();
+        var freya = Player(game, "Freya");
+
+        await game.Type(freya, $"skillset me {ability} 100");
+
+        Assert.Equal(["You set Freya's unfair fight to 100% (was 0%)."], freya.Lines());
+        Assert.Equal(100, State(freya).GetProficiency(new SkillId(363)));
     }
 
     [Theory]

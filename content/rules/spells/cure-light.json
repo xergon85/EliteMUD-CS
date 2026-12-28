@@ -25,18 +25,6 @@
       "minLevel": 1,
       "maxProficiency": 95,
       "difficulty": 5
-    },
-    {
-      "class": "magic-user",
-      "minLevel": null,
-      "maxProficiency": 0,
-      "difficulty": 0
-    },
-    {
-      "class": "warrior",
-      "minLevel": null,
-      "maxProficiency": 0,
-      "difficulty": 0
     }
   ],
   "effects": [

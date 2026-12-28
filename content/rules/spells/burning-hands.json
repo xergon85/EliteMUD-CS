@@ -25,12 +25,6 @@
       "minLevel": 5,
       "maxProficiency": 95,
       "difficulty": 8
-    },
-    {
-      "class": "warrior",
-      "minLevel": null,
-      "maxProficiency": 0,
-      "difficulty": 0
     }
   ],
   "effects": [
