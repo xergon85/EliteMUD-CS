@@ -6,7 +6,7 @@ namespace EliteMud.Tests.Commands;
 
 /// <summary>
 /// A crown, a sack and a halfling whose files write "The" and "A" with a capital: small inside a sentence and in a list,
-/// and a capital where the line begins with them (docs/intents/62-deaths-and-misses-read-as-legacy.md).
+/// and a capital where the line begins with them (docs/intents/63-deaths-and-misses-read-as-legacy.md).
 /// </summary>
 public sealed class ShortDescriptionTests : IDisposable
 {

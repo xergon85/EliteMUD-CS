@@ -5,7 +5,7 @@ namespace EliteMud.Game;
 /// everyone reads when it kills and when it misses, and what it can do. How hard any other blow was is
 /// <c>CombatMessageFormatter</c>'s, and what it does to someone is theirs. Content names it ("slash"); legacy's numbers are
 /// known only by the legacy import. A new type is written here and nowhere else, with all its texts
-/// (docs/intents/51-damage-type.md, docs/intents/62-deaths-and-misses-read-as-legacy.md).
+/// (docs/intents/51-damage-type.md, docs/intents/63-deaths-and-misses-read-as-legacy.md).
 /// </summary>
 public sealed class DamageType
 {

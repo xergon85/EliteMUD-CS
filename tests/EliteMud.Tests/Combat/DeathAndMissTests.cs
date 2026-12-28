@@ -10,7 +10,7 @@ namespace EliteMud.Tests.Combat;
 
 /// <summary>
 /// What everyone reads of a blow that kills or misses, and who hears the death cry
-/// (docs/intents/62-deaths-and-misses-read-as-legacy.md). The dice show their most unless a test says otherwise, so every
+/// (docs/intents/63-deaths-and-misses-read-as-legacy.md). The dice show their most unless a test says otherwise, so every
 /// blow hits, and nobody dodges.
 /// </summary>
 public sealed class DeathAndMissTests : IDisposable

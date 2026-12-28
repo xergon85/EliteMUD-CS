@@ -7,7 +7,7 @@ namespace EliteMud.Tests.Server;
 
 /// <summary>
 /// The sex a mob's file gives it, through both loaders, and its mistakes
-/// (docs/intents/62-deaths-and-misses-read-as-legacy.md).
+/// (docs/intents/63-deaths-and-misses-read-as-legacy.md).
 /// </summary>
 public sealed class MobSexContentTests : IDisposable
 {
