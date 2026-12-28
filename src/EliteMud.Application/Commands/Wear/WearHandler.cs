@@ -43,7 +43,7 @@ public sealed class WearHandler
         var slots = DetermineSlots(obj.Definition);
         if (slots.Count == 0)
         {
-            return new WearResult(false, $"{obj.Definition.ShortDescription} cannot be worn.");
+            return new WearResult(false, TextCleaner.Capitalize($"{obj.Definition.ShortDescription} cannot be worn."));
         }
 
         // Try each potential slot until we find one that works

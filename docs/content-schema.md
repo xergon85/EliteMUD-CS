@@ -155,6 +155,9 @@ content/
 ```
 
 ### Notes
+- `shortDescription`, a mob's or an object's, is most often read inside a sentence. When its first word is "a", "an" or "the",
+  the game makes its first letter small, and gives a line that begins with it a capital. "The halfling" and "the halfling"
+  read the same.
 - `flags` maps to legacy `MOB_FLAGS` bits.
 - `affects` maps to legacy `affected_by` bits.
 - Mob format is normalized across legacy `S`, `A`, and classic layouts. The import writes only what the legacy file
@@ -211,6 +214,9 @@ content/
   (`5000` or `"5000"`), for a mob that always has the same. Each mob rolls its own hit points when it enters the world,
   at least 1. Anything else, such as an empty text, `null`, `-5`, `5.5` or `1e3`, is an error at the field, and the mob
   gets its level's hit dice.
+- `sex` is `Male`, `Female` or `Neutral`, in upper or lower case, and says whether texts call the mob "he", "she" or "it"
+  ("spilling his blood and life"). Left out, it is `Neutral`. Anything else is an error at the field (`Unknown sex`), such as
+  `zones/zone_030_Test.json, mob 3098 (a troll), Sex`. The mob is then `Neutral`, and the rest of it loads.
 - `saves` (optional): the mob's own saves and magic resistance, each a percent chance, higher is better:
   `physical`, `mental`, `magic`, `poison`, `magicResistance`. From the legacy `R` line. One left out has legacy's
   default: level / 2 for the four saves, 0 for magic resistance. Leave the whole field out for all defaults.
@@ -317,8 +323,8 @@ For `hold`, an object of type `Light` with the `Take` wear flag uses the light s
 
 ### A weapon's damage type (`details.weapon.damageType`)
 What kind of blow the weapon gives, by name (upper and lower case are the same). It chooses the word everyone reads,
-and whether the weapon can be used for a backstab. The types are in `src/EliteMud.Game/DamageType.cs`; one added there
-can be used here at once.
+the texts of a blow that kills or misses, and whether the weapon can be used for a backstab. The types and their texts are
+in `src/EliteMud.Game/DamageType.cs`; one added there can be used here at once.
 
 | Name | Reads | Legacy's number |
 |---|---|---|
@@ -438,7 +444,7 @@ The server checks the loaded world at startup and prints a summary (warning mode
 `dotnet run --project src/EliteMud.Server -- --validate` prints every finding and exits with the number of errors.
 It reports broken references (exits, door keys, every reset type, portals), door keys nothing creates, zones that
 can't be reached from the Temple, item bonuses that can't be bound to a stat, weapons without a known damage type (see
-Objects), and hit dice, attacks, skills and mob classes that can't be read (see Mobs). Findings that were looked at and accepted go in
+Objects), and hit dice, attacks, skills, sexes and mob classes that can't be read (see Mobs). Findings that were looked at and accepted go in
 `accepted-findings.json`, each with a reason; an entry matches by category plus text in the location and message. An entry that matches nothing is
 reported. A test fails on any open error or warning.
 

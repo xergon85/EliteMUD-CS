@@ -255,9 +255,12 @@ public sealed record MobDefinition(
     /// </summary>
     public IReadOnlyList<Trigger> Triggers { get; init; } = [];
 
+    /// <summary>Whether texts call it "he", "she" or, when Neutral, "it".</summary>
+    public Sex Sex { get; init; }
+
     // Clean string properties on construction
     public string Name { get; init; } = TextCleaner.Clean(Name);
-    public string ShortDescription { get; init; } = TextCleaner.Clean(ShortDescription);
+    public string ShortDescription { get; init; } = TextCleaner.CleanShortDescription(ShortDescription);
     public string LongDescription { get; init; } = TextCleaner.Clean(LongDescription);
     public string Description { get; init; } = TextCleaner.CleanMultiline(Description);
     public string Race { get; init; } = TextCleaner.Clean(Race);
@@ -351,7 +354,7 @@ public sealed record ObjectDefinition(
 {
     // Clean string properties on construction
     public string Name { get; init; } = TextCleaner.Clean(Name);
-    public string ShortDescription { get; init; } = TextCleaner.Clean(ShortDescription);
+    public string ShortDescription { get; init; } = TextCleaner.CleanShortDescription(ShortDescription);
     public string LongDescription { get; init; } = TextCleaner.Clean(LongDescription);
     public string Description { get; init; } = TextCleaner.CleanMultiline(Description);
     public string Type { get; init; } = TextCleaner.Clean(Type);

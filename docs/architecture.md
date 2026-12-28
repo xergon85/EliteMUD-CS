@@ -100,7 +100,7 @@ action. A caller should get the reason for refusal without repeating the rule.
 | Another effect kind, helpful or hostile | Its fields, whether it takes an attack, typed behaviour and handler, registered together | `CastCommand`, `ISpellHandler`, `EffectSpell` and `SpellCasting` |
 | Another saving throw a spell can name | A stat that is an `ISavingThrow`, with any key but `none` | The damage effect, its `save` field and the spell code |
 | Another stat | A stat definition with its inputs and tests | The resolver, generated registration logic and legacy location codes |
-| Another [damage type](intents/51-damage-type.md) | One line in `DamageType`: its name, its words and what it can do | The fight's messages, the loaders, the validation and the tests |
+| Another [damage type](intents/51-damage-type.md) | One entry in `DamageType`: its name, its words, [what is read when it kills and when it misses](intents/63-deaths-and-misses-read-as-legacy.md), and what it can do. Without its texts it doesn't compile | The fight's messages, the loaders, the validation and the tests |
 | Another [mob](intents/52-mob-by-level.md) | Its name, its level and what is special about it | `MobByLevel`, which gives every mob the rest, and both loaders |
 | Another [skill used as an attack](intents/60-kick-and-bash-from-files.md) | A file under `content/rules/skills/` with a fresh positive ID: its chance, its effects, its texts, a `command` if it can be typed, and a `trigger` if it happens by itself | C# skill classes, commands, `TriggerOrBlow`, `CombatRound` and the loaders |
 | Another [skill used as an attack](intents/56-triggers.md) that effects can't express | A class that is an `IAttackSkill`: its number, what it costs in waiting, why someone can't use it, and what it does; and its line among the services, `AddSingleton<IAttackSkill, ItsClass>()` in `CommandServiceCollectionExtensions` | `TriggerOrBlow`, `CombatRound` and the loaders; a player's command can use the same class |
@@ -202,6 +202,14 @@ opponent keeps the place, and the end of the fight clears the rest.
 
 What someone did to you costs passes (`ICombatant.LosePasses`), and what you did yourself costs waiting. A skill that
 knocks its victim senseless says how many passes after its damage, and the round needs no change for it.
+
+### Every death ends the same way
+
+What is read of a blow that kills belongs to the blow: a `DamageType`, a skill's file or a spell. What follows belongs to
+`CombatDamage`, whatever the cause: `Kill` tells that someone is dead, and `DeathCry` is what the room and those next door hear
+([deaths and misses](intents/63-deaths-and-misses-read-as-legacy.md)). Neither knows what killed them, and the cry doesn't
+ask who died. The rooms around are found from the room it happened in, since the one who died has left it when the
+messages are sent.
 
 ## Run what we validated
 

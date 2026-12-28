@@ -141,6 +141,17 @@ public sealed class ActMessengerTests : IDisposable
         Assert.Empty(_elsewhere.Lines());
     }
 
+    [Theory]
+    [InlineData("#R$n bites you.#N", "A rat bites you.")]
+    [InlineData("#:b#w$n bites you.#N", "A rat bites you.")]
+    [InlineData("#x$n bites you.", "#xa rat bites you.")] // no color
+    public void ALineThatBeginsWithAColor_HasItsCapitalAfterIt(string message, string seen)
+    {
+        _act.ToVict(_rat, message, Victim);
+
+        Assert.Equal(new[] { seen }, _victim.Lines());
+    }
+
     [Fact]
     public void AMobVictim_IsNamedToTheRoom_AndToVictGoesNowhere()
     {

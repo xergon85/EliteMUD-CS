@@ -47,7 +47,7 @@ public sealed class HoldHandler
             // Light objects only need Take flag (legacy: wear_bitvectors[WEAR_LIGHT] = ITEM_TAKE)
             if (!obj.Definition.WearSlots.Contains("Take"))
             {
-                return new HoldResult(false, $"{obj.Definition.ShortDescription} cannot be held.");
+                return new HoldResult(false, TextCleaner.Capitalize($"{obj.Definition.ShortDescription} cannot be held."));
             }
             slot = EquipmentSlot.Light;
         }
@@ -67,7 +67,7 @@ public sealed class HoldHandler
         else
         {
             // Item cannot be held
-            return new HoldResult(false, $"{obj.Definition.ShortDescription} cannot be held.");
+            return new HoldResult(false, TextCleaner.Capitalize($"{obj.Definition.ShortDescription} cannot be held."));
         }
 
         // Check if slot is already occupied (legacy: act.obj2.c:680-683)

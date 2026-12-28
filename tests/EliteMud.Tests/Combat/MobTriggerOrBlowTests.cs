@@ -17,8 +17,8 @@ public sealed class MobTriggerOrBlowTests : MobFight
 
     /// <summary>6d20+30 is 150 at most, and a strength of 18 adds 2. The sword adds its own 1d4, and it still bites.</summary>
     [Theory]
-    [InlineData(false, "a wolf bites you hard. [3848/4000 HP]")]
-    [InlineData(true, "a wolf bites you hard. [3844/4000 HP]")]
+    [InlineData(false, "A wolf bites you hard. [3848/4000 HP]")]
+    [InlineData(true, "A wolf bites you hard. [3844/4000 HP]")]
     public async Task AWolfFromAZoneFile_Bites_WithItsFilesDice(bool sword, string read)
     {
         using var zones = new ZoneFolder();
@@ -44,8 +44,8 @@ public sealed class MobTriggerOrBlowTests : MobFight
 
     /// <summary>Its word and its dice come from the same line: 4 for the claw, 12 for the bite.</summary>
     [Theory]
-    [InlineData(50, "an orc claws you hard. [96/100 HP]")]
-    [InlineData(51, "an orc bites you extremely hard. [88/100 HP]")]
+    [InlineData(50, "An orc claws you hard. [96/100 HP]")]
+    [InlineData(51, "An orc bites you extremely hard. [88/100 HP]")]
     public async Task TheDrawnBlow_IsTheOneGiven(int roll, string read)
     {
         var game = Game();
@@ -89,7 +89,7 @@ public sealed class MobTriggerOrBlowTests : MobFight
 
         await Round(game);
 
-        Assert.Equal(["an orc claws you hard. [96/100 HP]"], runa.Lines());
+        Assert.Equal(["An orc claws you hard. [96/100 HP]"], runa.Lines());
     }
 
     // ===== After Thor's bash =====
@@ -170,8 +170,8 @@ public sealed class MobTriggerOrBlowTests : MobFight
 
     /// <summary>One draw, in the same place as in the rounds that follow.</summary>
     [Theory]
-    [InlineData(50, "an orc claws you hard. [96/100 HP]")]
-    [InlineData(51, "an orc bites you extremely hard. [88/100 HP]")]
+    [InlineData(50, "An orc claws you hard. [96/100 HP]")]
+    [InlineData(51, "An orc bites you extremely hard. [88/100 HP]")]
     public void AMobThatStartsAFight_DrawsTheSameWay(int roll, string read)
     {
         var game = Game();

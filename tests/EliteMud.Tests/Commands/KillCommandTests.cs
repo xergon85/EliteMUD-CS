@@ -69,7 +69,7 @@ public sealed class KillCommandTests : IDisposable
 
         await game.Type(killer, "kill guard");
 
-        Assert.Equal(new[] { "You miss a guard with your hit." }, killer.Lines());
+        Assert.Equal(new[] { "You miss a guard by miles with your hit." }, killer.Lines());
         Assert.Equal(guard.MaxHitPoints, guard.HitPoints);
         Assert.Same(guard, killer.Context.Player.Fighting);
         Assert.Equal(1, killer.Context.Player.WaitState);
@@ -177,8 +177,8 @@ public sealed class KillCommandTests : IDisposable
 
     [Theory]
     [InlineData(Hit, "You hit Rival hard.", "Killer hits you hard. [97/100 HP]", "Killer hits Rival hard.")]
-    [InlineData(Miss, "You miss Rival with your hit.", "Killer misses you with their hit. [100/100 HP]",
-        "Killer misses Rival with their hit.")]
+    [InlineData(Miss, "You miss Rival by miles with your hit.", "Killer tries to hit you but misses. [100/100 HP]",
+        "Killer clumsily misses Rival with his hit.")]
     public async Task Kill_APlayer_IsSeenByTheVictimToo(int roll, string toKiller, string toVictim, string toOthers)
     {
         var game = Game(roll);
@@ -204,10 +204,7 @@ public sealed class KillCommandTests : IDisposable
 
         await game.Type(killer, "kill rival");
 
-        var lines = rival.Lines();
-        Assert.Equal(2, lines.Count);
-        Assert.Contains("dodge", lines[0]);
-        Assert.Equal("Killer misses you with their hit. [100/100 HP]", lines[1]);
+        Assert.Contains("dodge", Assert.Single(rival.Lines()));
     }
 
     /// <summary>They join in the round (HelpersTests).</summary>

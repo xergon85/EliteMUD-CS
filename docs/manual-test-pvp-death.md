@@ -21,7 +21,7 @@ Dead players were attacking in the next combat tick after dying from kick.
 6. **Session A**: `kick` (repeat until PlayerB dies)
 
 ### Expected Results
-- ✅ "PlayerB is DEAD!!" message appears
+- ✅ "PlayerB is dead!  R.I.P." message appears, and then the death cry
 - ✅ Combat stops immediately for both players
 - ✅ **NO "PlayerB attacks you!" message after death**
 - ✅ PlayerB respawns at starting room
@@ -31,16 +31,17 @@ Dead players were attacking in the next combat tick after dying from kick.
 ### BEFORE Fix
 ```
 Your kick hits PlayerB [35]
-PlayerB is DEAD!!
+PlayerB is dead!  R.I.P.
 PlayerB attacks you!        <-- BUG: Dead player attacks!
-PlayerB misses you with their hit.
+PlayerB tries to hit you but misses.
 ```
 
 ### AFTER Fix
 ```
 Your kick hits PlayerB [35]
-PlayerB is DEAD!!
-You have slain PlayerB! (+100 exp)
+PlayerB is dead!  R.I.P.
+You receive 100 experience points.
+Your blood freezes as you hear PlayerB's death cry.
 [No further attacks from PlayerB]
 ```
 

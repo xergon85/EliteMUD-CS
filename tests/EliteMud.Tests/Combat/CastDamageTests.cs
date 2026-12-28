@@ -163,10 +163,22 @@ public sealed class CastDamageTests : IDisposable
         Assert.Null(Caster.Fighting);
         Assert.Equal(62, Caster.Alignment);
         Assert.Equal(
-            new[] { "Your magic missile hits a rat! [24]", "A rat is DEAD!!", "You receive 100 experience points." },
+            new[]
+            {
+                "Your magic missile hits a rat! [24]",
+                "A rat is dead!  R.I.P.",
+                "You receive 100 experience points.",
+                "Your blood freezes as you hear a rat's death cry."
+            },
             CasterLines());
         Assert.Equal(
-            new[] { Words, "Caster casts magic missile at a rat! [24]", "A rat is dead!  R.I.P." },
+            new[]
+            {
+                Words,
+                "Caster casts magic missile at a rat! [24]",
+                "A rat is dead!  R.I.P.",
+                "Your blood freezes as you hear a rat's death cry."
+            },
             _observer.Lines());
     }
 
@@ -297,7 +309,13 @@ public sealed class CastDamageTests : IDisposable
         Assert.Equal((Temple, 1, Position.Standing), (Victim.RoomId, Victim.HitPoints, Victim.Position));
         Assert.Equal(5000 - 3333, Victim.Experience);
         Assert.Equal(
-            new[] { "Your magic missile hits Victim! [34]", "Victim is DEAD!!", "You receive 1250 experience points." },
+            new[]
+            {
+                "Your magic missile hits Victim! [34]",
+                "Victim is dead!  R.I.P.",
+                "You receive 1250 experience points.",
+                "Your blood freezes as you hear Victim's death cry."
+            },
             CasterLines());
         Assert.Equal(
             new[]
@@ -309,7 +327,13 @@ public sealed class CastDamageTests : IDisposable
             },
             _victim.Lines());
         Assert.Equal(
-            new[] { Words, "Caster casts magic missile at Victim! [34]", "Victim is dead!  R.I.P." },
+            new[]
+            {
+                Words,
+                "Caster casts magic missile at Victim! [34]",
+                "Victim is dead!  R.I.P.",
+                "Your blood freezes as you hear Victim's death cry."
+            },
             _observer.Lines());
     }
 

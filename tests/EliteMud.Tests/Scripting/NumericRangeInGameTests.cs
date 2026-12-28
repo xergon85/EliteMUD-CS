@@ -286,7 +286,12 @@ public sealed class NumericRangeInGameTests : IDisposable
 
         await game.Type(hero, "cast 'magic missile' guard");
 
-        Assert.Equal(["Your magic missile hits a guard! [44]", "A guard is DEAD!!"], hero.Lines());
+        Assert.Equal(
+            [
+                "Your magic missile hits a guard! [44]", "A guard is dead!  R.I.P.",
+                "Your blood freezes as you hear a guard's death cry."
+            ],
+            hero.Lines());
         Assert.Equal(before, Snapshot(player));
         var error = Assert.Single(game.Log.GetSnapshot(), record => record.Level == LogLevel.Error);
         var failure = Assert.IsType<FormulaEvaluationException>(error.Exception);

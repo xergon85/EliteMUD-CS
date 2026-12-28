@@ -34,8 +34,9 @@ public sealed class DamageTypeMessageTests : IDisposable
     /// blow there is by how much the troll can take.
     /// </summary>
     [Theory]
-    [InlineData(Miss, 100, "You miss Troll with your slash.",
-        "Thor misses you with their slash. [100/100 HP]", "Thor misses Troll with their slash.")]
+    [InlineData(Miss, 100, "Your slash misses Troll and you nearly cut off your own leg.",
+        "Thor waves his weapon like a feather duster, missing you entirely. [100/100 HP]",
+        "Thor misses Troll with a slash, nearly hitting you.")]
     [InlineData(Hit, 600, "You scratch Troll as you slash them.",
         "Thor scratches you as they slash you. [591/600 HP]", "Thor scratches Troll with their slash.")]
     [InlineData(Hit, 200, "You slash Troll hard.",
@@ -64,7 +65,7 @@ public sealed class DamageTypeMessageTests : IDisposable
     [Fact]
     public void EveryLine_HasTheWord_AndSaysHowHardAsForAHit()
     {
-        foreach (var damage in new[] { 0, 1, 10, 20, 30, 50, 80, 130, 210, 340, 550, 890 })
+        foreach (var damage in new[] { 1, 10, 20, 30, 50, 80, 130, 210, 340, 550, 890 })
         {
             foreach (var perspective in Enum.GetValues<MessagePerspective>())
             {

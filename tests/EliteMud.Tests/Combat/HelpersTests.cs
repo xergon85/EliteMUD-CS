@@ -59,7 +59,7 @@ public sealed class HelpersTests() : MobFight(waysOut: true)
         await Round(game);
 
         var read = thor.Lines();
-        Assert.StartsWith("an orc ", read[0]);
+        Assert.StartsWith("An orc ", read[0]);
         Assert.Equal("An elite guard sends you sprawling with a powerful bash! [10]", read[1]);
     }
 
@@ -90,7 +90,7 @@ public sealed class HelpersTests() : MobFight(waysOut: true)
 
         await Round(game);
         Assert.Same(thor.Context.Player, wolf.Fighting);
-        Assert.Single(thor.Lines(), read => read.StartsWith("a wolf "));
+        Assert.Single(thor.Lines(), read => read.StartsWith("A wolf "));
     }
 
     [Fact]
@@ -255,7 +255,8 @@ public sealed class HelpersTests() : MobFight(waysOut: true)
 
         var read = onlooker.Lines();
         Assert.Single(read, line => line.StartsWith("A wolf "));
-        Assert.Equal("Thor is dead!  R.I.P.", read[^1]);
+        Assert.Equal(
+            ["Thor is dead!  R.I.P.", "Your blood freezes as you hear Thor's death cry."], read.TakeLast(2));
         Assert.All(pack, wolf => Assert.Null(wolf.Fighting));
         Assert.Null(orc.Fighting);
     }

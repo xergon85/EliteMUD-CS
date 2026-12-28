@@ -31,6 +31,10 @@ public sealed class DyingTests : IDisposable
     private static readonly string[] Death =
         ["You are dead!  Sorry...", "You lose 3333 experience points."];
 
+    /// <summary>What those around him read then.</summary>
+    private static readonly string[] SeenDeath =
+        ["Thor is dead!  R.I.P.", "Your blood freezes as you hear Thor's death cry."];
+
     private readonly BuffFixture _files = new();
     private readonly List<IDisposable> _disposables = new();
     private readonly WorldState _world;
@@ -94,7 +98,7 @@ public sealed class DyingTests : IDisposable
 
         Assert.Equal([LastHeartbeat, .. Death], thor.Lines());
         // Read where he lay, and not in the temple he comes back in
-        Assert.Equal([SeenLastHeartbeat, "Thor is dead!  R.I.P."], freja.Lines());
+        Assert.Equal([SeenLastHeartbeat, .. SeenDeath], freja.Lines());
         Assert.Empty(priest.Lines());
         AssertDied(player, Yard);
     }
@@ -167,7 +171,7 @@ public sealed class DyingTests : IDisposable
         AssertDied(player, Yard);
         Assert.Null(caster.Fighting);
         Assert.Equal(Death, thor.Lines().TakeLast(2));
-        Assert.Contains("Thor is DEAD!!", freja.Lines());
+        Assert.Contains("Thor is dead!  R.I.P.", freja.Lines());
         Assert.Equal(ConnectionState.Dead, thor.Context.LeadsTo);
     }
 
@@ -221,7 +225,7 @@ public sealed class DyingTests : IDisposable
         Assert.Equal(CommandOutcome.Continue, await game.Type(thor, "quit"));
 
         Assert.Equal(["You die before your time...", .. Death], thor.Lines());
-        Assert.Equal(["Thor is dead!  R.I.P."], freja.Lines());
+        Assert.Equal(SeenDeath, freja.Lines());
         AssertDied(player, Yard);
         Assert.Equal("The corpse of Thor is lying here.", Corpse(Yard).Definition.LongDescription);
         Assert.Null(troll.Fighting);

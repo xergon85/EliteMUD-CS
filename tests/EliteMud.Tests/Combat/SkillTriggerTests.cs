@@ -26,7 +26,7 @@ public sealed class SkillTriggerTests() : MobFight(RoomFlags.PkOk, waysOut: true
     private const string GustFile = "rules/skills/gust.json";
     private const string GetsUp = "You regain your senses and scramble to your feet.";
     private const string Pokes = "An elite guard pokes its fingers in your eyes.  Aaaaaah!"; // the dice draw the last set
-    private const string Bites = "an elite guard bites you extremely hard. [88/100 HP]";
+    private const string Bites = "An elite guard bites you extremely hard. [88/100 HP]";
     private const string Bashed = "An elite guard sends you sprawling with a powerful bash! [10]";
 
     private static readonly SkillId SecondAttack = new(304);
@@ -437,7 +437,7 @@ public sealed class SkillTriggerTests() : MobFight(RoomFlags.PkOk, waysOut: true
 
         await Round(game);
 
-        Assert.Equal(["You blow an orc over! [7]", "An orc is DEAD!!"], thor.Lines().Take(2));
+        Assert.Equal(["You blow an orc over! [7]", "An orc is dead!  R.I.P."], thor.Lines().Take(2));
     }
 
     // ===== 14. A formula that reads what isn't there =====

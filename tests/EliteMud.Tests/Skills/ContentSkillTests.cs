@@ -77,7 +77,8 @@ public sealed class ContentSkillTests() : MobFight(RoomFlags.PkOk, waysOut: true
 
         await game.Type(thor, "kick orc");
 
-        Assert.Equal(["Your kick at an orc's kidneys made it die. [5]", "An orc is DEAD!!"], thor.Lines().Take(2));
+        Assert.Equal(
+            ["Your kick at an orc's kidneys made it die. [5]", "An orc is dead!  R.I.P."], thor.Lines().Take(2));
         Assert.DoesNotContain(orc, World.Population.MobsIn(Yard));
     }
 

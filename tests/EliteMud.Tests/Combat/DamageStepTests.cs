@@ -108,6 +108,7 @@ public class DamageStepTests
                 typeof(Wimpy),
                 typeof(StopFightingBelowStunned),
                 typeof(Kill),
+                typeof(DeathCry),
                 typeof(PlayerDeath),
                 typeof(MobDeath)
             },
@@ -488,7 +489,7 @@ public class DamageStepTests
         Assert.True(_player.SaveRequested);
         Assert.Equal(new[] { (_player as ICombatant, _mob as ICombatant) }, listener.Kills);
         Assert.Equal(
-            new[] { "A:$N is DEAD!!", "O:$N is dead!  R.I.P.", "A:You receive 100 experience points." },
+            new[] { "A:$N is dead!  R.I.P.", "O:$N is dead!  R.I.P.", "A:You receive 100 experience points." },
             Lines(context));
     }
 
@@ -503,6 +504,54 @@ public class DamageStepTests
         Assert.Equal(5000, _victim.Experience);
         Assert.Equal(0, _victim.Alignment);
         Assert.Equal(new[] { "O:$N is dead!  R.I.P.", "V:You are dead!  Sorry..." }, Lines(context));
+    }
+
+    [Fact]
+    public void DeathCry_NobodyCriesOutWhileTheVictimLives()
+    {
+        var context = Hit(_player, _victim, 10);
+
+        new DeathCry().Apply(context);
+
+        Assert.Empty(context.Messages);
+    }
+
+    /// <summary>The same for a mob and a player: the killer, the room and next door each hear it.</summary>
+    [Fact]
+    public void DeathCry_IsHeardInTheRoomAndNextDoor_WhoeverDied()
+    {
+        foreach (var victim in new ICombatant[] { _mob, _victim })
+        {
+            var context = Died(Hit(_player, victim, 10));
+
+            new DeathCry().Apply(context);
+
+            Assert.Equal(
+                new[]
+                {
+                    "A:Your blood freezes as you hear $N's death cry.",
+                    "O:Your blood freezes as you hear $N's death cry.",
+                    "N:Your bones shiver as you hear someone's death cry."
+                },
+                Lines(context));
+            Assert.All(context.Messages, message => Assert.Same(victim, message.Victim));
+        }
+    }
+
+    [Fact]
+    public void DeathCry_OfSomeoneWhoKilledThemselves_IsNotHeardByThem()
+    {
+        var context = Died(Hit(_victim, _victim, 10));
+
+        new DeathCry().Apply(context);
+
+        Assert.Equal(
+            new[]
+            {
+                "O:Your blood freezes as you hear $N's death cry.",
+                "N:Your bones shiver as you hear someone's death cry."
+            },
+            Lines(context));
     }
 
     [Fact]

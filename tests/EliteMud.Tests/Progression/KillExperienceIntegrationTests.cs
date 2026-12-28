@@ -86,7 +86,7 @@ public class KillExperienceIntegrationTests
         Assert.Equal("the #wHuman#N Swordpupil", player.Title);
 
         var actorLines = result.Messages.Where(m => m.Target == SkillMessageTarget.Actor).Select(m => m.Template).ToList();
-        var dead = actorLines.IndexOf("$N is DEAD!!");
+        var dead = actorLines.IndexOf("$N is dead!  R.I.P.");
         Assert.True(dead >= 0);
         Assert.Matches("^You (rise|gain|advance) a level!$", actorLines[dead + 1]);
     }

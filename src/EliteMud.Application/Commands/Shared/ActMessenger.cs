@@ -56,6 +56,11 @@ public sealed class ActMessenger
                 ShowEach(AllBut(actor, message.Victim, roomId),
                     message.Template, actor, message.Victim, obj: null, message.Text);
                 break;
+
+            case SkillMessageTarget.NextDoor:
+                ShowEach(NextDoorTo(roomId).Where(viewer => viewer != message.Victim),
+                    message.Template, actor, message.Victim, obj: null, message.Text);
+                break;
         }
     }
 
@@ -121,6 +126,17 @@ public sealed class ActMessenger
 
     private IEnumerable<PlayerState> AllBut(ICombatant actor, object? victim, int roomId) =>
         _world.Population.PlayersIn(roomId).Where(viewer => viewer != actor && viewer != victim);
+
+    /// <summary>
+    /// The players in each room an open exit leads to (legacy CAN_GO), so twice when two exits lead to the same. Nobody is
+    /// in a room that doesn't exist.
+    /// </summary>
+    private IEnumerable<PlayerState> NextDoorTo(int roomId) =>
+        _world.World.Rooms.TryGetValue(roomId, out var room)
+            ? room.Exits
+                .Where(exit => !_world.IsExitClosed(roomId, exit.Direction))
+                .SelectMany(exit => _world.Population.PlayersIn(exit.TargetRoomId))
+            : [];
 
     private void ShowEach(
         IEnumerable<PlayerState> viewers, string message, ICombatant actor, object? victim, ObjectDefinition? obj,

@@ -43,9 +43,12 @@ public class DamagePathTests
                 "A:Your kick at $N's kidneys made $M die. [50]",
                 "V:$n kills you by kicking your kidneys in! [50]",
                 "O:$N dies from $n's last kick in $S kidneys!",
-                "A:$N is DEAD!!",
+                "A:$N is dead!  R.I.P.",
                 "O:$N is dead!  R.I.P.",
-                "A:You receive 100 experience points."
+                "A:You receive 100 experience points.",
+                "A:Your blood freezes as you hear $N's death cry.",
+                "O:Your blood freezes as you hear $N's death cry.",
+                "N:Your bones shiver as you hear someone's death cry."
             },
             Lines(result));
     }
@@ -67,9 +70,12 @@ public class DamagePathTests
                 "V:As $n bashes at you, you give up living and die... [50]",
                 "O:$n easily bashes $N.",
                 "O:$N dies after $n has bashed $M!",
-                "A:$N is DEAD!!",
+                "A:$N is dead!  R.I.P.",
                 "O:$N is dead!  R.I.P.",
-                "A:You receive 100 experience points."
+                "A:You receive 100 experience points.",
+                "A:Your blood freezes as you hear $N's death cry.",
+                "O:Your blood freezes as you hear $N's death cry.",
+                "N:Your bones shiver as you hear someone's death cry."
             },
             Lines(result));
     }
@@ -146,8 +152,17 @@ public class DamagePathTests
         fixture.AssertMobKilled();
         var lines = Lines(result);
         Assert.StartsWith("A:you backstab $N! [", lines[0]);
-        Assert.Equal(new[] { "A:$N is DEAD!!", "O:$N is dead!  R.I.P.", "A:You receive 100 experience points." },
-            lines[^3..]);
+        Assert.Equal(
+            new[]
+            {
+                "A:$N is dead!  R.I.P.",
+                "O:$N is dead!  R.I.P.",
+                "A:You receive 100 experience points.",
+                "A:Your blood freezes as you hear $N's death cry.",
+                "O:Your blood freezes as you hear $N's death cry.",
+                "N:Your bones shiver as you hear someone's death cry."
+            },
+            lines[^6..]);
     }
 
     /// <summary>
@@ -193,10 +208,13 @@ public class DamagePathTests
                 "A:Your kick at $N's kidneys made $M die. [50]",
                 "V:$n kills you by kicking your kidneys in! [50]",
                 "O:$N dies from $n's last kick in $S kidneys!",
-                "A:$N is DEAD!!",
+                "A:$N is dead!  R.I.P.",
                 "O:$N is dead!  R.I.P.",
                 "V:You are dead!  Sorry...",
                 "A:You receive 1250 experience points.",
+                "A:Your blood freezes as you hear $N's death cry.",
+                "O:Your blood freezes as you hear $N's death cry.",
+                "N:Your bones shiver as you hear someone's death cry.",
                 "V:You lose 3333 experience points."
             },
             Lines(result));
@@ -224,13 +242,15 @@ public class DamagePathTests
         var lines = outcome.Messages.Select(message => $"{message.Target.ToString()[0]}:{message.Template}").ToList();
         Assert.Equal("O:$N is dead!  R.I.P.", lines[0]);
         Assert.Equal("V:You are dead!  Sorry...", lines[1]);
-        Assert.StartsWith("V:You lose ", lines[2]);
+        Assert.Equal("O:Your blood freezes as you hear $N's death cry.", lines[2]);
+        Assert.Equal("N:Your bones shiver as you hear someone's death cry.", lines[3]);
+        Assert.StartsWith("V:You lose ", lines[4]);
         Assert.DoesNotContain(player, fixture.World.Population.Players);
     }
 
     /// <summary>
     /// A mob killer (the combat tick): it takes a quarter of the victim's experience before the death penalty, and
-    /// the player dies as to any other killer. "$N is DEAD!!" goes to the mob, where nobody reads it.
+    /// the player dies as to any other killer. What the killer reads goes to the mob, where nobody reads it.
     /// </summary>
     [Fact]
     public void AMobKillingAPlayer_TakesItsShare_LeavesACorpse_AndTakesThemOutOfTheGame()
@@ -252,9 +272,12 @@ public class DamagePathTests
         Assert.Equal(
             new[]
             {
-                "A:$N is DEAD!!",
+                "A:$N is dead!  R.I.P.",
                 "O:$N is dead!  R.I.P.",
                 "V:You are dead!  Sorry...",
+                "A:Your blood freezes as you hear $N's death cry.",
+                "O:Your blood freezes as you hear $N's death cry.",
+                "N:Your bones shiver as you hear someone's death cry.",
                 "V:You lose 3333 experience points."
             },
             outcome.Messages.Select(message => $"{message.Target.ToString()[0]}:{message.Template}"));
@@ -270,8 +293,16 @@ public class DamagePathTests
 
         fixture.AssertMobKilled();
         Assert.Equal(
-            new[] { "A:$N is DEAD!!", "O:$N is dead!  R.I.P.", "A:You receive 100 experience points." },
-            Lines(result)[^3..]);
+            new[]
+            {
+                "A:$N is dead!  R.I.P.",
+                "O:$N is dead!  R.I.P.",
+                "A:You receive 100 experience points.",
+                "A:Your blood freezes as you hear $N's death cry.",
+                "O:Your blood freezes as you hear $N's death cry.",
+                "N:Your bones shiver as you hear someone's death cry."
+            },
+            Lines(result)[^6..]);
     }
 
     /// <summary>
@@ -297,17 +328,20 @@ public class DamagePathTests
         Assert.Null(victim.Fighting);
 
         var lines = Lines(result);
-        Assert.Equal(3 + 5, lines.Count); // the blow as each of them reads it, and nothing before it
+        Assert.Equal(3 + 8, lines.Count); // the blow as each of them reads it, and nothing before it
         Assert.Equal(
             new[]
             {
-                "A:$N is DEAD!!",
+                "A:$N is dead!  R.I.P.",
                 "O:$N is dead!  R.I.P.",
                 "V:You are dead!  Sorry...",
                 "A:You receive 1250 experience points.",
+                "A:Your blood freezes as you hear $N's death cry.",
+                "O:Your blood freezes as you hear $N's death cry.",
+                "N:Your bones shiver as you hear someone's death cry.",
                 "V:You lose 3333 experience points."
             },
-            lines[^5..]);
+            lines[^8..]);
     }
 
     /// <summary>Out of movement, kill doesn't attack at all, so no fight starts (legacy hit(), fight.c:1162).</summary>
@@ -337,7 +371,7 @@ public class DamagePathTests
         Assert.Same(fixture.Mob, fixture.Attacker.Fighting);
         Assert.Same(fixture.Attacker, fixture.Mob.Fighting);
         Assert.Equal(
-            new[] { "A:#gYou miss a rat with your hit.#N", "O:Tester misses a rat with their hit." },
+            new[] { "A:You miss $N by miles with your hit.", "O:$n clumsily misses $N with $s hit." },
             Lines(result).Where(line => !line.StartsWith("V:"))); // nobody reads what the mob is told
     }
 

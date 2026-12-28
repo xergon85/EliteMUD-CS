@@ -163,7 +163,7 @@ public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
     [Theory]
     [InlineData(50, 0, Kicked, 1)]
     [InlineData(51, 50, Bashed, 2)]
-    [InlineData(51, 51, "an elite guard bites you extremely hard. [88/100 HP]", 2)]
+    [InlineData(51, 51, "An elite guard bites you extremely hard. [88/100 HP]", 2)]
     public async Task EachRollsForItself_AndWhenAllFailItGivesItsBlow(int kick, int bash, string read, int rolls)
     {
         var game = Game();
@@ -185,7 +185,7 @@ public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
 
         await Round(game);
 
-        Assert.Equal(["an elite guard bites you extremely hard. [88/100 HP]"], runa.Lines());
+        Assert.Equal(["An elite guard bites you extremely hard. [88/100 HP]"], runa.Lines());
     }
 
     // ===== 6. It can't =====
@@ -217,7 +217,7 @@ public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
 
         await Round(game);
 
-        Assert.Equal(["an elite guard bites you extremely hard. [88/100 HP]"], runa.Lines());
+        Assert.Equal(["An elite guard bites you extremely hard. [88/100 HP]"], runa.Lines());
         Assert.Single(onlooker.Lines());
         Assert.Equal((0, 0), (Dice100.Rolls(1, 100), guard.WaitState));
     }
@@ -286,7 +286,7 @@ public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
 
     [Theory]
     [InlineData(50, Kicked, 95)]
-    [InlineData(51, "an elite guard bites you extremely hard. [88/100 HP]", 88)]
+    [InlineData(51, "An elite guard bites you extremely hard. [88/100 HP]", 88)]
     public void AGuardThatStartsAFight_CanTriggerToo(int roll, string read, int hitPoints)
     {
         var game = Game();
