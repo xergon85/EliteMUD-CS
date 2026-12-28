@@ -35,6 +35,8 @@ public sealed class FallEffect : EffectKind<HostileUse, KnockDown, KnockedDown>
 
     public override IReadOnlyList<EffectField> Fields => [Who, To];
 
+    public override bool ForSkillsOnly => true;
+
     protected override KnockDown Resolve(BoundFields fields, HostileUse use) => new(fields.Get(Who), fields.Get(To));
 
     /// <summary>Not when it is the attacker who falls: whoever misses a bash falls also if the victim has fled.</summary>

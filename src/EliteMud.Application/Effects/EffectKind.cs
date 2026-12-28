@@ -27,6 +27,12 @@ public abstract class EffectKind<TUse, TEffect, TResult> where TUse : IEffectUse
     /// <summary>Every field it takes, and no other: each is required unless it has a default.</summary>
     public abstract IReadOnlyList<EffectField> Fields { get; }
 
+    /// <summary>
+    /// Whether only a skill can have it: it needs the fight that a skill's hit starts before its effects, and the skill's
+    /// texts to tell it. Casting a spell does neither.
+    /// </summary>
+    public virtual bool ForSkillsOnly => false;
+
     /// <summary>The concrete effect for this use, with its numbers worked out at the use's level.</summary>
     protected abstract TEffect Resolve(BoundFields fields, TUse use);
 
@@ -60,9 +66,10 @@ public abstract class EffectKind<TUse, TEffect, TResult> where TUse : IEffectUse
         var reader = new FieldReader(declared.Kind, owner.Name, content.Locate, formulas, stats);
         var fields = reader.Object(content.Fields, "", declared.Fields);
         return reader.Problems.Count > 0
-            ? new EffectBinding(null, reader.Problems, TUse.Hostile)
+            ? new EffectBinding(null, reader.Problems, TUse.Hostile, ForSkillsOnly)
             : new EffectBinding(
-                new Bound(this, fields, owner, Affect(fields, owner), reader.Slots, handler), [], TUse.Hostile);
+                new Bound(this, fields, owner, Affect(fields, owner), reader.Slots, handler), [], TUse.Hostile,
+                ForSkillsOnly);
     }
 
     private sealed class Bound(

@@ -22,6 +22,8 @@ public sealed class WaitEffect : EffectKind<HostileUse, Delay, Delayed>
 
     public override IReadOnlyList<EffectField> Fields => [Rounds];
 
+    public override bool ForSkillsOnly => true;
+
     protected override Delay Resolve(BoundFields fields, HostileUse use) =>
         new(fields.Get(Rounds).At(new LevelInputs(use.Level)));
 

@@ -6,8 +6,10 @@ namespace EliteMud.Application.Effects;
 
 /// <summary>An effect from the content, bound to its handler, or every reason it can't be.</summary>
 /// <param name="Hostile">Whether its kind takes an attack, bound or not; null for a kind there isn't</param>
+/// <param name="ForSkillsOnly">Whether a spell can't have it</param>
 public sealed record EffectBinding(
-    IBoundEffect? Effect, IReadOnlyList<ContentProblem> Problems, bool? Hostile = null);
+    IBoundEffect? Effect, IReadOnlyList<ContentProblem> Problems, bool? Hostile = null,
+    bool ForSkillsOnly = false);
 
 /// <summary>
 /// The kinds of effect the content can name, each with its handler. The kinds the game has are added in

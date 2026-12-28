@@ -50,6 +50,11 @@ public sealed class EffectSpell : ISpellHandler, IFormulaSource
                 $"a spell has one effect for now, and this one has {bindings.Count}"));
         }
 
+        found.AddRange(metadata.Effects.Zip(bindings)
+            .Where(pair => pair.Second.ForSkillsOnly)
+            .Select(pair => new ContentProblem(pair.First.Locate("kind"),
+                $"{pair.First.At} ({pair.First.Kind}) is for skills; a spell can't have it")));
+
         // What an effect is used with says whom it is for, whether or not the rest of it binds
         found.AddRange(metadata.Effects.Zip(bindings, (effect, binding) => binding.Hostile switch
             {

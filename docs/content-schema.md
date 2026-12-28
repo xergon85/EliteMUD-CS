@@ -614,8 +614,9 @@ These fields go with it, and are errors without it:
 - `chance` - Required formula of `SkillChanceInputs`, true if the skill hits. Whoever doesn't know the skill can try, and
   always misses. `victimAC` is the victim's armor class without spells and equipment.
 - `onHit` - Required list of one or more effects, done in order. A hit always starts the fight first, whatever the effects
-  are. An effect on a victim who has died or left by then isn't applied; one on the attacker is. They are the kinds that
-  spells use (see [Spells](#spells)), those that are for an enemy: `damage`, `fall` and `wait`.
+  are. An effect on a victim who has died or left by then isn't applied; one on the attacker is. They are
+  described with the spells' (see [Spells](#spells)): `damage`, which spells use too, and `fall` and `wait`, which only
+  skills can have.
 - `onMiss` - Optional list of effects. A miss is always an attack for 0 damage first, which starts the fight.
   A victim may flee from that by wimpy, and then, as for a hit, only the effects on the attacker are applied.
 - `messages` - Required list of one or more sets of texts; one is drawn for each use. A set has `hit`, `miss` and `kill`,
@@ -727,7 +728,7 @@ error at its path.
 - `targetType` - one of `Self`, `SingleEnemy`, `SingleAlly`, `AreaEnemy`, `AreaAlly`, `Room` (case doesn't matter;
   a number such as `"2"` isn't one). Missing: `Self`. Anything else: an error, and the spell is left out.
   `SingleEnemy` is a harmful spell, which the attack rules must allow. `SingleAlly` is for yourself if no one is named.
-  What its effect does decides which it can be. `damage`, `fall` and `wait` take `SingleEnemy` only, written out:
+  What its effect does decides which it can be. `damage` takes `SingleEnemy` only, written out:
   missing, `null` or another target is an error at `targetType` (`is 'Self'; damage is for targetType SingleEnemy`), and
   the spell is left out. The other effects take `SingleAlly`.
 - `minimumPosition` - the lowest position to cast it in: `Fighting` or `Standing` (so not in a fight). Missing or
@@ -739,8 +740,8 @@ error at its path.
   |---|---|---|
   | `heal` | restores hit points, up to the target's maximum (legacy `mag_points`, magic.c:415); an amount below 0 restores nothing, and a target above their maximum keeps what they have; one that comes to no whole number fails as a duration does, below | `amount`: a number of `LevelInputs`, the hit points to restore. Casting supplies the caster's level, and a formula may use `random`: each cast rolls afresh. |
   | `damage` | takes hit points away from an enemy who doesn't resist it (legacy `mag_damage`, magic.c:125) | `amount`: a number of `LevelInputs`, at least 0, the damage before the save; a formula may use `random`. `save` (optional, `"none"`): the key of the saving throw that halves it. `resistedBy` (optional, `"none"`): `"magic"` lets magic resistance stop it. `fallsTo` (optional, `"none"`): the position it knocks the victim down to, `Stunned`, `Sleeping`, `Resting` or `Sitting`. |
-  | `fall` | puts someone on the ground; whoever is stunned or worse stays as they are. For skills | `who`: `self`, the attacker, or `victim`. `to`: a position as in `fallsTo`. Both are required. A victim who is hurt by what knocks them down takes `fallsTo` instead, so that they fall before they try to flee. |
-  | `wait` | makes the victim wait, and lose as many passes of the combat round. For skills: only someone in a fight loses passes, and a skill's hit has started one | `rounds`: a number of `LevelInputs`, at least 0; a formula may use `random`. |
+  | `fall` | puts someone on the ground; whoever is stunned or worse stays as they are. Only for skills: in a spell it is an error at `kind`, and the spell is left out | `who`: `self`, the attacker, or `victim`. `to`: a position as in `fallsTo`. Both are required. A victim who is hurt by what knocks them down takes `fallsTo` instead, so that they fall before they try to flee. |
+  | `wait` | makes the victim wait, and lose as many passes of the combat round. Only for skills, as `fall`: only someone in a fight loses passes, and a skill's hit has started one | `rounds`: a number of `LevelInputs`, at least 0; a formula may use `random`. |
   | `apply_affect` | gives the target bonuses to stats for a time, as one affect of the spell with one timer (legacy `mag_affects`, magic.c:526); a recast while it is on renews its time | `duration`: a number of `LevelInputs`, at least 0, the game hours it lasts; it may use `random`, rolled once per cast. `modifiers`: a list of one or more `{ "stat", "modifier" }`, each a stat effects can change, by its key (as an item's bonuses), and a number of `LevelInputs` without `random`; each stat once per effect. `renewal` (optional, `"average"`): how a recast renews the time left. `messages` (optional): `recipient`, `room` and `wearOff` text. |
 
   **Damage.** Burning hands (5), lightning bolt (30), magic missile (32), mind jab (79) and gravity focus (90) are

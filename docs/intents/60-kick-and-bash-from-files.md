@@ -44,6 +44,8 @@ Legacy's rules are in `do_kick` (act.offensive.c:649-689) and `do_bash` (550-583
   only someone in a fight loses passes. Damage after it is the same attack, not a second one.
 - **An effect on a victim who has died or left isn't applied,** after a hit and after a miss. One on the attacker is: whoever
   misses a bash falls, also if the victim fled from it. The effect says which it is (`EffectKind.OnTarget`).
+- **`fall` and `wait` are only for skills** (`EffectKind.ForSkillsOnly`). Casting a spell doesn't start a fight before its
+  effect and has no texts for these, so an idle orc would be stunned with nothing to get it up. In a spell they are an error.
 - **Everything is worked out before anything happens.** A formula that fails knocks nobody down, hurts nobody and costs no
   wait. It is logged, as for a spell.
 - **Legacy's texts,** chosen by the owner. Kick has two sets, and one is drawn for each use. Bash also has the line that

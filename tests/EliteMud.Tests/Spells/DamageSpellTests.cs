@@ -339,6 +339,18 @@ public sealed class DamageSpellTests : IDisposable
         await AssertLeftOut(spell => spell["effects"] = JsonNode.Parse(effects), (path, why));
     }
 
+    /// <summary>
+    /// What needs the fight a skill's hit starts. Cast by itself on an idle orc, it would stun the orc with nothing to get it
+    /// up again.
+    /// </summary>
+    [Theory]
+    [InlineData("""{"kind": "fall", "who": "victim", "to": "Stunned"}""", "effects[0] (fall) is for skills; a spell can't have it")]
+    [InlineData("""{"kind": "wait", "rounds": 1}""", "effects[0] (wait) is for skills; a spell can't have it")]
+    public async Task AnEffectOnlySkillsHave_LeavesTheSpellOut(string effect, string why)
+    {
+        await AssertLeftOut(spell => spell["effects"] = JsonNode.Parse($"[{effect}]"), ("effects[0].kind", why));
+    }
+
     /// <summary>A second, broken effect beside a good one: both reasons.</summary>
     [Fact]
     public async Task ASecondEffect_WithABadSave_IsToldToo()
