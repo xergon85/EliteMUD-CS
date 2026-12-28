@@ -33,10 +33,6 @@ public sealed class ContentSkill : ISkillHandler, IFormulaSource
 
     public string Name => _metadata.Name;
 
-    public string Description => _metadata.Description;
-
-    public int MinimumLevel => _metadata.MinimumLevel;
-
     public int WaitStateRounds => _metadata.WaitStateRounds;
 
     /// <summary>What whoever types it at themselves is told, if its file says.</summary>
@@ -105,7 +101,7 @@ public sealed class ContentSkill : ISkillHandler, IFormulaSource
         return skill is not null;
     }
 
-    /// <summary>Whether their position, their movement and what they wear will do. Knowing the skill, and its level, are no part of it.</summary>
+    /// <summary>Whether their position, their movement and what they wear will do. Knowing the skill is no part of it.</summary>
     public bool CanUse(ICombatant user) => WhyNot(user) is null;
 
     public string GetCannotUseMessage(ICombatant user) => WhyNot(user) ?? "You can't use that skill right now.";

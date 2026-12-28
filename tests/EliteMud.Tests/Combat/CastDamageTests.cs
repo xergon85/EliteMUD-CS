@@ -57,8 +57,7 @@ public sealed class CastDamageTests : IDisposable
                 Mechanics = new SkillMechanics
                 {
                     ActivationFormula = "return true",
-                    EffectFormula = skill.Mechanics?.EffectFormula,
-                    Requirements = skill.Mechanics?.Requirements
+                    EffectFormula = skill.Mechanics?.EffectFormula
                 }
             };
         }

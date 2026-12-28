@@ -5,11 +5,7 @@
   "status": "active",
   "name": "kick",
   "description": "A powerful kick attack that can start or continue combat",
-  "type": "Active",
-  "category": "Combat",
-  "minimumLevel": 1,
   "waitStateRounds": 3,
-  "skillgainCooldown": 60,
   "classRestrictions": [
     {
       "class": "thief",

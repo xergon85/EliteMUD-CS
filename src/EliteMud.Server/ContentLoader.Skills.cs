@@ -176,18 +176,13 @@ internal static partial class ContentLoader
     private static SkillMetadata ReadSkill(JsonFields fields, int id, string name)
     {
         var description = fields.Text("description") ?? string.Empty;
-        var type = fields.Text("type") ?? string.Empty;
-        var category = fields.Text("category") ?? string.Empty;
-        var minimumLevel = fields.Number("minimumLevel") ?? 0;
         var waitStateRounds = fields.NumberFrom0("waitStateRounds") ?? 0;
-        var skillgainCooldown = fields.Number("skillgainCooldown") ?? 0;
         var classRestrictions = ReadSkillRestrictions(fields);
         var mechanics = ReadSkillMechanics(fields);
         var use = ReadSkillUse(fields);
         fields.Unknown();
 
-        return new SkillMetadata(new SkillId(id), name, description, type, category, minimumLevel,
-            waitStateRounds, skillgainCooldown, classRestrictions, mechanics)
+        return new SkillMetadata(new SkillId(id), name, description, waitStateRounds, classRestrictions, mechanics)
         {
             Use = use,
             FieldNames = fields.Names()
@@ -293,89 +288,13 @@ internal static partial class ContentLoader
         var mechanics = skill.Inner(written, skill.At("mechanics"), "skill mechanics");
         var read = new SkillMechanics
         {
-            DamageFormula = mechanics.Text("damageFormula"),
-            DamageMultiplierFormula = mechanics.Text("damageMultiplierFormula"),
             HitFormula = mechanics.Text("hitFormula"),
             ActivationFormula = mechanics.Text("activationFormula"),
             EffectFormula = mechanics.Text("effectFormula"),
-            Requirements = ReadRequirements(mechanics),
-            Effects = ReadEffects(mechanics),
             Note = mechanics.Text("note"),
             FieldNames = mechanics.Names()
         };
         mechanics.Unknown();
         return read;
-    }
-
-    private static IReadOnlyList<SkillRequirement>? ReadRequirements(JsonFields mechanics)
-    {
-        var at = mechanics.At("requirements");
-        if (mechanics.Typed("requirements", JsonValueKind.Array, "a list of requirements") is not { } list)
-        {
-            return null;
-        }
-
-        var requirements = new List<SkillRequirement>();
-        foreach (var (entry, index) in list.EnumerateArray().Select((entry, index) => (entry, index)))
-        {
-            if (entry.ValueKind != JsonValueKind.Object)
-            {
-                mechanics.Error($"{at}[{index}]", $"is {ContentProblem.Written(entry)}; it takes a requirement object");
-                continue;
-            }
-
-            var fields = mechanics.Inner(entry, $"{at}[{index}]", "a requirement");
-            var type = fields.Text("type") ?? string.Empty;
-            var value = fields.Text("value") ?? string.Empty;
-            var message = fields.Text("message") ?? string.Empty;
-            var implemented = fields.Boolean("implemented") ?? true;
-            fields.Unknown();
-            requirements.Add(new SkillRequirement
-            {
-                Type = type, Value = value, Message = message, Implemented = implemented
-            });
-        }
-
-        return requirements;
-    }
-
-    private static IReadOnlyList<SkillEffect>? ReadEffects(JsonFields mechanics)
-    {
-        var at = mechanics.At("effects");
-        if (mechanics.Typed("effects", JsonValueKind.Array, "a list of effects") is not { } list)
-        {
-            return null;
-        }
-
-        var effects = new List<SkillEffect>();
-        foreach (var (entry, index) in list.EnumerateArray().Select((entry, index) => (entry, index)))
-        {
-            if (entry.ValueKind != JsonValueKind.Object)
-            {
-                mechanics.Error($"{at}[{index}]", $"is {ContentProblem.Written(entry)}; it takes an effect object");
-                continue;
-            }
-
-            var fields = mechanics.Inner(entry, $"{at}[{index}]", "an effect");
-            var type = fields.Text("type") ?? string.Empty;
-            var target = fields.Text("target");
-            var effect = fields.Text("effect");
-            var value = fields.Any("value");
-            var description = fields.Text("description");
-            fields.Unknown();
-            if (value is { } raw && BrokenText(raw, fields.At("value")) is { } broken)
-            {
-                fields.Error(broken, BrokenTextMessage);
-                continue;
-            }
-
-            effects.Add(new SkillEffect
-            {
-                Type = type, Target = target, Effect = effect,
-                Value = value?.ToString(), Description = description
-            });
-        }
-
-        return effects;
     }
 }

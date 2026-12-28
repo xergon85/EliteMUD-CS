@@ -5,11 +5,7 @@
   "status": "active",
   "name": "third attack",
   "description": "Passively attack three times per round during combat",
-  "type": "Passive",
-  "category": "Multi-Attack",
-  "minimumLevel": 1,
   "waitStateRounds": 0,
-  "skillgainCooldown": 0,
   "classRestrictions": [
     {
       "class": "warrior",

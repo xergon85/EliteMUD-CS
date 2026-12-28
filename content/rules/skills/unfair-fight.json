@@ -5,11 +5,7 @@
   "status": "active",
   "name": "unfair fight",
   "description": "A dirty trick instead of a blow, which leaves the victim helpless for a while",
-  "type": "Active",
-  "category": "Combat",
-  "minimumLevel": 1,
   "waitStateRounds": 0,
-  "skillgainCooldown": 60,
   "targetType": "SingleEnemy",
   "minimumPosition": "Fighting",
   "trigger": {

@@ -44,11 +44,8 @@ public sealed class SkillMetadataLoaderTests
         
         Assert.Equal(323, kick.Id.Value);
         Assert.Equal("kick", kick.Name);
-        Assert.Equal("Active", kick.Type);
-        Assert.Equal("Combat", kick.Category);
-        Assert.Equal(1, kick.MinimumLevel);
+        Assert.Equal("A powerful kick attack that can start or continue combat", kick.Description);
         Assert.Equal(3, kick.WaitStateRounds);
-        Assert.Equal(60, kick.SkillgainCooldown);
         
         // Check what using it does
         Assert.Null(kick.Mechanics);
@@ -78,8 +75,8 @@ public sealed class SkillMetadataLoaderTests
         
         Assert.Equal(315, backstab.Id.Value);
         Assert.Equal("backstab", backstab.Name);
-        Assert.Equal("Active", backstab.Type);
-        Assert.Equal("Stealth", backstab.Category);
+        Assert.Equal("A devastating surprise attack dealing massive damage to an unsuspecting victim",
+            backstab.Description);
         
         // Check what using it does
         Assert.Null(backstab.Mechanics);
@@ -139,8 +136,7 @@ public sealed class SkillMetadataLoaderTests
         Assert.True(skills.ContainsKey(new SkillId(318))); // Dodge ID
         var dodge = skills[new SkillId(318)];
         
-        Assert.Equal("Passive", dodge.Type);
-        Assert.Equal("Defensive", dodge.Category);
+        Assert.Equal("Passively avoid incoming attacks, reducing damage taken", dodge.Description);
         Assert.Equal(0, dodge.WaitStateRounds); // Passive skills have no wait state
         
         // Check passive mechanics

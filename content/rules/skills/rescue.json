@@ -5,11 +5,7 @@
   "status": "active",
   "name": "rescue",
   "description": "Heroically take over combat to protect an ally being attacked",
-  "type": "Active",
-  "category": "Support",
-  "minimumLevel": 1,
   "waitStateRounds": 2,
-  "skillgainCooldown": 60,
   "classRestrictions": [
     {
       "class": "cleric",
@@ -49,20 +45,6 @@
     }
   ],
   "mechanics": {
-    "hitFormula": "return random(1,101) <= skillPercent",
-    "requirements": [
-      {
-        "type": "position",
-        "value": "Fighting",
-        "message": "You can't rescue from this position."
-      }
-    ],
-    "effects": [
-      {
-        "type": "onSuccess",
-        "effect": "redirectCombat",
-        "description": "Stops ally's combat, redirects attacker to rescuer"
-      }
-    ]
+    "hitFormula": "return random(1,101) <= skillPercent"
   }
 }
