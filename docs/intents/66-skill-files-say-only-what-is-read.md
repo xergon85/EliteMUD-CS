@@ -26,7 +26,7 @@ told so, and they can't come back by being copied.
 ## Choices
 
 - **Removed and not put to use,** chosen by the owner.
-- **Dodge and parry don't ask for a level,** chosen by the owner. The plan said that nobody read `minimumLevel`, but these two
+- **Dodge and parry don't ask for a level,** as in legacy. The plan said that nobody read `minimumLevel`, but these two
   did. Legacy has no such rule: parry asks for a shield and the skill, and dodge only for the skill (fight.c:1523 and 1537). So
   whoever knows the skill can use it, whatever their level. Nobody in the game notices today: players start at level 1, and
   the mobs of level 0 know neither skill, since their class gives it by their level.
@@ -56,8 +56,8 @@ told so, and they can't come back by being copied.
 
 ## Not this time
 
-- `classRestrictions`. The lists hold legacy's levels and limits, and are to move into the class files as a job of their own
-  (`docs/plans/class-training.md`).
+- `classRestrictions`. The owner doesn't want them in the skill files. The lists hold legacy's levels and limits, so they move
+  into the class files, as the next job (`docs/plans/class-training.md`).
 - Spells. `type` and `school` look unused there too, and `minimumLevel` goes with the class lists by that plan.
 - `mechanics.note`, a comment about where in legacy a formula comes from.
 - The four extra attacks' `activationFormula`. It is checked but not used: the round has the same rolls in code. It goes when
