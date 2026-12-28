@@ -809,7 +809,7 @@ public sealed class SpellValidationTests : IDisposable
             """{"class": "cleric", "minLevel": 3, "maxProficiency": 10, "difficulty": 6}"""));
 
         var rules = Check(Content(file),
-            [($"{Bless}, classRestrictions[3].class", "is 'cleric', already restricted at classRestrictions[0]")]);
+            [($"{Bless}, classRestrictions[2].class", "is 'cleric', already restricted at classRestrictions[0]")]);
 
         Assert.Null(rules.SpellRegistry.Find("bless"));
         Assert.Equal(8, rules.SpellRegistry.GetAllSpells().Count);
