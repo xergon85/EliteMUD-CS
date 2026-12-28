@@ -105,17 +105,21 @@ public sealed class ContentSkill : ISkillHandler, IFormulaSource
         return skill is not null;
     }
 
-    /// <summary>Whether their position and what they wear will do. Knowing the skill, and its level, are no part of it.</summary>
+    /// <summary>Whether their position, their movement and what they wear will do. Knowing the skill, and its level, are no part of it.</summary>
     public bool CanUse(ICombatant user) => WhyNot(user) is null;
 
     public string GetCannotUseMessage(ICombatant user) => WhyNot(user) ?? "You can't use that skill right now.";
 
     /// <summary>Why this character can't use it at all right now, or null if they can.</summary>
     public string? WhyNot(ICombatant user) =>
-        WhyNotInPosition(user) ?? _use.Requires.FirstOrDefault(required => !required.MetByUser(user))?.Message;
+        WhyNotReady(user) ?? _use.Requires.FirstOrDefault(required => !required.MetByUser(user))?.Message;
 
-    /// <summary>Why their position won't do, or null if it will.</summary>
-    public string? WhyNotInPosition(ICombatant user) => PositionCheck.WhyNot(user, _use.MinimumPosition);
+    /// <summary>
+    /// Why their position won't do, or that they are too exhausted; null when neither is in the way. It is the same for
+    /// every skill, so no file says it.
+    /// </summary>
+    public string? WhyNotReady(ICombatant user) =>
+        PositionCheck.WhyNot(user, _use.MinimumPosition) ?? Exhaustion.WhyNot(user);
 
     /// <summary>Why it can't be used on this victim right now, or null if it can.</summary>
     public string? WhyNotOn(ICombatant victim) =>

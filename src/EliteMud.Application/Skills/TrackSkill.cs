@@ -1,3 +1,4 @@
+using EliteMud.Application.Combat;
 using EliteMud.Application.Formulas;
 using EliteMud.Game;
 using EliteMud.Scripting;
@@ -50,6 +51,9 @@ public sealed class TrackSkill : ISkillHandler, IFormulaSource
         if (user.Position < Position.Resting)
             return false;
 
+        if (user.IsExhausted())
+            return false;
+
         return true;
     }
 
@@ -61,7 +65,7 @@ public sealed class TrackSkill : ISkillHandler, IFormulaSource
         if (user.Position < Position.Resting)
             return "You can't track from this position.";
 
-        return "You can't track right now.";
+        return Exhaustion.WhyNot(user) ?? "You can't track right now.";
     }
 
     /// <summary>

@@ -30,7 +30,7 @@ public sealed class ContentSkillAttack(
 
     public string? WhyNot(ICombatant attacker) => skill.WhyNot(attacker);
 
-    public string? WhyNotInPosition(ICombatant attacker) => skill.WhyNotInPosition(attacker);
+    public string? WhyNotReady(ICombatant attacker) => skill.WhyNotReady(attacker);
 
     public string? WhyNotOn(ICombatant victim) => skill.WhyNotOn(victim);
 

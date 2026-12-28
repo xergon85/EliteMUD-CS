@@ -28,7 +28,7 @@ public sealed class MeleeRoll
     /// </summary>
     public IReadOnlyList<SkillMessage>? Winded(ICombatant attacker)
     {
-        if (attacker is not PlayerState { Movement: < 1 })
+        if (!attacker.IsExhausted())
         {
             return null;
         }
@@ -87,7 +87,7 @@ public sealed class MeleeRoll
             _stats.Read<ArmorClass>(victim).Value,
             _stats.Read<Dexterity>(victim).Value,
             victimAwake: victim.Position > Position.Sleeping,
-            victimOutOfMovement: victim is PlayerState { Movement: < 1 });
+            victimOutOfMovement: victim.IsExhausted());
 
     /// <summary>
     /// The damage of a melee hit that lands: strength bonus and damroll, then the wielded weapon's dice and effects

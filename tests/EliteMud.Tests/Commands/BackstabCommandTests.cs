@@ -399,6 +399,45 @@ public sealed class BackstabCommandTests : IDisposable
         AssertRefused(thief, guard, answer);
     }
 
+    /// <summary>Out of movement, no skill can be used: position first, then this, then the name and what it requires.</summary>
+    [Theory]
+    [InlineData("backstab guard", Position.Standing, "You are too exhausted.")]
+    [InlineData("backstab nobody", Position.Standing, "You are too exhausted.")]
+    [InlineData("backstab guard", Position.Sitting, "Maybe you should get on your feet first?")]
+    [InlineData("kick guard", Position.Standing, "You are too exhausted.")]
+    [InlineData("bash guard", Position.Standing, "You are too exhausted.")] // without a shield too
+    [InlineData("rescue friend", Position.Standing, "You are too exhausted.")]
+    [InlineData("track guard", Position.Standing, "You are too exhausted.")]
+    public async Task WithoutMovement_NoSkillCanBeUsed(string line, Position position, string answer)
+    {
+        var game = Game(Lucky);
+        var thief = Thief(game);
+        Player(game, "Friend");
+        thief.Context.Player.SetSkill(new SkillId(325), 100);
+        thief.Context.Player.SetSkill(new SkillId(333), 100);
+        thief.Context.Player.Position = position;
+        thief.Context.Player.Movement = 0;
+        var guard = Mob("guard");
+
+        await game.Type(thief, line);
+
+        AssertRefused(thief, guard, answer);
+    }
+
+    /// <summary>The last of the movement is enough.</summary>
+    [Fact]
+    public async Task WithOneMovementLeft_BackstabWorks()
+    {
+        var game = Game(Lucky);
+        var thief = Thief(game);
+        thief.Context.Player.Movement = 1;
+        var guard = Mob("guard");
+
+        await game.Type(thief, "backstab guard");
+
+        Assert.Equal(guard.MaxHitPoints - Damage, guard.HitPoints);
+    }
+
     /// <summary>Anyone may try, and with a skill of 0 the best roll there is misses whoever is awake.</summary>
     [Fact]
     public async Task Backstab_WithoutTheSkill_AlwaysMissesSomeoneAwake()

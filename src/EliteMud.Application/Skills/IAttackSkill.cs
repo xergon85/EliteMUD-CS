@@ -27,8 +27,8 @@ public interface IAttackSkill
     /// </summary>
     string? WhyNot(ICombatant attacker);
 
-    /// <summary>The part of <see cref="WhyNot"/> that is their position; null when that will do.</summary>
-    string? WhyNotInPosition(ICombatant attacker) => null;
+    /// <summary>The part of <see cref="WhyNot"/> that is their position and their movement; null when those will do.</summary>
+    string? WhyNotReady(ICombatant attacker) => null;
 
     /// <summary>Why it can't be used on this victim right now, or null if it can. Nothing happens by asking.</summary>
     string? WhyNotOn(ICombatant victim) => null;

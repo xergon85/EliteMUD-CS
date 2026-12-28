@@ -632,7 +632,8 @@ These fields go with it, and are errors without it:
   chance. A skill that costs waiting isn't tried while its user waits. A formula that fails in play is logged, and the next
   skill is tried, or the blow comes.
 - `targetType` - Required: `SingleEnemy`.
-- `minimumPosition` - Required: `Fighting` or `Standing`. Whoever is lower is told what every command tells them.
+- `minimumPosition` - Required: `Fighting` or `Standing`. Whoever is lower is told what every command tells them. A player
+  without movement left is told "You are too exhausted.", whatever the skill, so no file says that.
 - `requires` - Optional list of what it takes to use the skill, asked in order. When something is missing, whoever uses it is
   told its `message`, and nothing happens: no fight, and no wait. Each entry has a `message` and one of these:
 

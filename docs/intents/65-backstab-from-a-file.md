@@ -54,6 +54,8 @@ What the fields take is in [the schema](../content-schema.md#a-skill-made-by-its
 - **Skills have no `aliases`,** also chosen by the owner. Nothing in the game read the field, and bash's `b` never worked.
   `command` is the one word a skill can be typed as, and `bs` is gone: a short form is each player's own choice, made with
   `alias bs backstab`. That was decided for all commands before (`docs/plans/command-architecture.md`). A file that has `aliases` is told so, as for any unknown field.
+- **Every skill asks for movement,** chosen by the owner, who remembered it from legacy: a rule for all of them, and nothing
+  that a file has to say. A blow in the rounds keeps its own answer, "You pant for breath...".
 - **A weapon for both hands is a wielded weapon,** for `wielding` as for a blow. Backstab still refuses one, since it asks for
   something worn at `Wield` first.
 - **`checks` takes the place of `chance`,** so that there is one way to write it. Kick and bash each have one `skill_roll`, with
@@ -101,6 +103,8 @@ What the fields take is in [the schema](../content-schema.md#a-skill-made-by-its
 11. Kick and bash hit as often, hurt as much and read the same as before, except for scenarios 8 and 9.
 12. A skill with several effects on a hit does none of them when a check failed.
 13. Two skills that ask for the same word are both left out.
+14. A player without movement left who uses kick, bash, backstab, rescue or track is told "You are too exhausted.", and nothing
+    happens: no fight, and no wait. The position comes before it, and whoever is named and what the skill requires after it.
 
 ## Tests
 
@@ -127,7 +131,7 @@ What the earlier tests expected and no longer do, besides backstab's texts:
 
 - Circle. It can have three checks: its own roll, backstab's and armor. When the first fails, legacy has other texts and starts
   no fight, so a check needs a miss of its own then.
-- An attacker who is out of movement. In legacy the blow then doesn't happen, and nobody reads anything or gets into a fight.
-  In ours the backstab goes on.
+- Being too exhausted for other commands than the skills, such as `kill`, `flee` and walking. Legacy asks it before every
+  command that takes being on your feet (interpreter.c:965).
 - Rescue and track still refuse whoever doesn't know them. Legacy's rescue lets anyone try.
 - `mechanics`, which rescue, track, dodge and parry still use.
