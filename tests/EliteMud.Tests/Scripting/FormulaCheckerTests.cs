@@ -130,6 +130,11 @@ public class FormulaCheckerTests
                 missing.Add($"{name}.chance");
             }
 
+            if (entry.TryGetProperty("trigger", out _) && !slots.Contains($"{name}.trigger.chance"))
+            {
+                missing.Add($"{name}.trigger.chance");
+            }
+
             if (!entry.TryGetProperty("mechanics", out var mechanics) || mechanics.ValueKind != JsonValueKind.Object)
             {
                 continue;

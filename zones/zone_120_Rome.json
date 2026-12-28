@@ -12814,11 +12814,13 @@
           "Type": "hit",
           "Chance": 85,
           "DamageDice": "4d7+3"
+        },
+        {
+          "Type": "claw",
+          "Chance": 5,
+          "DamageDice": "4d7+3"
         }
       ],
-      "Skills": {
-        "claw": 100
-      },
       "Gold": 425,
       "Experience": 145000,
       "DefaultPosition": "Standing",
@@ -15402,12 +15404,13 @@
           "Type": "hit",
           "Chance": 85,
           "DamageDice": "1d10+11"
+        },
+        {
+          "Type": "claw",
+          "Chance": 5,
+          "DamageDice": "1d10+11"
         }
       ],
-      "Skills": {
-        "claw": 100,
-        "pounce": 100
-      },
       "Gold": 425,
       "Experience": 45000,
       "DefaultPosition": "Standing",

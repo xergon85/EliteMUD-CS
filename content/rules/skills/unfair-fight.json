@@ -2,6 +2,58 @@
   "version": 1,
   "id": 363,
   "slug": "unfair-fight",
+  "status": "active",
   "name": "unfair fight",
-  "status": "planned"
+  "description": "A dirty trick instead of a blow, which leaves the victim helpless for a while",
+  "type": "Active",
+  "category": "Combat",
+  "minimumLevel": 1,
+  "waitStateRounds": 0,
+  "skillgainCooldown": 60,
+  "targetType": "SingleEnemy",
+  "minimumPosition": "Fighting",
+  "trigger": {
+    "when": "attack",
+    "chance": "return random(1,1000) < skillPercent"
+  },
+  "onHit": [
+    {
+      "kind": "damage",
+      "amount": "return 0"
+    },
+    {
+      "kind": "wait",
+      "rounds": 2
+    }
+  ],
+  "messages": [
+    {
+      "hit": {
+        "attacker": "You throw some sand into $N's eyes.",
+        "victim": "$n throws something in your eyes. You can't see.",
+        "room": "$n throws some sand into $N's eyes."
+      }
+    },
+    {
+      "hit": {
+        "attacker": "You bite $N's leg.",
+        "victim": "$n bites you hard on the leg.  Arrrgh!",
+        "room": "$n bites $N's leg real hard."
+      }
+    },
+    {
+      "hit": {
+        "attacker": "You twist $N's nose.",
+        "victim": "$n twists your nose extremely hard.",
+        "room": "$n twists $N's nose wickedly."
+      }
+    },
+    {
+      "hit": {
+        "attacker": "You poke $N in the eyes, getting an anguished scream.",
+        "victim": "$n pokes $s fingers in your eyes.  Aaaaaah!",
+        "room": "$n pokes $N in the eyes."
+      }
+    }
+  ]
 }

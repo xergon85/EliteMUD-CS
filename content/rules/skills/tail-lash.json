@@ -2,6 +2,43 @@
   "version": 1,
   "id": 377,
   "slug": "tail-lash",
+  "status": "active",
   "name": "tail lash",
-  "status": "planned"
+  "description": "A lash of the tail instead of a blow, which stuns the victim",
+  "type": "Active",
+  "category": "Combat",
+  "minimumLevel": 1,
+  "waitStateRounds": 0,
+  "skillgainCooldown": 60,
+  "targetType": "SingleEnemy",
+  "minimumPosition": "Fighting",
+  "trigger": {
+    "when": "attack",
+    "chance": "return random(1,1000) < skillPercent"
+  },
+  "onHit": [
+    {
+      "kind": "damage",
+      "amount": "return level",
+      "fallsTo": "Stunned"
+    },
+    {
+      "kind": "wait",
+      "rounds": 1
+    }
+  ],
+  "messages": [
+    {
+      "hit": {
+        "attacker": "You lash $N with your tail.",
+        "victim": "$n lashes you with $s tail.",
+        "room": "$n lashes $N with $s tail."
+      },
+      "kill": {
+        "attacker": "Your tail lash snaps $N in half.",
+        "victim": "The last thing you see is a huge tail.",
+        "room": "$n's tail snaps $N in half."
+      }
+    }
+  ]
 }

@@ -69,10 +69,13 @@ public sealed class DamageEffect : EffectKind<HostileUse, Damage, DamageResult>
                 toVictim: "$n's magic fails to affect you.",
                 toOthers: "$n's spell fails to affect $N.");
 
-    /// <summary>By the texts of what the damage belongs to, or else as a spell of that name.</summary>
+    /// <summary>
+    /// By the texts of what the damage belongs to, without a number when it is 0, or else as a spell of that name.
+    /// </summary>
     private static IEnumerable<SkillMessage> Hurt(DamageOutcome outcome, Attack attack, EffectOwner owner) =>
         owner.Texts is { } texts
-            ? attack.Messages(outcome.VictimDied ? texts.Kill : texts.Hit, outcome.Damage)
+            ? attack.Messages(
+                outcome.VictimDied ? texts.Kill : texts.Hit, outcome.Damage == 0 ? null : outcome.Damage)
             : attack.Messages(
                 toAttacker: $"Your $t hits $N! [{outcome.Damage}]",
                 toVictim: $"$n casts $t at you! [{outcome.Damage}]",

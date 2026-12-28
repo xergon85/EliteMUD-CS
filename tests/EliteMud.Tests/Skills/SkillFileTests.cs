@@ -26,14 +26,14 @@ public sealed class SkillFileTests : IDisposable
         Assert.Equal(88, read.Catalog.Entries.Count);
         Assert.Equal(new AbilityIdentity<SkillId>(new SkillId(338), "tumble", "tumble", AbilityStatus.Planned),
             Assert.Single(read.Catalog.Entries, entry => entry.Id == new SkillId(338)));
-        Assert.Equal([304, 315, 317, 318, 323, 324, 325, 326, 327, 328, 333], read.Skills.Keys.Select(id => id.Value).Order());
+        Assert.Equal([304, 315, 317, 318, 323, 324, 325, 326, 327, 328, 333, 363, 377, 385], read.Skills.Keys.Select(id => id.Value).Order());
         Assert.Equal("b", Assert.Single(read.Skills[new SkillId(324)].Aliases));
         Assert.Equal("bs", Assert.Single(read.Skills[new SkillId(315)].Aliases));
         Assert.All(read.Skills.Values, skill => Assert.Equal(new ContentSource(tree.FileOf(skill.Id.Value)), skill.Source));
 
         var rules = ServerBootstrap.BuildRules(Path.Combine(RealWorld.RepositoryRoot, "content"));
         Assert.Empty(rules.SkillFindings);
-        Assert.Equal(5, rules.SkillRegistry.GetAllActiveSkills().Count);
+        Assert.Equal(8, rules.SkillRegistry.GetAllActiveSkills().Count);
         Assert.Equal(2, rules.SkillRegistry.GetAllPassiveSkills().Count);
         Assert.Equal([1, 3, 5, 15, 16, 30, 32, 79, 90], rules.SpellRegistry.GetAllSpells().Select(spell => spell.Id.Value).Order());
     }
@@ -136,7 +136,7 @@ public sealed class SkillFileTests : IDisposable
         Assert.Equal("onHit[0].fallsTo", finding.Path);
         Assert.Contains("isn't valid Unicode", finding.Message);
         Assert.Equal(1, rules.DisabledSkills);
-        Assert.Equal(10, rules.Skills.Count);
+        Assert.Equal(13, rules.Skills.Count);
         Assert.False(rules.SkillRegistry.TryGetActiveSkill(new SkillId(324), out _));
         Assert.True(rules.SkillRegistry.TryGetActiveSkill(new SkillId(323), out _));
     }
@@ -236,7 +236,7 @@ public sealed class SkillFileTests : IDisposable
                                                        && finding.Path == "waitStateRounds");
         Assert.DoesNotContain(rules.Skills.GetAll(), skill => skill.Id.Value == 323);
         Assert.DoesNotContain(rules.Skills.GetAll(), skill => skill.Id.Value == 324);
-        Assert.Equal(9, rules.Skills.Count);
+        Assert.Equal(12, rules.Skills.Count);
     }
 
     [Fact]
@@ -264,7 +264,7 @@ public sealed class SkillFileTests : IDisposable
             Assert.Contains(linked.SkillFindings, finding => finding.File == "rules/skills/external"
                                                              && finding.Message == "is a link, which isn't followed");
             Assert.Equal(88, linked.Skills.Catalog.Entries.Count);
-            Assert.Equal(11, linked.Skills.Count);
+            Assert.Equal(14, linked.Skills.Count);
             Assert.DoesNotContain(linked.Skills.GetAll(), skill => skill.Id.Value == 999);
         }
         finally

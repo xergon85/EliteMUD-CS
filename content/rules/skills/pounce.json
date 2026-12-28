@@ -2,6 +2,43 @@
   "version": 1,
   "id": 385,
   "slug": "pounce",
+  "status": "active",
   "name": "pounce",
-  "status": "planned"
+  "description": "A leap at the victim instead of a blow, which stuns them",
+  "type": "Active",
+  "category": "Combat",
+  "minimumLevel": 1,
+  "waitStateRounds": 0,
+  "skillgainCooldown": 60,
+  "targetType": "SingleEnemy",
+  "minimumPosition": "Fighting",
+  "trigger": {
+    "when": "attack",
+    "chance": "return random(1,2000) < skillPercent"
+  },
+  "onHit": [
+    {
+      "kind": "damage",
+      "amount": "return level",
+      "fallsTo": "Stunned"
+    },
+    {
+      "kind": "wait",
+      "rounds": 2
+    }
+  ],
+  "messages": [
+    {
+      "hit": {
+        "attacker": "You pounce on $N.",
+        "victim": "$n pounces on you.",
+        "room": "$n pounces on $N."
+      },
+      "kill": {
+        "attacker": "You pounce on $N and proceed to rip $M apart.",
+        "victim": "The last thing you see is $n pouncing on you.",
+        "room": "$n pounces on $N and proceeds to rip $M apart."
+      }
+    }
+  ]
 }

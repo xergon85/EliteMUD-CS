@@ -59,6 +59,12 @@ public static class PositionChangeValidator
             return ValidationResult.Fail("You can't wake up in your current state.");
         }
 
+        // Knocked senseless in a fight: they get up on their own turn in the round
+        if (player is { Position: Game.Position.Stunned, HitPoints: > 0, Fighting: not null })
+        {
+            return ValidationResult.Fail("You can't wake up in your current state.");
+        }
+
         return ValidationResult.Success();
     }
 

@@ -102,7 +102,7 @@ action. A caller should get the reason for refusal without repeating the rule.
 | Another stat | A stat definition with its inputs and tests | The resolver, generated registration logic and legacy location codes |
 | Another [damage type](intents/51-damage-type.md) | One line in `DamageType`: its name, its words and what it can do | The fight's messages, the loaders, the validation and the tests |
 | Another [mob](intents/52-mob-by-level.md) | Its name, its level and what is special about it | `MobByLevel`, which gives every mob the rest, and both loaders |
-| Another [skill used as an attack](intents/60-kick-and-bash-from-files.md) | A file under `content/rules/skills/` with a fresh positive ID: its chance, its effects, its texts, and a `command` if it can be typed | C# skill classes, commands, `TriggerOrBlow`, `CombatRound` and the loaders |
+| Another [skill used as an attack](intents/60-kick-and-bash-from-files.md) | A file under `content/rules/skills/` with a fresh positive ID: its chance, its effects, its texts, a `command` if it can be typed, and a `trigger` if it happens by itself | C# skill classes, commands, `TriggerOrBlow`, `CombatRound` and the loaders |
 | Another [skill used as an attack](intents/56-triggers.md) that effects can't express | A class that is an `IAttackSkill`: its number, what it costs in waiting, why someone can't use it, and what it does; and its line among the services, `AddSingleton<IAttackSkill, ItsClass>()` in `CommandServiceCollectionExtensions` | `TriggerOrBlow`, `CombatRound` and the loaders; a player's command can use the same class |
 | Another [mob class](intents/54-mob-skills.md), or a change to one | A file under `content/mob-classes/` with its skills | The mobs, both loaders, the store and the fight |
 | Another rule for every attack | An `IAttackRule` and its place in the ordered list | Individual skills, spells and mob callers |
@@ -152,11 +152,22 @@ too, and gives the same runner.
 
 ### A skill can trigger instead of a blow
 
-The code owns the moment and what may happen; the body's `Triggers` say what and how often.
+The code owns the moment and what may happen; content says what and how often.
 `TriggerOrBlow` is the one place, for the first attack of a fight and for every later one
 ([a skill can trigger instead of a blow](intents/56-triggers.md)). It tries the triggers in
 order, and the first whose roll succeeds takes the place of the blow. It names no skill and
-doesn't ask who is a mob. A mob's triggers come from its zone file; players have none yet.
+doesn't ask who is a mob.
+
+A `Trigger` is a skill and a chance, and the chance comes from one of two places
+([skills that trigger by themselves](intents/61-skills-that-trigger-by-themselves.md)):
+
+| Where | `TriggerChance` | For whom |
+| --- | --- | --- |
+| The body's own `Triggers`, a mob's from its zone file | `Percent`, of 100 rolls | That body. Tried first, in its order, and instead of the skill's own chance |
+| `trigger` in the skill's file | `Formula`, which can read how well the attacker knows it | Whoever knows the skill, by the skill's number |
+
+`AttackSkills.Triggers` holds the second kind, found once when the content loads. The fight asks only for
+those few whether the body knows them. A formula that fails is logged and counts as a roll that failed.
 
 A trigger is rolled only if something handles its number (`AttackSkills`), the body knows it,
 its `WhyNot` has no reason against it, and the body doesn't wait or the skill costs no waiting.
@@ -364,7 +375,8 @@ Neither gets a conscious player up from the ground or from sleep. In a fight two
 fall to, and never sets it itself: the fall comes after the start of the fight and before wimpy.
 
 Someone knocked down to `Stunned` with hit points left gets up the same way, on their own turn, or when the fight ends
-(`HitPointRules.CanGetUp`). Another hit doesn't get them up. Only hit points at 0 or below keep someone down.
+(`HitPointRules.CanGetUp`). Another hit doesn't get them up, and in the fight neither does `wake` or getting hit points back:
+their hit points aren't what keeps them down. Only hit points at 0 or below keep someone down after that.
 
 ### Dying ends in death or with help
 

@@ -18,6 +18,9 @@ public interface IAttackSkill
     /// </summary>
     int WaitRounds { get; }
 
+    /// <summary>Its own chance to take the place of a blow, for whoever knows it; null when it has none.</summary>
+    Trigger? Trigger => null;
+
     /// <summary>
     /// Why this character can't use it at all right now, or null if they can. Nothing happens by asking. Whether they
     /// already wait is no part of it.
