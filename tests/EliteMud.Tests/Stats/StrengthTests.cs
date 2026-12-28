@@ -22,7 +22,7 @@ public sealed class StrengthTests
     [InlineData(false)]
     public void GearAndAnAffect_CountUntilTheyGo_WhicheverGoesFirst(bool affectExpiresFirst)
     {
-        var player = new PlayerState(1, "Tester", 3001, level: 10, "warrior", "troll", sex: 1) { Strength = 13 };
+        var player = new PlayerState(1, "Tester", 3001, level: 10, "warrior", "troll", sex: Sex.Male) { Strength = 13 };
         player.Equip(Gauntlets(7), EquipmentSlot.Hands);
         player.AddAffect(StrengthAffect(5, hoursLeft: 0)); // gone on the next tick
 
@@ -49,7 +49,7 @@ public sealed class StrengthTests
     [Fact]
     public void Strength_NeverGoesBelow0()
     {
-        var player = new PlayerState(1, "Tester", 3001, level: 10, "warrior", "human", sex: 1) { Strength = 3 };
+        var player = new PlayerState(1, "Tester", 3001, level: 10, "warrior", "human", sex: Sex.Male) { Strength = 3 };
         player.AddAffect(StrengthAffect(-10, hoursLeft: 5));
 
         Assert.Equal(0, Read(player));
@@ -61,7 +61,7 @@ public sealed class StrengthTests
         var mob = new MobInstance(1, new MobDefinition(
             100, "ogre", "an ogre", "An ogre is here.", "Desc", 20, "Giant", "None",
             [], new StatBlock(20, 10, 10, 10, 10, 10), [], 40, 100, 0, [], null));
-        var stranger = new PlayerState(1, "Tester", 3001, level: 10, "warrior", "no-such-race", sex: 1)
+        var stranger = new PlayerState(1, "Tester", 3001, level: 10, "warrior", "no-such-race", sex: Sex.Male)
         {
             Strength = 20
         };

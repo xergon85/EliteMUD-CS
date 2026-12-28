@@ -88,6 +88,27 @@ public class CharacterMapperPersistenceTests : IDisposable
         Assert.Null(player.Fighting);
     }
 
+    [Theory]
+    [InlineData("Male", "Male")]
+    [InlineData("Female", "Female")]
+    [InlineData("Neutral", "Neutral")]
+    [InlineData("female", "Female")]
+    [InlineData("Mael", "Neutral")]
+    [InlineData("2", "Neutral")]
+    [InlineData("", "Neutral")]
+    [InlineData(null, "Neutral")]
+    public void ASavedSex_IsReadInUpperOrLowerCase_AndSavedByItsName(string? saved, string name)
+    {
+        var character = CreateCharacter("Freja", accountId: 1);
+        character.Sex = saved;
+
+        var player = CharacterMapper.ToPlayerState(character, _worldState, TestAffects.Definitions, NullLogger.Instance);
+        Assert.Same(Sex.Find(name), player.Sex);
+
+        CharacterMapper.UpdateCharacterFromPlayerState(character, player);
+        Assert.Equal(name, character.Sex);
+    }
+
     /// <summary>
     /// Saved while dying, e.g. at a shutdown, they come back with 1 hit point (legacy reset_char, db.c:3082). Mana and
     /// movement are as they were saved.

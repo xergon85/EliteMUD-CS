@@ -231,7 +231,7 @@ public sealed class MobDefenseTests : IDisposable
 
     private TestConnection Player(TestGame game, string name)
     {
-        var connection = game.Connect(new PlayerState(++_ids, name, Yard, level: 10, "warrior", "human", sex: 1)
+        var connection = game.Connect(new PlayerState(++_ids, name, Yard, level: 10, "warrior", "human", sex: Sex.Male)
         {
             MaxHitPoints = 4000, HitPoints = 4000
         });

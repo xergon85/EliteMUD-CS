@@ -50,7 +50,7 @@ public class EffectiveStatsTests
             new List<ZoneDefinition>());
         _stats = new EffectiveStats(Rules);
 
-        _player = new PlayerState(1, "Tester", Room, level: 30, "warrior", "human", sex: 1)
+        _player = new PlayerState(1, "Tester", Room, level: 30, "warrior", "human", sex: Sex.Male)
         {
             Strength = 14,
             Hitroll = 2,

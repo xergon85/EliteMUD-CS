@@ -298,7 +298,7 @@ public sealed class BashKeepsYouDownTests() : MobFight(RoomFlags.PkOk, waysOut: 
     private TestConnection Runa(TestGame game)
     {
         var runa = Player(game, "Runa", hitPoints: 1000);
-        runa.Context.Player.Sex = 2;
+        runa.Context.Player.Sex = Sex.Female;
         return runa;
     }
 
@@ -306,7 +306,7 @@ public sealed class BashKeepsYouDownTests() : MobFight(RoomFlags.PkOk, waysOut: 
     private TestConnection OnHerFeet(TestGame game, MobInstance mob)
     {
         var runa = Runa(game, mob, hitPoints: 1000);
-        runa.Context.Player.Sex = 2;
+        runa.Context.Player.Sex = Sex.Female;
         runa.Context.Player.Movement = 100;
         return runa;
     }

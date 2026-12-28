@@ -180,19 +180,20 @@ public class ExperienceServiceTests
     }
 
     [Theory]
-    [InlineData(1, Sex.Male, "the #wHuman#N Swordpupil")]
-    [InlineData(3, Sex.Female, "the #wHuman#N Recruit")] // row 3/3 + 1 = 2
-    public void Title_UsesRaceTitleNameAndTheRowForTheLevel(int level, Sex sex, string expected)
+    [InlineData(1, "Male", "the #wHuman#N Swordpupil")]
+    [InlineData(3, "Female", "the #wHuman#N Recruit")] // row 3/3 + 1 = 2
+    public void Title_UsesRaceTitleNameAndTheRowForTheLevel(int level, string sex, string expected)
     {
-        Assert.Equal(expected, ExperienceService.Title(Warrior, Human, sex, level));
+        Assert.Equal(expected, ExperienceService.Title(Warrior, Human, Sex.Find(sex)!, level));
     }
 
     [Fact]
-    public void Title_UsesTheFemaleTitleForFemales()
+    public void Title_IsTheMaleOneForMales_AndTheFemaleOneOtherwise()
     {
         // magic-user row 4 (levels 9-11): Spell-delver / Spell-delvress
         Assert.EndsWith("Spell-delver", ExperienceService.Title(MagicUser, Human, Sex.Male, 9));
         Assert.EndsWith("Spell-delvress", ExperienceService.Title(MagicUser, Human, Sex.Female, 9));
+        Assert.EndsWith("Spell-delvress", ExperienceService.Title(MagicUser, Human, Sex.Neutral, 9));
     }
 
     private static IEnumerable<(string Stat, int Before, int After)> Pairs(AbilityScores before, AbilityScores after)

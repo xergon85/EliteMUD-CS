@@ -219,5 +219,5 @@ public class WorldPopulationTests
     }
 
     private static PlayerState Player(int id, string name) =>
-        new(id, name, Temple, level: 5, "warrior", "human", sex: 1);
+        new(id, name, Temple, level: 5, "warrior", "human", sex: Sex.Male);
 }

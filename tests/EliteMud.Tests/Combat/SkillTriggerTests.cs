@@ -150,7 +150,7 @@ public sealed class SkillTriggerTests() : MobFight(RoomFlags.PkOk, waysOut: true
     {
         var game = Game();
         var orc = Orc(Bite);
-        using var thor = game.Connect(new PlayerState(50, "Thor", Yard, level: 50, "warrior", "human", sex: 1)
+        using var thor = game.Connect(new PlayerState(50, "Thor", Yard, level: 50, "warrior", "human", sex: Sex.Male)
         {
             MaxHitPoints = 1000, HitPoints = 1000
         });

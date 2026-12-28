@@ -3,11 +3,14 @@ namespace EliteMud.Application.World.Validation;
 /// <summary>Finds what a builder most likely meant by a misspelled name.</summary>
 internal static class ClosestName
 {
-    /// <summary>" (did you mean 'slash'?)" with the name closest to what was written, or "" if none is close enough.</summary>
+    /// <summary>
+    /// " (did you mean 'slash'?)" with the name closest to what was written, or "" if none is close enough. Upper and
+    /// lower case don't matter.
+    /// </summary>
     public static string Suggestion(string written, IEnumerable<string> names)
     {
         var closest = names
-            .Select(name => (Name: name, Distance: Distance(name, written.ToLowerInvariant())))
+            .Select(name => (Name: name, Distance: Distance(name.ToLowerInvariant(), written.ToLowerInvariant())))
             .Where(candidate => candidate.Distance <= 2)
             .OrderBy(candidate => candidate.Distance)
             .ThenBy(candidate => candidate.Name, StringComparer.Ordinal)

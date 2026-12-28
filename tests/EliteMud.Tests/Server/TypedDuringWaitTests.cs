@@ -36,7 +36,7 @@ public sealed class TypedDuringWaitTests : IDisposable
             new Dictionary<int, List<ObjectInstance>> { [Yard] = [], [Hall] = [] },
             new List<ZoneDefinition>());
         _game = new TestGame(_world, new FixedRandom(1));
-        var player = new PlayerState(++_ids, "Kicker", Yard, level: 10, "warrior", "human", sex: 1)
+        var player = new PlayerState(++_ids, "Kicker", Yard, level: 10, "warrior", "human", sex: Sex.Male)
         {
             MaxHitPoints = 100, HitPoints = 100
         };

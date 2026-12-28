@@ -30,7 +30,7 @@ public sealed class InformationCommandTests : IDisposable
             new Dictionary<int, List<ObjectInstance>> { [Temple] = new() },
             new List<ZoneDefinition>());
         _game = new TestGame(world);
-        _hero = _game.Connect(new PlayerState(1, "Hero", Temple, level: 10, "warrior", "human", sex: 1)
+        _hero = _game.Connect(new PlayerState(1, "Hero", Temple, level: 10, "warrior", "human", sex: Sex.Male)
         {
             Experience = 5000,
             Gold = 42,
@@ -43,7 +43,7 @@ public sealed class InformationCommandTests : IDisposable
             ArmorClass = 100,
             Title = "the Brave"
         });
-        _other = _game.Connect(new PlayerState(2, "Adept", Temple, level: 7, "warrior", "human", sex: 2)
+        _other = _game.Connect(new PlayerState(2, "Adept", Temple, level: 7, "warrior", "human", sex: Sex.Female)
         {
             Title = "the Quiet"
         });

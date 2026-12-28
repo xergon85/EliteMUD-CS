@@ -206,5 +206,5 @@ public class WorldStateZoneResetTests
         id, name, $"a {name}", "Long", "Desc", "Other",
         new List<string>(), flags.ToList(), null, new List<int>(), 1, 1, new List<IStatModifier>());
 
-    private static PlayerState Player() => new(1, "Tester", First, level: 5, "warrior", "human", sex: 1);
+    private static PlayerState Player() => new(1, "Tester", First, level: 5, "warrior", "human", sex: Sex.Male);
 }

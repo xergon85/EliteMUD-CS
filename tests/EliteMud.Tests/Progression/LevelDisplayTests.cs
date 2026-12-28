@@ -32,7 +32,7 @@ public class LevelDisplayTests
     }
 
     private static PlayerState Warrior(int level = 1, int id = 1, string name = "Tester") =>
-        new(id, name, 3001, (byte)level, "warrior", "human", sex: 1)
+        new(id, name, 3001, (byte)level, "warrior", "human", sex: Sex.Male)
         {
             Constitution = 16,
             MaxHitPoints = 20,

@@ -128,6 +128,8 @@ public sealed class MobInstance : ICombatant
     
     // ICombatant implementation
     public string Name => Definition.ShortDescription;
+
+    public Sex Sex => Definition.Sex;
     public short HitPoints { get; set; } // Current HP
 
     /// <summary>This mob's own, rolled once with its definition's hit dice when it was made.</summary>

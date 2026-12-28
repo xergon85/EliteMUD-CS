@@ -160,7 +160,7 @@ public sealed class ItemModifierContentTests : IDisposable
     {
         _zones.With(RealObject(1820));
         var stats = new EffectiveStats(Rules);
-        var player = new PlayerState(1, "Tester", 3001, level: 30, "mage", "human", sex: 1)
+        var player = new PlayerState(1, "Tester", 3001, level: 30, "mage", "human", sex: Sex.Male)
         {
             Intelligence = 13, Wisdom = 13, MaxMana = 100, Mana = 50
         };

@@ -32,7 +32,7 @@ public sealed class SpellsAndSkillsCommandTests : IDisposable
             new Dictionary<int, List<ObjectInstance>> { [Yard] = [] },
             new List<ZoneDefinition>());
         _game = new TestGame(_world, new FixedRandom(1));
-        _player = _game.Connect(new PlayerState(1, "Caster", Yard, level: 10, "magic-user", "human", sex: 1)
+        _player = _game.Connect(new PlayerState(1, "Caster", Yard, level: 10, "magic-user", "human", sex: Sex.Male)
         {
             MaxHitPoints = 100, HitPoints = 100
         });
@@ -71,7 +71,7 @@ public sealed class SpellsAndSkillsCommandTests : IDisposable
             .ToDictionary();
 
         using var game = new TestGame(_world, new FixedRandom(1), spells: outOfOrder);
-        using var caster = game.Connect(new PlayerState(2, "Other", Yard, level: 10, "magic-user", "human", sex: 1));
+        using var caster = game.Connect(new PlayerState(2, "Other", Yard, level: 10, "magic-user", "human", sex: Sex.Male));
         foreach (var spell in new[] { new SpellId(32), new SpellId(16), new SpellId(1) })
         {
             caster.Context.Player.SetSpell(spell, 50);

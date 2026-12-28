@@ -244,7 +244,7 @@ public class DodgeSkillTests
             level: (byte)level,
             characterClass: "Warrior",
             race: "Human",
-            sex: 1
+            sex: Sex.Male
         );
     }
 

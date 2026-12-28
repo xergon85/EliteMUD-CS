@@ -26,14 +26,6 @@ public static class CharacterMapper
     {
         ArgumentNullException.ThrowIfNull(character);
 
-        // Convert Sex string to byte (0 = neutral, 1 = male, 2 = female)
-        byte sexValue = character.Sex?.ToLowerInvariant() switch
-        {
-            "male" => 1,
-            "female" => 2,
-            _ => 0
-        };
-
         // Validate and fix room ID if needed
         // Legacy: interpreter.c:2071-2088 validates load room and falls back to start rooms
         int validatedRoomId = character.RoomId;
@@ -51,7 +43,7 @@ public static class CharacterMapper
             level: (byte)character.Level,
             characterClass: character.CharacterClass,
             race: character.Race,
-            sex: sexValue
+            sex: Sex.Find(character.Sex ?? "") ?? Sex.Neutral
         )
         {
             Title = character.Title,
@@ -168,15 +160,7 @@ public static class CharacterMapper
         // Don't update Name (immutable after creation)
         character.Title = playerState.Title;
         character.Description = playerState.Description;
-        
-        // Convert Sex byte back to string
-        character.Sex = playerState.Sex switch
-        {
-            1 => "Male",
-            2 => "Female",
-            _ => "Neutral"
-        };
-
+        character.Sex = playerState.Sex.Name;
         character.Race = playerState.Race;
         character.CharacterClass = playerState.CharacterClass;
         character.Level = playerState.Level;

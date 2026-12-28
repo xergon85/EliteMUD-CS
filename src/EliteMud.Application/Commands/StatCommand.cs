@@ -45,12 +45,7 @@ public sealed class StatCommand(RulesContent rules, EffectiveStats stats) : ICom
         // Line 2: Age, sex, race, class, "player" - all green
         // TODO: Calculate actual age from Birth/CreatedAt field
         var age = 17; // Placeholder
-        var sex = player.Sex switch
-        {
-            1 => "male",
-            2 => "female",
-            _ => "neutral"
-        };
+        var sex = player.Sex.Name.ToLowerInvariant();
         output.AppendLine($"#G{age} year old {sex} {raceClass} player#N");
 
         // Line 3: Stats - values in cyan

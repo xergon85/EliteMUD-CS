@@ -20,19 +20,15 @@ public static class SexBinder
             return Sex.Neutral;
         }
 
-        if (WrittenText.Of(written) is { } text)
+        var name = WrittenText.Of(written);
+        if (name is not null && Sex.Find(name) is { } sex)
         {
-            foreach (var sex in Enum.GetValues<Sex>())
-            {
-                if (sex.ToString().Equals(text, StringComparison.OrdinalIgnoreCase))
-                {
-                    return sex;
-                }
-            }
+            return sex;
         }
 
+        var suggestion = name is null ? "" : ClosestName.Suggestion(name, Sex.All.Select(known => known.Name));
         findings.Add(new ContentFinding(ContentSeverity.Error, UnknownSex, location,
-            $"{WrittenText.Shown(written)} is not a sex; it takes Male, Female or Neutral"));
+            $"{WrittenText.Shown(written)} is not a sex{suggestion}"));
         return Sex.Neutral;
     }
 }

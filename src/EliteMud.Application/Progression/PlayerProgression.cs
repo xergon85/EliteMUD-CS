@@ -90,7 +90,7 @@ public sealed class PlayerProgression
 
         player.Level = (byte)level;
         player.Experience = 0;
-        player.Title = ExperienceService.Title(characterClass, race, (Sex)player.Sex, player.Level);
+        player.Title = ExperienceService.Title(characterClass, race, player.Sex, player.Level);
         player.SaveRequested = true;
         return new SetLevelResult(from, level, rebuilt, hitPoints, mana, movement);
     }
@@ -119,7 +119,7 @@ public sealed class PlayerProgression
 
         return rules.Classes.TryGetValue(player.CharacterClass, out var characterClass)
                && rules.Races.TryGetValue(player.Race, out var race)
-            ? ExperienceService.Title(characterClass, race, (Sex)player.Sex, player.Level)
+            ? ExperienceService.Title(characterClass, race, player.Sex, player.Level)
             : "";
     }
 
@@ -135,7 +135,7 @@ public sealed class PlayerProgression
         player.Level++;
 
         // Legacy skips this for players with NOTITLE; that flag doesn't exist yet
-        player.Title = ExperienceService.Title(characterClass, race, (Sex)player.Sex, player.Level);
+        player.Title = ExperienceService.Title(characterClass, race, player.Sex, player.Level);
     }
 
     /// <summary>XP the player needs for the next level.</summary>

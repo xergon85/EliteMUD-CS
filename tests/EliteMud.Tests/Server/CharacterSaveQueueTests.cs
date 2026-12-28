@@ -79,7 +79,7 @@ public sealed class CharacterSaveQueueTests : IDisposable
         Assert.Equal($"[SaveQueue] Saving character {_characterId} failed", error.Message);
         Assert.NotNull(error.Exception);
 
-        var player = new PlayerState(_characterId, "Tester", 3001, level: 2, "warrior", "human", sex: 1);
+        var player = new PlayerState(_characterId, "Tester", 3001, level: 2, "warrior", "human", sex: Sex.Male);
         Assert.True(await _queue.QueueSaveAndWaitAsync(player));
         Assert.Equal(2, StoredLevel());
     }
@@ -87,7 +87,7 @@ public sealed class CharacterSaveQueueTests : IDisposable
     [Fact]
     public async Task ChangeRightAfterASave_IsStillSaved()
     {
-        var player = new PlayerState(_characterId, "Tester", 3001, level: 1, "warrior", "human", sex: 1);
+        var player = new PlayerState(_characterId, "Tester", 3001, level: 1, "warrior", "human", sex: Sex.Male);
         Assert.True(await _queue.QueueSaveAndWaitAsync(player));
 
         // e.g. a level-up just after an autosave: within the old 2-second window, which used to drop it
@@ -101,7 +101,7 @@ public sealed class CharacterSaveQueueTests : IDisposable
     [Fact]
     public async Task ASave_WaitsWhileTheGameHoldsTheGate()
     {
-        var player = new PlayerState(_characterId, "Tester", 3001, level: 1, "warrior", "human", sex: 1);
+        var player = new PlayerState(_characterId, "Tester", 3001, level: 1, "warrior", "human", sex: Sex.Male);
         Task<bool> saved;
 
         using (await _gate.EnterAsync(CancellationToken.None))
@@ -123,7 +123,7 @@ public sealed class CharacterSaveQueueTests : IDisposable
     [Fact]
     public async Task TheSaveCommand_ReportsWhenDone_WithoutHoldingUpTheGame()
     {
-        var player = new PlayerState(_characterId, "Tester", 3001, level: 1, "warrior", "human", sex: 1);
+        var player = new PlayerState(_characterId, "Tester", 3001, level: 1, "warrior", "human", sex: Sex.Male);
         using var connection = new TestConnection(1, player);
         var context = new ConnectionContext(1, connection.Context.Session, player, "test");
         var save = new SaveCommandHandler(_queue);
@@ -147,7 +147,7 @@ public sealed class CharacterSaveQueueTests : IDisposable
     [Fact]
     public async Task ACancelledSave_SaysSo()
     {
-        var player = new PlayerState(_characterId, "Tester", 3001, level: 1, "warrior", "human", sex: 1);
+        var player = new PlayerState(_characterId, "Tester", 3001, level: 1, "warrior", "human", sex: Sex.Male);
         using var connection = new TestConnection(1, player);
         var context = new ConnectionContext(1, connection.Context.Session, player, "test");
         using var shutdown = new CancellationTokenSource();
@@ -186,7 +186,7 @@ public sealed class CharacterSaveQueueTests : IDisposable
     [Fact]
     public async Task StoppingTheQueue_AnswersEveryoneWhoWaits()
     {
-        var player = new PlayerState(_characterId, "Tester", 3001, level: 1, "warrior", "human", sex: 1);
+        var player = new PlayerState(_characterId, "Tester", 3001, level: 1, "warrior", "human", sex: Sex.Male);
         var queue = new CharacterSaveQueue(_services, _gate, _log);
         Task<bool> running;
         Task<bool> waiting;

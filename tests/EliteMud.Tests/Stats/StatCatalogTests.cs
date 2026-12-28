@@ -39,7 +39,7 @@ public sealed class StatCatalogTests
     public void ALookup_AndATypedRead_AreTheSameStat()
     {
         var stats = new EffectiveStats(RulesContentLoader.Load(Path.Combine(RealWorld.RepositoryRoot, "content")).Rules);
-        var player = new PlayerState(1, "Tester", 3001, level: 1, "warrior", "human", sex: 1) { Hitroll = 4 };
+        var player = new PlayerState(1, "Tester", 3001, level: 1, "warrior", "human", sex: Sex.Male) { Hitroll = 4 };
 
         Assert.Equal(new ModifiableStatInfo<Hitroll>(Hitroll.Key), StatCatalog.Find("hitroll"));
         Assert.Equal(new StatInfo(ToHit.Key, typeof(ToHit)), StatCatalog.Find("to_hit"));

@@ -51,7 +51,7 @@ public class FleeExperienceTests
     public void FleeExperienceLoss_CountsOnlyAnOpponentStillHere(int opponentRoom, int expectedLoss)
     {
         var player = Player(level: 10, experience: 5000);
-        var opponent = new PlayerState(2, "Other", opponentRoom, level: 10, "warrior", "human", sex: 1);
+        var opponent = new PlayerState(2, "Other", opponentRoom, level: 10, "warrior", "human", sex: Sex.Male);
         opponent.MaxHitPoints = 100;
         opponent.HitPoints = 70;
         _world.Population.Enter(opponent, opponentRoom);
@@ -68,7 +68,7 @@ public class FleeExperienceTests
     public void Flee_StopsTheMobsFightingThePlayer_AndNoOtherFights()
     {
         var player = Player(level: 10, experience: 5000);
-        var someoneElse = new PlayerState(2, "Other", 1, level: 10, "warrior", "human", sex: 1);
+        var someoneElse = new PlayerState(2, "Other", 1, level: 10, "warrior", "human", sex: Sex.Male);
         _world.Population.Enter(someoneElse, 1);
         var definition = new MobDefinition(
             100, "rat", "a rat", "A rat is here.", "Desc", 5, "Animal", "None",
@@ -128,7 +128,7 @@ public class FleeExperienceTests
     // A player in the game, in the room they flee from
     private PlayerState Player(int level, int experience)
     {
-        var player = new PlayerState(1, "Tester", 1, (byte)level, "warrior", "human", sex: 1) { Experience = experience };
+        var player = new PlayerState(1, "Tester", 1, (byte)level, "warrior", "human", sex: Sex.Male) { Experience = experience };
         _world.Population.Enter(player, 1);
         return player;
     }

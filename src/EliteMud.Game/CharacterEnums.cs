@@ -1,16 +1,6 @@
 namespace EliteMud.Game;
 
 /// <summary>
-/// Character sex/gender
-/// </summary>
-public enum Sex
-{
-    Neutral = 0,  // Not used for players, only NPCs
-    Male = 1,
-    Female = 2
-}
-
-/// <summary>
 /// Character position state
 /// Based on legacy POS_* constants
 /// </summary>

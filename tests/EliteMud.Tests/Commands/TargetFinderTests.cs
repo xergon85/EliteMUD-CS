@@ -172,7 +172,7 @@ public sealed class TargetFinderTests
 
     private PlayerState Player(string name)
     {
-        var player = new PlayerState(++_ids, name, Yard, level: 10, "warrior", "human", sex: 1);
+        var player = new PlayerState(++_ids, name, Yard, level: 10, "warrior", "human", sex: Sex.Male);
         _world.Population.Enter(player, Yard);
         return player;
     }

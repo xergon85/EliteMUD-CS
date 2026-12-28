@@ -87,7 +87,7 @@ public sealed class DamageTypeMessageTests : IDisposable
             "Thor", "the troll", 10, victimMaxHp: 1000, DamageType.Hit, MessagePerspective.ToVict));
 
     private static PlayerState Player(int id, string name, short hitPoints) =>
-        new(id, name, Pit, level: 10, "warrior", "human", sex: 1)
+        new(id, name, Pit, level: 10, "warrior", "human", sex: Sex.Male)
         {
             MaxHitPoints = hitPoints, HitPoints = hitPoints, Movement = 100
         };

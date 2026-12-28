@@ -87,7 +87,7 @@ public sealed class CastDamageTests : IDisposable
             new Dictionary<int, List<ObjectInstance>> { [Temple] = new(), [Room] = new() },
             new List<ZoneDefinition>());
 
-        var caster = new PlayerState(1, "Caster", Room, level: 10, "magic-user", "human", sex: 1)
+        var caster = new PlayerState(1, "Caster", Room, level: 10, "magic-user", "human", sex: Sex.Male)
         {
             Mana = 100,
             Position = Position.Standing
@@ -95,14 +95,14 @@ public sealed class CastDamageTests : IDisposable
         caster.SetSpell(new SpellId(32), 90);
 
         _caster = new TestConnection(1, caster);
-        _victim = new TestConnection(2, new PlayerState(2, "Victim", Room, level: 5, "warrior", "human", sex: 1)
+        _victim = new TestConnection(2, new PlayerState(2, "Victim", Room, level: 5, "warrior", "human", sex: Sex.Male)
         {
             HitPoints = 100,
             MaxHitPoints = 100,
             Experience = 5000,
             Position = Position.Standing
         });
-        _observer = new TestConnection(3, new PlayerState(3, "Observer", Room, level: 5, "warrior", "human", sex: 1));
+        _observer = new TestConnection(3, new PlayerState(3, "Observer", Room, level: 5, "warrior", "human", sex: Sex.Male));
 
         var connections = new ConnectionRegistry();
         connections.Add(_caster.Context);
@@ -207,7 +207,7 @@ public sealed class CastDamageTests : IDisposable
         Victim.SetSkill(new SkillId(328), 100);
 
         // The same victim dodges melee damage: the test setup really activates dodge
-        var meleeVictim = new PlayerState(9, "Melee", Room, level: 30, "warrior", "human", sex: 1)
+        var meleeVictim = new PlayerState(9, "Melee", Room, level: 30, "warrior", "human", sex: Sex.Male)
         {
             HitPoints = 100,
             Position = Position.Standing

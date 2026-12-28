@@ -91,7 +91,7 @@ public sealed class AttackTests
         Assert.IsType<AttackAttempt.Refused>(Attack.Start(attacker, victim, AttackRules.Standard(_world))).Why;
 
     private static PlayerState Player(int id, string name, int room) =>
-        new(id, name, room, level: 10, "warrior", "human", sex: 1) { MaxHitPoints = 100, HitPoints = 100 };
+        new(id, name, room, level: 10, "warrior", "human", sex: Sex.Male) { MaxHitPoints = 100, HitPoints = 100 };
 
     private MobInstance Guard(int room)
     {

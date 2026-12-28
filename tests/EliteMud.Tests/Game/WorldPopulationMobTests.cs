@@ -233,5 +233,5 @@ public class WorldPopulationMobTests
         InvocationLevel = 10
     };
 
-    private static PlayerState Player() => new(1, "Tester", Temple, level: 5, "warrior", "human", sex: 1);
+    private static PlayerState Player() => new(1, "Tester", Temple, level: 5, "warrior", "human", sex: Sex.Male);
 }

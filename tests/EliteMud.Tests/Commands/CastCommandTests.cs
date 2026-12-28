@@ -818,7 +818,7 @@ public sealed class CastCommandTests : IDisposable
     private TestConnection Player(TestGame game, string name, int room = Yard)
     {
         var connection = game.Connect(
-            new PlayerState(++_ids, name, room, level: 10, "magic-user", "human", sex: 1)
+            new PlayerState(++_ids, name, room, level: 10, "magic-user", "human", sex: Sex.Male)
             {
                 MaxHitPoints = 100, HitPoints = 100
             });

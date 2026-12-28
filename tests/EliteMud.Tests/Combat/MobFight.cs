@@ -112,7 +112,7 @@ public abstract class MobFight : IDisposable
 
     private protected TestConnection Player(TestGame game, string name, short hitPoints = 100, string race = "human")
     {
-        var connection = game.Connect(new PlayerState(++_ids, name, Yard, level: 10, "warrior", race, sex: 1)
+        var connection = game.Connect(new PlayerState(++_ids, name, Yard, level: 10, "warrior", race, sex: Sex.Male)
         {
             MaxHitPoints = hitPoints, HitPoints = hitPoints
         });

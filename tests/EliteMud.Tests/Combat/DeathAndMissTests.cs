@@ -518,11 +518,12 @@ public sealed class DeathAndMissTests : IDisposable
     // ===== 12. He, she and it =====
 
     [Theory]
-    [InlineData(Sex.Male, "he", "his", "him")]
-    [InlineData(Sex.Female, "she", "her", "her")]
-    [InlineData(Sex.Neutral, "it", "its", "it")]
-    public async Task AMob_IsCalledWhatItsSexSays(Sex sex, string subject, string possessive, string objective)
+    [InlineData("Male", "he", "his", "him")]
+    [InlineData("Female", "she", "her", "her")]
+    [InlineData("Neutral", "it", "its", "it")]
+    public async Task AMob_IsCalledWhatItsSexSays(string name, string subject, string possessive, string objective)
     {
+        var sex = Sex.Find(name)!;
         var game = Game();
         Halfling(sex).HitPoints = 1;
         var thor = Armed(game, DamageType.Pierce);
@@ -610,7 +611,7 @@ public sealed class DeathAndMissTests : IDisposable
 
     private TestConnection Player(TestGame game, string name, short hitPoints = 100, int room = Yard)
     {
-        var connection = game.Connect(new PlayerState(++_ids, name, room, level: 10, "warrior", "human", sex: 1)
+        var connection = game.Connect(new PlayerState(++_ids, name, room, level: 10, "warrior", "human", sex: Sex.Male)
         {
             MaxHitPoints = 100, HitPoints = hitPoints
         });
@@ -658,7 +659,8 @@ public sealed class DeathAndMissTests : IDisposable
         return player;
     }
 
-    private MobInstance Halfling(Sex sex = Sex.Male) => Enter("halfling", "the halfling", sex);
+    /// <param name="sex">Male unless given</param>
+    private MobInstance Halfling(Sex? sex = null) => Enter("halfling", "the halfling", sex ?? Sex.Male);
 
     private MobInstance Orc(int biteOf) => Enter(
         "orc", "an orc", Sex.Male, new MobAttack.Blow(100, DamageType.Bite, new Dice(1, biteOf, 0)));

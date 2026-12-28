@@ -86,7 +86,7 @@ internal sealed class BuffFixture : IDisposable
     /// <summary>A cleric in the yard, who knows the spells given at 100%.</summary>
     public TestConnection Player(TestGame game, string name, byte level = 10, params int[] spells)
     {
-        var player = new PlayerState(++_ids, name, Yard, level, "cleric", "human", sex: 1)
+        var player = new PlayerState(++_ids, name, Yard, level, "cleric", "human", sex: Sex.Male)
         {
             MaxHitPoints = 100, HitPoints = 100, Mana = 100, MaxMana = 100
         };

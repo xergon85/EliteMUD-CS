@@ -33,7 +33,7 @@ public sealed class SkillAvailabilityTests : IDisposable
         var world = WorldWithDoorAndGuard();
         var guard = world.Population.MobsIn(Yard).Single();
         using var game = new TestGame(world, new FixedRandom(20), admin: true, content: content);
-        using var connection = game.Connect(new PlayerState(1, "Hero", Yard, level: 20, "warrior", "human", sex: 1)
+        using var connection = game.Connect(new PlayerState(1, "Hero", Yard, level: 20, "warrior", "human", sex: Sex.Male)
         {
             HitPoints = 100,
             MaxHitPoints = 100
@@ -110,7 +110,7 @@ public sealed class SkillAvailabilityTests : IDisposable
         var world = WorldWithDoorAndGuard();
         var guard = world.Population.MobsIn(Yard).Single();
         using var game = new TestGame(world, new FixedRandom(20), content: content);
-        using var connection = game.Connect(new PlayerState(1, "Hero", Yard, level: 20, "warrior", "human", sex: 1)
+        using var connection = game.Connect(new PlayerState(1, "Hero", Yard, level: 20, "warrior", "human", sex: Sex.Male)
         {
             HitPoints = 100,
             MaxHitPoints = 100,
