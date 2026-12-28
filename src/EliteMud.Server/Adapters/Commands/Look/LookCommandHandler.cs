@@ -132,7 +132,8 @@ internal sealed class LookCommandHandler : ICommandHandler
 
         // Show container name and location
         var location = IsInInventory(context.Player, container) ? "(carried)" : "(here)";
-        await context.Session.SendLineAsync($"{container.Definition.ShortDescription} {location}:", cancellationToken);
+        await context.Session.SendLineAsync(
+            TextCleaner.Capitalize($"{container.Definition.ShortDescription} {location}:"), cancellationToken);
 
         // List contents
         if (container.Contents.Count == 0)

@@ -23,8 +23,9 @@ public sealed class MeleeHit(
         roll.Winded(attacker) is { } panting ? new SkillResult(Success: false, panting.ToArray()) : null;
 
     /// <summary>
-    /// Everyone in the room sees the hit, then whatever followed it (position, wimpy, death). A miss is a success too.
-    /// Doesn't ask whether the attacker is winded (<see cref="Winded"/>).
+    /// Everyone in the room sees the victim's defence, then the blow, then whatever followed it (position, wimpy, death).
+    /// A blow that kills or misses reads as its type says, any other by how hard it was, and one the defence took all of
+    /// is not shown. A miss is a success too. Doesn't ask whether the attacker is winded (<see cref="Winded"/>).
     /// </summary>
     /// <param name="offHand">The dual-wield attack, which swings the held weapon</param>
     public SkillResult Strike(Attack attack, bool offHand = false)
@@ -37,7 +38,7 @@ public sealed class MeleeHit(
             ? combatCalculator.DefendAgainstMelee(victim, roll.Damage(attacker, victim, offHand, mobsBlow))
             : null;
 
-        // Before the hit: a death moves the victim's gear, and its bonuses, into the corpse, and leaves them 1 hit point
+        // Before the hit: what follows from it can change both
         var hitPointsBefore = victim.HitPoints;
         var maxHitPoints = stats.Read<MaxHit>(victim).Value;
         var blow = MeleeRoll.BlowType(attacker, offHand, mobsBlow);
@@ -50,12 +51,31 @@ public sealed class MeleeHit(
                 toAttacker: defense.ToAttacker, toVictim: defense.ToDefender, toOthers: defense.ToOthers));
         }
 
-        messages.AddRange(attack.Messages(
-            toAttacker: HitLine(MessagePerspective.ToChar),
-            toVictim: $"{HitLine(MessagePerspective.ToVict)} [{hitPointsBefore - outcome.Damage}/{maxHitPoints} HP]",
-            toOthers: HitLine(MessagePerspective.ToRoom)));
+        messages.AddRange(BlowLines());
         messages.AddRange(outcome.Messages);
         return SkillResult.Succeeded(messages.ToArray());
+
+        // Legacy damage(), fight.c:896-985
+        IEnumerable<SkillMessage> BlowLines()
+        {
+            if (outcome.VictimDied)
+            {
+                return attack.Messages(blow.Kill);
+            }
+
+            var hitPointsLeft = $" [{hitPointsBefore - outcome.Damage}/{maxHitPoints} HP]";
+            if (outcome.Damage > 0)
+            {
+                return attack.Messages(
+                    toAttacker: HitLine(MessagePerspective.ToChar),
+                    toVictim: HitLine(MessagePerspective.ToVict) + hitPointsLeft,
+                    toOthers: HitLine(MessagePerspective.ToRoom));
+            }
+
+            return defended?.Messages is null
+                ? attack.Messages(blow.Miss with { Victim = [.. blow.Miss.Victim.Select(line => line + hitPointsLeft)] })
+                : []; // the defence's own lines say it all
+        }
 
         string HitLine(MessagePerspective perspective) => CombatMessageFormatter.FormatCombatMessage(
             attacker.Name, victim.Name, outcome.Damage, maxHitPoints, blow, perspective);

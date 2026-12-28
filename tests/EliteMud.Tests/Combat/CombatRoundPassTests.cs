@@ -114,8 +114,8 @@ public sealed class CombatRoundPassTests() : MobFight(RoomFlags.PkOk, waysOut: t
         await Round(game);
 
         var read = onlooker.Lines().ToList();
-        Assert.Equal("An orc is dead!  R.I.P.", read[^1]);
-        Assert.Equal(["orc", "Thor", "orc", "Thor"], WhoActed(read[..^1]));
+        Assert.Equal(["An orc is dead!  R.I.P.", "Your blood freezes as you hear an orc's death cry."], read[^2..]);
+        Assert.Equal(["orc", "Thor", "orc", "Thor"], WhoActed(read[..^2]));
         Assert.Single(Corpses());
         Assert.Null(thor.Context.Player.Fighting);
     }
@@ -143,7 +143,7 @@ public sealed class CombatRoundPassTests() : MobFight(RoomFlags.PkOk, waysOut: t
 
         Assert.Equal(
             ["troll", "orc", "Thor", "troll", "orc", "Thor", "troll", "Thor", "troll"],
-            WhoActed(onlooker.Lines().Where(line => !line.Contains("R.I.P."))));
+            WhoActed(onlooker.Lines().Where(line => !line.Contains("R.I.P.") && !line.Contains("death cry"))));
         Assert.Same(troll, thor.Context.Player.Fighting);
     }
 
@@ -499,8 +499,8 @@ public sealed class CombatRoundPassTests() : MobFight(RoomFlags.PkOk, waysOut: t
         await Round(game);
 
         var read = onlooker.Lines().ToList();
-        Assert.Equal("A goblin is dead!  R.I.P.", read[^1]);
-        Assert.Equal(["orc", "goblin", "orc"], WhoActed(read[..^1]));
+        Assert.Equal(["A goblin is dead!  R.I.P.", "Your blood freezes as you hear a goblin's death cry."], read[^2..]);
+        Assert.Equal(["orc", "goblin", "orc"], WhoActed(read[..^2]));
         Assert.Single(Corpses());
         Assert.False(World.Population.IsInWorld(goblin));
         Assert.Null(orc.Fighting);

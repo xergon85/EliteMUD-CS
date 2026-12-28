@@ -190,7 +190,7 @@ public sealed class LookHandler
         // Show equipped items
         if (mob.Equipment.Count > 0)
         {
-            result += "\n\n" + mob.Definition.ShortDescription + " is using:";
+            result += "\n\n" + TextCleaner.Capitalize($"{mob.Definition.ShortDescription} is using:");
             foreach (var (slot, item) in mob.Equipment)
             {
                 result += $"\n  <{FormatSlot(slot)}> {item.Definition.ShortDescription}";

@@ -30,7 +30,7 @@ public sealed class CombatDamage
         var listenerList = listeners.ToList();
 
         // Legacy damage() order: memory before death, the victim's state before the kill, kill experience before the
-        // death penalty
+        // death cry and the death penalty
         _start =
         [
             new IgnoreCorpse(corpseLog),
@@ -48,6 +48,7 @@ public sealed class CombatDamage
             new Wimpy(flee),
             new StopFightingBelowStunned(),
             new Kill(combatCalculator, combatExperience, listenerList),
+            new DeathCry(),
             new PlayerDeath(combatExperience, worldState, wayOut),
             new MobDeath(worldState)
         ];

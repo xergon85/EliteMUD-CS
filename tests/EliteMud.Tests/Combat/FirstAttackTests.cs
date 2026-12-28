@@ -53,7 +53,7 @@ public sealed class FirstAttackTests() : MobFight(waysOut: true)
 
         await MobsDecide(game);
 
-        Assert.Contains("misses you", Assert.Single(thor.Lines()));
+        Assert.Contains("but misses", Assert.Single(thor.Lines()));
         Assert.Equal(1000, thor.Context.Player.HitPoints);
         Assert.Same(orc, thor.Context.Player.Fighting);
         Assert.Same(thor.Context.Player, orc.Fighting);
@@ -74,9 +74,10 @@ public sealed class FirstAttackTests() : MobFight(waysOut: true)
         await MobsDecide(game);
 
         var read = runa.Lines();
-        Assert.Contains("bite", read[0]);
+        Assert.Contains("snaps its teeth into your throat", read[0]);
         Assert.Contains("You are dead!  Sorry...", read);
-        Assert.Equal("Runa is dead!  R.I.P.", onlooker.Lines()[^1]);
+        Assert.Equal(
+            ["Runa is dead!  R.I.P.", "Your blood freezes as you hear Runa's death cry."], onlooker.Lines().TakeLast(2));
         Assert.DoesNotContain(runa.Context.Player, World.Population.Players);
         Assert.Null(orc.Fighting);
     }
@@ -117,7 +118,7 @@ public sealed class FirstAttackTests() : MobFight(waysOut: true)
 
         await MobsDecide(game);
 
-        Assert.StartsWith("a troll ", Assert.Single(thor.Lines()));
+        Assert.StartsWith("A troll ", Assert.Single(thor.Lines()));
         Assert.Same(thor.Context.Player, troll.Fighting);
         Assert.Same(orc, thor.Context.Player.Fighting);
         Assert.Equal(position, thor.Context.Player.Position);

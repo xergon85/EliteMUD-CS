@@ -38,7 +38,7 @@ public sealed class WieldHandler
             !obj.Definition.WearSlots.Contains("WieldTwoHanded") &&
             !obj.Definition.WearSlots.Contains("BothHands"))
         {
-            return new WieldResult(false, $"{obj.Definition.ShortDescription} cannot be wielded.");
+            return new WieldResult(false, TextCleaner.Capitalize($"{obj.Definition.ShortDescription} cannot be wielded."));
         }
 
         // Determine wield slot (prefer Wield over two-handed)

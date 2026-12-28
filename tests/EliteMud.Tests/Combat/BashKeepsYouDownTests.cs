@@ -121,7 +121,7 @@ public sealed class BashKeepsYouDownTests() : MobFight(RoomFlags.PkOk, waysOut: 
         var lines = runa.Lines();
         Assert.Equal(3, lines.Count);
         Assert.Equal(Bashed, lines[0]);
-        Assert.StartsWith("an orc ", lines[1]);
+        Assert.StartsWith("An orc ", lines[1]);
         Assert.Equal(GetsUp, lines[2]);
         Assert.True(runa.Context.Player.HitPoints < 990);
 

@@ -51,7 +51,7 @@ public sealed class Kill : IDamageStep
             }
 
             killReward = _combatExperience.Killed(killer, victim).Messages;
-            messages.Add(new SkillMessage(SkillMessageTarget.Actor, "$N is DEAD!!", victim));
+            messages.Add(new SkillMessage(SkillMessageTarget.Actor, "$N is dead!  R.I.P.", victim));
         }
 
         foreach (var listener in _listeners)

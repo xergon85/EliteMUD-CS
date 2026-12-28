@@ -46,6 +46,10 @@ internal static partial class ContentLoader
     private static MobCombat CombatOf(MobContent mob, MobNumbers numbers) =>
         new(numbers.Hitroll, mob.Combat?.Damroll ?? 0);
 
+    /// <summary>Neutral when nothing is written, or something that is no sex.</summary>
+    private static Sex ReadSex(MobContent mob, string source, List<ContentFinding> findings) =>
+        SexBinder.Bind($"{source}, mob {mob.Id} ({mob.ShortDescription}), Sex", mob.Sex, findings);
+
     /// <summary>
     /// The mob's list of attacks, without the lines that have a mistake. Empty when nothing is written: its level and
     /// race then decide (<see cref="MobDefinition.FirstBlow"/>).

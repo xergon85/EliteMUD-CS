@@ -60,6 +60,11 @@ public enum SkillMessageTarget
     Others,
 
     /// <summary>
+    /// Send to everyone in the rooms the open exits lead to, except the victim, once for each exit
+    /// </summary>
+    NextDoor,
+
+    /// <summary>
     /// The victim, a player, looks at the room they're in now, e.g. after fleeing. No template.
     /// </summary>
     VictimLooks

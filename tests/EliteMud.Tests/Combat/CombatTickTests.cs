@@ -26,8 +26,8 @@ namespace EliteMud.Tests.Combat;
 /// hit is resolved as a melee hit, then dealt through the shared damage path, as legacy hit() then damage().
 /// Fixed dice of 20: a player's to-hit roll against a player is a natural 20 (always hits), bare hands do
 /// damroll + 2, and a mob's attack dice roll their maximum.
-/// act() capitalizes a line's first letter, but the victim's hit line starts with a color code, so "a rat bites you"
-/// stays lower case, as in legacy (dam_message wraps it in "§1r" before act()).
+/// act() capitalizes a line's first letter, after the color code that the victim's hit line starts with, so it reads
+/// "A rat bites you", as in legacy (perform_act, comm.c:1719).
 /// </summary>
 public sealed class CombatTickTests : IDisposable
 {
@@ -202,7 +202,7 @@ public sealed class CombatTickTests : IDisposable
         Assert.Equal(89, _mob.HitPoints);
         Assert.Equal(91, Fighter.HitPoints);
         Assert.Equal(
-            new[] { "a rat bites you extremely hard. [91/100 HP]", "You hit a rat extremely hard." },
+            new[] { "A rat bites you extremely hard. [91/100 HP]", "You hit a rat extremely hard." },
             _fighter.Lines());
         Assert.Equal(
             new[] { "A rat bites Fighter extremely hard.", "Fighter hits a rat extremely hard." },
@@ -278,10 +278,14 @@ public sealed class CombatTickTests : IDisposable
         Assert.Equal(100, _mob.HitPoints);
         Assert.Equal(100, Fighter.HitPoints);
         Assert.Equal(
-            new[] { "a rat misses you with their bite. [100/100 HP]", "You miss a rat with your hit." },
+            new[]
+            {
+                "A rat snaps its teeth after you, but misses. [100/100 HP]",
+                "You miss a rat by miles with your hit."
+            },
             _fighter.Lines());
         Assert.Equal(
-            new[] { "A rat misses Fighter with their bite.", "Fighter misses a rat with their hit." },
+            new[] { "A rat tries to bite Fighter hard, but misses.", "Fighter clumsily misses a rat with his hit." },
             _observer.Lines());
     }
 
@@ -372,7 +376,7 @@ public sealed class CombatTickTests : IDisposable
         await Round();
 
         Assert.Equal(
-            new[] { "a rat massacres you to small fragments with their bite. [87/100 HP]" }, _victim.Lines());
+            new[] { "A rat massacres you to small fragments with their bite. [87/100 HP]" }, _victim.Lines());
         Assert.Equal(
             new[] { "A rat massacres Victim to small fragments with their bite." }, _observer.Lines());
     }
@@ -391,10 +395,21 @@ public sealed class CombatTickTests : IDisposable
         Assert.Null(Fighter.Fighting);
         Assert.Equal(62, Fighter.Alignment);
         Assert.Equal(
-            new[] { "You hit a rat extremely hard.", "A rat is DEAD!!", "You receive 100 experience points." },
+            new[]
+            {
+                "You hit a rat hard -- too hard it seems.",
+                "A rat is dead!  R.I.P.",
+                "You receive 100 experience points.",
+                "Your blood freezes as you hear a rat's death cry."
+            },
             _fighter.Lines());
         Assert.Equal(
-            new[] { "Fighter hits a rat extremely hard.", "A rat is dead!  R.I.P." },
+            new[]
+            {
+                "Fighter kills a rat with his hit.",
+                "A rat is dead!  R.I.P.",
+                "Your blood freezes as you hear a rat's death cry."
+            },
             _observer.Lines());
     }
 
@@ -408,7 +423,7 @@ public sealed class CombatTickTests : IDisposable
 
         Assert.Equal(91, Victim.HitPoints);
         Assert.Same(_mob, Victim.Fighting);
-        Assert.Equal(new[] { "a rat bites you extremely hard. [91/100 HP]" }, _victim.Lines());
+        Assert.Equal(new[] { "A rat bites you extremely hard. [91/100 HP]" }, _victim.Lines());
         Assert.Equal(new[] { "A rat bites Victim extremely hard." }, _observer.Lines());
     }
 
@@ -447,13 +462,18 @@ public sealed class CombatTickTests : IDisposable
         Assert.Equal(
             new[]
             {
-                "a rat bites you extremely hard. [-14/100 HP]",
+                "A rat lunges at you and snaps its teeth into your throat.",
                 "You are dead!  Sorry...",
                 "You lose 3333 experience points."
             },
             _victim.Lines());
         Assert.Equal(
-            new[] { "A rat bites Victim extremely hard.", "Victim is dead!  R.I.P." },
+            new[]
+            {
+                "A rat bites off Victim's head.",
+                "Victim is dead!  R.I.P.",
+                "Your blood freezes as you hear Victim's death cry."
+            },
             _observer.Lines());
     }
 
@@ -478,11 +498,10 @@ public sealed class CombatTickTests : IDisposable
     }
 
     /// <summary>
-    /// The killing hit is worded and shown against the max hit points the victim had when it landed, not after
-    /// their gear went into the corpse.
+    /// The killing hit reads the same whatever max hit points the victim's gear gave them, and shows none.
     /// </summary>
     [Fact]
-    public async Task MobKillingAPlayer_ShowsTheHitAgainstTheirMaxHitPointsWithGear()
+    public async Task MobKillingAPlayerWithGear_ShowsNoHitPoints()
     {
         var ring = _world.CreateObjectInstance(Ring)!;
         Victim.Equip(ring, EquipmentSlot.FingerRight);
@@ -492,7 +511,7 @@ public sealed class CombatTickTests : IDisposable
         await Round();
 
         Assert.Equal(Temple, Victim.RoomId);
-        Assert.Equal("a rat bites you very hard. [-14/150 HP]", _victim.Lines()[0]);
+        Assert.Equal("A rat lunges at you and snaps its teeth into your throat.", _victim.Lines()[0]);
     }
 
     /// <summary>The stunned fight on; only below stunned does the fight stop (legacy damage(), fight.c:1026).</summary>
@@ -511,7 +530,7 @@ public sealed class CombatTickTests : IDisposable
         Assert.Equal(
             new[]
             {
-                "a rat bites you extremely hard. [-1/100 HP]",
+                "A rat bites you extremely hard. [-1/100 HP]",
                 "You're stunned, but will probably regain consciousness again."
             },
             _victim.Lines());
@@ -539,7 +558,7 @@ public sealed class CombatTickTests : IDisposable
         Assert.Equal(
             new[]
             {
-                "a rat bites you extremely hard. [16/100 HP]",
+                "A rat bites you extremely hard. [16/100 HP]",
                 "You wish that your wounds would stop BLEEDING so much!",
                 "You wimp out, and attempt to flee!",
                 "You flee head over heels.",
@@ -611,18 +630,29 @@ public sealed class CombatTickTests : IDisposable
         Assert.Equal(5000 - 3333, Victim.Experience);
         Assert.Null(Fighter.Fighting);
         Assert.Equal(
-            new[] { "You hit Victim extremely hard.", "Victim is DEAD!!", "You receive 1250 experience points." },
+            new[]
+            {
+                "You hit Victim hard -- too hard it seems.",
+                "Victim is dead!  R.I.P.",
+                "You receive 1250 experience points.",
+                "Your blood freezes as you hear Victim's death cry."
+            },
             _fighter.Lines());
         Assert.Equal(
             new[]
             {
-                "Fighter hits you extremely hard. [-16/100 HP]",
+                "You get hit with such force that your soul is rendered useless.",
                 "You are dead!  Sorry...",
                 "You lose 3333 experience points."
             },
             _victim.Lines());
         Assert.Equal(
-            new[] { "Fighter hits Victim extremely hard.", "Victim is dead!  R.I.P." },
+            new[]
+            {
+                "Fighter kills Victim with his hit.",
+                "Victim is dead!  R.I.P.",
+                "Your blood freezes as you hear Victim's death cry."
+            },
             _observer.Lines());
     }
 

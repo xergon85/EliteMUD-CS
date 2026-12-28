@@ -52,11 +52,9 @@ public sealed class MobDefenseTests : IDisposable
         await Round(game);
 
         Assert.Equal(before, mage.HitPoints);
-        Assert.Equal(
-            ["The mage dodges your attack.", "You miss the mage with your slash."], thor.Lines().Take(2));
-        var seen = onlooker.Lines();
-        Assert.Equal("The mage gracefully dodges Thor's attack.", seen[0]);
-        Assert.StartsWith("Thor misses the mage with", seen[1]);
+        // And no line about the blow, which didn't miss
+        Assert.Equal(["The mage dodges your attack."], thor.Lines());
+        Assert.Equal(["The mage gracefully dodges Thor's attack."], onlooker.Lines());
     }
 
     /// <summary>Twice its level less than the same blow without the dodge.</summary>

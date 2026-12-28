@@ -114,10 +114,10 @@ public class ActMessageService
             result = Regex.Replace(result, @"\$[tT]", _ => textArg);
         }
 
-        // Capitalize first letter and add line ending
+        // Capitalize first letter, after any color codes, and add line ending
         if (!string.IsNullOrEmpty(result))
         {
-            result = char.ToUpper(result[0]) + result.Substring(1);
+            result = TextCleaner.Capitalize(result);
             if (!result.EndsWith("\r\n"))
                 result += "\r\n";
         }
@@ -154,13 +154,13 @@ public class ActMessageService
     /// <summary>
     /// Get the sex of an entity (player or mob)
     /// </summary>
-    private byte GetEntitySex(object entity)
+    private Sex GetEntitySex(object entity)
     {
         return entity switch
         {
-            PlayerState player => player.Sex,
-            MobInstance mob => 0, // TODO: Extract sex from mob flags or add Sex field to MobDefinition
-            _ => 0 // Neutral
+            PlayerState player => (Sex)player.Sex,
+            MobInstance mob => mob.Definition.Sex,
+            _ => Sex.Neutral
         };
     }
 
@@ -175,9 +175,9 @@ public class ActMessageService
         var sex = GetEntitySex(entity);
         return sex switch
         {
-            1 => "he",      // Male
-            2 => "she",     // Female
-            _ => "it"       // Neutral
+            Sex.Male => "he",
+            Sex.Female => "she",
+            _ => "it"
         };
     }
 
@@ -192,9 +192,9 @@ public class ActMessageService
         var sex = GetEntitySex(entity);
         return sex switch
         {
-            1 => "him",     // Male
-            2 => "her",     // Female
-            _ => "it"       // Neutral
+            Sex.Male => "him",
+            Sex.Female => "her",
+            _ => "it"
         };
     }
 
@@ -209,9 +209,9 @@ public class ActMessageService
         var sex = GetEntitySex(entity);
         return sex switch
         {
-            1 => "his",     // Male
-            2 => "her",     // Female
-            _ => "its"      // Neutral
+            Sex.Male => "his",
+            Sex.Female => "her",
+            _ => "its"
         };
     }
 

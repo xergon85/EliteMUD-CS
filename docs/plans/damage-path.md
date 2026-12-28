@@ -47,8 +47,8 @@ can stop the hit, and steps don't call each other. In order:
 - `PositionMessages` (player victims: stunned, incapacitated, mortally wounded to them and the room; "That Really
   did HURT!" and BLEEDING each on its own), `Wimpy` (flees inside the hit; its lines, then a `VictimLooks` message),
   `StopFightingBelowStunned` (the stunned fight on)
-- on death, `Kill` (fight ends, alignment silently, kill XP, death lines; nothing when you kill yourself) then
-  `PlayerDeath` (corpse, penalty, respawn at `CharacterStart.StartRoom`, saves on both sides) or `MobDeath` (corpse
+- on death, `Kill` (fight ends, alignment silently, kill XP, death lines; nothing when you kill yourself), `DeathCry` (the
+  room and next door hear it) then `PlayerDeath` (corpse, penalty, respawn at `CharacterStart.StartRoom`, saves on both sides) or `MobDeath` (corpse
   and removal, in the mob's own room)
 
 Every combatant knows its room (`ICombatant.RoomId`; a mob's is kept by `WorldState`, `MobInstance.Nowhere` when out
@@ -92,7 +92,8 @@ Not done in #42; the ones without a card are worth one each if wanted:
 
 ## Watch out for
 
-- **Message wording and order** are legacy act messages; keep them. Kill XP lines come after "is DEAD!!".
+- **Message wording and order** are legacy act messages; keep them. Kill XP lines come after "is dead!  R.I.P.",
+  and the death cry after them.
 - **Wimpy** happens inside the hit, so anything after `CombatDamage.Apply` must expect the victim gone.
 - **`Killed` before `Died`:** the killer's share comes from the victim's XP before the penalty.
 - **The gate:** the tick pass already holds `GameStateGate`; never wait for a save or the gate inside it.
@@ -100,7 +101,8 @@ Not done in #42; the ones without a card are worth one each if wanted:
   it, such as mob memory, still fits after a new login.
 - **Helpers** join after a fighter's turn in the round (`Helpers`, legacy `autoassist` in `perform_violence`), and an
   aggressive mob's or a helper's first attack is a hit like any other: the victim can be dead or gone after it.
-- **A victim's hit line** starts with a color code, so it isn't capitalized ("a rat hits you"), as in legacy.
+- **A victim's hit line** starts with a color code. act() gives the first letter after it a capital ("A rat hits you"),
+  as in legacy (`perform_act`, comm.c:1719).
 
 ## Decisions
 
