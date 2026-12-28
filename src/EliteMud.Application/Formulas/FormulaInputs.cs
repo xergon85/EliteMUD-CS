@@ -2,13 +2,19 @@ namespace EliteMud.Application.Formulas;
 
 // Inputs shared by kinds of formulas. Each record's properties are the formula's variables, in camelCase
 // (Level -> level). A formula reading anything else is rejected when content loads (FormulaChecker).
-// A slot with its own unique inputs gets a nested record in its class instead (e.g. KickSkill.HitInputs).
+// A slot with its own unique inputs gets a nested record in its class instead.
 
 /// <summary>For formulas that only depend on the actor's level (damage, healing, durations, bonuses).</summary>
 public sealed record LevelInputs(int Level);
 
 /// <summary>For skill success rolls, e.g. "return random(1,101) &lt;= skillPercent".</summary>
 public sealed record SkillCheckInputs(int SkillPercent);
+
+/// <summary>
+/// For the chance of a skill made by its file, whichever skill it is. Level is the attacker's, VictimAC the victim's armor
+/// class without spells and equipment.
+/// </summary>
+public sealed record SkillChanceInputs(int SkillPercent, int Level, int VictimAC);
 
 /// <summary>For passive defenses (dodge, parry) deciding whether they trigger.</summary>
 public sealed record DefenseCheckInputs(int Damage, int SkillPercent);

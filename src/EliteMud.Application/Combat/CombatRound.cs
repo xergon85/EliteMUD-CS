@@ -112,11 +112,11 @@ public sealed class CombatRound(
 
     /// <summary>
     /// It costs the pass, whether or not it would have given an attack (legacy perform_violence, fight.c:1690-1706).
-    /// Silent for someone standing; anyone who was down is seen getting up. The stunned, and worse, stay down.
+    /// Silent for someone standing; anyone who was down is seen getting up. Whoever their hit points keep down stays there.
     /// </summary>
     private static async Task GetIntoPositionAsync(ICombatant body, ShowMessages show)
     {
-        if (body.Position <= Position.Stunned)
+        if (!HitPointRules.CanGetUp(body))
         {
             return;
         }

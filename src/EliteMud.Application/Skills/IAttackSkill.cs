@@ -5,7 +5,8 @@ namespace EliteMud.Application.Skills;
 
 /// <summary>
 /// A skill that can be used as an attack: its rules, damage, messages and waiting, the same whether someone typed it or
-/// it triggered. A class that implements it is found by itself (<see cref="AttackSkills"/>).
+/// it triggered. A skill that is made by its file is one (<see cref="ContentSkillAttack"/>), and so is a service that
+/// implements this (<see cref="AttackSkills"/>).
 /// </summary>
 public interface IAttackSkill
 {

@@ -11,8 +11,8 @@ namespace EliteMud.Tests.Combat;
 /// </summary>
 public sealed class BashKeepsYouDownTests() : MobFight(RoomFlags.PkOk, waysOut: true)
 {
-    private const string Bashed = "An elite guard easily bashes you! [10]";
-    private const string BashedByThor = "Thor easily bashes you! [10]";
+    private const string Bashed = "An elite guard sends you sprawling with a powerful bash! [10]";
+    private const string BashedByThor = "Thor sends you sprawling with a powerful bash! [10]";
     private const string GetsUp = "You regain your senses and scramble to your feet.";
     private const string WimpsOut = "You wimp out, and attempt to flee!";
     private const string CantFlee = "You are in pretty bad shape, unable to flee!";
@@ -35,7 +35,12 @@ public sealed class BashKeepsYouDownTests() : MobFight(RoomFlags.PkOk, waysOut: 
 
         await Round(game);
         Assert.Equal([Bashed, GetsUp], runa.Lines());
-        Assert.Equal(["An elite guard easily bashes Runa.", "Runa scrambles to her feet!"], onlooker.Lines());
+        Assert.Equal(
+            [
+                "An elite guard easily bashes Runa.", "An elite guard sends Runa sprawling with a powerful bash!",
+                "Runa scrambles to her feet!"
+            ],
+            onlooker.Lines());
         Assert.Equal(1000, guard.HitPoints);
         Assert.Equal(Position.Fighting, runa.Context.Player.Position);
 
@@ -140,7 +145,7 @@ public sealed class BashKeepsYouDownTests() : MobFight(RoomFlags.PkOk, waysOut: 
 
         await game.Type(thor, "bash runa");
         Assert.Equal([BashedByThor, WimpsOut, CantFlee], runa.Lines());
-        Assert.Equal(["Thor easily bashes Runa."], onlooker.Lines());
+        Assert.Equal(["Thor easily bashes Runa.", "Thor sends Runa sprawling with a powerful bash!"], onlooker.Lines());
         Assert.Equal((Yard, 5000), (player.RoomId, player.Experience));
 
         await Round(game);

@@ -21,7 +21,7 @@ internal sealed class InputPulse(
     private static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(100);
 
     /// <summary>What a player is told when what they typed stopped at a content formula that failed.</summary>
-    public const string BrokenFormula = "Something is wrong with that, and it stops here.";
+    public const string BrokenFormula = Application.Skills.SkillResult.BrokenFormula;
 
     public async Task RunAsync(CancellationToken stoppingToken)
     {

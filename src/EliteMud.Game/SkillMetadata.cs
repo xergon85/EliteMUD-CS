@@ -24,7 +24,37 @@ public sealed record SkillMetadata(
 
     /// <summary>Field spellings as written in the root document.</summary>
     public IReadOnlyDictionary<string, string> FieldNames { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>What using it does, for a skill whose file says so; null for one a class of its own handles.</summary>
+    public SkillUse? Use { get; init; }
+
+    /// <summary>A field's name as the content wrote it ("Chance"), or as named if it didn't.</summary>
+    public string WrittenAs(string field) => FieldNames.GetValueOrDefault(field, field);
 }
+
+/// <summary>What using a skill takes and does, as its file says: an attack made of effects, as a spell is.</summary>
+/// <param name="Chance">The formula that says whether it hits</param>
+/// <param name="Requires">What it takes besides the position, in the order it is asked</param>
+/// <param name="OnMiss">What happens after the attack for 0 damage that every miss is</param>
+/// <param name="Messages">The sets of texts, at least one; one set is drawn for each use</param>
+public sealed record SkillUse(
+    string Chance,
+    Position MinimumPosition,
+    IReadOnlyList<WornRequirement> Requires,
+    IReadOnlyList<SpellEffect> OnHit,
+    IReadOnlyList<SpellEffect> OnMiss,
+    IReadOnlyList<SkillTexts> Messages);
+
+/// <summary>Something must be worn there to use a skill, or else this is what the user is told.</summary>
+public sealed record WornRequirement(EquipmentSlot Slot, string Message);
+
+/// <summary>What is read of one use of a skill, by what came of it.</summary>
+public sealed record SkillTexts(SeenTexts Hit, SeenTexts Miss, SeenTexts Kill);
+
+/// <summary>The lines each of them reads, as act() templates: $n is the attacker, $N the victim.</summary>
+/// <param name="Room">What everyone else there reads</param>
+public sealed record SeenTexts(
+    IReadOnlyList<string> Attacker, IReadOnlyList<string> Victim, IReadOnlyList<string> Room);
 
 /// <summary>
 /// Class-specific restrictions for learning and using a skill

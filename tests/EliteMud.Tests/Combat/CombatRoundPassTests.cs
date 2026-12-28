@@ -16,7 +16,7 @@ public sealed class CombatRoundPassTests() : MobFight(RoomFlags.PkOk, waysOut: t
 {
     private const int CostsNothing = 372;
 
-    private const string Bashed = "An elite guard easily bashes you! [10]";
+    private const string Bashed = "An elite guard sends you sprawling with a powerful bash! [10]";
     private const string GetsUp = "You regain your senses and scramble to your feet.";
 
     private static readonly SkillId SecondAttack = new(304);
@@ -277,10 +277,11 @@ public sealed class CombatRoundPassTests() : MobFight(RoomFlags.PkOk, waysOut: t
         await Round(game);
 
         var read = onlooker.Lines().ToList();
-        Assert.Equal(3, read.Count);
+        Assert.Equal(4, read.Count);
         Assert.Equal("An elite guard tries to bash Runa but ends up eating dirt.", read[0]);
-        Assert.Equal("An elite guard scrambles to its feet!", read[1]);
-        Assert.Contains("bite", read[2]);
+        Assert.Equal("Runa avoids being bashed by an elite guard who loses its balance and falls!", read[1]);
+        Assert.Equal("An elite guard scrambles to its feet!", read[2]);
+        Assert.Contains("bite", read[3]);
     }
 
     // ===== 9 and 10. Triggers and waiting =====
@@ -297,7 +298,7 @@ public sealed class CombatRoundPassTests() : MobFight(RoomFlags.PkOk, waysOut: t
 
         var read = runa.Lines().ToList();
         Assert.Equal(4, read.Count);
-        Assert.Equal("An elite guard kicks you! [5]", read[0]);
+        Assert.Equal("You're hit in solar plexus, wow, this is breathtaking!! [5]", read[0]);
         Assert.All(read.Skip(1), line => Assert.Contains("bite", line));
     }
 

@@ -59,8 +59,9 @@ public sealed class SkillAvailabilityTests : IDisposable
         Assert.DoesNotContain(known, line => line.Contains("second attack", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(known, line => line.Contains("parry", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(known, line => line.Contains("third attack", StringComparison.OrdinalIgnoreCase));
+        // Its file makes it a command, so without the file the word is nothing
         await game.Type(connection, "kick guard");
-        Assert.Equal(["The kick skill isn't available right now."], connection.Lines());
+        Assert.StartsWith("Unknown command.", Assert.Single(connection.Lines()));
         Assert.Equal((null, 0), (hero.Fighting, hero.WaitState));
 
         await game.Type(connection, "bash door");

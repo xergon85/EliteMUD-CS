@@ -252,10 +252,12 @@ public sealed class MeadowMendTests : IDisposable
     [Theory]
     [InlineData("""{"kind": "sparkle"}""",
         "effects[0] has unknown kind 'sparkle' (there is: heal, restores hit points, up to the target's maximum; " +
-        "damage, takes hit points away from an enemy who doesn't resist it; apply_affect, gives the target bonuses to stats for a time, renewed by a recast)")]
+        "damage, takes hit points away from an enemy who doesn't resist it; apply_affect, gives the target bonuses to stats for a time, renewed by a recast; " +
+        "fall, puts the attacker or the victim on the ground; wait, makes the victim wait, and lose as many passes of the round)")]
     [InlineData("""{"kind": "heal", "amount": "return 7"}, {"kind": "sparkle"}""",
         "effects[1] has unknown kind 'sparkle' (there is: heal, restores hit points, up to the target's maximum; " +
-        "damage, takes hit points away from an enemy who doesn't resist it; apply_affect, gives the target bonuses to stats for a time, renewed by a recast); " +
+        "damage, takes hit points away from an enemy who doesn't resist it; apply_affect, gives the target bonuses to stats for a time, renewed by a recast; " +
+        "fall, puts the attacker or the victim on the ground; wait, makes the victim wait, and lose as many passes of the round); " +
         "a spell has one effect for now, and this one has 2")]
     [InlineData("""{"kind": "heal", "amount": "return 7"}, {"kind": "heal", "amount": "return 7"}""",
         "a spell has one effect for now, and this one has 2")]

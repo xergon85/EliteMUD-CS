@@ -43,6 +43,7 @@
     {
       "kind": "damage",
       "amount": "return random(1, 100) + 100",
+      "resistedBy": "magic",
       "save": "none"
     }
   ],

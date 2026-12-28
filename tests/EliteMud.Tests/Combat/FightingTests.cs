@@ -146,10 +146,27 @@ public class FightingTests
     {
         _calculator.SetFighting(_player, _mob);
         _player.Position = position;
+        _player.HitPoints = 0;
 
         CombatCalculator.StopFighting(_player);
 
         Assert.Equal(position, _player.Position);
+    }
+
+    /// <summary>Someone knocked down to stunned, and not by their hit points, stands up with the fight.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void StoppingAFight_StandsUpTheStunnedWithHitPointsLeft(bool isMob)
+    {
+        ICombatant body = isMob ? _mob : _player;
+        _player.HitPoints = 1;
+        body.Fighting = isMob ? _player : _mob;
+        body.Position = Position.Stunned;
+
+        CombatCalculator.StopFighting(body);
+
+        Assert.Equal(Position.Standing, body.Position);
     }
 
     /// <summary>

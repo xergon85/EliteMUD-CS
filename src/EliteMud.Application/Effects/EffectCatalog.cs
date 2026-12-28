@@ -6,8 +6,10 @@ namespace EliteMud.Application.Effects;
 
 /// <summary>An effect from the content, bound to its handler, or every reason it can't be.</summary>
 /// <param name="Hostile">Whether its kind takes an attack, bound or not; null for a kind there isn't</param>
+/// <param name="ForSkillsOnly">Whether a spell can't have it</param>
 public sealed record EffectBinding(
-    IBoundEffect? Effect, IReadOnlyList<ContentProblem> Problems, bool? Hostile = null);
+    IBoundEffect? Effect, IReadOnlyList<ContentProblem> Problems, bool? Hostile = null,
+    bool ForSkillsOnly = false);
 
 /// <summary>
 /// The kinds of effect the content can name, each with its handler. The kinds the game has are added in
@@ -49,7 +51,7 @@ public sealed class EffectCatalog(FormulaEvaluator formulas, IReadOnlyList<StatI
     }
 
     /// <summary>The content's effect, bound to its handler, or every reason it can't be.</summary>
-    /// <param name="owner">The spell it belongs to, which error messages call by its name, e.g. "meadow mend"</param>
+    /// <param name="owner">The spell or skill it belongs to, which error messages call by its name, e.g. "meadow mend"</param>
     public EffectBinding Bind(SpellEffect content, EffectOwner owner)
     {
         if (content.Kind != null && _kinds.TryGetValue(content.Kind, out var kind))

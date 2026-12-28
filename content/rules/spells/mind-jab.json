@@ -25,6 +25,7 @@
     {
       "kind": "damage",
       "amount": "return random(1, 6) + random(1, 6) + random(1, 6) + math.min(level, 20)",
+      "resistedBy": "magic",
       "save": "saving_mental"
     }
   ],

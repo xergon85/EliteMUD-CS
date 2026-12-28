@@ -43,6 +43,7 @@
     {
       "kind": "damage",
       "amount": "return random(1, 6) + random(1, 6) + random(1, 6) + random(1, 6) + 2 * math.min(level, 15)",
+      "resistedBy": "magic",
       "save": "saving_magic"
     }
   ],

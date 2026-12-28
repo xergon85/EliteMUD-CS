@@ -73,7 +73,7 @@ public sealed class NumericRangeInGameTests : IDisposable
             + "which is no number.",
             "Formula rules/spells/old-cure.json, mechanics.healingFormula (spell 994 'old cure') (return 2147483647.5) "
             + "came to 2147483647.5, beyond the whole numbers the game can count.",
-            "Formula rules/skills/kick.json, mechanics.damageFormula (skill 323 'kick') (return 1e12) came to " +
+            "Formula rules/skills/kick.json, onHit[0].amount (skill 323 'kick') (return 1e12) came to " +
             "1000000000000, beyond the whole numbers the game can count.",
             "Formula level-up/mage.manaGain (return -1/0) came to -Infinity, which is no number."
         ];
@@ -184,7 +184,7 @@ public sealed class NumericRangeInGameTests : IDisposable
         Assert.Equal((null, null, 1000), (player.Fighting, guard.Fighting, guard.HitPoints));
         var error = Assert.Single(game.Log.GetSnapshot(), record => record.Level == LogLevel.Error);
         var failure = Assert.IsType<FormulaEvaluationException>(error.Exception);
-        Assert.Equal(("kick.damageFormula", FormulaFailure.WrongResult), (failure.FormulaName, failure.Reason));
+        Assert.Equal(("kick.onHit[0].amount", FormulaFailure.WrongResult), (failure.FormulaName, failure.Reason));
         Assert.Contains("came to 2147483647.5, beyond the whole numbers the game can count", failure.Message);
 
         await game.Type(hero, "kill guard");

@@ -269,15 +269,38 @@ public sealed class DamageSpellTests : IDisposable
         Assert.Equal(resisted ? null : hero.Context.Player, guard.Fighting);
     }
 
+    /// <summary>
+    /// Damage that names no resistance and no save meets neither: the guard would resist and save against anything, and
+    /// nothing is rolled for it (docs/intents/60-kick-and-bash-from-files.md).
+    /// </summary>
+    [Fact]
+    public async Task DamageThatNamesNeither_IsNeverResistedOrSavedAgainst()
+    {
+        var spells = SpellTree.Shipped();
+        Bolt(spells, "5", "none")["effects"] = JsonNode.Parse("""[{"kind": "damage", "amount": 5}]""");
+        var dice = new ScriptedDice().Then(1, 100, 1, 1);
+        var game = _fixture.Game(_fixture.Spells(spells), dice);
+        var hero = _fixture.Player(game, "Hero", 10, TestBolt);
+        var guard = _fixture.Guard(saves: new MobSaves(100, 100, 100, 100, 100));
+        dice.Forget();
+
+        await game.Type(hero, "cast 'test bolt' guard");
+
+        Assert.Equal("Your test bolt hits a guard! [5]", hero.Lines()[0]);
+        Assert.Equal((995, 0), (guard.HitPoints, dice.Rolls(1, 100)));
+    }
+
     // ===== Scenario 5: invalid declarations =====
 
     /// <summary>
-    /// Damage whose save isn't one, at its place in its file: never taken for none. The spell is out, and the nine
-    /// are cast.
+    /// Damage whose save, resistance or fall isn't one, at its place in its file: never taken for none. The spell is out,
+    /// and the nine are cast.
     /// </summary>
     [Theory]
-    [InlineData("""{"kind": "damage", "amount": 5}""", "effects[0]", "effects[0] (damage) has no save, the ")]
-    [InlineData("""{"kind": "damage", "amount": 5, "save": null}""", "effects[0]", "effects[0] (damage) has no save, the ")]
+    [InlineData("""{"kind": "damage", "amount": 5, "resistedBy": "magic_resistance"}""", "effects[0].resistedBy", "effects[0].resistedBy (damage) is 'magic_resistance'; it takes one of: magic, none")]
+    [InlineData("""{"kind": "damage", "amount": 5, "resistedBy": true}""", "effects[0].resistedBy", "effects[0].resistedBy (damage) is true; it takes ")]
+    [InlineData("""{"kind": "damage", "amount": 5, "fallsTo": "Standing"}""", "effects[0].fallsTo", "effects[0].fallsTo (damage) is 'Standing'; it takes one of: ")]
+    [InlineData("""{"kind": "damage", "amount": 5, "fallsTo": 6}""", "effects[0].fallsTo", "effects[0].fallsTo (damage) is 6; it takes ")]
     [InlineData("""{"kind": "damage", "amount": 5, "save": ""}""", "effects[0].save", "effects[0].save (damage) is '', which is no stat; it takes ")]
     [InlineData("""{"kind": "damage", "amount": 5, "save": " "}""", "effects[0].save", "effects[0].save (damage) is ' ', which is no stat; it takes ")]
     [InlineData("""{"kind": "damage", "amount": 5, "save": 2}""", "effects[0].save", "effects[0].save (damage) is 2; it takes ")]
@@ -314,6 +337,18 @@ public sealed class DamageSpellTests : IDisposable
     public async Task ABadListOfEffects_LeavesTheSpellOut(string effects, string path, string why)
     {
         await AssertLeftOut(spell => spell["effects"] = JsonNode.Parse(effects), (path, why));
+    }
+
+    /// <summary>
+    /// What needs the fight a skill's hit starts. Cast by itself on an idle orc, it would stun the orc with nothing to get it
+    /// up again.
+    /// </summary>
+    [Theory]
+    [InlineData("""{"kind": "fall", "who": "victim", "to": "Stunned"}""", "effects[0] (fall) is for skills; a spell can't have it")]
+    [InlineData("""{"kind": "wait", "rounds": 1}""", "effects[0] (wait) is for skills; a spell can't have it")]
+    public async Task AnEffectOnlySkillsHave_LeavesTheSpellOut(string effect, string why)
+    {
+        await AssertLeftOut(spell => spell["effects"] = JsonNode.Parse($"[{effect}]"), ("effects[0].kind", why));
     }
 
     /// <summary>A second, broken effect beside a good one: both reasons.</summary>
@@ -540,12 +575,13 @@ public sealed class DamageSpellTests : IDisposable
         return _fixture.Game(_fixture.Spells(spells), dice);
     }
 
-    /// <summary>A copy of magic missile called test bolt, whose one effect is this damage.</summary>
+    /// <summary>A copy of magic missile called test bolt, whose one effect is this damage, which magic resistance stops.</summary>
     private static JsonObject Bolt(SpellTree spells, string amount, string save)
     {
         var bolt = spells.Copy(32, "test-bolt.json", TestBolt, "test bolt");
         bolt.Remove("mechanics");
-        bolt["effects"] = JsonNode.Parse($$"""[{"kind": "damage", "amount": {{amount}}, "save": "{{save}}"}]""");
+        bolt["effects"] = JsonNode.Parse(
+            $$"""[{"kind": "damage", "amount": {{amount}}, "resistedBy": "magic", "save": "{{save}}"}]""");
         return bolt;
     }
 

@@ -19,8 +19,8 @@ public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
 
     private static readonly SkillId SecondAttack = new(304);
 
-    private const string Bashed = "An elite guard easily bashes you! [10]";
-    private const string Kicked = "An elite guard kicks you! [5]";
+    private const string Bashed = "An elite guard sends you sprawling with a powerful bash! [10]";
+    private const string Kicked = "You're hit in solar plexus, wow, this is breathtaking!! [5]"; // the dice draw the last set
     private const string Circled = "An elite guard circles around you.";
     private const string GetsUp = "You regain your senses and scramble to your feet.";
 
@@ -41,7 +41,12 @@ public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
 
         var player = runa.Context.Player;
         Assert.Equal([Bashed, GetsUp], runa.Lines());
-        Assert.Equal(["An elite guard easily bashes Runa.", "Runa scrambles to his feet!"], onlooker.Lines());
+        Assert.Equal(
+            [
+                "An elite guard easily bashes Runa.", "An elite guard sends Runa sprawling with a powerful bash!",
+                "Runa scrambles to his feet!"
+            ],
+            onlooker.Lines());
         Assert.Equal((90, 1), (player.HitPoints, player.WaitState));
 
         // Freya starts as Runa did: in a fight with the one who bashes her
@@ -53,7 +58,7 @@ public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
         await game.Type(thor, "bash freya");
 
         Assert.Equal([Bashed], freya.Lines().Select(line => line.Replace("Thor", "An elite guard")));
-        Assert.Equal(["Thor easily bashes Freya."], onlooker.Lines());
+        Assert.Equal(["Thor easily bashes Freya.", "Thor sends Freya sprawling with a powerful bash!"], onlooker.Lines());
         Assert.Equal((90, 1, Position.Sitting), (player.HitPoints, player.WaitState, player.Position));
     }
 
@@ -107,7 +112,7 @@ public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
         await Round(game);
         Assert.Contains("bites you", Assert.Single(runa.Lines()));
         await game.Pulse();
-        Assert.Equal(["Your kick hits an elite guard [5]"], runa.Lines());
+        Assert.Equal(["Your kick hits an elite guard in the solar plexus! [5]"], runa.Lines());
     }
 
     // ===== 4. A bashed mob =====
@@ -130,7 +135,7 @@ public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
 
         await Round(game);
 
-        Assert.Contains("An elite guard easily bashes you! [10]", thor.Lines());
+        Assert.Contains(Bashed, thor.Lines());
     }
 
     // ===== 5. In order =====
@@ -145,12 +150,12 @@ public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
         for (var round = 1; round <= 4; round++)
         {
             await Round(game);
-            read.Add(Assert.Single(runa.Lines()).Split(" [")[0]);
+            read.Add(Assert.Single(runa.Lines()));
         }
 
-        Assert.Equal("An elite guard kicks you!", read[0]);
+        Assert.Equal(Kicked, read[0]);
         Assert.All(read[1..3], line => Assert.Contains("bites you", line));
-        Assert.Equal("An elite guard kicks you!", read[3]);
+        Assert.Equal(Kicked, read[3]);
         Assert.Equal(2, Dice100.Rolls(1, 100));
     }
 

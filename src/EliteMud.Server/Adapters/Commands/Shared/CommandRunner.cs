@@ -16,13 +16,16 @@ internal sealed class CommandRunner : ICommandHandler
     private readonly ConnectionRegistry _connections;
     private readonly LookCommandHandler _lookHandler;
 
+    /// <param name="definition">What the command answers to (default: the [Command] on its class)</param>
     public CommandRunner(
         ICommand command,
         ActMessenger act,
         ICharacterOutput output,
         ConnectionRegistry connections,
-        LookCommandHandler lookHandler)
+        LookCommandHandler lookHandler,
+        CommandAttribute? definition = null)
     {
+        Definition = definition ?? command.GetType().GetCustomAttribute<CommandAttribute>();
         _command = command;
         _act = act;
         _output = output;
@@ -30,7 +33,7 @@ internal sealed class CommandRunner : ICommandHandler
         _lookHandler = lookHandler;
     }
 
-    public CommandAttribute? Definition => _command.GetType().GetCustomAttribute<CommandAttribute>();
+    public CommandAttribute? Definition { get; }
 
     public async ValueTask<CommandOutcome> HandleAsync(
         CommandRequest command,

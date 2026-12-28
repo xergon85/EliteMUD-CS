@@ -8,8 +8,9 @@ using EliteMud.Scripting;
 namespace EliteMud.Application.Effects;
 
 /// <summary>
-/// One use of an effect: who uses it on whom, at what level, and what gave it, such as a cast of spell 3. There are
-/// two, and a kind of effect takes one of them: <see cref="FriendlyUse"/> or <see cref="HostileUse"/>.
+/// One use of an effect: who uses it on whom, at what level, and what gave it, such as a cast of spell 3 or a use of
+/// skill 323. There are two, and a kind of effect takes one of them: <see cref="FriendlyUse"/> or
+/// <see cref="HostileUse"/>.
 /// </summary>
 public interface IEffectUse
 {
@@ -57,6 +58,12 @@ public sealed class HostileUse(Attack attack, int level, AffectOrigin origin) : 
 /// </summary>
 public sealed record EffectOwner(AffectSource Source, string Name)
 {
+    /// <summary>
+    /// What is read when it hurts or kills someone, if what it belongs to has texts of its own, as a skill has. Null when
+    /// the kind of effect tells it by the name.
+    /// </summary>
+    public SkillTexts? Texts { get; init; }
+
     /// <summary>The name as affects and stat show it: "bless" is Bless.</summary>
     public string DisplayName => CultureInfo.InvariantCulture.TextInfo.ToTitleCase(Name);
 }
@@ -89,9 +96,13 @@ public interface IBoundEffect<TUse> : IBoundEffect where TUse : IEffectUse
 /// An effect worked out for one use, which changes nothing until it is applied. That happens once, whether or not it
 /// succeeds: one that failed halfway isn't tried again.
 /// </summary>
-public sealed class PreparedEffect(Func<IEffectOutcome> apply)
+/// <param name="onTarget">Whether it does something to the one it is used on, and not only to whoever uses it</param>
+public sealed class PreparedEffect(Func<IEffectOutcome> apply, bool onTarget = true)
 {
     private Func<IEffectOutcome>? _apply = apply;
+
+    /// <summary>Whether it needs the one it is used on, so that it can't be applied when they have died or left.</summary>
+    public bool OnTarget => onTarget;
 
     /// <exception cref="InvalidOperationException">If it was applied already</exception>
     public IEffectOutcome Apply() => (Interlocked.Exchange(ref _apply, null)

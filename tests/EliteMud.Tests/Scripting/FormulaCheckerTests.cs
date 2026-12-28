@@ -20,8 +20,8 @@ public class FormulaCheckerTests
     [Fact]
     public void Check_ValidFormula_HasNoErrors()
     {
-        var slot = new FormulaSlot("kick.hitFormula", "return ((10 - div(victimAC, 10)) * 2) + random(1,101) <= skillPercent",
-            typeof(KickSkill.HitInputs), FormulaResult.Boolean);
+        var slot = new FormulaSlot("kick.chance", "return ((10 - div(victimAC, 10)) * 2) + random(1,101) <= skillPercent",
+            typeof(SkillChanceInputs), FormulaResult.Boolean);
 
         Assert.Empty(FormulaChecker.Check(_evaluator, new[] { slot }));
     }
@@ -112,13 +112,22 @@ public class FormulaCheckerTests
         foreach (var (entry, mechanicsAt) in skills.Select(skill => (skill, "")).Concat(spells.Select(spell => (spell, "mechanics."))))
         {
             var name = entry.GetProperty("name").GetString();
-            if (entry.TryGetProperty("effects", out var effects))
+            // A spell's effects are in one list, and a skill's in two
+            foreach (var list in new[] { "effects", "onHit", "onMiss" })
             {
-                missing.AddRange(effects.EnumerateArray()
-                    .Select((effect, index) => (effect, index))
-                    .Where(effect => effect.effect.TryGetProperty("amount", out _))
-                    .Select(effect => $"{name}.effects[{effect.index}].amount")
-                    .Where(slotName => !slots.Contains(slotName)));
+                if (entry.TryGetProperty(list, out var effects))
+                {
+                    missing.AddRange(effects.EnumerateArray()
+                        .Select((effect, index) => (effect, index))
+                        .Where(effect => effect.effect.TryGetProperty("amount", out _))
+                        .Select(effect => $"{name}.{list}[{effect.index}].amount")
+                        .Where(slotName => !slots.Contains(slotName)));
+                }
+            }
+
+            if (entry.TryGetProperty("chance", out _) && !slots.Contains($"{name}.chance"))
+            {
+                missing.Add($"{name}.chance");
             }
 
             if (!entry.TryGetProperty("mechanics", out var mechanics) || mechanics.ValueKind != JsonValueKind.Object)
@@ -150,10 +159,10 @@ public class FormulaCheckerTests
 
     private List<FormulaSlot> AllSlots(string contentRoot)
     {
-        var skills = new SkillRegistry(new SkillMetadataRegistry(ContentLoader.LoadSkills(contentRoot)), _evaluator);
-        var spells = new SpellRegistry(
-            new SpellMetadataRegistry(ContentLoader.LoadSpells(contentRoot)),
-            GameEffects.Catalog(_evaluator, new EffectiveStats(RulesContent.Empty), NoCombat.Here));
+        var effects = GameEffects.Catalog(_evaluator, new EffectiveStats(RulesContent.Empty), NoCombat.Here);
+        var skills = new SkillRegistry(
+            new SkillMetadataRegistry(ContentLoader.LoadSkills(contentRoot)), _evaluator, effects);
+        var spells = new SpellRegistry(new SpellMetadataRegistry(ContentLoader.LoadSpells(contentRoot)), effects);
 
         return skills.GetAllActiveSkills().Cast<object>()
             .Concat(skills.GetAllPassiveSkills())

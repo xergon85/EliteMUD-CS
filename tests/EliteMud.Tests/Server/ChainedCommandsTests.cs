@@ -17,6 +17,10 @@ public sealed class ChainedCommandsTests : IDisposable
     private const int KickRounds = 3;
     private const int BashRounds = 2;
     private const string Usage = "alias [SHORT] [REPLACE]  or  alias clear";
+    private const string Kicked = "Your boots need polishing again -- blood all over... [5]";
+
+    private static readonly string[] Bashed =
+        ["You easily bash a guard.", "Your bash at a guard sends it sprawling! [10]"];
 
     private readonly WorldState _world;
     private readonly TestGame _game;
@@ -117,10 +121,10 @@ public sealed class ChainedCommandsTests : IDisposable
     [Fact]
     public async Task TheRest_WaitsUntilTheWaitIsOver()
     {
-        Assert.Equal(["You easily bash a guard. [10]"], await Type("bash guard;kick guard"));
+        Assert.Equal(Bashed, await Type("bash guard;kick guard"));
 
         await WaitOut(BashRounds);
-        Assert.Equal(["Your kick hits a guard [5]"], _player.Lines());
+        Assert.Equal([Kicked], _player.Lines());
     }
 
     [Fact]
@@ -159,7 +163,7 @@ public sealed class ChainedCommandsTests : IDisposable
         Assert.Equal(["You say, 'hi'."], _player.Lines());
 
         await WaitOut(KickRounds);
-        Assert.Equal(["Your kick hits a guard [5]"], _player.Lines());
+        Assert.Equal([Kicked], _player.Lines());
     }
 
     [Fact]
@@ -289,10 +293,10 @@ public sealed class ChainedCommandsTests : IDisposable
 
     private async Task KicksThenBashes(string line)
     {
-        Assert.Equal(["Your kick hits a guard [5]"], await Type(line));
+        Assert.Equal([Kicked], await Type(line));
 
         await WaitOut(KickRounds);
-        Assert.Equal(["You easily bash a guard. [10]"], _player.Lines());
+        Assert.Equal(Bashed, _player.Lines());
         Assert.Equal(BashRounds, Player.WaitState);
     }
 

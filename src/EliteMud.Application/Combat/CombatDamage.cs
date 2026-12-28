@@ -14,6 +14,9 @@ namespace EliteMud.Application.Combat;
 /// </summary>
 public sealed class CombatDamage
 {
+    /// <summary>The first steps of a hit, which start the fight.</summary>
+    private readonly IReadOnlyList<IDamageStep> _start;
+
     public CombatDamage(
         CombatCalculator combatCalculator,
         CombatExperience combatExperience,
@@ -28,11 +31,15 @@ public sealed class CombatDamage
 
         // Legacy damage() order: memory before death, the victim's state before the kill, kill experience before the
         // death penalty
-        Steps = new IDamageStep[]
-        {
+        _start =
+        [
             new IgnoreCorpse(corpseLog),
             new StartFighting(combatCalculator),
-            new NotifyHurt(listenerList),
+            new NotifyHurt(listenerList)
+        ];
+        Steps =
+        [
+            .. _start,
             new CapDamage(),
             new LoseHitPoints(combatExperience),
             new UpdatePosition(combatCalculator),
@@ -43,7 +50,7 @@ public sealed class CombatDamage
             new Kill(combatCalculator, combatExperience, listenerList),
             new PlayerDeath(combatExperience, worldState, wayOut),
             new MobDeath(worldState)
-        };
+        ];
     }
 
     /// <summary>The steps of one hit, in the order they run.</summary>
@@ -55,18 +62,26 @@ public sealed class CombatDamage
     /// </summary>
     /// <param name="fallsTo">The position a victim who is still conscious is knocked into; null leaves them as they are</param>
     public DamageOutcome Apply(Attack attack, int damage, Position? fallsTo = null) =>
-        Apply(attack.Attacker, attack.Victim, damage, fallsTo);
+        Run(Steps, Context(attack, damage, fallsTo));
+
+    /// <summary>
+    /// Starts the fight and nothing else, for an attack that may do no damage. Damage it deals after this is still the same
+    /// attack: the fight has started, and nobody is told of it twice.
+    /// </summary>
+    public void StartFight(Attack attack) => Run(_start, Context(attack, damage: 0, fallsTo: null));
 
     /// <summary>
     /// Damage someone does to themselves, such as poison (legacy damage(ch, ch, ...)). It is no attack: no rules and no
     /// fight, and nobody is rewarded if they die.
     /// </summary>
-    public DamageOutcome HurtSelf(ICombatant who, int damage) => Apply(who, who, damage, fallsTo: null);
+    public DamageOutcome HurtSelf(ICombatant who, int damage) => Run(Steps, new DamageContext(who, who, damage));
 
-    private DamageOutcome Apply(ICombatant attacker, ICombatant victim, int damage, Position? fallsTo)
+    private static DamageContext Context(Attack attack, int damage, Position? fallsTo) =>
+        new(attack.Attacker, attack.Victim, damage, fallsTo) { Noticed = !attack.Notice() };
+
+    private static DamageOutcome Run(IReadOnlyList<IDamageStep> steps, DamageContext context)
     {
-        var context = new DamageContext(attacker, victim, damage, fallsTo);
-        foreach (var step in Steps)
+        foreach (var step in steps)
         {
             step.Apply(context);
             if (context.Stopped)

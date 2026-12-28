@@ -218,14 +218,17 @@ public class DamageStepTests
         Assert.Equal(died, context.VictimDied);
     }
 
-    /// <summary>Damage gets no conscious player up. Only the stunned or worse, with hit points above 0 again, do.</summary>
+    /// <summary>
+    /// Damage gets nobody up who has hit points left, the stunned included: they get up in the round. Only those worse
+    /// than stunned, with hit points above 0 again, do.
+    /// </summary>
     [Theory]
     [InlineData(Position.Standing, Position.Standing)]
     [InlineData(Position.Fighting, Position.Fighting)]
     [InlineData(Position.Sitting, Position.Sitting)]
     [InlineData(Position.Resting, Position.Resting)]
     [InlineData(Position.Sleeping, Position.Sleeping)]
-    [InlineData(Position.Stunned, Position.Standing)]
+    [InlineData(Position.Stunned, Position.Stunned)]
     [InlineData(Position.Incapacitated, Position.Standing)]
     [InlineData(Position.MortallyWounded, Position.Standing)]
     public void UpdatePosition_AboveZero_AConsciousPlayerStaysAsTheyAre(Position before, Position after)

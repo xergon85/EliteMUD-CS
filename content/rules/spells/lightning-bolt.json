@@ -37,6 +37,7 @@
     {
       "kind": "damage",
       "amount": "return (random(1, 8) + random(1, 8) + 4) * div(math.min(level, 60), 4)",
+      "resistedBy": "magic",
       "save": "saving_physical"
     }
   ],

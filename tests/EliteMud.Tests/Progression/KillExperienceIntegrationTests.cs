@@ -1,6 +1,7 @@
 using EliteMud.Application.Combat.DamageSteps;
 using EliteMud.Application.Combat;
 using EliteMud.Application.Commands;
+using EliteMud.Application.Effects;
 using EliteMud.Application.Progression;
 using EliteMud.Application.Skills;
 using EliteMud.Application.World;
@@ -31,10 +32,7 @@ public class KillExperienceIntegrationTests
         var skills = ContentLoader.LoadSkills(Content).ToDictionary(pair => pair.Key, pair => pair.Value);
         var kickId = new SkillId(323);
         var kick = skills[kickId];
-        skills[kickId] = kick with
-        {
-            Mechanics = new SkillMechanics { DamageFormula = kick.Mechanics!.DamageFormula, HitFormula = "return true" }
-        };
+        skills[kickId] = kick with { Use = kick.Use! with { Chance = "return true" } };
         var metadata = new SkillMetadataRegistry(skills);
         var calculator = new CombatCalculator(new DodgeSkill(metadata, formulas), new ParrySkill(metadata, formulas));
 
@@ -55,17 +53,20 @@ public class KillExperienceIntegrationTests
         var experience = new ExperienceService(rules, formulas, new Random(1));
         var progression = new PlayerProgression(experience, rules, NullLogger<PlayerProgression>.Instance);
         var combatExperience = new CombatExperience(progression, experience, NullLogger<CombatExperience>.Instance);
-        var executor = new KickSkillExecutor(
-            new SkillRegistry(metadata, formulas),
-            new CombatDamage(
-                calculator,
-                combatExperience,
-                world,
-                Array.Empty<ICombatListener>(),
-                new FleeCommand(world, combatExperience),
-                new EffectiveStats(rules),
-                new WorldOnlyWayOut(world),
-                NullLogger<IgnoreCorpse>.Instance));
+        var damage = new CombatDamage(
+            calculator,
+            combatExperience,
+            world,
+            Array.Empty<ICombatListener>(),
+            new FleeCommand(world, combatExperience),
+            new EffectiveStats(rules),
+            new WorldOnlyWayOut(world),
+            NullLogger<IgnoreCorpse>.Instance);
+        var registry = new SkillRegistry(
+            metadata, formulas, GameEffects.Catalog(formulas, new EffectiveStats(rules), () => damage));
+        var executor = new ContentSkillAttack(
+            registry.ContentSkills.Single(skill => skill.SkillId == kickId), damage, world, new Random(1),
+            NullLogger<ContentSkillAttack>.Instance);
 
         var player = new PlayerState(1, "Tester", 3001, level: 1, "warrior", "human", sex: 1)
         {

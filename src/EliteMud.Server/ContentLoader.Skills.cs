@@ -115,6 +115,11 @@ internal static partial class ContentLoader
             var errors = new List<(string At, string Message)>();
             var fields = new JsonFields(root, "", "a skill", (path, message) => errors.Add((path, message)));
             var claim = ReadVersionedIdentity(fields, file.Path, "skill", SkillVersion(fields));
+            if (claim.Status is not null)
+            {
+                claim = claim with { Command = ReadCommand(fields, file.Path) };
+            }
+
             SkillMetadata? skill = null;
             if (claim.Status == AbilityStatus.Planned)
             {
@@ -179,15 +184,13 @@ internal static partial class ContentLoader
         var skillgainCooldown = fields.Number("skillgainCooldown") ?? 0;
         var classRestrictions = ReadSkillRestrictions(fields);
         var mechanics = ReadSkillMechanics(fields);
-        if (fields.Kind("mechanics") is JsonValueKind.Undefined or JsonValueKind.Null)
-        {
-            fields.Error(fields.At("mechanics"), "a skill needs mechanics");
-        }
+        var use = ReadSkillUse(fields);
         fields.Unknown();
 
         return new SkillMetadata(new SkillId(id), name, aliases, description, type, category, minimumLevel,
             waitStateRounds, skillgainCooldown, classRestrictions, mechanics)
         {
+            Use = use,
             FieldNames = fields.Names()
         };
     }
