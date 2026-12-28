@@ -19,5 +19,7 @@ public static class GameEffects
         new EffectCatalog(formulas)
             .Add(new HealEffect(), new HealHandler(stats))
             .Add(new DamageEffect(), new DamageHandler(stats, combat))
-            .Add(new ApplyAffectEffect(renewals ?? Renewals()), new ApplyAffectHandler());
+            .Add(new ApplyAffectEffect(renewals ?? Renewals()), new ApplyAffectHandler())
+            .Add(new FallEffect(), new FallHandler())
+            .Add(new WaitEffect(), new WaitHandler());
 }

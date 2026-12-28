@@ -60,7 +60,7 @@ public sealed class HelpersTests() : MobFight(waysOut: true)
 
         var read = thor.Lines();
         Assert.StartsWith("an orc ", read[0]);
-        Assert.Equal("An elite guard easily bashes you! [10]", read[1]);
+        Assert.Equal("An elite guard sends you sprawling with a powerful bash! [10]", read[1]);
     }
 
     // ===== 9. However the fight started =====

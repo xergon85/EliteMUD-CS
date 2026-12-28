@@ -164,7 +164,11 @@ public sealed class AbilityCatalogTests
         CheckSkillReport(content.Folder(skills), "rules/skills/planned/kick.json", "mechanics", "mechanics");
 
         var implemented = SkillTree.Shipped().Skill(323);
-        kick["mechanics"] = implemented["mechanics"]!.DeepClone();
+        foreach (var field in new[] { "command", "targetType", "minimumPosition", "chance", "onHit", "messages" })
+        {
+            kick[field] = implemented[field]!.DeepClone();
+        }
+
         var activated = ServerBootstrap.BuildRules(content.Folder(skills));
         Assert.True(activated.Skills.Catalog.TryResolve("kick", out var same));
         Assert.Equal(id, same);

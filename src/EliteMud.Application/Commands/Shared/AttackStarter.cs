@@ -11,7 +11,7 @@ namespace EliteMud.Application.Commands.Shared;
 public sealed class AttackStarter(AttackRules rules)
 {
     /// <summary>A typed command's attack. When the rules are against it, the one who typed is told why.</summary>
-    /// <param name="strike">The attack itself, e.g. <see cref="KickSkillExecutor.Use"/></param>
+    /// <param name="strike">The attack itself, e.g. <see cref="IAttackSkill.Use"/></param>
     public void Start(CommandContext context, ICombatant victim, Func<Attack, SkillResult> strike)
     {
         switch (Attack.Start(context.Actor, victim, rules))

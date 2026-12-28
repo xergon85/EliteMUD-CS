@@ -1,7 +1,9 @@
+using System.Text.Json;
 using EliteMud.Application.Ai;
 using EliteMud.Application.Combat;
 using EliteMud.Application.Combat.DamageSteps;
 using EliteMud.Application.Commands;
+using EliteMud.Application.Effects;
 using EliteMud.Application.Progression;
 using EliteMud.Application.Skills;
 using EliteMud.Application.Stats;
@@ -38,9 +40,9 @@ public class DamagePathTests
         Assert.Equal(
             new[]
             {
-                "A:your kick hits $N [50]",
-                "V:$n kicks you! [50]",
-                "O:$n kicks $N!",
+                "A:Your kick at $N's kidneys made $M die. [50]",
+                "V:$n kills you by kicking your kidneys in! [50]",
+                "O:$N dies from $n's last kick in $S kidneys!",
                 "A:$N is DEAD!!",
                 "O:$N is dead!  R.I.P.",
                 "A:You receive 100 experience points."
@@ -60,9 +62,11 @@ public class DamagePathTests
         Assert.Equal(
             new[]
             {
-                "A:You easily bash $N. [50]",
-                "V:$n easily bashes you! [50]",
+                "A:You easily bash $N.",
+                "A:$N doesn't recover from your bash! -- $E is dead. [50]",
+                "V:As $n bashes at you, you give up living and die... [50]",
                 "O:$n easily bashes $N.",
+                "O:$N dies after $n has bashed $M!",
                 "A:$N is DEAD!!",
                 "O:$N is dead!  R.I.P.",
                 "A:You receive 100 experience points."
@@ -186,9 +190,9 @@ public class DamagePathTests
         Assert.Equal(
             new[]
             {
-                "A:your kick hits $N [50]",
-                "V:$n kicks you! [50]",
-                "O:$n kicks $N!",
+                "A:Your kick at $N's kidneys made $M die. [50]",
+                "V:$n kills you by kicking your kidneys in! [50]",
+                "O:$N dies from $n's last kick in $S kidneys!",
                 "A:$N is DEAD!!",
                 "O:$N is dead!  R.I.P.",
                 "V:You are dead!  Sorry...",
@@ -353,9 +357,9 @@ public class DamagePathTests
         Assert.Equal(
             new[]
             {
-                "A:you try to kick $N, but miss!",
-                "V:$n tries to kick you, but misses!",
-                "O:$n tries to kick $N, but misses!",
+                "A:Your beautiful full-circle kick misses $N by a mile.",
+                "V:$n makes a nice ballet step which plants a foot a mile above your head.",
+                "O:$n makes a nice ballet step which plants a foot a mile above $N's head.",
                 "V:You wimp out, and attempt to flee!",
                 "V:PANIC!  You couldn't escape!" // the arena has no exits
             },
@@ -455,23 +459,30 @@ public class DamagePathTests
 
             // Every skill hits for 50; these tests are about what happens after the hit, not the rolls
             var skills = ContentLoader.LoadSkills(Content).ToDictionary(pair => pair.Key, pair => pair.Value);
-            foreach (var type in new[] { new SkillId(323), new SkillId(324), new SkillId(315) })
+            var chance = skillsHit ? "return true" : "return false";
+            foreach (var type in new[] { new SkillId(323), new SkillId(324) })
             {
-                var skill = skills[type];
-                skills[type] = skill with
+                var use = skills[type].Use!;
+                skills[type] = skills[type] with
                 {
-                    Mechanics = new SkillMechanics
-                    {
-                        HitFormula = skillsHit ? "return true" : "return false",
-                        DamageFormula = "return 50",
-                        DamageMultiplierFormula = skill.Mechanics?.DamageMultiplierFormula,
-                        Requirements = skill.Mechanics?.Requirements
-                    }
+                    Use = use with { Chance = chance, OnHit = use.OnHit.Select(HurtsFor50).ToList() }
                 };
             }
 
+            var backstab = skills[new SkillId(315)];
+            skills[backstab.Id] = backstab with
+            {
+                Mechanics = new SkillMechanics
+                {
+                    HitFormula = chance,
+                    DamageFormula = "return 50",
+                    DamageMultiplierFormula = backstab.Mechanics?.DamageMultiplierFormula,
+                    Requirements = backstab.Mechanics?.Requirements
+                }
+            };
+
             var metadata = new SkillMetadataRegistry(skills);
-            _skills = new SkillRegistry(metadata, formulas);
+            _skills = new SkillRegistry(metadata, formulas, GameEffects.Catalog(formulas, Stats, Damage));
             _calculator = new CombatCalculator(
                 new DodgeSkill(metadata, formulas), new ParrySkill(metadata, formulas), combatRandom);
             var experienceService = new ExperienceService(rules, formulas, new Random(1));
@@ -518,6 +529,16 @@ public class DamagePathTests
             World.Population.Enter(VictimPlayer, Room);
         }
 
+        /// <summary>The effect with 50 for its amount, if it has one.</summary>
+        private static SpellEffect HurtsFor50(SpellEffect effect) => effect with
+        {
+            Fields = effect.Fields
+                .Select(field => field.Key == "amount"
+                    ? KeyValuePair.Create(field.Key, JsonSerializer.SerializeToElement("return 50"))
+                    : field)
+                .ToList()
+        };
+
         public WorldState World { get; }
         public EffectiveStats Stats => new(_rules);
         public MobInstance Mob { get; }
@@ -541,10 +562,15 @@ public class DamagePathTests
         }
 
         public SkillResult Kick(ICombatant attacker, ICombatant victim) =>
-            Run(attacker, victim, new KickSkillExecutor(_skills, Damage()).Use);
+            Run(attacker, victim, Made(new SkillId(323)).Use);
 
         public SkillResult Bash(ICombatant attacker, ICombatant victim) =>
-            Run(attacker, victim, new BashSkillExecutor(_skills, Damage()).Use);
+            Run(attacker, victim, Made(new SkillId(324)).Use);
+
+        /// <summary>A skill that is made by its file, told by the first of its sets of texts.</summary>
+        private ContentSkillAttack Made(SkillId id) => new(
+            _skills.ContentSkills.Single(skill => skill.SkillId == id), Damage(), World, new FixedRandom(1),
+            NullLogger<ContentSkillAttack>.Instance);
 
         public SkillResult Backstab(ICombatant attacker, ICombatant victim) =>
             Run(attacker, victim,

@@ -88,7 +88,7 @@ public sealed class TypedDuringWaitTests : IDisposable
 
         WaitARound();
         await _game.Pulse();
-        Assert.Equal(["Your kick hits a guard [5]"], _player.Lines());
+        Assert.Equal(["Your boots need polishing again -- blood all over... [5]"], _player.Lines());
         Assert.Equal(guard.MaxHitPoints - 5, guard.HitPoints);
         Assert.Equal(3, Player.WaitState);
 
@@ -123,7 +123,7 @@ public sealed class TypedDuringWaitTests : IDisposable
         WaitARound();
         WaitARound();
         await _game.Pulse();
-        Assert.Equal(["Your kick hits a guard [5]"], _player.Lines());
+        Assert.Equal(["Your boots need polishing again -- blood all over... [5]"], _player.Lines());
     }
 
     [Fact]

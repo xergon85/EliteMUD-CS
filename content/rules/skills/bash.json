@@ -117,41 +117,71 @@
       "difficulty": 0
     }
   ],
-  "mechanics": {
-    "damageFormula": "return 10",
-    "hitFormula": "return random(1,101) <= skillPercent",
-    "requirements": [
-      {
-        "type": "position",
-        "value": "Fighting",
-        "message": "You can't bash while sitting down!"
+  "targetType": "SingleEnemy",
+  "minimumPosition": "Fighting",
+  "requires": [
+    {
+      "wearing": "Shield",
+      "message": "You need to have a shield, to bash something."
+    }
+  ],
+  "chance": "return random(1,101) <= skillPercent",
+  "onHit": [
+    {
+      "kind": "damage",
+      "amount": "return 10",
+      "fallsTo": "Sitting"
+    },
+    {
+      "kind": "wait",
+      "rounds": 1
+    }
+  ],
+  "onMiss": [
+    {
+      "kind": "fall",
+      "who": "self",
+      "to": "Sitting"
+    }
+  ],
+  "messages": [
+    {
+      "hit": {
+        "attacker": [
+          "You easily bash $N.",
+          "Your bash at $N sends $M sprawling!"
+        ],
+        "victim": "$n sends you sprawling with a powerful bash!",
+        "room": [
+          "$n easily bashes $N.",
+          "$n sends $N sprawling with a powerful bash!"
+        ]
       },
-      {
-        "type": "equipment",
-        "value": "Shield",
-        "message": "You need a shield to bash!",
-        "implemented": false
+      "miss": {
+        "attacker": [
+          "You try to bash $N but kiss the ground instead.",
+          "As $N avoids your bash, you topple over and fall to the ground!"
+        ],
+        "victim": [
+          "$n tries to bash you but fails.",
+          "You dodge a bash from $n who loses $s balance and falls!"
+        ],
+        "room": [
+          "$n tries to bash $N but ends up eating dirt.",
+          "$N avoids being bashed by $n who loses $s balance and falls!"
+        ]
+      },
+      "kill": {
+        "attacker": [
+          "You easily bash $N.",
+          "$N doesn't recover from your bash! -- $E is dead."
+        ],
+        "victim": "As $n bashes at you, you give up living and die...",
+        "room": [
+          "$n easily bashes $N.",
+          "$N dies after $n has bashed $M!"
+        ]
       }
-    ],
-    "effects": [
-      {
-        "type": "onHit",
-        "target": "victim",
-        "effect": "setPosition",
-        "value": "Sitting"
-      },
-      {
-        "type": "onHit",
-        "target": "victim",
-        "effect": "waitState",
-        "value": 1
-      },
-      {
-        "type": "onMiss",
-        "target": "self",
-        "effect": "setPosition",
-        "value": "Sitting"
-      }
-    ]
-  }
+    }
+  ]
 }

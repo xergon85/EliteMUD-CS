@@ -8,22 +8,29 @@ namespace EliteMud.Application.Commands;
 
 /// <summary>
 /// Run into someone, or a door, with your shield (legacy do_bash, act.offensive.c:484-583). Whoever you're fighting
-/// comes first, then a character by that name, then a door. Attacking is <see cref="BashSkillExecutor"/>; breaking the door
+/// comes first, then a character by that name, then a door. What the attack does is in the skill's file; breaking the door
 /// down is here.
 /// </summary>
 [Command("bash")]
 public sealed class BashCommand(
-    IWorldState worldState, TargetFinder targets, AttackStarter attackStarter, BashSkillExecutor bash,
+    IWorldState worldState, TargetFinder targets, AttackStarter attackStarter, AttackSkills skills,
     EffectiveStats stats, Random? random = null)
     : ICommand
 {
     private const int TooWeakForDoors = 25;
+
+    private static readonly SkillId Bash = new(324);
 
     private readonly Random _random = random ?? Random.Shared;
 
     public void Run(CommandContext context)
     {
         var actor = context.Actor;
+        if (skills.ForAttack(Bash) is not { } bash)
+        {
+            context.Reply("The bash skill isn't available right now.");
+            return;
+        }
 
         // Legacy asks for the shield before it looks for anyone
         if (bash.WhyNot(actor) is { } reason)
@@ -79,7 +86,7 @@ public sealed class BashCommand(
             return;
         }
 
-        var chance = actor.GetProficiency(new SkillId(324)) + StrengthApply.BashDoor(
+        var chance = actor.GetProficiency(Bash) + StrengthApply.BashDoor(
             stats.Read<Strength>(actor).Value, stats.StrengthAdd(actor));
         if (_random.Next(1, 1001) > chance || exit.Bashproof)
         {

@@ -454,7 +454,7 @@ internal static class ServerBootstrap
     /// Load the class, race and progression rules and the skill and spell metadata, and create the skills and spells,
     /// with the effects' handlers. Used by startup and by "--validate".
     /// </summary>
-    /// <param name="combat">Where the spells' damage is dealt; without it, as for --validate, none can be</param>
+    /// <param name="combat">Where the effects' damage is dealt; without it, as for --validate, none can be</param>
     internal static LoadedRules BuildRules(
         string contentRoot, Func<CombatDamage>? combat = null)
     {
@@ -465,15 +465,15 @@ internal static class ServerBootstrap
         var spellFile = ContentLoader.ReadSpells(contentRoot);
         var spellMetadataRegistry = new SpellMetadataRegistry(spellFile.Spells, spellFile.Catalog, spellFile.Names);
         var formulaEvaluator = new FormulaEvaluator();
-        var skillRegistry = new Application.Skills.SkillRegistry(skillMetadataRegistry, formulaEvaluator);
+        var effects = GameEffects.Catalog(formulaEvaluator, stats,
+            combat ?? (() => throw new InvalidOperationException("Content that is only checked hurts nobody.")));
 
         return new LoadedRules(
             skillMetadataRegistry,
             spellMetadataRegistry,
             formulaEvaluator,
-            skillRegistry,
-            new SpellRegistry(spellMetadataRegistry, GameEffects.Catalog(formulaEvaluator, stats,
-                combat ?? (() => throw new InvalidOperationException("Content that is only checked hurts nobody.")))),
+            new Application.Skills.SkillRegistry(skillMetadataRegistry, formulaEvaluator, effects),
+            new SpellRegistry(spellMetadataRegistry, effects),
             rulesContent,
             loadErrors,
             stats,

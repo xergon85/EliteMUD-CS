@@ -78,7 +78,7 @@ perform the same action without typing a command?
 | --- | --- |
 | Did the connection receive a complete line, and when can it run? | The Telnet session and input queue in Server. |
 | Does `guard` mean a character or a door? | `BashCommand` chooses the search order. [`TargetFinder`](intents/05-finding-a-target.md) handles matching. |
-| Does the attacker have the required shield? | The bash action. Every caller goes through that check. |
+| Does the attacker have the required shield? | Bash's file says so (`requires`), and `ContentSkill` checks it for every caller. |
 | May these characters attack each other here? | `Attack.Start` runs the shared rules in `AttackRules`. |
 
 Keep one file per command in Application, with its names, checks, behaviour and
@@ -102,7 +102,8 @@ action. A caller should get the reason for refusal without repeating the rule.
 | Another stat | A stat definition with its inputs and tests | The resolver, generated registration logic and legacy location codes |
 | Another [damage type](intents/51-damage-type.md) | One line in `DamageType`: its name, its words and what it can do | The fight's messages, the loaders, the validation and the tests |
 | Another [mob](intents/52-mob-by-level.md) | Its name, its level and what is special about it | `MobByLevel`, which gives every mob the rest, and both loaders |
-| Another [skill usable as an attack](intents/56-triggers.md) | A class that is an `IAttackSkill`: its number, what it costs in waiting, why someone can't use it, and what it does | `TriggerOrBlow`, `CombatRound`, the registration and the loaders; a player's command can use the same class |
+| Another [skill used as an attack](intents/60-kick-and-bash-from-files.md) | A file under `content/rules/skills/` with a fresh positive ID: its chance, its effects, its texts, and a `command` if it can be typed | C# skill classes, commands, `TriggerOrBlow`, `CombatRound` and the loaders |
+| Another [skill used as an attack](intents/56-triggers.md) that effects can't express | A class that is an `IAttackSkill`: its number, what it costs in waiting, why someone can't use it, and what it does | `TriggerOrBlow`, `CombatRound`, the registration and the loaders; a player's command can use the same class |
 | Another [mob class](intents/54-mob-skills.md), or a change to one | A file under `content/mob-classes/` with its skills | The mobs, both loaders, the store and the fight |
 | Another rule for every attack | An `IAttackRule` and its place in the ordered list | Individual skills, spells and mob callers |
 | Another content type in its own folder | Its folder and a reader for its documents | `ContentDiscovery` and the other readers |
@@ -130,14 +131,24 @@ must be for `SingleEnemy`. Casting asks which it is once, for every kind
 | --- | --- |
 | May these characters fight here? | `Attack.Start`, before anything is spent. |
 | What does a cast cost, and what is worked out before it is paid? | `SpellCasting`. |
-| What do magic resistance and a save do to a spell's damage? | `DamageHandler`. |
+| What do magic resistance and a save do to damage that names them? | `DamageHandler`. |
 | What does a hit do, fight, death and experience included? | `CombatDamage`, which knows no spell and no save. |
-| What is it called, and what gave it? | `EffectOwner` supplies the name and `IEffectUse` the origin. |
+| What is it called, how is it told, and what gave it? | `EffectOwner` supplies the name and a skill's texts, and `IEffectUse` the origin. |
 
-Effects know nothing of spells, so an item can use the same ones. `EffectAuthorizationTests`
+Effects know nothing of spells, so skills use the same ones, and an item can. `EffectAuthorizationTests`
 guards that through every signature an effect has, finds any third use in the game's
 assemblies, and shows that the ways around an attack don't compile. An `Attack` is for now: prepare and apply in the same action, and
 never keep one for a later tick.
+
+### An attack skill is a file
+
+Kick and bash have no classes ([kick and bash from files](intents/60-kick-and-bash-from-files.md)). `SkillRegistry` binds a
+file with `onHit` to its effects once, as a `ContentSkill`, and one runner, `ContentSkillAttack`, uses it for whoever
+types or triggers it. The runner, the reader and the shared command know no skill and no kind of effect, and
+`EffectRuleTests` guards that. The runner works everything out before anything happens.
+
+A file's `command` makes it a word players type (`AttackSkillCommand`). `bash` has a command of its own, since it breaks doors
+too, and gives the same runner.
 
 ### A skill can trigger instead of a blow
 
@@ -351,6 +362,9 @@ Neither gets a conscious player up from the ground or from sleep. In a fight two
 (`CombatCalculator.SetFighting`), so whatever starts one goes through it, and their own turn in
 `CombatRound`, which it costs them. A hit that knocks its victim down gives `CombatDamage.Apply` the position they
 fall to, and never sets it itself: the fall comes after the start of the fight and before wimpy.
+
+Someone knocked down to `Stunned` with hit points left gets up the same way, on their own turn, or when the fight ends
+(`HitPointRules.CanGetUp`). Another hit doesn't get them up. Only hit points at 0 or below keep someone down.
 
 ### Dying ends in death or with help
 

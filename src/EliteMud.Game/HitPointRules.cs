@@ -25,6 +25,13 @@ internal static class HitPointRules
     };
 
     /// <summary>
+    /// Whether someone can get up by themselves: anyone conscious, and the stunned who have hit points left. In legacy the
+    /// stunned lie there until the next blow hits them.
+    /// </summary>
+    public static bool CanGetUp(ICombatant who) =>
+        who.Position > Position.Stunned || who.Position == Position.Stunned && who.HitPoints > 0;
+
+    /// <summary>
     /// The hit points after restoring some, up to the maximum. Never fewer than before: a negative amount restores
     /// nothing, and someone above their maximum keeps what they have.
     /// </summary>

@@ -48,10 +48,14 @@ public sealed class SkillMetadataLoaderTests
         Assert.Equal(3, kick.WaitStateRounds);
         Assert.Equal(60, kick.SkillgainCooldown);
         
-        // Check mechanics
-        Assert.NotNull(kick.Mechanics);
-        Assert.Equal("return math.max(1, level / 2)", kick.Mechanics.DamageFormula);
-        Assert.Equal("return ((10 - div(victimAC, 10)) * 2) + random(1,101) <= skillPercent", kick.Mechanics.HitFormula);
+        // Check what using it does
+        Assert.Null(kick.Mechanics);
+        Assert.NotNull(kick.Use);
+        Assert.Equal("return ((10 - div(victimAC, 10)) * 2) + random(1,101) <= skillPercent", kick.Use.Chance);
+        Assert.Equal((Position.Fighting, 0), (kick.Use.MinimumPosition, kick.Use.Requires.Count));
+        Assert.Equal("damage", Assert.Single(kick.Use.OnHit).Kind);
+        Assert.Empty(kick.Use.OnMiss);
+        Assert.Equal(2, kick.Use.Messages.Count);
     }
     
     [Fact]
@@ -139,21 +143,18 @@ public sealed class SkillMetadataLoaderTests
         
         // Assert
         var bash = skills[new SkillId(324)];
-        Assert.NotNull(bash.Mechanics);
-        
+        Assert.Null(bash.Mechanics);
+        Assert.NotNull(bash.Use);
+
         // Check requirements
-        Assert.NotNull(bash.Mechanics.Requirements);
-        var positionReq = bash.Mechanics.Requirements.FirstOrDefault(r => r.Type == "position");
-        Assert.NotNull(positionReq);
-        Assert.Equal("Fighting", positionReq.Value);
-        Assert.Equal("You can't bash while sitting down!", positionReq.Message);
-        
+        Assert.Equal(Position.Fighting, bash.Use.MinimumPosition);
+        Assert.Equal(
+            new WornRequirement(EquipmentSlot.Shield, "You need to have a shield, to bash something."),
+            Assert.Single(bash.Use.Requires));
+
         // Check effects
-        Assert.NotNull(bash.Mechanics.Effects);
-        var knockdownEffect = bash.Mechanics.Effects.FirstOrDefault(e => e.Type == "onHit" && e.Target == "victim");
-        Assert.NotNull(knockdownEffect);
-        Assert.Equal("setPosition", knockdownEffect.Effect);
-        Assert.Equal("Sitting", knockdownEffect.Value);
+        Assert.Equal(new[] { "damage", "wait" }, bash.Use.OnHit.Select(effect => effect.Kind));
+        Assert.Equal("fall", Assert.Single(bash.Use.OnMiss).Kind);
     }
     
     private static string FindContentRoot()

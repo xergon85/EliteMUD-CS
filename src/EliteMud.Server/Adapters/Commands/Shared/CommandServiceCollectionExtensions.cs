@@ -1,4 +1,5 @@
 using EliteMud.Application.Combat;
+using EliteMud.Application.Commands;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Progression;
 using EliteMud.Application.Session;
@@ -8,6 +9,7 @@ using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Server.Adapters.Commands.Skills;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using System.Reflection;
 
 namespace EliteMud.Server.Adapters.Commands.Shared;
@@ -60,7 +62,7 @@ internal static class CommandServiceCollectionExtensions
             // Command routing
             .AddSingleton<CommandRouter>(provider =>
             {
-                var handlers = provider.GetServices<ICommandHandler>();
+                var handlers = provider.GetServices<ICommandHandler>().Concat(SkillCommands(provider));
                 return new CommandRouter(handlers, provider.GetRequiredService<AdminPolicy>());
             })
             .AddSingleton<InputPulse>()
@@ -101,18 +103,32 @@ internal static class CommandServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>Finds every <see cref="IAttackSkill"/>, so adding one is adding its class.</summary>
-    private static IServiceCollection AddAttackSkills(this IServiceCollection services)
-    {
-        foreach (var type in AttackSkills.Kinds)
-        {
-            // Also under its own type, for the command that uses it
-            services.AddSingleton(type);
-            services.AddSingleton<IAttackSkill>(provider => (IAttackSkill)provider.GetRequiredService(type));
-        }
+    /// <summary>
+    /// Every skill that is made by its file, so adding one is adding that file, and every <see cref="IAttackSkill"/> among
+    /// the services.
+    /// </summary>
+    private static IServiceCollection AddAttackSkills(this IServiceCollection services) =>
+        services.AddSingleton(provider => new AttackSkills(
+        [
+            .. provider.GetServices<IAttackSkill>(),
+            .. provider.GetRequiredService<SkillRegistry>().ContentSkills.Select(skill => new ContentSkillAttack(
+                skill,
+                provider.GetRequiredService<CombatDamage>(),
+                provider.GetRequiredService<IWorldState>(),
+                provider.GetService<Random>() ?? Random.Shared,
+                provider.GetRequiredService<ILogger<ContentSkillAttack>>()))
+        ]));
 
-        return services.AddSingleton<AttackSkills>();
-    }
+    /// <summary>
+    /// A command for each skill whose file gives it a word, also one that is turned off or planned, which then says that
+    /// it isn't available.
+    /// </summary>
+    private static IEnumerable<ICommandHandler> SkillCommands(IServiceProvider provider) =>
+        provider.GetRequiredService<SkillRegistry>().Commands
+            .Select(skill => ActivatorUtilities.CreateInstance<CommandRunner>(
+                provider,
+                ActivatorUtilities.CreateInstance<AttackSkillCommand>(provider, skill),
+                new CommandAttribute(skill.Command!.Word)));
 
     /// <summary>
     /// Auto-discover all command handlers decorated with [Command] attribute.
@@ -140,12 +156,13 @@ internal static class CommandServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>Finds every <see cref="ICommand"/>, so adding a command is adding its file.</summary>
+    /// <summary>Finds every <see cref="ICommand"/> with [Command], so adding a command is adding its file.</summary>
     private static IServiceCollection AddCommands(this IServiceCollection services)
     {
         var commandTypes = typeof(ICommand).Assembly
             .GetTypes()
-            .Where(t => t is { IsAbstract: false, IsInterface: false } && typeof(ICommand).IsAssignableFrom(t));
+            .Where(t => t is { IsAbstract: false, IsInterface: false } && typeof(ICommand).IsAssignableFrom(t)
+                        && t.GetCustomAttribute<CommandAttribute>() != null);
 
         foreach (var type in commandTypes)
         {

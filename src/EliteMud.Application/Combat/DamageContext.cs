@@ -27,6 +27,9 @@ public sealed class DamageContext
     /// <summary>The position the hit knocks the victim into, or null when it knocks nobody down.</summary>
     public Position? FallsTo { get; }
 
+    /// <summary>Whether the listeners have been told of the attack already, as when it started the fight by itself.</summary>
+    public bool Noticed { get; init; }
+
     /// <summary>Set by a step that ends the hit: no later step runs.</summary>
     public bool Stopped { get; set; }
 

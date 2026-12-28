@@ -1,6 +1,6 @@
 namespace EliteMud.Application.Combat.DamageSteps;
 
-/// <summary>Tells every <see cref="ICombatListener"/> who hurt whom, e.g. for mob memory. A miss counts.</summary>
+/// <summary>Tells every <see cref="ICombatListener"/> who hurt whom, e.g. for mob memory, once for an attack. A miss counts.</summary>
 public sealed class NotifyHurt : IDamageStep
 {
     private readonly IReadOnlyList<ICombatListener> _listeners;
@@ -12,7 +12,7 @@ public sealed class NotifyHurt : IDamageStep
 
     public void Apply(DamageContext context)
     {
-        if (context.SelfInflicted)
+        if (context.SelfInflicted || context.Noticed)
         {
             return;
         }

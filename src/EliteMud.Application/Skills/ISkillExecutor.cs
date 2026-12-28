@@ -84,6 +84,9 @@ public sealed record SkillResult(
     bool Success,
     SkillMessage[] Messages)
 {
+    /// <summary>What someone is told when what they did stopped at a content formula that failed.</summary>
+    public const string BrokenFormula = "Something is wrong with that, and it stops here.";
+
     /// <summary>What an effect did, apart from its messages, if one was used.</summary>
     public IEffectOutcome? Effect { get; init; }
 

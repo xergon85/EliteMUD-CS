@@ -6,9 +6,13 @@ using EliteMud.Tests.Server;
 
 namespace EliteMud.Tests.Commands;
 
-/// <summary>What a player and the room see when someone types "kick" (legacy do_kick, act.offensive.c:648).</summary>
+/// <summary>
+/// What a player and the room see when someone types "kick" (legacy do_kick, act.offensive.c:648). The low roll draws the
+/// first of kick's two sets of texts, and the high one the second.
+/// </summary>
 public sealed class KickCommandTests : IDisposable
 {
+    private const string Kicked = "Your boots need polishing again -- blood all over... [5]";
     private const int Yard = 1;
     private const int Temple = 2;
     private const int Pit = 3;
@@ -50,8 +54,8 @@ public sealed class KickCommandTests : IDisposable
 
         await game.Type(kicker, "kick guard");
 
-        Assert.Equal(new[] { "Your kick hits a guard [5]" }, kicker.Lines());
-        Assert.Equal(new[] { "Kicker kicks a guard!" }, onlooker.Lines());
+        Assert.Equal(new[] { Kicked }, kicker.Lines());
+        Assert.Equal(new[] { "Kicker wipes his boots in the face of a guard!" }, onlooker.Lines());
         Assert.Equal(guard.MaxHitPoints - 5, guard.HitPoints);
         Assert.Same(guard, kicker.Context.Player.Fighting);
         Assert.Same(kicker.Context.Player, guard.Fighting);
@@ -69,8 +73,8 @@ public sealed class KickCommandTests : IDisposable
 
         await game.Type(kicker, "kick orc");
 
-        Assert.Equal(new[] { "Your kick hits an orc [5]" }, kicker.Lines());
-        Assert.Equal(guard.MaxHitPoints, guard.HitPoints);
+        Assert.Equal(new[] { Kicked }, kicker.Lines());
+        Assert.Equal((orc.MaxHitPoints - 5, guard.MaxHitPoints), (orc.HitPoints, guard.HitPoints));
         Assert.Same(guard, kicker.Context.Player.Fighting);
         Assert.Same(kicker.Context.Player, orc.Fighting);
     }
@@ -88,7 +92,8 @@ public sealed class KickCommandTests : IDisposable
 
         await game.Type(kicker, line);
 
-        Assert.Equal(new[] { "Your kick hits a guard [5]" }, kicker.Lines());
+        Assert.Equal(new[] { Kicked }, kicker.Lines());
+        Assert.Equal(guard.MaxHitPoints - 5, guard.HitPoints);
         Assert.Null(orc.Fighting);
     }
 
@@ -148,9 +153,11 @@ public sealed class KickCommandTests : IDisposable
     }
 
     [Theory]
-    [InlineData(Lucky, "Your kick hits Rival [5]", "Kicker kicks you! [5]", "Kicker kicks Rival!")]
-    [InlineData(Unlucky, "You try to kick Rival, but miss!", "Kicker tries to kick you, but misses!",
-        "Kicker tries to kick Rival, but misses!")]
+    [InlineData(Lucky, Kicked, "Kicker wipes his boots in your face! [5]",
+        "Kicker wipes his boots in the face of Rival!")]
+    [InlineData(Unlucky, "You miss your kick at Rival's groin, much to his relief...",
+        "Kicker misses a kick at your groin, you breathe lighter now...",
+        "Kicker misses a kick at Rival's groin, much to Rival's relief...")]
     public async Task Kick_APlayer_IsSeenByTheVictimToo(int roll, string toKicker, string toVictim, string toOthers)
     {
         var game = Game(roll);
@@ -181,21 +188,40 @@ public sealed class KickCommandTests : IDisposable
         Assert.Equal(0, kicker.Context.Player.WaitState);
     }
 
+    /// <summary>Legacy rolls for anyone: without the skill you always miss, and the fight starts.</summary>
     [Fact]
-    public async Task Kick_WithoutTheSkill_OrSittingDown_IsRefused()
+    public async Task Kick_WithoutTheSkill_AlwaysMisses_AndStartsTheFight()
     {
         var game = Game(Lucky);
         var novice = Player(game, "Novice");
-        var kicker = Kicker(game);
-        kicker.Context.Player.Position = Position.Sitting;
         var guard = Mob("guard");
 
         await game.Type(novice, "kick guard");
+
+        Assert.Equal(new[] { "Your beautiful full-circle kick misses a guard by a mile." }, novice.Lines());
+        Assert.Equal(guard.MaxHitPoints, guard.HitPoints);
+        Assert.Same(novice.Context.Player, guard.Fighting);
+        Assert.Equal(3, novice.Context.Player.WaitState);
+    }
+
+    /// <summary>The refusals every command shares, as for bash.</summary>
+    [Theory]
+    [InlineData(Position.Sitting, "Maybe you should get on your feet first?")]
+    [InlineData(Position.Resting, "Nah... You feel too relaxed to do that..")]
+    [InlineData(Position.Sleeping, "In your dreams, or what?")]
+    [InlineData(Position.Stunned, "All you can do right now is think about the stars!")]
+    public async Task Kick_OffYourFeet_IsRefused(Position position, string answer)
+    {
+        var game = Game(Lucky);
+        var kicker = Kicker(game);
+        kicker.Context.Player.Position = position;
+        var guard = Mob("guard");
+
         await game.Type(kicker, "kick guard");
 
-        Assert.Equal(new[] { "You don't know how to kick!" }, novice.Lines());
-        Assert.Equal(new[] { "You can't kick while sitting down!" }, kicker.Lines());
+        Assert.Equal(new[] { answer }, kicker.Lines());
         Assert.Null(guard.Fighting);
+        Assert.Equal(0, kicker.Context.Player.WaitState);
     }
 
     private TestGame Game(int roll)

@@ -8,7 +8,16 @@ public enum AbilityStatus
 }
 
 public sealed record AbilityIdentity<TId>(TId Id, string Slug, string Name, AbilityStatus Status)
-    where TId : struct;
+    where TId : struct
+{
+    /// <summary>The word its file asks for, to use it by when typed, if any.</summary>
+    public CommandWord? Command { get; init; }
+}
+
+/// <summary>A word an ability asks for as its command, in lower case, and where that is written.</summary>
+/// <param name="File">Its file, from the content folder</param>
+/// <param name="At">The field, as written in the file</param>
+public sealed record CommandWord(string Word, string File, string At);
 
 /// <summary>Builder lookups within one kind of ability, including entries without gameplay.</summary>
 public sealed class AbilityCatalog<TId> where TId : struct

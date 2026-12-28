@@ -24,6 +24,18 @@ public sealed class BashCommandTests : IDisposable
     private const int Lucky = 1;
     private const int Unlucky = 1000;
 
+    private static readonly string[] BashedTheGuard =
+        ["You easily bash a guard.", "Your bash at a guard sends it sprawling! [10]"];
+
+    private static readonly string[] MissedTheGuard =
+    [
+        "You try to bash a guard but kiss the ground instead.",
+        "As a guard avoids your bash, you topple over and fall to the ground!"
+    ];
+
+    private static readonly string[] BashedRival =
+        ["You easily bash Rival.", "Your bash at Rival sends him sprawling! [10]"];
+
     private readonly List<IDisposable> _disposables = new();
     private readonly WorldState _world;
     private int _ids;
@@ -69,8 +81,10 @@ public sealed class BashCommandTests : IDisposable
 
         await game.Type(basher, "bash guard");
 
-        Assert.Equal(new[] { "You easily bash a guard. [10]" }, basher.Lines());
-        Assert.Equal(new[] { "Basher easily bashes a guard." }, onlooker.Lines());
+        Assert.Equal(BashedTheGuard, basher.Lines());
+        Assert.Equal(
+            new[] { "Basher easily bashes a guard.", "Basher sends a guard sprawling with a powerful bash!" },
+            onlooker.Lines());
         Assert.Equal(Position.Sitting, guard.Position);
         Assert.Equal(guard.MaxHitPoints - 10, guard.HitPoints);
         Assert.Same(guard, basher.Context.Player.Fighting);
@@ -88,8 +102,14 @@ public sealed class BashCommandTests : IDisposable
 
         await game.Type(basher, "bash guard");
 
-        Assert.Equal(new[] { "You try to bash a guard but kiss the ground instead." }, basher.Lines());
-        Assert.Equal(new[] { "Basher tries to bash a guard but ends up eating dirt." }, onlooker.Lines());
+        Assert.Equal(MissedTheGuard, basher.Lines());
+        Assert.Equal(
+            new[]
+            {
+                "Basher tries to bash a guard but ends up eating dirt.",
+                "A guard avoids being bashed by Basher who loses his balance and falls!"
+            },
+            onlooker.Lines());
         Assert.Equal(Position.Sitting, basher.Context.Player.Position);
         Assert.Equal(Position.Standing, guard.Position);
         Assert.Equal(guard.MaxHitPoints, guard.HitPoints);
@@ -108,7 +128,7 @@ public sealed class BashCommandTests : IDisposable
 
         await game.Type(basher, "bash guard");
 
-        Assert.Equal(new[] { "You try to bash a guard but kiss the ground instead." }, basher.Lines());
+        Assert.Equal(MissedTheGuard, basher.Lines());
     }
 
     [Fact]
@@ -252,8 +272,8 @@ public sealed class BashCommandTests : IDisposable
 
         await game.Type(basher, "bash riv");
 
-        Assert.Equal(new[] { "You easily bash Rival. [10]" }, basher.Lines());
-        Assert.Equal(new[] { "Basher easily bashes you! [10]" }, rival.Lines());
+        Assert.Equal(BashedRival, basher.Lines());
+        Assert.Equal(new[] { "Basher sends you sprawling with a powerful bash! [10]" }, rival.Lines());
     }
 
     /// <summary>There are ways out, but nobody flees from the ground.</summary>
@@ -270,12 +290,12 @@ public sealed class BashCommandTests : IDisposable
         Assert.Equal(
             new[]
             {
-                "Basher easily bashes you! [10]",
+                "Basher sends you sprawling with a powerful bash! [10]",
                 "You wimp out, and attempt to flee!",
                 "You are in pretty bad shape, unable to flee!"
             },
             rival.Lines());
-        Assert.Equal(new[] { "You easily bash Rival. [10]" }, basher.Lines());
+        Assert.Equal(BashedRival, basher.Lines());
         Assert.Equal((Pit, Position.Sitting), (rival.Context.Player.RoomId, rival.Context.Player.Position));
     }
 
@@ -435,7 +455,7 @@ public sealed class BashCommandTests : IDisposable
 
         await game.Type(basher, line);
 
-        Assert.Equal(new[] { "You easily bash a guard. [10]" }, basher.Lines());
+        Assert.Equal(BashedTheGuard, basher.Lines());
         Assert.Equal(Position.Sitting, guard.Position);
         Assert.Null(bystander.Fighting);
         Assert.True(_world.IsExitClosed(Yard, Direction.North));
@@ -492,7 +512,7 @@ public sealed class BashCommandTests : IDisposable
 
         game.Run<BashCommand>(guard, "runa");
 
-        Assert.Contains(victim.Lines(), line => line.StartsWith("A guard easily bashes you!"));
+        Assert.Contains(victim.Lines(), line => line.StartsWith("A guard sends you sprawling with a powerful bash!"));
         Assert.Same(guard, victim.Context.Player.Fighting);
         Assert.True(victim.Context.Player.HitPoints < 100);
     }

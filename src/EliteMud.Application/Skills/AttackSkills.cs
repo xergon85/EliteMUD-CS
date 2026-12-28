@@ -20,11 +20,6 @@ public sealed class AttackSkills
         }
     }
 
-    /// <summary>Every kind there is in the game's own code.</summary>
-    public static IEnumerable<Type> Kinds => typeof(IAttackSkill).Assembly
-        .GetTypes()
-        .Where(type => type is { IsAbstract: false, IsInterface: false } && typeof(IAttackSkill).IsAssignableFrom(type));
-
     /// <summary>The skill with that number, or null when nothing handles it as an attack.</summary>
     public IAttackSkill? ForAttack(SkillId id) => _skills.GetValueOrDefault(id);
 }

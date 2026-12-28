@@ -82,13 +82,14 @@ public class CombatCalculator
     }
 
     /// <summary>
-    /// Stop fighting (legacy stop_fighting): anyone conscious stands up, e.g. someone bashed to the ground. Unlike
-    /// legacy, the stunned, incapacitated and dying stay down (legacy stands them up too, with no update_pos after).
+    /// Stop fighting (legacy stop_fighting): anyone who can get up stands, e.g. someone bashed to the ground, or stunned
+    /// with hit points left. Unlike legacy, whoever their hit points keep down stays there (legacy stands them up too,
+    /// with no update_pos after).
     /// </summary>
     public static void StopFighting(ICombatant combatant)
     {
         combatant.Fighting = null;
-        if (combatant.Position > Position.Stunned)
+        if (HitPointRules.CanGetUp(combatant))
         {
             combatant.Position = Position.Standing;
         }
@@ -253,12 +254,13 @@ public class CombatCalculator
     }
 
     /// <summary>
-    /// A player's position after damage (legacy update_pos, fight.c:159). Someone conscious with hit points left keeps
-    /// theirs, so damage gets nobody up; anyone else is where their hit points put them.
+    /// A player's position after damage (legacy update_pos, fight.c:159). Someone stunned or better with hit points left
+    /// keeps theirs, so damage gets nobody up (legacy stands the stunned up here); anyone else is where their hit points
+    /// put them.
     /// </summary>
     public void UpdatePosition(PlayerState character)
     {
-        if (character.HitPoints > 0 && character.Position > Position.Stunned)
+        if (character.HitPoints > 0 && character.Position >= Position.Stunned)
         {
             return;
         }

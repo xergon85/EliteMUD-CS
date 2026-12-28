@@ -3,6 +3,7 @@ using ArchUnitNET.Loader;
 using ArchUnitNET.xUnit;
 using EliteMud.Application.Commands;
 using EliteMud.Application.Effects;
+using EliteMud.Application.Skills;
 using EliteMud.Application.Spells;
 using EliteMud.Application.World.Validation;
 using EliteMud.Game;
@@ -23,12 +24,16 @@ namespace EliteMud.Tests.Architecture;
 /// changes none of them. Reading an effect's fields is generic too (docs/intents/24-effect-fields.md): the loader, the
 /// fields and the catalog know no kind and no field, so a new kind is its declaration, its handler and one line. So
 /// does what checks and reports the spell content (docs/intents/26-spell-content-validation.md): a new field is its
-/// declaration, and the reader, the findings and their report, and the spell commands stay as they are.
+/// declaration, and the reader, the findings and their report, and the spell commands stay as they are. A skill made by
+/// its file is held to the same: its runner, its command and its reader know no kind of effect.
 /// </summary>
 public sealed class EffectRuleTests
 {
     private static readonly Type[] Machinery =
-        [typeof(SpellCasting), typeof(ISpellHandler), typeof(EffectSpell), typeof(CastCommand)];
+    [
+        typeof(SpellCasting), typeof(ISpellHandler), typeof(EffectSpell), typeof(CastCommand),
+        typeof(ContentSkill), typeof(ContentSkillAttack), typeof(AttackSkillCommand)
+    ];
 
     /// <summary>What reads an effect from the content and binds its fields, whatever its kind.</summary>
     private static readonly Type[] Fields =
@@ -47,7 +52,8 @@ public sealed class EffectRuleTests
                 "Effects/Effect.cs", "Effects/EffectCatalog.cs", "Effects/EffectFields.cs", "Effects/EffectKind.cs",
                 "Spells/EffectSpell.cs", "Spells/ISpellHandler.cs", "Spells/SpellCasting.cs", "Commands/CastCommand.cs",
                 "Spells/SpellRegistry.cs", "Spells/SpellFinding.cs", "World/Validation/ContentValidationReport.cs",
-                "Commands/SpellsCommand.cs", "Commands/SkillsetCommand.cs"
+                "Commands/SpellsCommand.cs", "Commands/SkillsetCommand.cs",
+                "Skills/ContentSkill.cs", "Skills/ContentSkillAttack.cs", "Commands/AttackSkillCommand.cs"
             }
             .Select(file => Path.Combine(RealWorld.RepositoryRoot, "src", "EliteMud.Application", file))
             .Append(Path.Combine(RealWorld.RepositoryRoot, "src", "EliteMud.Game", "SpellMetadata.cs"))
@@ -100,7 +106,8 @@ public sealed class EffectRuleTests
     /// comments don't count. That includes startup's and --validate's report and the spell commands, and in the spell
     /// file's reader where it reads effects and its generic object reader; the spell's own fields may share a name with
     /// some kind's (a test kind has a note, as mechanics has), and the adapters of version 1 heals and buffs, at the
-    /// content's edge, do name what they adapt to.
+    /// content's edge, do name what they adapt to. The skill file's reader counts too, but for where it reads the skill's
+    /// own texts: they are "messages", with one for the "room", as apply_affect's are.
     /// </summary>
     [Fact]
     public void TheMachinery_NamesNoKindOrField()
@@ -124,15 +131,17 @@ public sealed class EffectRuleTests
         Assert.Contains("damage", names);
         Assert.Contains("test-curse", names);
 
-        var readerFiles = new[] { "ContentLoader.Spells.cs", "ContentLoader.JsonFields.cs" };
+        var readerFiles = new[] { "ContentLoader.Spells.cs", "ContentLoader.JsonFields.cs", "ContentLoader.SkillUse.cs" };
         var reader = readerFiles.SelectMany(file => CSharpSyntaxTree.ParseText(File.ReadAllText(
                 Path.Combine(RealWorld.RepositoryRoot, "src", "EliteMud.Server", file)))
             .GetRoot().DescendantNodes())
             .Where(node => node is MethodDeclarationSyntax method
                            && method.Identifier.ValueText is "ReadEffects" or "ReadEffect" or "KindsWrittenTwice"
+                               or "ReadSkillUse" or "ReadCommand" or "ReadWorn" or "ReadSkillEffects"
+                               or "Needed"
                            || node is ClassDeclarationSyntax { Identifier.ValueText: "JsonFields" })
             .ToList();
-        Assert.Equal(4, reader.Count);
+        Assert.Equal(9, reader.Count);
         var machinery = MachinerySources
             .Select(file => CSharpSyntaxTree.ParseText(File.ReadAllText(file)).GetRoot())
             .Concat(reader);

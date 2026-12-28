@@ -41,6 +41,12 @@ public abstract class EffectKind<TUse, TEffect, TResult> where TUse : IEffectUse
     protected virtual TEffect Resolve(BoundFields fields, TUse use, IAffectDefinition affect) =>
         Resolve(fields, use);
 
+    /// <summary>
+    /// Whether this concrete effect does something to the one it is used on. A kind that can be only about whoever uses it
+    /// says so here, and is then applied also when the other has died or left.
+    /// </summary>
+    protected virtual bool OnTarget(TEffect effect) => true;
+
     /// <summary>What those who see it are told, by the name of what the effect belongs to.</summary>
     protected abstract IEnumerable<SkillMessage> Tell(TResult result, TUse use, EffectOwner owner);
 
@@ -72,7 +78,7 @@ public abstract class EffectKind<TUse, TEffect, TResult> where TUse : IEffectUse
             {
                 var result = handler.Apply(effect, use);
                 return new EffectOutcome<TResult>(result, kind.Tell(result, use, owner).ToList());
-            });
+            }, kind.OnTarget(effect));
         }
 
         public IEnumerable<FormulaSlot> FormulaSlots => formulas;

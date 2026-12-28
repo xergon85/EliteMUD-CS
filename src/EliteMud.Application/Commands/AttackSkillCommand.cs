@@ -1,0 +1,36 @@
+using EliteMud.Application.Commands.Shared;
+using EliteMud.Application.Skills;
+using EliteMud.Game;
+
+namespace EliteMud.Application.Commands;
+
+/// <summary>
+/// Use a skill on someone by the word its file gives it (<see cref="AbilityIdentity{TId}.Command"/>): the character by
+/// that name, or else whoever you're fighting (legacy do_kick, act.offensive.c:648). There is one for each such skill, so
+/// it has no name of its own.
+/// </summary>
+public sealed class AttackSkillCommand(
+    AttackSkills skills, TargetFinder targets, AttackStarter attackStarter, AbilityIdentity<SkillId> identity) : ICommand
+{
+    public void Run(CommandContext context)
+    {
+        var actor = context.Actor;
+        if (skills.ForAttack(identity.Id) is not { } skill)
+        {
+            context.Reply($"The {identity.Name} skill isn't available right now.");
+            return;
+        }
+
+        var victim = targets.Find(actor, context.Argument, Scope.Characters) is Target.Character(var named)
+            ? named
+            : actor.Fighting;
+        if (victim == null)
+        {
+            var word = identity.Command?.Word ?? identity.Name;
+            context.Reply($"{char.ToUpperInvariant(word[0])}{word[1..]} who?");
+            return;
+        }
+
+        attackStarter.Start(context, victim, skill.Use);
+    }
+}

@@ -115,16 +115,50 @@
       "difficulty": 10
     }
   ],
-  "mechanics": {
-    "damageFormula": "return math.max(1, level / 2)",
-    "hitFormula": "return ((10 - div(victimAC, 10)) * 2) + random(1,101) <= skillPercent",
-    "requirements": [
-      {
-        "type": "position",
-        "value": "Fighting",
-        "message": "You can't kick while sitting down!"
+  "command": "kick",
+  "targetType": "SingleEnemy",
+  "minimumPosition": "Fighting",
+  "chance": "return ((10 - div(victimAC, 10)) * 2) + random(1,101) <= skillPercent",
+  "onHit": [
+    {
+      "kind": "damage",
+      "amount": "return math.max(1, level / 2)"
+    }
+  ],
+  "messages": [
+    {
+      "hit": {
+        "attacker": "Your boots need polishing again -- blood all over...",
+        "victim": "$n wipes $s boots in your face!",
+        "room": "$n wipes $s boots in the face of $N!"
+      },
+      "miss": {
+        "attacker": "Your beautiful full-circle kick misses $N by a mile.",
+        "victim": "$n makes a nice ballet step which plants a foot a mile above your head.",
+        "room": "$n makes a nice ballet step which plants a foot a mile above $N's head."
+      },
+      "kill": {
+        "attacker": "Your kick at $N's kidneys made $M die.",
+        "victim": "$n kills you by kicking your kidneys in!",
+        "room": "$N dies from $n's last kick in $S kidneys!"
       }
-    ],
-    "effects": []
-  }
+    },
+    {
+      "hit": {
+        "attacker": "Your kick hits $N in the solar plexus!",
+        "victim": "You're hit in solar plexus, wow, this is breathtaking!!",
+        "room": "$n kicks $N in solar plexus, $N is rendered breathless!"
+      },
+      "miss": {
+        "attacker": "You miss your kick at $N's groin, much to $S relief...",
+        "victim": "$n misses a kick at your groin, you breathe lighter now...",
+        "room": "$n misses a kick at $N's groin, much to $N's relief..."
+      },
+      "kill": {
+        "attacker": "Your kick at $N's face splits $S head open -- YUMMY!",
+        "victim": "$n aims a kick at your face. It splits your head in two!",
+        "room": "$n neatly kicks $N's head into pieces -- YUMMY!"
+      }
+    }
+  ]
 }

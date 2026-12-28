@@ -102,7 +102,7 @@ public sealed class MobTriggerOrBlowTests : MobFight
         var thor = Basher(game);
 
         await game.Type(thor, "bash orc");
-        Assert.Equal(["You easily bash an orc. [10]"], thor.Lines());
+        Assert.Equal(["You easily bash an orc.", "Your bash at an orc sends it sprawling! [10]"], thor.Lines());
         Assert.Equal(Position.Sitting, orc.Position);
 
         await Round(game);
@@ -130,7 +130,7 @@ public sealed class MobTriggerOrBlowTests : MobFight
             if (player.WaitState == 0)
             {
                 await game.Type(thor, "bash orc");
-                Assert.Contains("You easily bash an orc. [10]", thor.Lines());
+                Assert.Contains("Your bash at an orc sends it sprawling! [10]", thor.Lines());
                 bashes++;
             }
 

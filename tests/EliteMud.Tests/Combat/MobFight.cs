@@ -4,6 +4,7 @@ using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Server;
 using EliteMud.Tests.Server;
+using EliteMud.Tests.Skills;
 using EliteMud.Tests.Spells;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -71,6 +72,16 @@ public abstract class MobFight : IDisposable
                 services.AddSingleton(skill);
             }
         });
+        _disposables.Add(game);
+        return game;
+    }
+
+    /// <summary>With these skill files instead of the content's.</summary>
+    private protected TestGame Game(SkillTree skills)
+    {
+        var content = new SkillContent();
+        _disposables.Add(content);
+        var game = new TestGame(World, Dice100, content: content.Folder(skills, zones: false));
         _disposables.Add(game);
         return game;
     }

@@ -359,7 +359,8 @@ public class CharacterMapperPersistenceTests : IDisposable
         using (var connection = game.Connect(unavailablePlayer))
         {
             await game.Type(connection, "kick guard");
-            Assert.Equal(["The kick skill isn't available right now."], connection.Lines());
+            // Its file makes it a command, so without the file the word is nothing
+            Assert.StartsWith("Unknown command.", Assert.Single(connection.Lines()));
             Assert.Null(unavailablePlayer.Fighting);
             var noDodge = game.Service<CombatCalculator>().DefendAgainstMelee(unavailablePlayer, 10);
             Assert.False(noDodge.Dodged);

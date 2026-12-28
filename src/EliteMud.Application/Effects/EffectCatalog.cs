@@ -49,7 +49,7 @@ public sealed class EffectCatalog(FormulaEvaluator formulas, IReadOnlyList<StatI
     }
 
     /// <summary>The content's effect, bound to its handler, or every reason it can't be.</summary>
-    /// <param name="owner">The spell it belongs to, which error messages call by its name, e.g. "meadow mend"</param>
+    /// <param name="owner">The spell or skill it belongs to, which error messages call by its name, e.g. "meadow mend"</param>
     public EffectBinding Bind(SpellEffect content, EffectOwner owner)
     {
         if (content.Kind != null && _kinds.TryGetValue(content.Kind, out var kind))
