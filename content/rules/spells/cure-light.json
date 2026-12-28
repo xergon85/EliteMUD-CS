@@ -25,20 +25,7 @@
       "minLevel": 1,
       "maxProficiency": 95,
       "difficulty": 5
-    },
-    {
-      "class": "magic-user",
-      "minLevel": null,
-      "maxProficiency": 0,
-      "difficulty": 0
-    },
-    {
-      "class": "warrior",
-      "minLevel": null,
-      "maxProficiency": 0,
-      "difficulty": 0
-    }
-  ],
+    }  ],
   "effects": [
     { "kind": "heal", "amount": "return random(1, 8) + 1 + div(level, 16)" }
   ],

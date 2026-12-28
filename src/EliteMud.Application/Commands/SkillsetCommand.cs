@@ -54,23 +54,23 @@ public sealed class SkillsetCommand(AbilityLookup abilities, ProficiencyGrants g
         }
     }
 
-    /// <summary>The player, the ability, between quotes or one word, and what follows it. Null if one of the first two is missing.</summary>
+    /// <summary>
+    /// The player, the ability, between quotes or one word, and what follows it. Null if one of the three is missing. A
+    /// quote first means that the player is: no name starts with one.
+    /// </summary>
     private static (string Player, string Ability, string Proficiency)? Parse(string argument)
     {
         var (player, rest) = FirstWord(argument);
-        if (rest.Length == 0)
+        if (rest.Length == 0 || IsQuote(player[0]))
         {
             return null;
         }
 
-        if (rest[0] is not ('"' or '\''))
-        {
-            var (ability, proficiency) = FirstWord(rest);
-            return (player, ability, proficiency);
-        }
-
-        return Quoted(rest) is var (quoted, after) ? (player, quoted, after) : null;
+        var parsed = IsQuote(rest[0]) ? Quoted(rest) : FirstWord(rest);
+        return parsed is var (ability, proficiency) && proficiency.Length > 0 ? (player, ability, proficiency) : null;
     }
+
+    private static bool IsQuote(char character) => character is '"' or '\'';
 
     /// <summary>
     /// What stands between the quotes the text starts with, and what follows them. The same quote written twice is one

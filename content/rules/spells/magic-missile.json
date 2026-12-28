@@ -25,20 +25,7 @@
       "minLevel": 1,
       "maxProficiency": 95,
       "difficulty": 5
-    },
-    {
-      "class": "cleric",
-      "minLevel": null,
-      "maxProficiency": 0,
-      "difficulty": 0
-    },
-    {
-      "class": "warrior",
-      "minLevel": null,
-      "maxProficiency": 0,
-      "difficulty": 0
-    }
-  ],
+    }  ],
   "effects": [
     {
       "kind": "damage",

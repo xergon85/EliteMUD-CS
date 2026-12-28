@@ -172,7 +172,7 @@ public sealed class SkillFileTests : IDisposable
                                                        && finding.Path == "id" && finding.Message.Contains("twice"));
         Assert.Contains(rules.SkillFindings, finding => finding.Path == "classRestrictions[0]"
                                                        && finding.Message.Contains("null"));
-        Assert.Contains(rules.SkillFindings, finding => finding.Path == "classRestrictions[17].class"
+        Assert.Contains(rules.SkillFindings, finding => finding.Path == "classRestrictions[9].class"
                                                        && finding.Message.Contains("already restricted at classRestrictions[0]"));
         foreach (var misspelt in new[] { "mechanics.hitFormla", "chnce" })
         {
@@ -326,7 +326,7 @@ public sealed class SkillFileTests : IDisposable
 
         Assert.Throws<ContentConfigurationException>(() => ServerBootstrap.StopOnBrokenRules(rules));
         tree.Skill(318)["mechanics"]!["activationFormula"] = "return (random(1,250) + damage) < skillPercent";
-        tree.Skill(333)["classRestrictions"]![0]!["class"] = "warrior";
+        tree.Skill(333)["classRestrictions"]![0]!["class"] = "ranger";
         tree.WriteTo(content);
         var repaired = ServerBootstrap.BuildRules(content);
         ServerBootstrap.StopOnBrokenRules(repaired);

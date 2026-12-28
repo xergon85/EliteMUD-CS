@@ -591,10 +591,9 @@ game, with `mechanics`. Kick (323), bash (324), unfair fight (363), tail lash (3
   display and gameplay metadata. Missing optional fields retain their current defaults. `waitStateRounds` is how many
   combat rounds, 0 or more, whoever uses a skill with `onHit` waits, player or mob; the other skills don't read it yet.
   `minimumLevel` is for learning the skill, and isn't asked when it is used.
-- `classRestrictions` - Optional list of the classes that can learn the skill; one that isn't listed can't, so a skill no
-  class learns needs no list. `class` is a stable class ID; `minLevel` may be `null`
-  for a class that cannot learn the skill; `maxProficiency` and `difficulty` control the current training checks.
-  Every named class must exist. A class may appear only once per skill.
+- `classRestrictions` - Optional list of the classes that can learn the skill. A class that can't is left out, so a skill
+  no class learns needs no list. `class` is a stable class ID; `minLevel`, `maxProficiency` and `difficulty` control the
+  current training checks. Every named class must exist. A class may appear only once per skill.
 - `mechanics` - Required for active and disabled skills without `onHit`, and an error beside it. Include the formulas
   used by the skill's implementation. Command skills can use `damageFormula`,
   `damageMultiplierFormula` and `hitFormula`. Automatic skills can use

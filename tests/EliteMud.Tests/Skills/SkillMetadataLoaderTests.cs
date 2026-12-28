@@ -105,11 +105,8 @@ public sealed class SkillMetadataLoaderTests
         Assert.Equal(95, warriorRestriction.MaxProficiency);
         Assert.Equal(10, warriorRestriction.Difficulty);
         
-        // Magic Users cannot learn kick
-        Assert.True(kick.ClassRestrictions.ContainsKey("magic-user"));
-        var magicUserRestriction = kick.ClassRestrictions["magic-user"];
-        Assert.Null(magicUserRestriction.MinLevel);
-        Assert.Equal(0, magicUserRestriction.MaxProficiency);
+        // Magic Users cannot learn kick, so they aren't listed
+        Assert.False(kick.ClassRestrictions.ContainsKey("magic-user"));
     }
     
     [Fact]

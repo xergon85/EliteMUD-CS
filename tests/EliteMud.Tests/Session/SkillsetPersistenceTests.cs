@@ -122,7 +122,7 @@ public sealed class SkillsetPersistenceTests : IDisposable
         foreach (var refused in new[] { "999 60", "dodge", "dodge abc", "dodge 75.5", "dodge -10", "dodge 150", "mag 5" })
         {
             await game.Type(freya, $"skillset thor {refused}");
-            Assert.Single(freya.Lines());
+            Assert.Equal(refused == "dodge" ? 2 : 1, freya.Lines().Count); // without a percentage, the two lines of how
             Assert.False(thor.Context.Player.SaveRequested);
             Assert.Equal(75, thor.Context.Player.GetProficiency(new SkillId(318)));
         }
