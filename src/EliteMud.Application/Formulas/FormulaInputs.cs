@@ -1,3 +1,7 @@
+using EliteMud.Application.Combat;
+using EliteMud.Game;
+using EliteMud.Scripting;
+
 namespace EliteMud.Application.Formulas;
 
 // Inputs shared by kinds of formulas. Each record's properties are the formula's variables, in camelCase
@@ -12,9 +16,19 @@ public sealed record SkillCheckInputs(int SkillPercent);
 
 /// <summary>
 /// For the chance of a skill made by its file, whichever skill it is. Level is the attacker's, VictimAC the victim's armor
-/// class without spells and equipment.
+/// class without spells and equipment. VictimAsleep is true for whoever is asleep or worse, such as stunned.
 /// </summary>
-public sealed record SkillChanceInputs(int SkillPercent, int Level, int VictimAC);
+public sealed record SkillChanceInputs(int SkillPercent, int Level, int VictimAC, bool VictimAsleep)
+{
+    /// <summary>The numbers of this skill in this attack.</summary>
+    public static SkillChanceInputs For(SkillId skill, Attack attack) => new(
+        attack.Attacker.GetProficiency(skill), attack.Attacker.Level, attack.Victim.ArmorClass,
+        attack.Victim.Position <= Position.Sleeping);
+
+    /// <param name="at">Where the formula is in the skill's file</param>
+    public static FormulaSlot Slot(SkillMetadata skill, string at, string formula) =>
+        new($"{skill.Name}.{at}", formula, typeof(SkillChanceInputs), FormulaResult.Boolean);
+}
 
 /// <summary>For passive defenses (dodge, parry) deciding whether they trigger.</summary>
 public sealed record DefenseCheckInputs(int Damage, int SkillPercent);

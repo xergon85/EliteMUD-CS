@@ -72,7 +72,7 @@ public sealed class DamageEffect : EffectKind<HostileUse, Damage, DamageResult>
     /// <summary>
     /// By the texts of what the damage belongs to, without a number when it is 0, or else as a spell of that name.
     /// </summary>
-    private static IEnumerable<SkillMessage> Hurt(DamageOutcome outcome, Attack attack, EffectOwner owner) =>
+    internal static IEnumerable<SkillMessage> Hurt(DamageOutcome outcome, Attack attack, EffectOwner owner) =>
         owner.Texts is { } texts
             ? attack.Messages(
                 outcome.VictimDied ? texts.Kill : texts.Hit, outcome.Damage == 0 ? null : outcome.Damage)

@@ -56,7 +56,8 @@ of the world). Melee hits are rolled by `MeleeRoll` (Application/Combat; legacy 
 (to-hit, between players for now, #48) and `Damage` (strength from `StrengthApply`, legacy `str_app` with 18/xx,
 plus damroll, weapon dice and effects, a mob's attack dice, or bare hands 0–2; then the position multiplier in the C
 code's integer math, and at least 1), with every stat the effective one (base + spells + gear, #78). Backstab
-multiplies that; the tick and `kill` go on to `CombatCalculator.DefendAgainstMelee` (dodge, parry; any victim). Then
+multiplies that (the effect `weapon_damage`), after a roll of its own and then `Lands`, the roll of `Hits`; the tick
+and `kill` go on to `CombatCalculator.DefendAgainstMelee` (dodge, parry; any victim). Then
 `CombatDamage`. Messages are `SkillMessage`s (act templates), sent by `SkillMessageSender` from any actor,
 player or mob, in its room.
 

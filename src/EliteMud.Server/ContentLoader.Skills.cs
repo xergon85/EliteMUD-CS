@@ -117,7 +117,7 @@ internal static partial class ContentLoader
             var claim = ReadVersionedIdentity(fields, file.Path, "skill", SkillVersion(fields));
             if (claim.Status is not null)
             {
-                claim = claim with { Command = ReadCommand(fields, file.Path) };
+                claim = claim with { Commands = ReadCommands(fields, file.Path) };
             }
 
             SkillMetadata? skill = null;
@@ -175,7 +175,6 @@ internal static partial class ContentLoader
 
     private static SkillMetadata ReadSkill(JsonFields fields, int id, string name)
     {
-        var aliases = ReadTextList(fields, "aliases");
         var description = fields.Text("description") ?? string.Empty;
         var type = fields.Text("type") ?? string.Empty;
         var category = fields.Text("category") ?? string.Empty;
@@ -187,7 +186,7 @@ internal static partial class ContentLoader
         var use = ReadSkillUse(fields);
         fields.Unknown();
 
-        return new SkillMetadata(new SkillId(id), name, aliases, description, type, category, minimumLevel,
+        return new SkillMetadata(new SkillId(id), name, description, type, category, minimumLevel,
             waitStateRounds, skillgainCooldown, classRestrictions, mechanics)
         {
             Use = use,

@@ -4,7 +4,6 @@
   "slug": "parry",
   "status": "active",
   "name": "parry",
-  "aliases": [],
   "description": "Passively block incoming attacks with your shield, reducing damage taken",
   "type": "Passive",
   "category": "Defensive",

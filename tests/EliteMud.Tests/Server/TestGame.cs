@@ -156,7 +156,7 @@ internal sealed class TestGame : IDisposable
         var stats = new EffectiveStats(rules, random);
         ServiceProvider? provider = null;
         var catalog = GameEffects.Catalog(
-            formulas, stats, () => provider!.GetRequiredService<CombatDamage>(), renewals);
+            formulas, stats, () => provider!.GetRequiredService<CombatDamage>(), renewals, Melee);
         effects(catalog);
         var services = new ServiceCollection()
             .AddFakeLogging()
@@ -167,7 +167,7 @@ internal sealed class TestGame : IDisposable
             .AddSingleton(skills)
             .AddSingleton(spells)
             .AddSingleton(formulas)
-            .AddSingleton(new Application.Skills.SkillRegistry(skills, formulas, catalog))
+            .AddSingleton(new Application.Skills.SkillRegistry(skills, formulas, catalog, Melee))
             .AddSingleton(_ => new SpellRegistry(spells, catalog))
             .AddSingleton(rules)
             .AddSingleton<ExperienceService>()
@@ -207,5 +207,7 @@ internal sealed class TestGame : IDisposable
         configure?.Invoke(services);
         provider = services.BuildServiceProvider();
         return provider;
+
+        MeleeRoll Melee() => provider!.GetRequiredService<MeleeRoll>();
     }
 }

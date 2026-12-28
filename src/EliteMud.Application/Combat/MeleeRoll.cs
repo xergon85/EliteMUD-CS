@@ -65,25 +65,35 @@ public sealed class MeleeRoll
     /// <param name="offHand">The dual-wield attack, which swings the held weapon</param>
     public bool Hits(ICombatant attacker, ICombatant victim, bool offHand = false)
     {
+        Swing(attacker, offHand);
+        return Lands(attacker, victim);
+    }
+
+    /// <summary>The movement a blow costs, hit or miss: a player's, by the weight of their weapon.</summary>
+    /// <param name="offHand">The dual-wield attack, which swings the held weapon</param>
+    public void Swing(ICombatant attacker, bool offHand = false)
+    {
         if (attacker is PlayerState player && Weapon(player, offHand) is { } weapon)
         {
             player.Movement = (short)Math.Max(0, player.Movement - weapon.Definition.Weight / 8);
         }
+    }
 
-        return _calculator.AttackHits(
+    /// <summary>The roll of <see cref="Hits"/> on its own, which costs nothing.</summary>
+    public bool Lands(ICombatant attacker, ICombatant victim) =>
+        _calculator.AttackHits(
             _stats.Thac0(attacker),
             _stats.Read<ToHit>(attacker).Value,
             _stats.Read<ArmorClass>(victim).Value,
             _stats.Read<Dexterity>(victim).Value,
             victimAwake: victim.Position > Position.Sleeping,
             victimOutOfMovement: victim is PlayerState { Movement: < 1 });
-    }
 
     /// <summary>
     /// The damage of a melee hit that lands: strength bonus and damroll, then the wielded weapon's dice and effects
     /// (bless, evil, flame) and, for a mob, its blow's dice too; bare-handed, a mob's blow's dice or a player's 0–2.
-    /// Then more against a victim who isn't on their feet, and at least 1 (legacy MAX(1, dam)). Backstab multiplies
-    /// this; other hits go on to the victim's dodge or parry.
+    /// Then more against a victim who isn't on their feet, and at least 1 (legacy MAX(1, dam)). A dodge or a parry is no
+    /// part of it.
     /// </summary>
     /// <param name="offHand">The dual-wield attack, which swings the held weapon</param>
     /// <param name="blow">The blow a mob gives: its first unless given. A player has none.</param>
@@ -119,8 +129,8 @@ public sealed class MeleeRoll
     }
 
     /// <summary>
-    /// Far above the 500 any hit is capped at in the end, and small enough that the victim's position, a backstab and a
-    /// dodge or parry can work with it without going past an int.
+    /// Far above the 500 any hit is capped at in the end, and small enough that the victim's position and a dodge or
+    /// parry can work with it without going past an int.
     /// </summary>
     private const int MostDamage = 1_000_000;
 
@@ -146,22 +156,10 @@ public sealed class MeleeRoll
     /// The weapon an attack swings (legacy hit(), fight.c:1244): for the dual-wield attack the held item if it's a
     /// weapon, otherwise the wielded one, in one hand or both. Null bare-handed, or when the item isn't a weapon.
     /// </summary>
-    private static ObjectInstance? Weapon(ICombatant attacker, bool offHand)
-    {
-        if (offHand && OffHandWeapon(attacker) is { } held)
-        {
-            return held;
-        }
-
-        var wielded = attacker.Equipment.GetValueOrDefault(EquipmentSlot.Wield)
-                      ?? attacker.Equipment.GetValueOrDefault(EquipmentSlot.BothHands);
-        return wielded != null && IsWeapon(wielded) ? wielded : null;
-    }
+    private static ObjectInstance? Weapon(ICombatant attacker, bool offHand) =>
+        offHand && OffHandWeapon(attacker) is { } held ? held : attacker.WieldedWeapon();
 
     /// <summary>The weapon in the off hand, or null when it is empty or holds something else, such as a torch.</summary>
     public static ObjectInstance? OffHandWeapon(ICombatant attacker) =>
-        attacker.Equipment.GetValueOrDefault(EquipmentSlot.Hold) is { } held && IsWeapon(held) ? held : null;
-
-    /// <summary>Legacy ITEM_WEAPON or ITEM_FIREWEAPON.</summary>
-    private static bool IsWeapon(ObjectInstance item) => item.Definition.Type is "Weapon" or "FireWeapon";
+        attacker.Equipment.GetValueOrDefault(EquipmentSlot.Hold) is { } held && held.IsWeapon() ? held : null;
 }

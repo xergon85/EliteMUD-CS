@@ -29,7 +29,7 @@ public sealed class TriggerOrBlow(
         var own = attack.Attacker.Triggers;
         foreach (var trigger in own)
         {
-            if (Usable(attack.Attacker, trigger.Skill) is { } skill && Succeeds(trigger, attack))
+            if (Usable(attack, trigger.Skill) is { } skill && Succeeds(trigger, attack))
             {
                 return skill;
             }
@@ -38,7 +38,7 @@ public sealed class TriggerOrBlow(
         foreach (var trigger in skills.Triggers)
         {
             // Their own number replaces the skill's chance, also when its roll has just failed
-            if (Usable(attack.Attacker, trigger.Skill) is { } skill
+            if (Usable(attack, trigger.Skill) is { } skill
                 && own.All(replaced => replaced.Skill != trigger.Skill)
                 && Succeeds(trigger, attack))
             {
@@ -53,11 +53,12 @@ public sealed class TriggerOrBlow(
     /// The skill, or null when it can't trigger right now: nobody is told why. Whether they know it is asked here, since
     /// a skill may let anyone try, as bash does.
     /// </summary>
-    private IAttackSkill? Usable(ICombatant attacker, SkillId id) =>
+    private IAttackSkill? Usable(Attack attack, SkillId id) =>
         skills.ForAttack(id) is { } skill
-        && attacker.GetProficiency(id) > 0
-        && (skill.WaitRounds <= 0 || attacker.CanAct())
-        && skill.WhyNot(attacker) is null
+        && attack.Attacker.GetProficiency(id) > 0
+        && (skill.WaitRounds <= 0 || attack.Attacker.CanAct())
+        && skill.WhyNot(attack.Attacker) is null
+        && skill.WhyNotOn(attack.Victim) is null
             ? skill
             : null;
 
@@ -71,18 +72,14 @@ public sealed class TriggerOrBlow(
     /// <summary>A formula that fails is the builder's to fix, so it is logged, and counts as a roll that failed.</summary>
     private bool Succeeds(TriggerChance.Formula chance, SkillId skill, Attack attack)
     {
-        var attacker = attack.Attacker;
         try
         {
-            return formulas.EvaluateBool(
-                chance.Text,
-                new SkillChanceInputs(attacker.GetProficiency(skill), attacker.Level, attack.Victim.ArmorClass),
-                chance.Name);
+            return formulas.EvaluateBool(chance.Text, SkillChanceInputs.For(skill, attack), chance.Name);
         }
         catch (FormulaEvaluationException error)
         {
             log.LogError(error, "{Attacker} didn't trigger skill {Id}, which stopped at a broken formula, {Formula}",
-                attacker.Name, skill.Value, chance.Name);
+                attack.Attacker.Name, skill.Value, chance.Name);
             return false;
         }
     }

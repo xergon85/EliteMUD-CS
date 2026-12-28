@@ -36,8 +36,11 @@ public static class DamageTypeBinder
             return type;
         }
 
-        findings.Add(new ContentFinding(ContentSeverity.Error, UnknownDamageType, location,
-            $"'{name}' is not a damage type{ClosestName.Suggestion(name, DamageType.All.Select(known => known.Name))}"));
+        findings.Add(new ContentFinding(ContentSeverity.Error, UnknownDamageType, location, $"'{name}' {WhyUnknown(name)}"));
         return DamageType.Hit;
     }
+
+    /// <summary>What is wrong with a name no damage type has, after the name itself, with the one it was probably meant to be.</summary>
+    public static string WhyUnknown(string name) =>
+        $"is not a damage type{ClosestName.Suggestion(name, DamageType.All.Select(known => known.Name))}";
 }

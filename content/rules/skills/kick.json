@@ -4,7 +4,6 @@
   "slug": "kick",
   "status": "active",
   "name": "kick",
-  "aliases": [],
   "description": "A powerful kick attack that can start or continue combat",
   "type": "Active",
   "category": "Combat",
@@ -70,7 +69,12 @@
   "command": "kick",
   "targetType": "SingleEnemy",
   "minimumPosition": "Fighting",
-  "chance": "return ((10 - div(victimAC, 10)) * 2) + random(1,101) <= skillPercent",
+  "checks": [
+    {
+      "kind": "skill_roll",
+      "chance": "return ((10 - div(victimAC, 10)) * 2) + random(1,101) <= skillPercent"
+    }
+  ],
   "onHit": [
     {
       "kind": "damage",

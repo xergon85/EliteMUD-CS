@@ -39,27 +39,27 @@ public sealed class ActMessenger
         switch (message.Target)
         {
             case SkillMessageTarget.Actor:
-                ToChar(actor, message.Template, message.Victim, textArg: message.Text);
+                ToChar(actor, message.Template, message.Victim, message.Object, message.Text);
                 break;
 
             // Only a player victim has anyone to read it
             case SkillMessageTarget.Victim when message.Victim is ICombatant victim:
-                ToVict(actor, message.Template, victim, textArg: message.Text);
+                ToVict(actor, message.Template, victim, message.Object, message.Text);
                 break;
 
             case SkillMessageTarget.Room:
                 ShowEach(_world.Population.PlayersIn(roomId),
-                    message.Template, actor, message.Victim, obj: null, message.Text);
+                    message.Template, actor, message.Victim, message.Object, message.Text);
                 break;
 
             case SkillMessageTarget.Others:
                 ShowEach(AllBut(actor, message.Victim, roomId),
-                    message.Template, actor, message.Victim, obj: null, message.Text);
+                    message.Template, actor, message.Victim, message.Object, message.Text);
                 break;
 
             case SkillMessageTarget.NextDoor:
                 ShowEach(NextDoorTo(roomId).Where(viewer => viewer != message.Victim),
-                    message.Template, actor, message.Victim, obj: null, message.Text);
+                    message.Template, actor, message.Victim, message.Object, message.Text);
                 break;
         }
     }

@@ -27,6 +27,15 @@ public interface IAttackSkill
     /// </summary>
     string? WhyNot(ICombatant attacker);
 
+    /// <summary>The part of <see cref="WhyNot"/> that is their position; null when that will do.</summary>
+    string? WhyNotInPosition(ICombatant attacker) => null;
+
+    /// <summary>Why it can't be used on this victim right now, or null if it can. Nothing happens by asking.</summary>
+    string? WhyNotOn(ICombatant victim) => null;
+
+    /// <summary>What whoever types it at themselves is told; null for what the attack rules say.</summary>
+    string? OnYourself => null;
+
     /// <summary>Uses it, with its own messages, damage and waits.</summary>
     SkillResult Use(Attack attack);
 }

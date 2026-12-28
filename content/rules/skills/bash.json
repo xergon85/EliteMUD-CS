@@ -4,9 +4,6 @@
   "slug": "bash",
   "status": "active",
   "name": "bash",
-  "aliases": [
-    "b"
-  ],
   "description": "A shield attack that knocks your opponent down",
   "type": "Active",
   "category": "Combat",
@@ -53,7 +50,12 @@
       "message": "You need to have a shield, to bash something."
     }
   ],
-  "chance": "return random(1,101) <= skillPercent",
+  "checks": [
+    {
+      "kind": "skill_roll",
+      "chance": "return random(1,101) <= skillPercent"
+    }
+  ],
   "onHit": [
     {
       "kind": "damage",

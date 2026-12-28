@@ -4,7 +4,6 @@
   "slug": "third-attack",
   "status": "active",
   "name": "third attack",
-  "aliases": [],
   "description": "Passively attack three times per round during combat",
   "type": "Passive",
   "category": "Multi-Attack",

@@ -324,6 +324,102 @@ public sealed class ContentSkillTests() : MobFight(RoomFlags.PkOk, waysOut: true
         Assert.Equal((Position.Sitting, 2), (thor.Context.Player.Position, thor.Context.Player.WaitState));
     }
 
+    // ===== Checks, asked in order (docs/intents/65-backstab-from-a-file.md) =====
+
+    /// <summary>
+    /// A file alone gives stomp a second check. It has three effects on a hit, and when a check fails none of them is done.
+    /// Armor isn't asked about after a roll that failed.
+    /// </summary>
+    [Theory]
+    [InlineData(1, 20, true, 1)]
+    [InlineData(1, 1, false, 1)]
+    [InlineData(101, 20, false, 0)]
+    public async Task ChecksAreAskedInOrder_AndAfterOneThatFails_NoEffectIsDone(
+        int roll, int armorRoll, bool hits, int armorRolls)
+    {
+        var stomp = StompSkill();
+        Write(stomp, "checks",
+            """[{"kind": "skill_roll", "chance": "return random(1,101) <= skillPercent"}, {"kind": "armor_roll"}]""");
+        Write(stomp, "onHit", """
+            [
+              {"kind": "damage", "amount": 7}, {"kind": "wait", "rounds": 1},
+              {"kind": "fall", "who": "self", "to": "Sitting"}
+            ]
+            """);
+        var game = Game(With(stomp));
+        var orc = Orc(Bite);
+        var thor = Knowing(game, Stomp);
+        Dice100.Then(1, 101, roll).Then(1, 20, armorRoll);
+
+        await game.Type(thor, "stomp orc");
+
+        Assert.Equal([hits ? "You stomp on an orc! [7]" : "You stomp beside an orc."], thor.Lines());
+        Assert.Equal(hits ? (993, 1) : (1000, 0), (orc.HitPoints, orc.WaitState));
+        Assert.Equal(hits ? Position.Sitting : Position.Fighting, thor.Context.Player.Position);
+        Assert.Equal(armorRolls, Dice100.Rolls(1, 20));
+        Assert.Same(thor.Context.Player, orc.Fighting);
+    }
+
+    /// <summary>What it takes of the victim is asked before a trigger too, so the guard still gives its blow.</summary>
+    [Fact]
+    public async Task ATriggerThatTakesAVictimInNoFight_LeavesTheBlow()
+    {
+        var stomp = StompSkill();
+        Write(stomp, "requires", """[{"victim": "notFighting", "message": "Too alert!"}]""");
+        var game = Game(With(stomp));
+        var runa = Runa(game, Guard(new Trigger(Stomp, 100)));
+
+        await Round(game);
+
+        Assert.Contains("bites you", Assert.Single(runa.Lines()));
+        Assert.Equal(0, Dice100.Rolls(1, 100));
+    }
+
+    /// <summary>What a skill takes of the wielded weapon is asked of one for both hands too, and the texts name it.</summary>
+    [Theory]
+    [InlineData("stab", "You stomp on an orc with a thing! [7]", 993)]
+    [InlineData("slash", "Not with that!", 1000)]
+    public async Task AWeaponForBothHands_IsAWieldedWeapon(string damageType, string told, int hitPoints)
+    {
+        var stomp = StompSkill();
+        Write(stomp, "requires", """[{"wielding": "stab", "message": "Not with that!"}]""");
+        Write(stomp, "messages/0/hit/attacker", "\"You stomp on $N with $p!\"");
+        var game = Game(With(stomp));
+        var orc = Orc(Bite);
+        var thor = Knowing(game, Stomp);
+        thor.Context.Player.Equip(
+            Item("Weapon", new ObjectDetails { Weapon = new ObjectWeapon(1, 4, DamageType.Find(damageType)!, 0) }),
+            EquipmentSlot.BothHands);
+
+        await game.Type(thor, "stomp orc");
+
+        Assert.Equal(told, thor.Lines()[0]);
+        Assert.Equal(hitPoints, orc.HitPoints);
+    }
+
+    /// <summary>The swing of a heavy dagger takes 10 movement, unless a formula fails: then the use costs nothing.</summary>
+    [Theory]
+    [InlineData("return 1", 90, 3)]
+    [InlineData("if level > 5 then return 1/0 end return 1", 100, 0)]
+    public async Task ABackstabWhoseFormulaFails_CostsNoMovementEither(string times, int movement, int wait)
+    {
+        var skills = SkillTree.Shipped();
+        skills.Skill(315)["onHit"]![0]!["times"] = times;
+        var game = Game(skills);
+        var orc = Orc(Bite);
+        var thor = Knowing(game, new SkillId(315));
+        var player = thor.Context.Player;
+        player.Movement = 100;
+        var dagger = Item("Weapon", new ObjectDetails { Weapon = new ObjectWeapon(1, 4, DamageType.Stab, 0) });
+        player.Equip(new ObjectInstance(2, dagger.Definition with { Weight = 80 }), EquipmentSlot.Wield);
+
+        await game.Type(thor, "backstab orc");
+
+        Assert.Equal((movement, wait), (player.Movement, player.WaitState));
+        Assert.Equal(wait == 0, orc.HitPoints == 1000);
+        Assert.Equal(wait == 0, orc.Fighting is null);
+    }
+
     // ===== 17. A formula that fails =====
 
     /// <summary>The wait's formula, which comes after the damage: that isn't done either.</summary>
@@ -362,11 +458,34 @@ public sealed class ContentSkillTests() : MobFight(RoomFlags.PkOk, waysOut: true
     [InlineData("messages/0/miss/victim", "\"\"", "messages[0].miss.victim", "is blank")]
     [InlineData("messages/0/kill/attacker", """["One.", " "]""", "messages[0].kill.attacker[1]", "is blank")]
     [InlineData("messages/0/hit", null, "messages[0].hit", "is missing")]
-    [InlineData("messages/0/miss", null, "messages[0].miss", "is missing; a skill with a chance can miss")]
+    [InlineData("messages/0/miss", null, "messages[0].miss", "is missing; a skill with checks can miss")]
     [InlineData("messages", "[]", "messages", "is an empty list")]
     [InlineData("messages", null, "messages", "needs messages")]
-    [InlineData("chance", null, "chance", "a skill that can be typed needs a chance")]
-    [InlineData("chance", "\" \"", "chance", "is blank")]
+    [InlineData("checks", null, "checks", "a skill that can be typed needs a check whose kind is skill_roll")]
+    [InlineData("checks", """[{"kind": "armor_roll"}]""", "checks",
+        "a skill that can be typed needs a check whose kind is skill_roll")]
+    [InlineData("checks", "\"skill_roll\"", "checks", "a list of checks")]
+    [InlineData("checks", """[{"kind": "luck"}]""", "checks[0].kind", "is 'luck'; it takes skill_roll or armor_roll")]
+    [InlineData("checks", """[{"kind": "roll", "chance": "return true"}]""", "checks[0].kind",
+        "is 'roll'; it takes skill_roll or armor_roll")]
+    [InlineData("checks", """[{"kind": "armor"}]""", "checks[0].kind", "is 'armor'; it takes skill_roll or armor_roll")]
+    [InlineData("checks", """[{"chance": "return true"}]""", "checks[0].kind", "a check needs a kind")]
+    [InlineData("checks", """[{"kind": "skill_roll"}]""", "checks[0].chance", "a skill_roll needs a chance")]
+    [InlineData("checks/0/chance", "\" \"", "checks[0].chance", "a skill_roll needs a chance")]
+    [InlineData("checks",
+        """[{"kind": "skill_roll", "chance": "return true"}, {"kind": "armor_roll", "chance": "return true"}]""",
+        "checks[1].chance", "isn't a field")]
+    [InlineData("chance", "\"return true\"", "chance", "belongs in checks")]
+    [InlineData("requires", """[{"wielding": "stba", "message": "No."}]""", "requires[0].wielding", "did you mean 'stab'?")]
+    [InlineData("requires", """[{"victim": "asleep", "message": "No."}]""", "requires[0].victim", "it takes notFighting")]
+    [InlineData("requires", """[{"message": "No."}]""", "requires[0]", "requires nothing")]
+    [InlineData("requires", """[{"wearing": "Shield", "victim": "notFighting", "message": "No."}]""",
+        "requires[0]", "each has an entry of its own")]
+    [InlineData("messages/0/hit/attacker", "\"You hit $N with $p!\"", "messages[0].hit.attacker", "names the wielded weapon, $p")]
+    [InlineData("onYourself", "\" \"", "onYourself", "is blank")]
+    [InlineData("command", "[]", "command", "is an empty list")]
+    [InlineData("command", """["stomp", "bash"]""", "command[1]", "is a command already")]
+    [InlineData("command", """["stomp", "STOMP"]""", "command[1]", "is in the list already")]
     [InlineData("trigger", """{"when": "death", "chance": "return true"}""", "trigger.when", "is 'death'; it takes attack")]
     [InlineData("trigger", """{"chance": "return true"}""", "trigger.when", "needs when")]
     [InlineData("trigger", """{"when": "attack"}""", "trigger.chance", "a trigger needs a chance")]
@@ -378,6 +497,7 @@ public sealed class ContentSkillTests() : MobFight(RoomFlags.PkOk, waysOut: true
     [InlineData("command", "\"two words\"", "command", "it takes one word")]
     [InlineData("mechanics", "{}", "mechanics", "keep one")]
     [InlineData("chnce", "\"return true\"", "chnce", "isn't a field")]
+    [InlineData("aliases", """["st"]""", "aliases", "isn't a field")]
     public void AMistake_IsAnErrorAtItsPlace(string field, string? written, string path, string why)
     {
         var stomp = StompSkill();
@@ -414,7 +534,7 @@ public sealed class ContentSkillTests() : MobFight(RoomFlags.PkOk, waysOut: true
 
         Assert.Contains($"{StompFile}, command (", output.ToString());
         Assert.Contains("rules/skills/kick.json, command (", output.ToString());
-        Assert.Empty(rules.SkillRegistry.Commands);
+        Assert.Equal(["backstab"], rules.SkillRegistry.Commands.Select(skill => skill.Name));
         Assert.Equal(
             [
                 ("rules/skills/kick.json", "command", $"is 'kick', which {StompFile} has too"),
@@ -422,6 +542,27 @@ public sealed class ContentSkillTests() : MobFight(RoomFlags.PkOk, waysOut: true
             ],
             rules.SkillFindings.Select(finding => (finding.File, finding.Path, finding.Message)).Order());
         Assert.False(rules.SkillRegistry.IsAvailable(Kick));
+        Assert.False(rules.SkillRegistry.IsAvailable(Stomp));
+    }
+
+    /// <summary>The second word of both, and each keeps none of its words.</summary>
+    [Fact]
+    public void TwoSkillsWithOneWord_AreBothLeftOut_AlsoWhenItIsTheirSecond()
+    {
+        var stomp = StompSkill();
+        Write(stomp, "command", """["stomp", "BS"]""");
+        using var content = new SkillContent();
+
+        var rules = ServerBootstrap.BuildRules(content.Folder(With(stomp), zones: false));
+
+        Assert.Equal(
+            [
+                ("rules/skills/backstab.json", "command[1]", $"is 'bs', which {StompFile} has too"),
+                (StompFile, "command[1]", "is 'bs', which rules/skills/backstab.json has too")
+            ],
+            rules.SkillFindings.Select(finding => (finding.File, finding.Path, finding.Message)).Order());
+        Assert.Equal(["kick"], rules.SkillRegistry.Commands.Select(skill => skill.Name));
+        Assert.False(rules.SkillRegistry.IsAvailable(new SkillId(315)));
         Assert.False(rules.SkillRegistry.IsAvailable(Stomp));
     }
 
@@ -459,7 +600,7 @@ public sealed class ContentSkillTests() : MobFight(RoomFlags.PkOk, waysOut: true
     public void AChanceThatReadsWhatIsntThere_StopsTheServer()
     {
         var stomp = StompSkill();
-        stomp["chance"] = "return skillPrecent > 5";
+        Write(stomp, "checks/0/chance", "\"return skillPrecent > 5\"");
         using var content = new SkillContent();
         var root = content.Folder(With(stomp), zones: false);
 
@@ -470,7 +611,7 @@ public sealed class ContentSkillTests() : MobFight(RoomFlags.PkOk, waysOut: true
 
         foreach (var told in new[] { stopped.Message, output.ToString() })
         {
-            Assert.Contains($"{StompFile}, chance (skill 990 'stomp')", told);
+            Assert.Contains($"{StompFile}, checks[0].chance (skill 990 'stomp')", told);
             Assert.Contains("skillPrecent", told);
         }
     }
@@ -486,7 +627,7 @@ public sealed class ContentSkillTests() : MobFight(RoomFlags.PkOk, waysOut: true
         stomp["status"] = status;
         if (status == "planned")
         {
-            foreach (var field in new[] { "targetType", "minimumPosition", "chance", "onHit", "messages" })
+            foreach (var field in new[] { "targetType", "minimumPosition", "checks", "onHit", "messages" })
             {
                 stomp.Remove(field);
             }
@@ -535,7 +676,7 @@ public sealed class ContentSkillTests() : MobFight(RoomFlags.PkOk, waysOut: true
           "version": 1, "id": 990, "slug": "stomp", "name": "stomp", "status": "active", "command": "stomp",
           "targetType": "SingleEnemy",
           "minimumPosition": "Fighting",
-          "chance": "return random(1,101) <= skillPercent",
+          "checks": [ { "kind": "skill_roll", "chance": "return random(1,101) <= skillPercent" } ],
           "onHit": [
             { "kind": "damage", "amount": 7, "fallsTo": "Stunned" },
             { "kind": "wait", "rounds": 1 }

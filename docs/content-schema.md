@@ -324,7 +324,8 @@ For `hold`, an object of type `Light` with the `Take` wear flag uses the light s
 
 ### A weapon's damage type (`details.weapon.damageType`)
 What kind of blow the weapon gives, by name (upper and lower case are the same). It chooses the word everyone reads,
-the texts of a blow that kills or misses, and whether the weapon can be used for a backstab. The types and their texts are
+and the texts of a blow that kills or misses. A skill's file can require one (`wielding`, see
+[A skill made by its file](#a-skill-made-by-its-file)), as backstab's requires `stab`. The types and their texts are
 in `src/EliteMud.Game/DamageType.cs`; one added there can be used here at once.
 
 | Name | Reads | Legacy's number |
@@ -335,7 +336,7 @@ in `src/EliteMud.Game/DamageType.cs`; one added there can be used here at once.
 | `crush` | crush | 4, 5, 6 |
 | `pound` | pound | 7 |
 | `blast` | blast | 8, 9, 10 |
-| `stab` | pierce | 11; the only one that can backstab. A mob's `resists` calls it `WeaponPierce` |
+| `stab` | pierce | 11; the one a backstab takes. A mob's `resists` calls it `WeaponPierce` |
 | `pierce` | pierce | 12; a mob's `resists` calls it `WeaponNoBsPierce` |
 | `claw`, `bite`, `sting` | the same | none; for mobs' own `attacks` |
 
@@ -542,7 +543,6 @@ changing that ID or the definition's meaning.
   "slug": "kick",
   "name": "kick",
   "status": "active",
-  "aliases": [],
   "description": "A powerful kick attack that can start or continue combat",
   "type": "Active",
   "category": "Combat",
@@ -556,7 +556,9 @@ changing that ID or the definition's meaning.
   "command": "kick",
   "targetType": "SingleEnemy",
   "minimumPosition": "Fighting",
-  "chance": "return ((10 - div(victimAC, 10)) * 2) + random(1,101) <= skillPercent",
+  "checks": [
+    { "kind": "skill_roll", "chance": "return ((10 - div(victimAC, 10)) * 2) + random(1,101) <= skillPercent" }
+  ],
   "onHit": [
     { "kind": "damage", "amount": "return math.max(1, level / 2)" }
   ],
@@ -583,7 +585,8 @@ changing that ID or the definition's meaning.
 ```
 
 (The real file has a second set of `messages`.) A skill is either made by its file, with `onHit`, or has a class in the
-game, with `mechanics`. Kick (323), bash (324), unfair fight (363), tail lash (377) and pounce (385) are made by their files.
+game, with `mechanics`. Backstab (315), kick (323), bash (324), unfair fight (363), tail lash (377) and pounce (385) are made
+by their files.
 
 ### Fields
 
@@ -591,9 +594,8 @@ game, with `mechanics`. Kick (323), bash (324), unfair fight (363), tail lash (3
 - `id` - Required integer skill ID. IDs below 1 are warned and left out. A handler uses its existing `SkillId`.
   A file with `onHit` needs no handler, so a new attack skill is a file with a number of its own. A file with
   `mechanics` needs a class with its number.
-- `name` - Required nonblank canonical name. `aliases` is an optional list of alternate names. Names and aliases are
-  looked up without regard to case; names take precedence over aliases, and an alias of two skills is the lowest ID's.
-  Two skills can't share a name (see Ability identities).
+- `name` - Required nonblank canonical name, looked up without regard to case. Two skills can't share a name (see
+  Ability identities). What a skill can be typed as is its `command`.
 - `description`, `type`, `category`, `minimumLevel`, `waitStateRounds` and `skillgainCooldown` - The existing optional
   display and gameplay metadata. Missing optional fields retain their current defaults. `waitStateRounds` is how many
   combat rounds, 0 or more, whoever uses a skill with `onHit` waits, player or mob; the other skills don't read it yet.
@@ -615,10 +617,13 @@ game, with `mechanics`. Kick (323), bash (324), unfair fight (363), tail lash (3
 A file with `onHit` says what the skill does ([kick and bash from files](intents/60-kick-and-bash-from-files.md)).
 These fields go with it, and are errors without it:
 
-- `command` - Optional. The word that uses the skill when typed, of the letters a to z. It takes the opponent's name, or
-  nobody's in a fight: `kick orc`. A word that one of the game's commands has is an error. If two skills ask for the same
-  word, both are left out. A file that is left out for another mistake asks for nothing. Without `command` the
-  skill is only a trigger, or used by a command of the game, as `bash` is.
+- `command` - Optional. The word that uses the skill when typed, of the letters a to z, or a list of such words. The first is
+  the one in "Backstab who?". It takes the opponent's name, or nobody's in a fight: `kick orc`. A word that one of the
+  game's commands has is an error. If two skills ask for the same word, whichever of their words it is, both are left out. A
+  file that is left out for another mistake asks for nothing. Without `command` the skill is only a trigger, or used by a
+  command of the game, as `bash` is. A skill with `command` needs a `skill_roll` in `checks`.
+- `onYourself` - Optional. What whoever types the skill at themselves is told. Without it that is "Aren't we funny
+  today...".
 - `trigger` - Optional. The skill happens by itself, instead of a blow, for any player or mob that knows it
   ([skills that trigger by themselves](intents/61-skills-that-trigger-by-themselves.md)). It is
   `{ "when": "attack", "chance": "return random(1,1000) < skillPercent" }`. `when` is the moment, and `attack` is the only
@@ -628,33 +633,71 @@ These fields go with it, and are errors without it:
   skill is tried, or the blow comes.
 - `targetType` - Required: `SingleEnemy`.
 - `minimumPosition` - Required: `Fighting` or `Standing`. Whoever is lower is told what every command tells them.
-- `requires` - Optional list of `{ "wearing", "message" }`: a place something must be worn, such as `Shield`, and what
-  whoever has nothing there is told.
-- `chance` - Formula of `SkillChanceInputs`, true if the skill hits. Required with `command`. Without it the skill always
-  hits, which is for one whose `trigger` has had its roll. Whoever doesn't know the skill can try, and always misses.
-  `victimAC` is the victim's armor class without spells and equipment.
+- `requires` - Optional list of what it takes to use the skill, asked in order. When something is missing, whoever uses it is
+  told its `message`, and nothing happens: no fight, and no wait. Each entry has a `message` and one of these:
+
+  | Field | What it takes |
+  |---|---|
+  | `wearing` | something worn there, such as `Shield` or `Wield` |
+  | `wielding` | a wielded weapon with this damage type, in one hand or both, by the type's name (see [A weapon's damage type](#a-weapons-damage-type-detailsweapondamagetype)) |
+  | `victim` | `notFighting`: the victim is in no fight |
+
+  What it takes of the user comes before the rules for who may be attacked, and what it takes of the victim after them. A
+  trigger asks all of it too, and without it there is an ordinary blow.
+- `checks` - Optional list of what decides whether the skill hits. They are asked in order, and the first that fails makes it a
+  miss: the fight starts, and it costs the wait. Those after it aren't asked. Without `checks` the skill always hits, which is
+  for one whose `trigger` has had its roll.
+
+  | Kind | What it asks | Fields |
+  |---|---|---|
+  | `skill_roll` | the roll of the user's skill | `chance`: a formula of `SkillChanceInputs`, true if it passes |
+  | `armor_roll` | whether the blow gets through the victim's armor, as any other blow has to. Someone asleep is always hit. A player's swing takes movement by the weapon's weight | none |
+
+  The checks alone say whether it hits: whoever doesn't know the skill can try, with a `skillPercent` of 0. `victimAC` is the
+  victim's armor class without spells and equipment. `victimAsleep` is true for whoever is asleep or worse, such as stunned.
+  The user can get better at the skill when it hits, and also when it is `armor_roll` that fails after a `skill_roll` that passed.
 - `onHit` - Required list of one or more effects, done in order. A hit always starts the fight first, whatever the effects
   are. An effect on a victim who has died or left by then isn't applied; one on the attacker is. They are
-  described with the spells' (see [Spells](#spells)): `damage`, which spells use too, and `fall` and `wait`, which only
-  skills can have.
+  described with the spells' (see [Spells](#spells)): `damage`, which spells use too, and `fall`, `wait` and
+  `weapon_damage`, which only skills can have.
 - `onMiss` - Optional list of effects. A miss is always an attack for 0 damage first, which starts the fight.
-  A victim may flee from that by wimpy, and then, as for a hit, only the effects on the attacker are applied. Without a
-  `chance` nothing misses, so it is never used.
+  A victim may flee from that by wimpy, and then, as for a hit, only the effects on the attacker are applied. Without
+  `checks` nothing misses, so it is never used.
 - `messages` - Required list of one or more sets of texts; one is drawn for each use. A set has `hit`, which is required,
-  `miss`, which is required when the skill has a `chance`, and `kill`, which may be left out: a kill is then told as a hit.
+  `miss`, which is required when the skill has `checks`, and `kill`, which may be left out: a kill is then told as a hit.
   Each has `attacker`, `victim` and `room`: a line, or a list of lines. They are act() templates (`$n` the attacker,
-  `$N` the victim). The damage is added after the attacker's and the victim's last line, as in `[5]`, unless it is 0.
+  `$N` the victim, `$p` the wielded weapon). `$p` is an error in a skill that doesn't require a wielded weapon. The damage is added after the attacker's and the victim's last line, as in `[5]`, unless it is 0.
 
 Bash wears a shield, knocks its victim down for a round, and falls itself on a miss:
 
 ```json
 "requires": [ { "wearing": "Shield", "message": "You need to have a shield, to bash something." } ],
-"chance": "return random(1,101) <= skillPercent",
+"checks": [ { "kind": "skill_roll", "chance": "return random(1,101) <= skillPercent" } ],
 "onHit": [
   { "kind": "damage", "amount": "return 10", "fallsTo": "Sitting" },
   { "kind": "wait", "rounds": 1 }
 ],
 "onMiss": [ { "kind": "fall", "who": "self", "to": "Sitting" } ]
+```
+
+Backstab takes a stabbing weapon and a victim in no fight. Its own roll comes first, and then the blow has to get through the
+armor ([backstab from a file](intents/65-backstab-from-a-file.md)):
+
+```json
+"command": ["backstab", "bs"],
+"onYourself": "How can you sneak up on yourself?",
+"requires": [
+  { "wearing": "Wield", "message": "You need to wield a weapon to make it a success." },
+  { "wielding": "stab", "message": "Only piercing weapons can be used for backstabbing." },
+  { "victim": "notFighting", "message": "You can't backstab a fighting person, too alert!" }
+],
+"checks": [
+  { "kind": "skill_roll", "chance": "return victimAsleep or random(1,101) <= skillPercent" },
+  { "kind": "armor_roll" }
+],
+"onHit": [
+  { "kind": "weapon_damage", "times": "return math.min(div(level, 10) + 1, 5)" }
+]
 ```
 
 Tail lash can't be typed. It happens by itself, always hits when it does, and stuns:
@@ -668,15 +711,15 @@ Tail lash can't be typed. It happens by itself, always hits when it does, and st
 ]
 ```
 
-Every formula is worked out before anything happens. If one fails, nobody is hurt, falls or waits, and the error is logged
+Every formula is worked out before anything happens. If one fails, nobody is hurt, falls, waits or loses movement, and the error is logged
 with the skill and who used it.
 
 ### Moving from `skills/skills.json`
 
 Move each existing entry to its own file under `content/rules/skills/`. Add integer
 `"version": 1`, a stable slug and an explicit status to each entry;
-remove the old bundle's envelope and its description. Keep the entry's ID, names, aliases, mechanics, class
-restrictions, formulas and values. The retired `content/skills/skills.json` is reported once as an error and is never
+remove the old bundle's envelope and its description. Keep the entry's ID, name, mechanics, class
+restrictions, formulas and values, and leave out its `aliases`. The retired `content/skills/skills.json` is reported once as an error and is never
 read, even when it is alongside the new files. It cannot supply or restore a missing or invalid skill.
 
 A missing or empty `rules/skills/` tree warns that there are no skill definitions; warnings alone pass `--validate`.
@@ -697,7 +740,7 @@ Error  Malformed skill      rules/skills/defences/roll.json, mechanics.activaton
 |---|---|---|
 | `Old skill file` | error | `skills/skills.json` exists. It is not read; move each entry under `rules/skills/`. |
 | `Malformed skill file` | error | The file can't be read, isn't JSON, isn't an object, or discovery found a link or inaccessible entry. That file is left out. |
-| `Malformed skill` | error | Missing or unsupported version, missing/invalid ID or name, unknown or repeated fields, wrong JSON types, repeated class restrictions, null collection items, or invalid text. Also both `mechanics` and `onHit` or neither, an effect that doesn't bind, a missing text, a `command` without a `chance`, a mistake in `trigger`, or a `command` that is taken. The skill is left out. |
+| `Malformed skill` | error | Missing or unsupported version, missing/invalid ID or name, unknown or repeated fields, wrong JSON types, repeated class restrictions, null collection items, or invalid text. Also both `mechanics` and `onHit` or neither, an effect that doesn't bind, a missing text, a `command` without a `skill_roll` in `checks`, a `chance` outside `checks`, an unknown kind of check, a mistake in `requires` or `trigger`, `$p` without a required weapon, or a `command` that is taken. The skill is left out. |
 | `Abilities clash` | error | The file shares an ID, slug or name with another skill or a spell. Stops the server; see Ability identities. |
 | `Skill left out` | warning | The ID is below 1, or the tree is missing or empty. |
 
@@ -775,6 +818,7 @@ error at its path.
   | `damage` | takes hit points away from an enemy who doesn't resist it (legacy `mag_damage`, magic.c:125) | `amount`: a number of `LevelInputs`, at least 0, the damage before the save; a formula may use `random`. `save` (optional, `"none"`): the key of the saving throw that halves it. `resistedBy` (optional, `"none"`): `"magic"` lets magic resistance stop it. `fallsTo` (optional, `"none"`): the position it knocks the victim down to, `Stunned`, `Sleeping`, `Resting` or `Sitting`. |
   | `fall` | puts someone on the ground; whoever is stunned or worse stays as they are. Only for skills: in a spell it is an error at `kind`, and the spell is left out | `who`: `self`, the attacker, or `victim`. `to`: a position as in `fallsTo`. Both are required. A victim who is hurt by what knocks them down takes `fallsTo` instead, so that they fall before they try to flee. |
   | `wait` | makes the victim wait, and lose as many passes of the combat round. Only for skills, as `fall`: only someone in a fight loses passes, and a skill's hit has started one | `rounds`: a number of `LevelInputs`, at least 0; a formula may use `random`. |
+  | `weapon_damage` | hurts an enemy as a blow with the attacker's weapon does, times a number: strength, damroll, the weapon's dice and effects, and more for a victim who lay down before the fight started. No save, dodge or parry. Only for skills, as `fall` | `times`: a number of `LevelInputs`, at least 0, made whole before the damage is multiplied; a formula may use `random`. |
   | `apply_affect` | gives the target bonuses to stats for a time, as one affect of the spell with one timer (legacy `mag_affects`, magic.c:526); a recast while it is on renews its time | `duration`: a number of `LevelInputs`, at least 0, the game hours it lasts; it may use `random`, rolled once per cast. `modifiers`: a list of one or more `{ "stat", "modifier" }`, each a stat effects can change, by its key (as an item's bonuses), and a number of `LevelInputs` without `random`; each stat once per effect. `renewal` (optional, `"average"`): how a recast renews the time left. `messages` (optional): `recipient`, `room` and `wearOff` text. |
 
   **Damage.** Burning hands (5), lightning bolt (30), magic missile (32), mind jab (79) and gravity focus (90) are
@@ -971,14 +1015,14 @@ told at its file and field, as a spell finding is: `rules/spells/magic-missile.j
 'magic missile')`.
 
 ### Formulas
-- Formulas are Lua and must `return` a value: a number, or true/false for checks (e.g. a skill's `chance`).
+- Formulas are Lua and must `return` a value: a number, or true/false for a `chance`.
 - **Variables:** each formula slot gets a fixed set of variables, in camelCase, from its input record
   (`src/EliteMud.Application/Formulas/FormulaInputs.cs`, or a record nested in the skill/spell class):
 
   | Inputs | Variables | Used by |
   |---|---|---|
-  | `LevelInputs` | `level` | skill damage formulas, the `amount` of a heal and of damage, a `wait`'s `rounds`, and an `apply_affect`'s `duration` and `modifier` |
-  | `SkillChanceInputs` | `skillPercent`, `level`, `victimAC` | the `chance` of a skill made by its file, and its `trigger`'s |
+  | `LevelInputs` | `level` | skill damage formulas, the `amount` of a heal and of damage, a `wait`'s `rounds`, a `weapon_damage`'s `times`, and an `apply_affect`'s `duration` and `modifier` |
+  | `SkillChanceInputs` | `skillPercent`, `level`, `victimAC`, `victimAsleep` (true or false) | the `chance` of a `skill_roll` and of a `trigger`, in a skill made by its file |
   | `SkillCheckInputs` | `skillPercent` | the hit checks of the other skills |
   | `DefenseCheckInputs` | `damage`, `skillPercent` | dodge/parry activation |
   | `DefenseEffectInputs` | `damage`, `level` | dodge/parry effect |
@@ -994,7 +1038,7 @@ told at its file and field, as a spell finding is: `rules/spells/magic-missile.j
 - **Limits:** every formula has the same limits, set in the game and not in content: at most 100000 steps (Lua
   instructions) for one use, and calls 200 deep, the formula itself the first (see below). The longest shipped formula
   takes about 50 steps and calls nothing. One that reaches a limit is stopped there and fails, named by its slot:
-  `formula kick.chance ("...") didn't finish within 100000 steps; it may loop without end.` or `... went more
+  `formula kick.checks[0].chance ("...") didn't finish within 100000 steps; it may loop without end.` or `... went more
   than 200 calls deep; it may call itself without end.` It is never worked out again for that use, nor taken as 0,
   false or a success. Where it fails is as for any formula error: at startup and in `--validate` it is a broken formula;
   in a cast the spell does nothing but cost its wait; in any other command the player is told `Something is wrong

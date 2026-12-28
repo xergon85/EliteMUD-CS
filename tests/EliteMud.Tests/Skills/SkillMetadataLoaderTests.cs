@@ -44,7 +44,6 @@ public sealed class SkillMetadataLoaderTests
         
         Assert.Equal(323, kick.Id.Value);
         Assert.Equal("kick", kick.Name);
-        Assert.Empty(kick.Aliases);
         Assert.Equal("Active", kick.Type);
         Assert.Equal("Combat", kick.Category);
         Assert.Equal(1, kick.MinimumLevel);
@@ -54,7 +53,10 @@ public sealed class SkillMetadataLoaderTests
         // Check what using it does
         Assert.Null(kick.Mechanics);
         Assert.NotNull(kick.Use);
-        Assert.Equal("return ((10 - div(victimAC, 10)) * 2) + random(1,101) <= skillPercent", kick.Use.Chance);
+        Assert.Equal<WrittenCheck>(
+            [new WrittenCheck.SkillRoll(
+                "return ((10 - div(victimAC, 10)) * 2) + random(1,101) <= skillPercent", "checks[0].chance")],
+            kick.Use.Checks);
         Assert.Equal((Position.Fighting, 0), (kick.Use.MinimumPosition, kick.Use.Requires.Count));
         Assert.Equal("damage", Assert.Single(kick.Use.OnHit).Kind);
         Assert.Empty(kick.Use.OnMiss);
@@ -62,7 +64,7 @@ public sealed class SkillMetadataLoaderTests
     }
     
     [Fact]
-    public void LoadSkills_ShouldLoadBackstabMetadataWithAlias()
+    public void LoadSkills_ShouldLoadBackstabMetadata()
     {
         // Arrange
         var contentRoot = FindContentRoot();
@@ -76,13 +78,28 @@ public sealed class SkillMetadataLoaderTests
         
         Assert.Equal(315, backstab.Id.Value);
         Assert.Equal("backstab", backstab.Name);
-        Assert.Contains("bs", backstab.Aliases);
         Assert.Equal("Active", backstab.Type);
         Assert.Equal("Stealth", backstab.Category);
         
-        // Check mechanics
-        Assert.NotNull(backstab.Mechanics);
-        Assert.Equal("return math.min(math.floor(level / 10) + 1, 5)", backstab.Mechanics.DamageMultiplierFormula);
+        // Check what using it does
+        Assert.Null(backstab.Mechanics);
+        Assert.NotNull(backstab.Use);
+        Assert.Equal(Position.Standing, backstab.Use.MinimumPosition);
+        Assert.Equal<UseRequirement>(
+            [
+                new WornRequirement(EquipmentSlot.Wield, "You need to wield a weapon to make it a success."),
+                new WieldedRequirement(DamageType.Stab, "Only piercing weapons can be used for backstabbing."),
+                new VictimNotFightingRequirement("You can't backstab a fighting person, too alert!")
+            ],
+            backstab.Use.Requires);
+        Assert.Equal<WrittenCheck>(
+            [
+                new WrittenCheck.SkillRoll("return victimAsleep or random(1,101) <= skillPercent", "checks[0].chance"),
+                new WrittenCheck.ArmorRoll()
+            ],
+            backstab.Use.Checks);
+        Assert.Equal("weapon_damage", Assert.Single(backstab.Use.OnHit).Kind);
+        Assert.Equal("How can you sneak up on yourself?", backstab.Use.OnYourself);
     }
     
     [Fact]
@@ -148,7 +165,7 @@ public sealed class SkillMetadataLoaderTests
 
         // Check requirements
         Assert.Equal(Position.Fighting, bash.Use.MinimumPosition);
-        Assert.Equal(
+        Assert.Equal<UseRequirement>(
             new WornRequirement(EquipmentSlot.Shield, "You need to have a shield, to bash something."),
             Assert.Single(bash.Use.Requires));
 

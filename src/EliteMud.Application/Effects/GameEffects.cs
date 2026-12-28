@@ -14,12 +14,18 @@ public static class GameEffects
 
     /// <param name="combat">Where damage is dealt, asked for only when some is (<see cref="DamageHandler"/>)</param>
     /// <param name="renewals">The renewal policies the content can name: the game's unless given</param>
+    /// <param name="melee">
+    /// What a blow with a weapon does, asked for only when one is rolled; without it none can be, but content still binds
+    /// </param>
     public static EffectCatalog Catalog(
-        FormulaEvaluator formulas, EffectiveStats stats, Func<CombatDamage> combat, RenewalPolicies? renewals = null) =>
+        FormulaEvaluator formulas, EffectiveStats stats, Func<CombatDamage> combat, RenewalPolicies? renewals = null,
+        Func<MeleeRoll>? melee = null) =>
         new EffectCatalog(formulas)
             .Add(new HealEffect(), new HealHandler(stats))
             .Add(new DamageEffect(), new DamageHandler(stats, combat))
             .Add(new ApplyAffectEffect(renewals ?? Renewals()), new ApplyAffectHandler())
             .Add(new FallEffect(), new FallHandler())
-            .Add(new WaitEffect(), new WaitHandler());
+            .Add(new WaitEffect(), new WaitHandler())
+            .Add(new WeaponDamageEffect(melee ?? (() => throw new InvalidOperationException("There is no melee roll here."))),
+                new DamageHandler(stats, combat));
 }

@@ -117,7 +117,9 @@ public sealed class EffectRuleTests
                 contract.IsGenericType && contract.GetGenericTypeDefinition() == typeof(IEffectHandler<,,>)))
             .Select(type => (Type: type, Kind: type == typeof(ApplyAffectEffect)
                 ? new ApplyAffectEffect(GameEffects.Renewals())
-                : Activator.CreateInstance(type)))
+                : type == typeof(WeaponDamageEffect)
+                    ? new WeaponDamageEffect(() => throw new InvalidOperationException("Nothing is rolled here."))
+                    : Activator.CreateInstance(type)))
             .ToList();
         var names = kinds
             .SelectMany(kind => FieldNames((IReadOnlyList<EffectField>)Read(kind, nameof(HealEffect.Fields))))
@@ -129,6 +131,7 @@ public sealed class EffectRuleTests
         Assert.Contains("wearOff", names);
         Assert.Contains("average", names);
         Assert.Contains("damage", names);
+        Assert.Contains("weapon_damage", names);
         Assert.Contains("test-curse", names);
 
         var readerFiles = new[] { "ContentLoader.Spells.cs", "ContentLoader.JsonFields.cs", "ContentLoader.SkillUse.cs" };
@@ -137,11 +140,12 @@ public sealed class EffectRuleTests
             .GetRoot().DescendantNodes())
             .Where(node => node is MethodDeclarationSyntax method
                            && method.Identifier.ValueText is "ReadEffects" or "ReadEffect" or "KindsWrittenTwice"
-                               or "ReadSkillUse" or "ReadCommand" or "ReadWorn" or "ReadSkillEffects"
+                               or "ReadSkillUse" or "ReadCommands" or "ReadWord" or "ReadChecks" or "ReadCheck"
+                               or "ReadRequires" or "ReadRequirement" or "ReadSkillEffects"
                                or "ReadTrigger" or "Needed"
                            || node is ClassDeclarationSyntax { Identifier.ValueText: "JsonFields" })
             .ToList();
-        Assert.Equal(10, reader.Count);
+        Assert.Equal(14, reader.Count);
         var machinery = MachinerySources
             .Select(file => CSharpSyntaxTree.ParseText(File.ReadAllText(file)).GetRoot())
             .Concat(reader);
