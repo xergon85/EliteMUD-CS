@@ -5,8 +5,8 @@ namespace EliteMud.Application.World.Validation;
 
 /// <summary>
 /// Reads a mob's triggers: { "kick": 5, "bash": 12 }, a skill's name and how many of 100 rolls succeed, in the order they
-/// are written. The number replaces the chance the skill's own file may have. Each mistake is an error at its trigger, and only that one is left out. A skill the game can't use as an
-/// attack yet is no mistake.
+/// are written. The number replaces the chance the skill's own file may have. Each mistake is an error at its trigger, and
+/// only that one is left out. A skill the game can't use as an attack yet is no mistake.
 /// </summary>
 public static class MobTriggerBinder
 {

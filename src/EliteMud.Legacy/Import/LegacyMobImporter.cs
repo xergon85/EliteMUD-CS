@@ -304,8 +304,8 @@ internal static class LegacyMobImporter
 
     /// <summary>
     /// The skills the mob has besides its class's (load_mobiles, db.c:1504): a number and a percent, until -1. The percent
-    /// can be LVL, LVL2 or LVL3, as in <see cref="ParseResists"/>. Claw, pounce and tail lash are left out: legacy asks a
-    /// mob's race for them, and not whether it knows them, so they do nothing for the mobs that have them.
+    /// can be LVL, LVL2 or LVL3, as in <see cref="ParseResists"/>. Claw, pounce and tail lash are left out: in
+    /// legacy only players use them (hit(), fight.c:1185), so they do nothing for the mobs that have them.
     /// </summary>
     private static void ParseSkills(LegacyImportParser parser, MobContent mob, LegacyImportLog log, string source)
     {
