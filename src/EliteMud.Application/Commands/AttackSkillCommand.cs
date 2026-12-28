@@ -5,7 +5,7 @@ using EliteMud.Game;
 namespace EliteMud.Application.Commands;
 
 /// <summary>
-/// Use a skill on someone by a word its file gives it (<see cref="AbilityIdentity{TId}.Commands"/>): the character by
+/// Use a skill on someone by the word its file gives it (<see cref="AbilityIdentity{TId}.Command"/>): the character by
 /// that name, or else whoever you're fighting (legacy do_kick, act.offensive.c:648). There is one for each such skill, so
 /// it has no name of its own. The position comes before the name, as in legacy for every command (interpreter.c:935), and
 /// what the skill requires of its user before the attack rules (do_backstab, act.offensive.c:205).
@@ -33,7 +33,7 @@ public sealed class AttackSkillCommand(
             : actor.Fighting;
         if (victim == null)
         {
-            var word = identity.Commands.Count > 0 ? identity.Commands[0].Word : identity.Name;
+            var word = identity.Command?.Word ?? identity.Name;
             context.Reply($"{char.ToUpperInvariant(word[0])}{word[1..]} who?");
             return;
         }

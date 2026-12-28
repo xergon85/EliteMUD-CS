@@ -617,9 +617,9 @@ by their files.
 A file with `onHit` says what the skill does ([kick and bash from files](intents/60-kick-and-bash-from-files.md)).
 These fields go with it, and are errors without it:
 
-- `command` - Optional. The word that uses the skill when typed, of the letters a to z, or a list of such words. The first is
-  the one in "Backstab who?". It takes the opponent's name, or nobody's in a fight: `kick orc`. A word that one of the
-  game's commands has is an error. If two skills ask for the same word, whichever of their words it is, both are left out. A
+- `command` - Optional. The word that uses the skill when typed, of the letters a to z. It is also the
+  one in "Backstab who?". A shorter word is up to each player's own `alias`. It takes the opponent's name, or nobody's in a fight: `kick orc`. A word that one of the
+  game's commands has is an error. If two skills ask for the same word, both are left out. A
   file that is left out for another mistake asks for nothing. Without `command` the skill is only a trigger, or used by a
   command of the game, as `bash` is. A skill with `command` needs a `skill_roll` in `checks`.
 - `onYourself` - Optional. What whoever types the skill at themselves is told. Without it that is "Aren't we funny
@@ -684,7 +684,7 @@ Backstab takes a stabbing weapon and a victim in no fight. Its own roll comes fi
 armor ([backstab from a file](intents/65-backstab-from-a-file.md)):
 
 ```json
-"command": ["backstab", "bs"],
+"command": "backstab",
 "onYourself": "How can you sneak up on yourself?",
 "requires": [
   { "wearing": "Wield", "message": "You need to wield a weapon to make it a success." },

@@ -10,8 +10,8 @@ public enum AbilityStatus
 public sealed record AbilityIdentity<TId>(TId Id, string Slug, string Name, AbilityStatus Status)
     where TId : struct
 {
-    /// <summary>The words its file asks for, to use it by when typed: the first is its own name for itself. Often none.</summary>
-    public IReadOnlyList<CommandWord> Commands { get; init; } = [];
+    /// <summary>The word its file asks for, to use it by when typed, if any.</summary>
+    public CommandWord? Command { get; init; }
 }
 
 /// <summary>A word an ability asks for as its command, in lower case, and where that is written.</summary>

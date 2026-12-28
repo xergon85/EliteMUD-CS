@@ -363,7 +363,7 @@ public sealed class SkillsetCommandTests : IDisposable
         Assert.True(State(thor).SaveRequested);
     }
 
-    /// <summary>What players type in play still takes a command's alias and the start of a spell's name.</summary>
+    /// <summary>A short form of a skill's word is the player's own alias. The start of a spell's name works for all.</summary>
     [Fact]
     public async Task PlayersAliasesAndAbbreviations_StillWork()
     {
@@ -374,6 +374,11 @@ public sealed class SkillsetCommandTests : IDisposable
         await game.Type(freya, "skillset me 32 100");
         freya.Lines();
 
+        await game.Type(freya, "bs guard");
+        Assert.DoesNotContain("You need to wield a weapon to make it a success.", freya.Lines());
+
+        await game.Type(freya, "alias bs backstab");
+        freya.Lines();
         await game.Type(freya, "bs guard");
         Assert.Equal(["You need to wield a weapon to make it a success."], freya.Lines());
 

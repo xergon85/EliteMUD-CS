@@ -19,11 +19,11 @@ internal static partial class ContentLoader
         int? Id, string? Slug, string? Name, AbilityStatus? Status, string Kind, string File,
         string IdAt, string SlugAt, string NameAt)
     {
-        /// <summary>The words a skill's file asks for, to be typed by; often none.</summary>
-        public IReadOnlyList<CommandWord> Commands { get; init; } = [];
+        /// <summary>The word a skill's file asks for, to be typed by; null for none.</summary>
+        public CommandWord? Command { get; init; }
 
         public AbilityIdentity<TId> ToEntry<TId>(TId id) where TId : struct =>
-            new(id, Slug!, Name!, Status!.Value) { Commands = Commands };
+            new(id, Slug!, Name!, Status!.Value) { Command = Command };
     }
 
     private static AbilityFileIdentity ReadVersionedIdentity(

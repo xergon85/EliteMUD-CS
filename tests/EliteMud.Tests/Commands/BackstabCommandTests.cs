@@ -54,17 +54,15 @@ public sealed class BackstabCommandTests : IDisposable
 
     public void Dispose() => _disposables.ForEach(disposable => disposable.Dispose());
 
-    [Theory]
-    [InlineData("backstab guard")]
-    [InlineData("bs guard")]
-    public async Task Backstab_AGuard_HurtsTheGuard_StartsTheFight_AndWaitsThreeRounds(string line)
+    [Fact]
+    public async Task Backstab_AGuard_HurtsTheGuard_StartsTheFight_AndWaitsThreeRounds()
     {
         var game = Game(Lucky);
         var thief = Thief(game);
         var onlooker = Player(game, "Onlooker");
         var guard = Mob("guard");
 
-        await game.Type(thief, line);
+        await game.Type(thief, "backstab guard");
 
         Assert.Equal(new[] { $"{HitAGuard} [{Damage}]" }, thief.Lines());
         Assert.Equal(

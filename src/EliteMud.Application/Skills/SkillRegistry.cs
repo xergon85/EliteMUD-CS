@@ -105,7 +105,7 @@ public sealed class SkillRegistry
 
         // Only now, so that a file that is left out for a mistake takes no word from a skill that works
         var asking = metadataRegistry.Catalog.Entries
-            .Where(skill => skill.Commands.Count > 0
+            .Where(skill => skill.Command is not null
                             && (skill.Status == AbilityStatus.Planned || usable.Contains(skill.Id)))
             .ToList();
         var clashes = WordClashes(asking).ToList();
@@ -136,27 +136,22 @@ public sealed class SkillRegistry
     public IEnumerable<ContentSkill> ContentSkills => _activeSkills.Values.OfType<ContentSkill>();
 
     /// <summary>
-    /// The skills with words of their own to be typed by. One that is turned off or planned keeps its words, and one that
+    /// The skills with a word of their own to be typed by. One that is turned off or planned keeps its word, and one that
     /// was left out for a mistake has none.
     /// </summary>
     public IReadOnlyList<AbilityIdentity<SkillId>> Commands { get; }
 
     public SkillMetadata? Metadata(SkillId skillId) => _metadata.GetById(skillId);
 
-    /// <summary>
-    /// Every word of a skill that another one asks for too, whichever of their words it is: neither gets it, and both are
-    /// left out.
-    /// </summary>
+    /// <summary>Every skill whose word another one asks for too: neither gets it, and both are left out.</summary>
     private static IEnumerable<(SkillId Skill, SkillFinding Finding)> WordClashes(
         IReadOnlyList<AbilityIdentity<SkillId>> skills) =>
-        from word in skills.SelectMany(skill => skill.Commands.Select(command => (Skill: skill, Command: command)))
-            .GroupBy(asked => asked.Command.Word)
+        from word in skills.GroupBy(skill => skill.Command!.Word)
         where word.Count() > 1
-        from asked in word
-        let others = word.Where(other => other != asked).Select(other => other.Command.File)
-        select (asked.Skill.Id, new SkillFinding(ContentSeverity.Error, SkillFinding.MalformedSkill, asked.Command.File,
-            asked.Command.At, asked.Skill.Id.Value, asked.Skill.Name,
-            $"is '{word.Key}', which {string.Join(", ", others)} has too"));
+        from skill in word
+        let others = word.Where(other => other != skill).Select(other => other.Command!.File)
+        select (skill.Id, new SkillFinding(ContentSeverity.Error, SkillFinding.MalformedSkill, skill.Command!.File,
+            skill.Command.At, skill.Id.Value, skill.Name, $"is '{word.Key}', which {string.Join(", ", others)} has too"));
 
     private static SkillFinding Finding(SkillMetadata skill, string field, string message) =>
         new(ContentSeverity.Error, SkillFinding.MalformedSkill, skill.Source?.File, field, skill.Id.Value, skill.Name,

@@ -164,66 +164,31 @@ internal static partial class ContentLoader
         return chance is null ? null : new SkillTrigger(chance, trigger.At("chance"));
     }
 
-    /// <summary>The words that use the skill when typed: one, or a list whose first is what the skill calls itself.</summary>
-    private static IReadOnlyList<CommandWord> ReadCommands(JsonFields skill, string file)
-    {
-        var at = skill.At("command");
-        if (skill.Kind("command") != JsonValueKind.Array)
-        {
-            return skill.Text("command") is { } only && ReadWord(skill, only, file, at) is { } command ? [command] : [];
-        }
-
-        var words = new List<CommandWord>();
-        var written = ReadTextList(skill, "command");
-        if (skill.Any("command") is not { } list || list.GetArrayLength() != written.Count)
-        {
-            return []; // what isn't text is told
-        }
-
-        if (written.Count == 0)
-        {
-            skill.Error(at, "is an empty list; it takes a word, or a list of words");
-        }
-
-        foreach (var (word, index) in written.Select((word, index) => (word, index)))
-        {
-            if (ReadWord(skill, word, file, $"{at}[{index}]") is not { } command)
-            {
-                continue;
-            }
-
-            if (words.Any(earlier => earlier.Word == command.Word))
-            {
-                skill.Error(command.At, $"is '{command.Word}', which is in the list already");
-                continue;
-            }
-
-            words.Add(command);
-        }
-
-        return words;
-    }
-
     /// <summary>
-    /// One word, and none of the game's own commands. Whether another skill has it is asked once it is known which skills
-    /// can be used (<see cref="Application.Skills.SkillRegistry"/>).
+    /// The word that uses the skill when typed: one word, and none of the game's own commands. Whether another skill has
+    /// it is asked once it is known which skills can be used (<see cref="Application.Skills.SkillRegistry"/>).
     /// </summary>
-    private static CommandWord? ReadWord(JsonFields skill, string word, string file, string at)
+    private static CommandWord? ReadCommand(JsonFields skill, string file)
     {
+        if (skill.Text("command") is not { } word)
+        {
+            return null;
+        }
+
         if (word.Length == 0 || word.Any(letter => !char.IsAsciiLetter(letter)))
         {
-            skill.Error(at, $"is '{word}'; it takes one word of the letters a to z");
+            skill.Error(skill.At("command"), $"is '{word}'; it takes one word of the letters a to z");
             return null;
         }
 
         word = word.ToLowerInvariant();
         if (CommandWords.IsTaken(word))
         {
-            skill.Error(at, $"is '{word}', which is a command already");
+            skill.Error(skill.At("command"), $"is '{word}', which is a command already");
             return null;
         }
 
-        return new CommandWord(word, file, at);
+        return new CommandWord(word, file, skill.At("command"));
     }
 
     /// <summary>

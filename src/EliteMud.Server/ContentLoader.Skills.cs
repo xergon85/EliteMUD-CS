@@ -117,7 +117,7 @@ internal static partial class ContentLoader
             var claim = ReadVersionedIdentity(fields, file.Path, "skill", SkillVersion(fields));
             if (claim.Status is not null)
             {
-                claim = claim with { Commands = ReadCommands(fields, file.Path) };
+                claim = claim with { Command = ReadCommand(fields, file.Path) };
             }
 
             SkillMetadata? skill = null;

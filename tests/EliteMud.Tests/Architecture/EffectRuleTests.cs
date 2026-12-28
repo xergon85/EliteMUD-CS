@@ -140,12 +140,12 @@ public sealed class EffectRuleTests
             .GetRoot().DescendantNodes())
             .Where(node => node is MethodDeclarationSyntax method
                            && method.Identifier.ValueText is "ReadEffects" or "ReadEffect" or "KindsWrittenTwice"
-                               or "ReadSkillUse" or "ReadCommands" or "ReadWord" or "ReadChecks" or "ReadCheck"
+                               or "ReadSkillUse" or "ReadCommand" or "ReadChecks" or "ReadCheck"
                                or "ReadRequires" or "ReadRequirement" or "ReadSkillEffects"
                                or "ReadTrigger" or "Needed"
                            || node is ClassDeclarationSyntax { Identifier.ValueText: "JsonFields" })
             .ToList();
-        Assert.Equal(14, reader.Count);
+        Assert.Equal(13, reader.Count);
         var machinery = MachinerySources
             .Select(file => CSharpSyntaxTree.ParseText(File.ReadAllText(file)).GetRoot())
             .Concat(reader);

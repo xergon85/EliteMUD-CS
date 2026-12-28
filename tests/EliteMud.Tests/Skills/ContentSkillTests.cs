@@ -483,9 +483,7 @@ public sealed class ContentSkillTests() : MobFight(RoomFlags.PkOk, waysOut: true
         "requires[0]", "each has an entry of its own")]
     [InlineData("messages/0/hit/attacker", "\"You hit $N with $p!\"", "messages[0].hit.attacker", "names the wielded weapon, $p")]
     [InlineData("onYourself", "\" \"", "onYourself", "is blank")]
-    [InlineData("command", "[]", "command", "is an empty list")]
-    [InlineData("command", """["stomp", "bash"]""", "command[1]", "is a command already")]
-    [InlineData("command", """["stomp", "STOMP"]""", "command[1]", "is in the list already")]
+    [InlineData("command", """["stomp", "st"]""", "command", "it takes text")]
     [InlineData("trigger", """{"when": "death", "chance": "return true"}""", "trigger.when", "is 'death'; it takes attack")]
     [InlineData("trigger", """{"chance": "return true"}""", "trigger.when", "needs when")]
     [InlineData("trigger", """{"when": "attack"}""", "trigger.chance", "a trigger needs a chance")]
@@ -542,27 +540,6 @@ public sealed class ContentSkillTests() : MobFight(RoomFlags.PkOk, waysOut: true
             ],
             rules.SkillFindings.Select(finding => (finding.File, finding.Path, finding.Message)).Order());
         Assert.False(rules.SkillRegistry.IsAvailable(Kick));
-        Assert.False(rules.SkillRegistry.IsAvailable(Stomp));
-    }
-
-    /// <summary>The second word of both, and each keeps none of its words.</summary>
-    [Fact]
-    public void TwoSkillsWithOneWord_AreBothLeftOut_AlsoWhenItIsTheirSecond()
-    {
-        var stomp = StompSkill();
-        Write(stomp, "command", """["stomp", "BS"]""");
-        using var content = new SkillContent();
-
-        var rules = ServerBootstrap.BuildRules(content.Folder(With(stomp), zones: false));
-
-        Assert.Equal(
-            [
-                ("rules/skills/backstab.json", "command[1]", $"is 'bs', which {StompFile} has too"),
-                (StompFile, "command[1]", "is 'bs', which rules/skills/backstab.json has too")
-            ],
-            rules.SkillFindings.Select(finding => (finding.File, finding.Path, finding.Message)).Order());
-        Assert.Equal(["kick"], rules.SkillRegistry.Commands.Select(skill => skill.Name));
-        Assert.False(rules.SkillRegistry.IsAvailable(new SkillId(315)));
         Assert.False(rules.SkillRegistry.IsAvailable(Stomp));
     }
 

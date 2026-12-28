@@ -119,7 +119,7 @@ internal static class CommandServiceCollectionExtensions
         ]));
 
     /// <summary>
-    /// A command for each skill whose file gives it words, also one that is turned off or planned, which then says that
+    /// A command for each skill whose file gives it a word, also one that is turned off or planned, which then says that
     /// it isn't available.
     /// </summary>
     private static IEnumerable<ICommandHandler> SkillCommands(IServiceProvider provider) =>
@@ -127,10 +127,7 @@ internal static class CommandServiceCollectionExtensions
             .Select(skill => ActivatorUtilities.CreateInstance<CommandRunner>(
                 provider,
                 ActivatorUtilities.CreateInstance<AttackSkillCommand>(provider, skill),
-                new CommandAttribute(skill.Commands[0].Word)
-                {
-                    Aliases = skill.Commands.Skip(1).Select(command => command.Word).ToArray()
-                }));
+                new CommandAttribute(skill.Command!.Word)));
 
     /// <summary>
     /// Auto-discover all command handlers decorated with [Command] attribute.

@@ -238,7 +238,7 @@ is decided separately.
 | 312 | Sneak | Planned | — |
 | 313 | Hide | Planned | — |
 | 314 | Steal | Planned | — |
-| 315 | Backstab | Playable | `backstab` and `bs` commands, made by its file: its own roll, then armor, then the weapon's damage times 1 to 5 by level. |
+| 315 | Backstab | Playable | `backstab` command, made by its file: its own roll, then armor, then the weapon's damage times 1 to 5 by level. |
 | 316 | Pick Lock | Planned | — |
 | 317 | Dual Wield | Playable | Off-hand attack in a combat round, for players and mobs. Requires a held weapon. |
 | 318 | Dodge | Playable | Automatic melee defense. |

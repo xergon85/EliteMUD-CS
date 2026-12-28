@@ -57,7 +57,7 @@ the [interpreter](https://github.com/xergon85/EliteMUD-CS/issues/124) and
 | `f`, `fl`, `fle` | Select `finger`, `fly` and `flee` respectively, even while the first two are unfinished. |
 | `ex`, `exa` | Select `exits` and `examine`. |
 | `go north` | The prefix selects `gossip` with argument `north`. |
-| `bs`, `me`, `reset` | Retire these built-in aliases. Check `ba`, `:` and an authorised `zr`. |
+| `me`, `reset` | Retire these built-in aliases. Check `ba`, `:` and an authorised `zr`. |
 | `shout`, `affects`, `search` | Preserve these deliberate additions. |
 
 Test the same prefix at different access levels and with a personal alias.

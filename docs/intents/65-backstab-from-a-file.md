@@ -52,7 +52,8 @@ What the fields take is in [the schema](../content-schema.md#a-skill-made-by-its
 - **A check is named after what it rolls,** chosen by the owner: `skill_roll` and `armor_roll`, as `weapon_damage` is. Every
   check is a roll, so `roll` alone didn't say which one it was.
 - **Skills have no `aliases`,** also chosen by the owner. Nothing in the game read the field, and bash's `b` never worked.
-  `command` says what a skill can be typed as. A file that has `aliases` is told so, as for any unknown field.
+  `command` is the one word a skill can be typed as, and `bs` is gone: a short form is each player's own choice, made with
+  `alias bs backstab`. That was decided for all commands before (`docs/plans/command-architecture.md`). A file that has `aliases` is told so, as for any unknown field.
 - **A weapon for both hands is a wielded weapon,** for `wielding` as for a blow. Backstab still refuses one, since it asks for
   something worn at `Wield` first.
 - **`checks` takes the place of `chance`,** so that there is one way to write it. Kick and bash each have one `skill_roll`, with
@@ -80,7 +81,7 @@ What the fields take is in [the schema](../content-schema.md#a-skill-made-by-its
 
 1. Thor backstabs a guard and both checks pass. He does the weapon's damage times 1 below level 10, 2 from 10, 3 from 20, 4
    from 30 and 5 from 40. Attacker, victim and room read legacy's hit, with the weapon's name. The fight starts, and Thor waits
-   three rounds. `bs guard` does the same.
+   three rounds.
 2. The skill roll fails: the miss, 0 damage, the fight starts, three rounds. The armor isn't asked: no die is rolled for it.
 3. The skill roll passes and the armor stops it: the same as 2 for all who read it, but Thor may get better at the skill.
 4. A victim asleep is hit whatever both dice say, a mob or a player, and takes more for lying down: the position they had
@@ -99,7 +100,7 @@ What the fields take is in [the schema](../content-schema.md#a-skill-made-by-its
     place, and the skill is left out. So is a spell with `weapon_damage`.
 11. Kick and bash hit as often, hurt as much and read the same as before, except for scenarios 8 and 9.
 12. A skill with several effects on a hit does none of them when a check failed.
-13. Two skills that ask for the same word are both left out, also when it is the second word of one of them.
+13. Two skills that ask for the same word are both left out.
 
 ## Tests
 

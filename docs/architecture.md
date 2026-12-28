@@ -155,7 +155,7 @@ in order, and the first that fails decides ([backstab from a file](intents/65-ba
 what it costs is paid once the whole use is worked out, and it says itself whether its user can still learn from the miss, so
 `ContentSkill` knows no kind of check.
 
-A file's `command` makes one or more words that players type (`AttackSkillCommand`). `bash` has a command of its own, since it breaks doors
+A file's `command` makes a word that players type (`AttackSkillCommand`). `bash` has a command of its own, since it breaks doors
 too, and gives the same runner.
 
 ### A skill can trigger instead of a blow
