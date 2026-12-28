@@ -102,7 +102,7 @@ public sealed class CombatTickTests : IDisposable
             new Dictionary<int, List<ObjectInstance>> { [Temple] = new(), [Room] = new(), [Escape] = new() },
             new List<ZoneDefinition>());
 
-        _fighter = new TestConnection(1, new PlayerState(1, "Fighter", Room, level: 10, "warrior", "human", sex: 1)
+        _fighter = new TestConnection(1, new PlayerState(1, "Fighter", Room, level: 10, "warrior", "human", sex: Sex.Male)
         {
             HitPoints = 100,
             MaxHitPoints = 100,
@@ -110,7 +110,7 @@ public sealed class CombatTickTests : IDisposable
             Damroll = 8, // 11 a hit with fixed dice (+1 strength bonus)
             Position = Position.Standing
         });
-        _victim = new TestConnection(2, new PlayerState(2, "Victim", Room, level: 5, "warrior", "human", sex: 1)
+        _victim = new TestConnection(2, new PlayerState(2, "Victim", Room, level: 5, "warrior", "human", sex: Sex.Male)
         {
             HitPoints = 100,
             MaxHitPoints = 100,
@@ -118,7 +118,7 @@ public sealed class CombatTickTests : IDisposable
             Experience = 5000,
             Position = Position.Standing
         });
-        _observer = new TestConnection(3, new PlayerState(3, "Observer", Room, level: 5, "warrior", "human", sex: 1));
+        _observer = new TestConnection(3, new PlayerState(3, "Observer", Room, level: 5, "warrior", "human", sex: Sex.Male));
 
         var connections = new ConnectionRegistry();
         connections.Add(_fighter.Context);

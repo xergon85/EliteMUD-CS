@@ -477,7 +477,7 @@ public class AuthenticationHandler
         {
             AccountId = session.AccountId!.Value,
             Name = session.PendingCharacterName!,
-            Sex = session.PendingSex.ToString(),
+            Sex = session.PendingSex!.Name,
             Race = session.PendingRace!,
             CharacterClass = session.PendingClass,
             Level = 1,

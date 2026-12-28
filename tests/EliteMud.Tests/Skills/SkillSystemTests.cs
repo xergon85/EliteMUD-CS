@@ -224,7 +224,7 @@ public class SkillSystemTests
             level: 10,
             characterClass: "Warrior",
             race: "Human",
-            sex: 1
+            sex: Sex.Male
         );
     }
 }

@@ -15,7 +15,7 @@ public class FightingTests
     private static readonly string Content = Path.Combine(RealWorld.RepositoryRoot, "content");
 
     private readonly CombatCalculator _calculator;
-    private readonly PlayerState _player = new(1, "Tester", 3001, level: 10, "warrior", "human", sex: 1);
+    private readonly PlayerState _player = new(1, "Tester", 3001, level: 10, "warrior", "human", sex: Sex.Male);
     private readonly MobInstance _mob;
 
     public FightingTests()
@@ -176,8 +176,8 @@ public class FightingTests
     [Fact]
     public void WhenSomeoneLeaves_EveryoneFightingThemStops_AndNoOtherFights()
     {
-        var other = new PlayerState(2, "Other", 3001, level: 10, "warrior", "human", sex: 1);
-        var bystander = new PlayerState(3, "Bystander", 3001, level: 10, "warrior", "human", sex: 1);
+        var other = new PlayerState(2, "Other", 3001, level: 10, "warrior", "human", sex: Sex.Male);
+        var bystander = new PlayerState(3, "Bystander", 3001, level: 10, "warrior", "human", sex: Sex.Male);
         var otherMob = new MobInstance(2, _mob.Definition);
         _calculator.SetFighting(other, _player);
         _calculator.SetFighting(_mob, _player);

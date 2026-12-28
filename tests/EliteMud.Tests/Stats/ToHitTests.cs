@@ -103,7 +103,7 @@ public sealed class ToHitTests
     }
 
     private static PlayerState Player(string race, int strength, int intelligence, int wisdom) =>
-        new(1, "Tester", 3001, level: 1, "warrior", race, sex: 1)
+        new(1, "Tester", 3001, level: 1, "warrior", race, sex: Sex.Male)
         {
             Strength = (sbyte)strength,
             Intelligence = (sbyte)intelligence,

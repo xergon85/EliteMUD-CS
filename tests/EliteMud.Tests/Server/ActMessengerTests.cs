@@ -45,10 +45,10 @@ public sealed class ActMessengerTests : IDisposable
             new Dictionary<int, List<ObjectInstance>> { [Arena] = new(), [Alley] = new() },
             new List<ZoneDefinition>());
 
-        _actor = new TestConnection(1, new PlayerState(1, "Actor", Arena, level: 5, "warrior", "human", sex: 1));
-        _victim = new TestConnection(2, new PlayerState(2, "Victim", Arena, level: 5, "warrior", "human", sex: 2));
-        _observer = new TestConnection(3, new PlayerState(3, "Observer", Arena, level: 5, "warrior", "human", sex: 1));
-        _elsewhere = new TestConnection(4, new PlayerState(4, "Elsewhere", Alley, level: 5, "warrior", "human", sex: 1));
+        _actor = new TestConnection(1, new PlayerState(1, "Actor", Arena, level: 5, "warrior", "human", sex: Sex.Male));
+        _victim = new TestConnection(2, new PlayerState(2, "Victim", Arena, level: 5, "warrior", "human", sex: Sex.Female));
+        _observer = new TestConnection(3, new PlayerState(3, "Observer", Arena, level: 5, "warrior", "human", sex: Sex.Male));
+        _elsewhere = new TestConnection(4, new PlayerState(4, "Elsewhere", Alley, level: 5, "warrior", "human", sex: Sex.Male));
 
         foreach (var connection in new[] { _actor, _victim, _observer, _elsewhere })
         {

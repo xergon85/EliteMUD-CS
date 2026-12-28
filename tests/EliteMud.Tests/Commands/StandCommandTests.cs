@@ -33,8 +33,8 @@ public sealed class StandCommandTests : IDisposable
             new Dictionary<int, List<ObjectInstance>> { [Square] = new() },
             new List<ZoneDefinition>());
 
-        _stander = Connect(1, "Stander", sex: 2);
-        _onlooker = Connect(2, "Onlooker", sex: 1);
+        _stander = Connect(1, "Stander", sex: Sex.Female);
+        _onlooker = Connect(2, "Onlooker", sex: Sex.Male);
     }
 
     public void Dispose()
@@ -56,7 +56,7 @@ public sealed class StandCommandTests : IDisposable
         Assert.Equal(new[] { "Stander clambers to her feet." }, _onlooker.Lines());
     }
 
-    private TestConnection Connect(int id, string name, byte sex)
+    private TestConnection Connect(int id, string name, Sex sex)
     {
         var connection = new TestConnection(id, new PlayerState(id, name, Square, level: 5, "warrior", "human", sex));
         _connections.Add(connection.Context);

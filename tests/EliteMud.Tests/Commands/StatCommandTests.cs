@@ -36,16 +36,27 @@ public class StatCommandTests
     [Fact]
     public void Stat_ShowsTheClassThac0()
     {
-        var player = new PlayerState(1, "Tester", Room, level: 30, "warrior", "human", sex: 1) { Hitroll = 5 };
+        var player = new PlayerState(1, "Tester", Room, level: 30, "warrior", "human", sex: Sex.Male) { Hitroll = 5 };
 
         Assert.Contains("THAC0[#R10#N]", TestCommand.Run(_stat, player));
+    }
+
+    [Theory]
+    [InlineData("Male", "male")]
+    [InlineData("Female", "female")]
+    [InlineData("Neutral", "neutral")]
+    public void Stat_SaysTheSexInLowerCase(string sex, string shown)
+    {
+        var player = new PlayerState(1, "Tester", Room, level: 30, "warrior", "human", sex: Sex.Find(sex));
+
+        Assert.Contains($"#G17 year old {shown} human warrior player#N", TestCommand.Run(_stat, player));
     }
 
     /// <summary>A stat shows its effective value, kept at the race's maximum: a human with 17 and +3 shows 18.</summary>
     [Fact]
     public void Stat_ShowsAnAbilityWithinTheRacesMaximum()
     {
-        var player = new PlayerState(1, "Tester", Room, level: 30, "warrior", "human", sex: 1) { Strength = 17 };
+        var player = new PlayerState(1, "Tester", Room, level: 30, "warrior", "human", sex: Sex.Male) { Strength = 17 };
         player.AddAffect(TestAffects.Lasting(10, new StatModifier<Strength>(3)));
 
         Assert.Contains("Str: [#C18#N (#C17#N+3)]", TestCommand.Run(_stat, player));
@@ -55,7 +66,7 @@ public class StatCommandTests
     [Fact]
     public void Stat_ShowsTheResistances()
     {
-        var player = new PlayerState(1, "Tester", Room, level: 30, "warrior", "human", sex: 1);
+        var player = new PlayerState(1, "Tester", Room, level: 30, "warrior", "human", sex: Sex.Male);
         player.AddAffect(TestAffects.Lasting(10, new StatModifier<SavingMagic>(5)));
 
         Assert.Contains(

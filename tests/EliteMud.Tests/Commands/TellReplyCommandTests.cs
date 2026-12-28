@@ -129,7 +129,7 @@ public sealed class TellReplyCommandTests : IDisposable
 
     private TestConnection LogIn(int id, string name)
     {
-        var connection = new TestConnection(id, new PlayerState(id, name, Room, level: 5, "warrior", "human", sex: 1));
+        var connection = new TestConnection(id, new PlayerState(id, name, Room, level: 5, "warrior", "human", sex: Sex.Male));
         _opened.Add(connection);
         _connections.Add(connection.Context);
         _world.Population.Enter(connection.Context.Player, Room);

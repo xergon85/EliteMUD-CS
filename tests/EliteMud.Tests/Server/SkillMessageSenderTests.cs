@@ -44,9 +44,9 @@ public sealed class SkillMessageSenderTests : IDisposable
             new Dictionary<int, List<ObjectInstance>> { [Arena] = new(), [Alley] = new() },
             new List<ZoneDefinition>());
 
-        _victim = new TestConnection(1, new PlayerState(1, "Victim", Arena, level: 5, "warrior", "human", sex: 1));
-        _observer = new TestConnection(2, new PlayerState(2, "Observer", Arena, level: 5, "warrior", "human", sex: 1));
-        _elsewhere = new TestConnection(3, new PlayerState(3, "Elsewhere", Alley, level: 5, "warrior", "human", sex: 1));
+        _victim = new TestConnection(1, new PlayerState(1, "Victim", Arena, level: 5, "warrior", "human", sex: Sex.Male));
+        _observer = new TestConnection(2, new PlayerState(2, "Observer", Arena, level: 5, "warrior", "human", sex: Sex.Male));
+        _elsewhere = new TestConnection(3, new PlayerState(3, "Elsewhere", Alley, level: 5, "warrior", "human", sex: Sex.Male));
 
         var connections = new ConnectionRegistry();
         connections.Add(_victim.Context);

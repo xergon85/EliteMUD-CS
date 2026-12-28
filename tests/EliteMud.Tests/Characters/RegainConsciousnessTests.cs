@@ -269,7 +269,7 @@ public sealed class RegainConsciousnessTests : IDisposable
     /// <summary>A cleric in the yard who knows cure light.</summary>
     private TestConnection Player(TestGame game, int id, string name)
     {
-        var player = new PlayerState(id, name, Yard, level: 10, "cleric", "human", sex: 1)
+        var player = new PlayerState(id, name, Yard, level: 10, "cleric", "human", sex: Sex.Male)
         {
             MaxHitPoints = 100, HitPoints = 100, Mana = 100, MaxMana = 100
         };

@@ -35,7 +35,7 @@ public sealed class AliasCommandTests : IDisposable
             new Dictionary<int, List<ObjectInstance>> { [Yard] = [] },
             new List<ZoneDefinition>());
         _game = new TestGame(_world, new FixedRandom(1));
-        var player = new PlayerState(++_ids, "Caster", Yard, level: 10, "magic-user", "human", sex: 1)
+        var player = new PlayerState(++_ids, "Caster", Yard, level: 10, "magic-user", "human", sex: Sex.Male)
         {
             MaxHitPoints = 100, HitPoints = 100
         };

@@ -45,7 +45,7 @@ public sealed class EffectCatalogTests : IDisposable
         using var game = new TestGame(
             _world, new FixedRandom(1), spells: Spells("""{"kind": "test-mark", "value": "return level"}"""),
             effects: catalog => catalog.Add(new MarkEffect(), new MarkHandler()));
-        using var caster = game.Connect(new PlayerState(1, "Caster", Yard, level: 10, "cleric", "human", sex: 1));
+        using var caster = game.Connect(new PlayerState(1, "Caster", Yard, level: 10, "cleric", "human", sex: Sex.Male));
         caster.Context.Player.SetSpell(new SpellId(998), 100);
 
         await game.Type(caster, "cast 'marking'");

@@ -118,7 +118,7 @@ public sealed class AbilityRowsTests : IDisposable
         Assert.Empty(Written());
 
         using var freya = _game.Connect(
-            new PlayerState(1000, "Freya", BuffFixture.Yard, level: 5, "cleric", "human", sex: 1));
+            new PlayerState(1000, "Freya", BuffFixture.Yard, level: 5, "cleric", "human", sex: Sex.Male));
         using var thor = _game.Connect(player);
         await _game.Type(freya, "skillset thor bash 50");
         await SaveAsync(player);

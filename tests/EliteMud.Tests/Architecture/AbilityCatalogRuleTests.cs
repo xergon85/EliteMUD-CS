@@ -29,7 +29,7 @@ public sealed class AbilityCatalogRuleTests
         });
         var originalRoot = content.Folder(skills);
         var original = ServerBootstrap.BuildRules(originalRoot);
-        var player = new PlayerState(1, "Ranger", 1, 20, "ranger", "human", 1);
+        var player = new PlayerState(1, "Ranger", 1, 20, "ranger", "human", Sex.Male);
 
         Assert.True(original.Skills.Catalog.TryResolve(slug, out var added));
         Assert.Equal(id, added.Value);

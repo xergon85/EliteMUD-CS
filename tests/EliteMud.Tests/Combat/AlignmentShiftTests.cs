@@ -331,7 +331,7 @@ public class AlignmentShiftTests
             level: (byte)level,
             characterClass: "Warrior",
             race: "Human",
-            sex: 1
+            sex: Sex.Male
         );
         player.Alignment = alignment;
         return player;

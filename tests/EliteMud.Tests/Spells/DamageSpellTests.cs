@@ -411,7 +411,7 @@ public sealed class DamageSpellTests : IDisposable
     {
         var gained = new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
         var character = BuffFixture.Character(null);
-        var learner = new PlayerState(1, "Hero", BuffFixture.Yard, 10, "cleric", "human", sex: 1);
+        var learner = new PlayerState(1, "Hero", BuffFixture.Yard, 10, "cleric", "human", sex: Sex.Male);
         learner.SetSpell(new SpellId(MindJab), 80);
         learner.SetSpellgainTime(new SpellId(MindJab), gained);
         CharacterMapper.UpdateCharacterFromPlayerState(character, learner);

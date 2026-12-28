@@ -87,7 +87,7 @@ public sealed class SkillTargetingTests : IDisposable
 
     private TestConnection Connect(int id, string name, int room)
     {
-        var connection = new TestConnection(id, new PlayerState(id, name, room, level: 5, "warrior", "human", sex: 1));
+        var connection = new TestConnection(id, new PlayerState(id, name, room, level: 5, "warrior", "human", sex: Sex.Male));
         _connections.Add(connection.Context);
         _world.Population.Enter(connection.Context.Player, room);
         return connection;

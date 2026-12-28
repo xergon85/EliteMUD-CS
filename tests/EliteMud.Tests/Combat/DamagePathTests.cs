@@ -543,7 +543,7 @@ public class DamagePathTests
                 new Dictionary<int, List<ObjectInstance>> { [Temple] = new(), [Room] = new() },
                 new List<ZoneDefinition>());
 
-            Attacker = new PlayerState(1, "Tester", Room, level: 10, "thief", "human", sex: 1)
+            Attacker = new PlayerState(1, "Tester", Room, level: 10, "thief", "human", sex: Sex.Male)
             {
                 Damroll = 50, // the first hit of kill does at least 50 too
                 Position = Position.Standing
@@ -553,7 +553,7 @@ public class DamagePathTests
                 Attacker.SetSkill(type, 100);
             }
 
-            VictimPlayer = new PlayerState(2, "Victim", Room, level: 5, "warrior", "human", sex: 1)
+            VictimPlayer = new PlayerState(2, "Victim", Room, level: 5, "warrior", "human", sex: Sex.Male)
             {
                 HitPoints = 5,
                 Experience = 5000,

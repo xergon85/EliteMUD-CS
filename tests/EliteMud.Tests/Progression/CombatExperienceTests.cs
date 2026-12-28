@@ -175,7 +175,7 @@ public class CombatExperienceTests
         Assert.True(player.SaveRequested);
     }
 
-    private static PlayerState Player(int level) => new(1, "Tester", 3001, (byte)level, "warrior", "human", sex: 1)
+    private static PlayerState Player(int level) => new(1, "Tester", 3001, (byte)level, "warrior", "human", sex: Sex.Male)
     {
         Constitution = 16
     };

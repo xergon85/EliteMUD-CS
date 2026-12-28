@@ -87,7 +87,7 @@ public sealed class SpellFileTests : IDisposable
         var gained = new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
         var spells = SpellTree.Shipped();
         var game = _fixture.Game(_fixture.Spells(spells));
-        var learner = new PlayerState(1, "Hero", BuffFixture.Yard, 10, "cleric", "human", sex: 1)
+        var learner = new PlayerState(1, "Hero", BuffFixture.Yard, 10, "cleric", "human", sex: Sex.Male)
         {
             MaxHitPoints = 100, HitPoints = 100, Mana = 100, MaxMana = 100
         };
@@ -197,7 +197,7 @@ public sealed class SpellFileTests : IDisposable
         Assert.Equal(new[] { 1, 3, 5, 15, 16, 30, 32, 79, 90 }.Where(other => other != id),
             rules.SpellRegistry.GetAllSpells().Select(spell => spell.Id.Value));
         var character = BuffFixture.Character(null);
-        var learner = new PlayerState(1, "Hero", BuffFixture.Yard, 10, "cleric", "human", sex: 1);
+        var learner = new PlayerState(1, "Hero", BuffFixture.Yard, 10, "cleric", "human", sex: Sex.Male);
         learner.SetSpell(new SpellId(id), 80);
         learner.SetSpellgainTime(new SpellId(id), gained);
         learner.SetSpell(new SpellId(1), 100);

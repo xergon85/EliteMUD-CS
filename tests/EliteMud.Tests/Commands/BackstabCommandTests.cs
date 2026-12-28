@@ -258,7 +258,7 @@ public sealed class BackstabCommandTests : IDisposable
     private TestConnection Player(TestGame game, string name, int room = Yard)
     {
         var connection = game.Connect(
-            new PlayerState(++_ids, name, room, level: 10, "warrior", "human", sex: 1)
+            new PlayerState(++_ids, name, room, level: 10, "warrior", "human", sex: Sex.Male)
             {
                 MaxHitPoints = 100, HitPoints = 100
             });

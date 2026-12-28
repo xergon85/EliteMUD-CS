@@ -10,8 +10,8 @@ namespace EliteMud.Tests.Server;
 /// </summary>
 public sealed class SessionCharacterOutputTests : IDisposable
 {
-    private readonly TestConnection _alice = new(1, new PlayerState(1, "Alice", 1, level: 5, "warrior", "human", sex: 1));
-    private readonly TestConnection _bob = new(2, new PlayerState(2, "Bob", 1, level: 5, "warrior", "human", sex: 1));
+    private readonly TestConnection _alice = new(1, new PlayerState(1, "Alice", 1, level: 5, "warrior", "human", sex: Sex.Male));
+    private readonly TestConnection _bob = new(2, new PlayerState(2, "Bob", 1, level: 5, "warrior", "human", sex: Sex.Male));
     private readonly ConnectionRegistry _connections = new();
     private readonly SessionCharacterOutput _output;
 
@@ -85,7 +85,7 @@ public sealed class SessionCharacterOutputTests : IDisposable
     public void APlayerWithTheSameIdButAnotherState_IsNotConnected()
     {
         // Found by the player themselves, not their id: a stale copy must not receive someone's output
-        var copy = new PlayerState(1, "Alice", 1, level: 5, "warrior", "human", sex: 1);
+        var copy = new PlayerState(1, "Alice", 1, level: 5, "warrior", "human", sex: Sex.Male);
 
         _output.SendLine(copy, "Not for you.");
 

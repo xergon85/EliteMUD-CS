@@ -242,7 +242,7 @@ public sealed class MagicWordsTests : IDisposable
     private TestConnection Player(TestGame game, string name, string characterClass, int room = Yard)
     {
         var connection = game.Connect(
-            new PlayerState(++_ids, name, room, level: 10, characterClass, "human", sex: 1)
+            new PlayerState(++_ids, name, room, level: 10, characterClass, "human", sex: Sex.Male)
             {
                 MaxHitPoints = 100, HitPoints = 50, Mana = 100, MaxMana = 100
             });

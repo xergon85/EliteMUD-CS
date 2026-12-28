@@ -151,69 +151,26 @@ public class ActMessageService
         };
     }
 
-    /// <summary>
-    /// Get the sex of an entity (player or mob)
-    /// </summary>
-    private Sex GetEntitySex(object entity)
-    {
-        return entity switch
-        {
-            PlayerState player => (Sex)player.Sex,
-            MobInstance mob => mob.Definition.Sex,
-            _ => Sex.Neutral
-        };
-    }
+    /// <summary>The entity's sex; Neutral for what isn't a combatant.</summary>
+    private static Sex SexOf(object entity) => entity is ICombatant who ? who.Sex : Sex.Neutral;
 
     /// <summary>
     /// Get subject pronoun (he/she/it) based on character sex.
     /// Legacy: HSSH macro
     /// </summary>
-    private string GetSubjectPronoun(object entity, bool toSelf)
-    {
-        if (toSelf) return "you";
-
-        var sex = GetEntitySex(entity);
-        return sex switch
-        {
-            Sex.Male => "he",
-            Sex.Female => "she",
-            _ => "it"
-        };
-    }
+    private static string GetSubjectPronoun(object entity, bool toSelf) => toSelf ? "you" : SexOf(entity).Subject;
 
     /// <summary>
     /// Get object pronoun (him/her/it) based on character sex.
     /// Legacy: HMHR macro
     /// </summary>
-    private string GetObjectPronoun(object entity, bool toSelf)
-    {
-        if (toSelf) return "you";
-
-        var sex = GetEntitySex(entity);
-        return sex switch
-        {
-            Sex.Male => "him",
-            Sex.Female => "her",
-            _ => "it"
-        };
-    }
+    private static string GetObjectPronoun(object entity, bool toSelf) => toSelf ? "you" : SexOf(entity).Object;
 
     /// <summary>
     /// Get possessive pronoun (his/her/its) based on character sex.
     /// Legacy: HSHR macro
     /// </summary>
-    private string GetPossessivePronoun(object entity, bool toSelf)
-    {
-        if (toSelf) return "your";
-
-        var sex = GetEntitySex(entity);
-        return sex switch
-        {
-            Sex.Male => "his",
-            Sex.Female => "her",
-            _ => "its"
-        };
-    }
+    private static string GetPossessivePronoun(object entity, bool toSelf) => toSelf ? "your" : SexOf(entity).Possessive;
 
     /// <summary>
     /// Get indefinite article (a/an) for a word.

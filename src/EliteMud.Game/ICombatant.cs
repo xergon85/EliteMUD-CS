@@ -11,7 +11,10 @@ public interface ICombatant
     /// Display name of the combatant (player name or mob short description).
     /// </summary>
     string Name { get; }
-    
+
+    /// <summary>The combatant's sex, which has the words for them, such as "he" and "his" (legacy GET_SEX).</summary>
+    Sex Sex { get; }
+
     /// <summary>
     /// The room the combatant is in (legacy ch->in_room).
     /// </summary>

@@ -148,7 +148,7 @@ public sealed class SkillsetPersistenceTests : IDisposable
     }
 
     private (TestConnection Freya, TestConnection Thor) Connect(TestGame game) =>
-        (Connect(game, new PlayerState(1000, "Freya", BuffFixture.Yard, level: 5, "cleric", "human", sex: 1)),
+        (Connect(game, new PlayerState(1000, "Freya", BuffFixture.Yard, level: 5, "cleric", "human", sex: Sex.Male)),
             Connect(game, Load(game)));
 
     private TestConnection Connect(TestGame game, PlayerState player)

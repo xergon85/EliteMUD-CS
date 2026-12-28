@@ -18,7 +18,7 @@ public class PlayerProgressionTests
         return new PlayerProgression(new ExperienceService(Rules, new FormulaEvaluator(random), random), Rules, NullLogger<PlayerProgression>.Instance);
     }
 
-    private static PlayerState Warrior(int experience) => new(1, "Tester", 3001, level: 1, "warrior", "human", sex: 1)
+    private static PlayerState Warrior(int experience) => new(1, "Tester", 3001, level: 1, "warrior", "human", sex: Sex.Male)
     {
         Experience = experience,
         Constitution = 16,

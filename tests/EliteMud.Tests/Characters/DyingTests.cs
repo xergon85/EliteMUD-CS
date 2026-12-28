@@ -382,7 +382,7 @@ public sealed class DyingTests : IDisposable
     /// <summary>A warrior who has learned cure light.</summary>
     private TestConnection Player(TestGame game, int id, string name, int room = Yard)
     {
-        var player = new PlayerState(id, name, room, level: 5, "warrior", "human", sex: 1)
+        var player = new PlayerState(id, name, room, level: 5, "warrior", "human", sex: Sex.Male)
         {
             MaxHitPoints = 100, HitPoints = 100, Mana = 100, MaxMana = 100, Experience = 5000
         };

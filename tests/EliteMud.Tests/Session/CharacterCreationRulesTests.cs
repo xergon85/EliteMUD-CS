@@ -1,4 +1,5 @@
 using EliteMud.Application.Affects;
+using EliteMud.Application.Progression;
 using EliteMud.Application.Session;
 using EliteMud.Application.Session.Authentication;
 using EliteMud.Application.Spells;
@@ -117,6 +118,38 @@ public sealed class CharacterCreationRulesTests : IDisposable
         var character = Assert.Single(_db.Characters);
         Assert.Equal("half-elf", character.Race);
         Assert.Equal("wizard", character.CharacterClass);
+    }
+
+    /// <summary>From the answer to the character that enters the game, with the title for their sex.</summary>
+    [Theory]
+    [InlineData("M", "Male")]
+    [InlineData("f", "Female")]
+    public async Task TheSexAnswered_IsSaved_AndGivesTheTitle(string answer, string name)
+    {
+        var sex = Sex.Find(name)!;
+        var session = NewSession(ConnectionState.SelectSex);
+        session.PendingSex = null;
+
+        foreach (var typed in new[] { answer, "a", "l" }) // human ranger
+        {
+            (session.State, _, _) = await _handler.ProcessInputAsync(typed, session);
+        }
+
+        Assert.Equal(ConnectionState.ShowMotd, session.State);
+        _db.ChangeTracker.Clear();
+        var character = await new CharacterRepository(_db).GetByIdAsync(session.SelectedCharacterId!.Value);
+        Assert.NotNull(character);
+        Assert.Equal(name, character.Sex);
+
+        using var fixture = new BuffFixture();
+        using var game = new TestGame(fixture.World);
+        var player = CharacterMapper.ToPlayerState(character, fixture.World,
+            AffectDefinitions.Of(game.Service<SpellRegistry>()), NullLogger.Instance);
+        Assert.Same(sex, player.Sex);
+
+        var title = Rules.Classes["ranger"].Titles[1]; // levels 0-2
+        Assert.EndsWith(
+            sex == Sex.Male ? title.Male : title.Female, PlayerProgression.DisplayTitle(player, Rules));
     }
 
     [Fact]

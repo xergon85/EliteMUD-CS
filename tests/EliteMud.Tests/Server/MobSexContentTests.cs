@@ -21,13 +21,15 @@ public sealed class MobSexContentTests : IDisposable
     public void Dispose() => _zones.Dispose();
 
     [Theory]
-    [InlineData(", \"Sex\": \"Male\"", Sex.Male)]
-    [InlineData(", \"Sex\": \"Female\"", Sex.Female)]
-    [InlineData(", \"Sex\": \"Neutral\"", Sex.Neutral)]
-    [InlineData(", \"Sex\": \"female\"", Sex.Female)]
-    [InlineData("", Sex.Neutral)]
-    public void AMob_HasTheSexItsFileSays(string written, Sex sex)
+    [InlineData(", \"Sex\": \"Male\"", "Male")]
+    [InlineData(", \"Sex\": \"Female\"", "Female")]
+    [InlineData(", \"Sex\": \"Neutral\"", "Neutral")]
+    [InlineData(", \"Sex\": \"female\"", "Female")]
+    [InlineData(", \"Sex\": \"MALE\"", "Male")]
+    [InlineData("", "Neutral")]
+    public void AMob_HasTheSexItsFileSays(string written, string name)
     {
+        var sex = Sex.Find(name);
         foreach (var (_, mobs, findings) in LoadBothWays(Troll(written)))
         {
             Assert.Empty(findings);
@@ -37,19 +39,21 @@ public sealed class MobSexContentTests : IDisposable
 
     /// <summary>One error at the file, mob and field. The mob is Neutral and has the rest, and its zone loads.</summary>
     [Theory]
-    [InlineData("\"Mael\"", "'Mael'")]
-    [InlineData("\"\"", "''")]
-    [InlineData("\"1\"", "'1'")]
-    [InlineData("1", "1")]
-    [InlineData("null", "null")]
-    [InlineData("[\"Male\"]", "[\"Male\"]")]
-    public void SomethingElse_IsAnErrorAtItsField(string written, string shown)
+    [InlineData("\"Mael\"", "'Mael' is not a sex (did you mean 'Male'?)")]
+    [InlineData("\"FEMAEL\"", "'FEMAEL' is not a sex (did you mean 'Female'?)")]
+    [InlineData("\"orc\"", "'orc' is not a sex")]
+    [InlineData("\"\"", "'' is not a sex")]
+    [InlineData("\"1\"", "'1' is not a sex")]
+    [InlineData("1", "1 is not a sex")]
+    [InlineData("null", "null is not a sex")]
+    [InlineData("[\"Male\"]", "[\"Male\"] is not a sex")]
+    public void SomethingElse_IsAnErrorAtItsField(string written, string message)
     {
         foreach (var (file, mobs, findings) in LoadBothWays(Troll($", \"Sex\": {written}, \"Experience\": 7"), Rat))
         {
             Assert.Equal(
-                new ContentFinding(ContentSeverity.Error, SexBinder.UnknownSex, $"{file}, mob 3098 (a troll), Sex",
-                    $"{shown} is not a sex; it takes Male, Female or Neutral"),
+                new ContentFinding(
+                    ContentSeverity.Error, SexBinder.UnknownSex, $"{file}, mob 3098 (a troll), Sex", message),
                 Assert.Single(findings));
             var troll = mobs.Single(mob => mob.Id == 3098);
             Assert.Equal((Sex.Neutral, 7), (troll.Sex, troll.Experience));

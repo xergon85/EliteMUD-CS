@@ -138,5 +138,5 @@ public sealed class FleeCommandTests : IDisposable
 
     private TestConnection Connect(int id, string name) =>
         _game.Connect(
-            new PlayerState(id, name, Arena, level: 10, "warrior", "human", sex: 1) { Experience = 5000 });
+            new PlayerState(id, name, Arena, level: 10, "warrior", "human", sex: Sex.Male) { Experience = 5000 });
 }

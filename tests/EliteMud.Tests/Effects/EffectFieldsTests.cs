@@ -42,7 +42,7 @@ public sealed class EffectFieldsTests : IDisposable
 
     private readonly List<string> _folders = [];
     private readonly FieldsHandler _handler = new();
-    private readonly PlayerState _target = new(1, "Ally", Yard, level: 10, "cleric", "human", sex: 1)
+    private readonly PlayerState _target = new(1, "Ally", Yard, level: 10, "cleric", "human", sex: Sex.Male)
     {
         MaxHitPoints = 100, HitPoints = 10
     };
@@ -340,7 +340,7 @@ public sealed class EffectFieldsTests : IDisposable
         using var game = new TestGame(
             TestWorld(), new FixedRandom(1), spells: ContentLoader.LoadSpells(Folder(Ward)).ToDictionary(),
             effects: catalog => catalog.Add(new FieldsEffect(), _handler));
-        using var caster = game.Connect(new PlayerState(2, "Caster", Yard, level: 20, "cleric", "human", sex: 1));
+        using var caster = game.Connect(new PlayerState(2, "Caster", Yard, level: 20, "cleric", "human", sex: Sex.Male));
         caster.Context.Player.SetSpell(new SpellId(997), 100);
 
         await game.Type(caster, "cast 'test ward'");

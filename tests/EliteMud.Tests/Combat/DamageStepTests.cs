@@ -66,11 +66,11 @@ public class DamageStepTests
             new Dictionary<int, List<ObjectInstance>> { [Temple] = new(), [Room] = new() },
             new List<ZoneDefinition>());
 
-        _player = new PlayerState(1, "Tester", Room, level: 10, "warrior", "human", sex: 1)
+        _player = new PlayerState(1, "Tester", Room, level: 10, "warrior", "human", sex: Sex.Male)
         {
             Position = Position.Standing
         };
-        _victim = new PlayerState(2, "Victim", Room, level: 5, "warrior", "human", sex: 1)
+        _victim = new PlayerState(2, "Victim", Room, level: 5, "warrior", "human", sex: Sex.Male)
         {
             HitPoints = 100,
             MaxHitPoints = 100,

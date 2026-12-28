@@ -442,7 +442,7 @@ public sealed class SkillsetCommandTests : IDisposable
 
     private TestConnection Player(TestGame game, string name, int room = Yard, byte level = 10)
     {
-        var connection = game.Connect(new PlayerState(++_ids, name, room, level, "magic-user", "human", sex: 1)
+        var connection = game.Connect(new PlayerState(++_ids, name, room, level, "magic-user", "human", sex: Sex.Male)
         {
             MaxHitPoints = 100, HitPoints = 100, MaxMana = 100, Mana = 100
         });

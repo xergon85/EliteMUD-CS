@@ -87,7 +87,7 @@ public sealed class OneFileStatTests
         var fixture = build.Load();
         var read = fixture.GetType("Fixture.Probe")!.GetMethod("Read")!;
 
-        var player = new PlayerState(1, "Tester", 3001, level: 10, "warrior", "human", sex: 1);
+        var player = new PlayerState(1, "Tester", 3001, level: 10, "warrior", "human", sex: Sex.Male);
         var mob = new MobInstance(1, new MobDefinition(
             100, "rat", "a rat", "A rat is here.", "Desc", 5, "Animal", "None",
             [], new StatBlock(10, 10, 10, 10, 10, 10), [], 40, 100, 0, [], null));
@@ -135,7 +135,7 @@ public sealed class OneFileStatTests
 
         Assert.Empty(Bind([.. EliteMud.Application.StatCatalog.All, .. listed]).Problems);
         Assert.Contains("which is no stat", Assert.Single(Bind(EliteMud.Application.StatCatalog.All).Problems).Message);
-        var player = new PlayerState(1, "Tester", 3001, level: 10, "warrior", "human", sex: 1);
+        var player = new PlayerState(1, "Tester", 3001, level: 10, "warrior", "human", sex: Sex.Male);
         Assert.True(stats.Saves(player, Assert.Single(listed).Save!));
     }
 
@@ -186,7 +186,7 @@ public sealed class OneFileStatTests
         Assert.Empty(findings);
         var ring = Assert.Single(objects);
 
-        var player = new PlayerState(1, "Tester", 3001, level: 10, "warrior", "human", sex: 1);
+        var player = new PlayerState(1, "Tester", 3001, level: 10, "warrior", "human", sex: Sex.Male);
         var mob = new MobInstance(1, new MobDefinition(
             100, "rat", "a rat", "A rat is here.", "Desc", 5, "Animal", "None",
             [], new StatBlock(10, 10, 10, 10, 10, 10), [], 40, 100, 0, [], null));

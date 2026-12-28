@@ -222,7 +222,7 @@ public class MeleeRollTests
     [InlineData("magic-user", 30, 13)]
     public void APlayersThac0_ComesFromTheirClass(string characterClass, int level, int thac0)
     {
-        var attacker = new PlayerState(4, "Veteran", Room, (byte)level, characterClass, "human", sex: 1)
+        var attacker = new PlayerState(4, "Veteran", Room, (byte)level, characterClass, "human", sex: Sex.Male)
         {
             Strength = 13, Intelligence = 13, Wisdom = 13, Movement = 100
         };
@@ -440,7 +440,7 @@ public class MeleeRollTests
     }
 
     private static PlayerState Player(int id, string name) =>
-        new(id, name, Room, level: 1, "warrior", "human", sex: 1)
+        new(id, name, Room, level: 1, "warrior", "human", sex: Sex.Male)
         {
             Strength = 13,
             Intelligence = 13,

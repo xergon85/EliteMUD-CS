@@ -256,7 +256,7 @@ public sealed record MobDefinition(
     public IReadOnlyList<Trigger> Triggers { get; init; } = [];
 
     /// <summary>Whether texts call it "he", "she" or, when Neutral, "it".</summary>
-    public Sex Sex { get; init; }
+    public Sex Sex { get; init; } = Sex.Neutral;
 
     // Clean string properties on construction
     public string Name { get; init; } = TextCleaner.Clean(Name);
@@ -394,6 +394,7 @@ public sealed class PlayerState : ICombatant
     private readonly Waiting _waiting = new();
     private readonly InFight _fight = new();
 
+    /// <param name="sex">Neutral unless given</param>
     public PlayerState(
         int id,
         string name,
@@ -401,7 +402,7 @@ public sealed class PlayerState : ICombatant
         byte level = 1,
         string characterClass = "warrior",
         string race = "human",
-        byte sex = 0)
+        Sex? sex = null)
     {
         Id = id;
         Name = name;
@@ -409,7 +410,7 @@ public sealed class PlayerState : ICombatant
         Level = level;
         CharacterClass = characterClass;
         Race = race;
-        Sex = sex;
+        Sex = sex ?? Sex.Neutral;
         
         // Initialize with default starting values
         // These match legacy starting character defaults
@@ -448,7 +449,7 @@ public sealed class PlayerState : ICombatant
     public string Name { get; }
     public string? Title { get; set; }
     public string? Description { get; set; }
-    public byte Sex { get; set; } // 0 = neutral, 1 = male, 2 = female
+    public Sex Sex { get; set; }
 
     // ===== Location =====
     /// <summary>The player's room; only <c>WorldPopulation</c> moves them (#79).</summary>

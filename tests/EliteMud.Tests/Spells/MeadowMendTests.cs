@@ -193,7 +193,7 @@ public sealed class MeadowMendTests : IDisposable
     [InlineData(110, 110, 0)]
     public void AHeal_RestoresUpToTheMaximum_AndSaysHowMuch(int before, int after, int restored)
     {
-        var target = new PlayerState(1, "Ally", Yard, level: 10, "cleric", "human", sex: 1)
+        var target = new PlayerState(1, "Ally", Yard, level: 10, "cleric", "human", sex: Sex.Male)
         {
             MaxHitPoints = 100, HitPoints = (short)before
         };
@@ -209,7 +209,7 @@ public sealed class MeadowMendTests : IDisposable
     [InlineData(int.MaxValue, 100)]
     public void AHeal_BelowNothingOrBeyondCounting_StaysBetweenWhereItWasAndTheMaximum(int amount, int after)
     {
-        var target = new PlayerState(1, "Ally", Yard, level: 10, "cleric", "human", sex: 1)
+        var target = new PlayerState(1, "Ally", Yard, level: 10, "cleric", "human", sex: Sex.Male)
         {
             MaxHitPoints = 100, HitPoints = 50
         };
@@ -230,7 +230,7 @@ public sealed class MeadowMendTests : IDisposable
         var catalog = new EffectCatalog(formulas).Add(new HealEffect(), new HealsNobody(asked));
         var spell = new SpellRegistry(
             new SpellMetadataRegistry(Spells(Heal("return level"))), catalog).Find("meadow mend")!;
-        var ally = new PlayerState(1, "Ally", Yard, level: 50, "cleric", "human", sex: 1);
+        var ally = new PlayerState(1, "Ally", Yard, level: 50, "cleric", "human", sex: Sex.Male);
 
         Assert.IsAssignableFrom<IBoundEffect<FriendlyUse>>(spell.Effect)
             .Apply(new FriendlyUse(ally, ally, level, AffectOrigin.Cast(spell.Id)));
@@ -542,7 +542,7 @@ public sealed class MeadowMendTests : IDisposable
     private static string Heard(string spell) => $"Caster mumbles the formula, '{spell}'";
 
     private TestConnection Player(TestGame game, string name) =>
-        Join(game, new PlayerState(++_ids, name, Yard, level: 10, "magic-user", "human", sex: 1)
+        Join(game, new PlayerState(++_ids, name, Yard, level: 10, "magic-user", "human", sex: Sex.Male)
         {
             MaxHitPoints = 100, HitPoints = 100
         });

@@ -45,8 +45,8 @@ public sealed class LinklessTests : IDisposable
 
         // Dice of 20: every blow hits, and no mob wanders
         _game = new TestGame(_world, new FixedRandom(20));
-        _thor = Connect(1, "Thor", sex: 1);
-        _freja = Connect(2, "Freja", sex: 2);
+        _thor = Connect(1, "Thor", sex: Sex.Male);
+        _freja = Connect(2, "Freja", sex: Sex.Female);
         _troll = new MobInstance(1, new MobDefinition(
             100, "troll", "a troll", "A troll is here.", "Desc", 5, "Troll", "None",
             new List<string>(), new StatBlock(10, 10, 10, 10, 10, 10),
@@ -162,12 +162,12 @@ public sealed class LinklessTests : IDisposable
     }
 
     [Theory]
-    [InlineData(1, "He's linkless at the moment.")]
-    [InlineData(2, "She's linkless at the moment.")]
-    [InlineData(0, "It's linkless at the moment.")]
-    public async Task ATellAndAReply_SayTheyAreLinkless(int sex, string answer)
+    [InlineData("Male", "He's linkless at the moment.")]
+    [InlineData("Female", "She's linkless at the moment.")]
+    [InlineData("Neutral", "It's linkless at the moment.")]
+    public async Task ATellAndAReply_SayTheyAreLinkless(string sex, string answer)
     {
-        Thor.Sex = (byte)sex;
+        Thor.Sex = Sex.Find(sex)!;
         await _game.Type(_thor, "tell freja hello");
         _freja.Lines();
         _game.LoseLink(_thor);
@@ -212,7 +212,7 @@ public sealed class LinklessTests : IDisposable
         (_troll.Fighting, _troll.Position) = (Thor, Position.Fighting);
     }
 
-    private TestConnection Connect(int id, string name, byte sex) =>
+    private TestConnection Connect(int id, string name, Sex sex) =>
         Track(_game.Connect(new PlayerState(id, name, Yard, level: 10, "warrior", "human", sex)
         {
             HitPoints = 100, MaxHitPoints = 100

@@ -143,7 +143,7 @@ public sealed class MobCommandTests : IDisposable
     }
 
     private TestConnection Connect(int id, string name) =>
-        _game.Connect(new PlayerState(id, name, Arena, level: 10, "warrior", "human", sex: 1));
+        _game.Connect(new PlayerState(id, name, Arena, level: 10, "warrior", "human", sex: Sex.Male));
 
     private static MobInstance Mob(int id, string name, int level) => new(id, new MobDefinition(
         100 + id, name, $"a {name}", $"A {name} is here.", "Desc", level, "Animal", "None",

@@ -197,7 +197,7 @@ public sealed class CombatRoundRuleTests : IDisposable
     private TestConnection Player(string name, int room = Yard)
     {
         var connection = _game.Connect(
-            new PlayerState(++_ids, name, room, level: 10, "warrior", "human", sex: 1)
+            new PlayerState(++_ids, name, room, level: 10, "warrior", "human", sex: Sex.Male)
             {
                 MaxHitPoints = 100, HitPoints = 100, Movement = 100
             });

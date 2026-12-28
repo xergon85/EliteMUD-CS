@@ -342,7 +342,7 @@ public sealed class SpellValidationTests : IDisposable
         var broken = SpellTree.Shipped();
         BuffFixture.CopyOfBless(broken, 990, "test blessing", BlessEffect().Replace("\"hitroll\"", "\"hitrol\""));
         var character = BuffFixture.Character(null);
-        var learner = new PlayerState(1, "Hero", BuffFixture.Yard, 10, "cleric", "human", sex: 1);
+        var learner = new PlayerState(1, "Hero", BuffFixture.Yard, 10, "cleric", "human", sex: Sex.Male);
         learner.SetSpell(new SpellId(990), 80);
         learner.SetSpellgainTime(new SpellId(990), gained);
         CharacterMapper.UpdateCharacterFromPlayerState(character, learner);

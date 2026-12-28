@@ -277,7 +277,7 @@ public sealed class ActiveAffectTests : IDisposable
     private TestConnection Player(string name)
     {
         var connection = _game.Connect(
-            new PlayerState(++_ids, name, Yard, level: 10, "cleric", "human", sex: 1)
+            new PlayerState(++_ids, name, Yard, level: 10, "cleric", "human", sex: Sex.Male)
             {
                 MaxHitPoints = 100, HitPoints = 100, Mana = 100, MaxMana = 100
             });

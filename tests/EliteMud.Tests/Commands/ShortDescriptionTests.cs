@@ -34,7 +34,7 @@ public sealed class ShortDescriptionTests : IDisposable
             new Dictionary<int, List<ObjectInstance>> { [Room] = new() },
             new List<ZoneDefinition>());
         _game = new TestGame(_world);
-        _thor = _game.Connect(new PlayerState(1, "Thor", Room, level: 10, "warrior", "human", sex: 1));
+        _thor = _game.Connect(new PlayerState(1, "Thor", Room, level: 10, "warrior", "human", sex: Sex.Male));
         _thor.Context.Player.AddToInventory(_sack);
         _thor.Context.Player.AddToInventory(_crown);
     }
@@ -48,7 +48,7 @@ public sealed class ShortDescriptionTests : IDisposable
     [Fact]
     public async Task InsideASentence_TheArticleIsSmall()
     {
-        using var runa = _game.Connect(new PlayerState(2, "Runa", Room, level: 10, "warrior", "human", sex: 2));
+        using var runa = _game.Connect(new PlayerState(2, "Runa", Room, level: 10, "warrior", "human", sex: Sex.Female));
 
         await _game.Type(_thor, "drop crown");
 

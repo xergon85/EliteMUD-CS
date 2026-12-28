@@ -218,7 +218,7 @@ public sealed class StatGeneratorTests
 
         var read = build.Load().GetType("Fixture.Probe")!.GetMethod("Read")!;
         var stats = new EffectiveStats(RulesContentLoader.Load(Path.Combine(RealWorld.RepositoryRoot, "content")).Rules);
-        var player = new PlayerState(1, "Tester", 3001, level: 1, "warrior", "human", sex: 1);
+        var player = new PlayerState(1, "Tester", 3001, level: 1, "warrior", "human", sex: Sex.Male);
         Assert.Equal(13, read.Invoke(null, [stats, player]));
     }
 

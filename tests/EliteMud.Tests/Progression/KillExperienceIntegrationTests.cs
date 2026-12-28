@@ -68,7 +68,7 @@ public class KillExperienceIntegrationTests
             registry.ContentSkills.Single(skill => skill.SkillId == kickId), damage, world, new Random(1),
             NullLogger<ContentSkillAttack>.Instance);
 
-        var player = new PlayerState(1, "Tester", 3001, level: 1, "warrior", "human", sex: 1)
+        var player = new PlayerState(1, "Tester", 3001, level: 1, "warrior", "human", sex: Sex.Male)
         {
             Experience = 2600, // level 1 needs 2666; the capped kill share (266) crosses it
             Constitution = 16

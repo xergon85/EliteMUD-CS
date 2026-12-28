@@ -11,7 +11,7 @@ namespace EliteMud.Tests.Ai;
 public class MobMemoryTests
 {
     private readonly MobMemory _memory = new();
-    private readonly PlayerState _player = new(1, "Tester", 3001, level: 10, "warrior", "human", sex: 1);
+    private readonly PlayerState _player = new(1, "Tester", 3001, level: 10, "warrior", "human", sex: Sex.Male);
 
     [Fact]
     public void AMemoryMob_RemembersAMortalWhoHurtsIt()

@@ -216,7 +216,8 @@ content/
   gets its level's hit dice.
 - `sex` is `Male`, `Female` or `Neutral`, in upper or lower case, and says whether texts call the mob "he", "she" or "it"
   ("spilling his blood and life"). Left out, it is `Neutral`. Anything else is an error at the field (`Unknown sex`), such as
-  `zones/zone_030_Test.json, mob 3098 (a troll), Sex`. The mob is then `Neutral`, and the rest of it loads.
+  `zones/zone_030_Test.json, mob 3098 (a troll), Sex`, with the closest name when one is near. The mob is then `Neutral`,
+  and the rest of it loads.
 - `saves` (optional): the mob's own saves and magic resistance, each a percent chance, higher is better:
   `physical`, `mental`, `magic`, `poison`, `magicResistance`. From the legacy `R` line. One left out has legacy's
   default: level / 2 for the four saves, 0 for magic resistance. Leave the whole field out for all defaults.

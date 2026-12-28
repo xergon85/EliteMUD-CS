@@ -97,7 +97,7 @@ public sealed class ContentInActMessagesTests : IDisposable
     private TestConnection Player(TestGame game, string name)
     {
         var connection = game.Connect(
-            new PlayerState(_disposables.Count + 1, name, Yard, level: 10, "magic-user", "human", sex: 1)
+            new PlayerState(_disposables.Count + 1, name, Yard, level: 10, "magic-user", "human", sex: Sex.Male)
             {
                 MaxHitPoints = 100, HitPoints = 100, Mana = 100, MaxMana = 100
             });

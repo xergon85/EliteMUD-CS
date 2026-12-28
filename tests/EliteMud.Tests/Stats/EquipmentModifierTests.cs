@@ -266,11 +266,11 @@ public sealed class EquipmentModifierTests : IDisposable
     }
 
     private static PlayerState Player() =>
-        new(1, "Tester", Room, level: 30, "warrior", "human", sex: 1) { Hitroll = 1, ArmorClass = 100 };
+        new(1, "Tester", Room, level: 30, "warrior", "human", sex: Sex.Male) { Hitroll = 1, ArmorClass = 100 };
 
     /// <summary>A new player: level 1, with 20 max hit points.</summary>
     private static PlayerState Thor() =>
-        new(1, "Thor", Room, level: 1, "warrior", "human", sex: 1) { MaxHitPoints = 20, HitPoints = 20, ArmorClass = 100 };
+        new(1, "Thor", Room, level: 1, "warrior", "human", sex: Sex.Male) { MaxHitPoints = 20, HitPoints = 20, ArmorClass = 100 };
 
     private static string Ring(int id, string stat, int amount) => $$"""
         { "Id": {{id}}, "Name": "ring", "ShortDescription": "a ring", "Type": "Worn", "WearFlags": [ "Take", "Finger" ],
