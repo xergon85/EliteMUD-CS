@@ -7,7 +7,6 @@ namespace EliteMud.Game;
 public sealed record SkillMetadata(
     SkillId Id,
     string Name,
-    IReadOnlyList<string> Aliases,
     string Description,
     string Type,
     string Category,
@@ -33,34 +32,79 @@ public sealed record SkillMetadata(
 }
 
 /// <summary>What using a skill takes and does, as its file says: an attack made of effects, as a spell is.</summary>
-/// <param name="Chance">The formula that says whether it hits; null when it always does</param>
-/// <param name="Requires">What it takes besides the position, in the order it is asked</param>
+/// <param name="Requires">What it takes besides the position, in the order it is asked; without it nothing happens</param>
+/// <param name="Checks">What it takes to hit, in the order it is asked; none for a skill that always hits</param>
 /// <param name="OnMiss">What happens after the attack for 0 damage that every miss is</param>
 /// <param name="Messages">The sets of texts, at least one; one set is drawn for each use</param>
 /// <param name="Trigger">When it happens by itself; null when only a body's own trigger or typing uses it</param>
+/// <param name="OnYourself">What whoever types it at themselves is told; null for what the attack rules say</param>
 public sealed record SkillUse(
-    string? Chance,
     Position MinimumPosition,
-    IReadOnlyList<WornRequirement> Requires,
+    IReadOnlyList<UseRequirement> Requires,
+    IReadOnlyList<WrittenCheck> Checks,
     IReadOnlyList<SpellEffect> OnHit,
     IReadOnlyList<SpellEffect> OnMiss,
     IReadOnlyList<SkillTexts> Messages,
-    SkillTrigger? Trigger = null);
+    SkillTrigger? Trigger = null,
+    string? OnYourself = null);
+
+/// <summary>One of the things that decide whether a skill hits, as its file has it. These are all the kinds there are.</summary>
+public abstract record WrittenCheck
+{
+    private WrittenCheck()
+    {
+    }
+
+    /// <summary>The roll of the user's skill.</summary>
+    /// <param name="Chance">The formula that says whether it passes</param>
+    /// <param name="At">Where the formula is in the file, as it is spelled there: "checks[0].chance"</param>
+    public sealed record SkillRoll(string Chance, string At) : WrittenCheck;
+
+    /// <summary>The roll against the victim's armor that every blow has.</summary>
+    public sealed record ArmorRoll : WrittenCheck;
+}
 
 /// <summary>A skill may take the place of a blow for whoever knows it.</summary>
 /// <param name="Chance">The formula that says whether it does</param>
 /// <param name="At">Where the formula is in the file, as it is spelled there: "trigger.chance"</param>
 public sealed record SkillTrigger(string Chance, string At);
 
-/// <summary>Something must be worn there to use a skill, or else this is what the user is told.</summary>
-public sealed record WornRequirement(EquipmentSlot Slot, string Message);
+/// <summary>What must be so before a skill can be used, of its user or of the victim.</summary>
+/// <param name="Message">What the user is told when it isn't</param>
+public abstract record UseRequirement(string Message)
+{
+    /// <summary>Whether what it takes of the user is so; true when it takes nothing of them.</summary>
+    public virtual bool MetByUser(ICombatant user) => true;
+
+    /// <summary>Whether what it takes of the victim is so; true when it takes nothing of them.</summary>
+    public virtual bool MetByVictim(ICombatant victim) => true;
+}
+
+/// <summary>Something must be worn there.</summary>
+public sealed record WornRequirement(EquipmentSlot Slot, string Message) : UseRequirement(Message)
+{
+    public override bool MetByUser(ICombatant user) => user.Equipment.ContainsKey(Slot);
+}
+
+/// <summary>The wielded weapon, in one hand or both, must give this type of damage.</summary>
+public sealed record WieldedRequirement(DamageType Type, string Message) : UseRequirement(Message)
+{
+    public override bool MetByUser(ICombatant user) =>
+        user.WieldedWeapon()?.Definition.Details?.Weapon?.DamageType == Type;
+}
+
+/// <summary>The victim must not be in a fight.</summary>
+public sealed record VictimNotFightingRequirement(string Message) : UseRequirement(Message)
+{
+    public override bool MetByVictim(ICombatant victim) => victim.Fighting is null;
+}
 
 /// <summary>What is read of one use of a skill, by what came of it.</summary>
-/// <param name="Miss">No lines for a skill that always hits and has none</param>
+/// <param name="Miss">No lines for a skill without checks that has none</param>
 /// <param name="Kill">The same as the hit when the file has none</param>
 public sealed record SkillTexts(SeenTexts Hit, SeenTexts Miss, SeenTexts Kill);
 
-/// <summary>The lines each of them reads, as act() templates: $n is the attacker, $N the victim.</summary>
+/// <summary>The lines each of them reads, as act() templates: $n is the attacker, $N the victim, $p the wielded weapon.</summary>
 /// <param name="Room">What everyone else there reads</param>
 public sealed record SeenTexts(
     IReadOnlyList<string> Attacker, IReadOnlyList<string> Victim, IReadOnlyList<string> Room);

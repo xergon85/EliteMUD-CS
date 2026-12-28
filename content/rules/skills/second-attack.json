@@ -4,7 +4,6 @@
   "slug": "second-attack",
   "status": "active",
   "name": "second attack",
-  "aliases": [],
   "description": "Passively attack twice per round during combat",
   "type": "Passive",
   "category": "Multi-Attack",

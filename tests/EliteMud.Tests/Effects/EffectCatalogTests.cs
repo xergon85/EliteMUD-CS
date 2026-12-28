@@ -96,6 +96,7 @@ public sealed class EffectCatalogTests : IDisposable
                     "effects[0] has unknown kind 'sparkle' (there is: heal, restores hit points, up to the target's " +
                     "maximum; damage, takes hit points away from an enemy who doesn't resist it; apply_affect, gives the target bonuses to stats for a time, renewed by a recast; " +
                     "fall, puts the attacker or the victim on the ground; wait, makes the victim wait, and lose as many passes of the round; " +
+                    "weapon_damage, hurts an enemy as a blow with the attacker's weapon does, times a number; " +
                     "test-mark, marks the target with a number)")
             ],
             binding.Problems);

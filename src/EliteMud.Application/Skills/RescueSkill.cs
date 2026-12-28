@@ -1,3 +1,4 @@
+using EliteMud.Application.Combat;
 using EliteMud.Application.Formulas;
 using EliteMud.Game;
 using EliteMud.Scripting;
@@ -48,6 +49,9 @@ public sealed class RescueSkill : ISkillHandler, IFormulaSource
         if (user.Position < Position.Fighting)
             return false;
 
+        if (user.IsExhausted())
+            return false;
+
         return true;
     }
 
@@ -59,7 +63,7 @@ public sealed class RescueSkill : ISkillHandler, IFormulaSource
         if (user.Position < Position.Fighting)
             return "You can't rescue from this position.";
 
-        return "You can't rescue right now.";
+        return Exhaustion.WhyNot(user) ?? "You can't rescue right now.";
     }
 
     /// <summary>

@@ -26,25 +26,31 @@ public sealed class ContentSkillAttack(
 
     public Trigger? Trigger => skill.Trigger;
 
+    public string? OnYourself => skill.OnYourself;
+
     public string? WhyNot(ICombatant attacker) => skill.WhyNot(attacker);
+
+    public string? WhyNotReady(ICombatant attacker) => skill.WhyNotReady(attacker);
+
+    public string? WhyNotOn(ICombatant victim) => skill.WhyNotOn(victim);
 
     public SkillResult Use(Attack attack)
     {
         var attacker = attack.Attacker;
-        if (WhyNot(attacker) is { } reason)
+        if ((WhyNot(attacker) ?? WhyNotOn(attack.Victim)) is { } reason)
         {
             return SkillResult.Failed(reason);
         }
 
-        bool hits;
+        ContentSkill.Checked result;
         ContentSkill.Told told;
         List<PreparedEffect> effects;
         try
         {
-            hits = skill.Hits(attack);
+            result = skill.Check(attack);
             told = Draw();
             var use = new HostileUse(attack, attacker.Level, new AffectOrigin("skill", Id.Value));
-            effects = (hits ? told.OnHit : told.OnMiss).Select(effect => effect.Prepare(use)).ToList();
+            effects = (result.Failed is null ? told.OnHit : told.OnMiss).Select(effect => effect.Prepare(use)).ToList();
         }
         catch (FormulaEvaluationException error)
         {
@@ -54,17 +60,31 @@ public sealed class ContentSkillAttack(
             return SkillResult.Failed(SkillResult.BrokenFormula);
         }
 
-        var messages = hits ? Hit(attack, told, effects) : Miss(attack, told, effects);
+        foreach (var check in result.Asked)
+        {
+            check.Pay(attack);
+        }
+
+        var messages = result.Failed is null ? Hit(attack, told, effects) : Miss(attack, told, effects);
+        if (result.Failed is null or { ImprovesWhenFailed: true })
+        {
+            messages.AddRange(Improve(attacker));
+        }
+
         attacker.Wait(WaitRounds);
         return SkillResult.Succeeded([.. messages]);
     }
 
+    /// <summary>Whoever doesn't know it at all doesn't learn it by trying.</summary>
+    private IEnumerable<SkillMessage> Improve(ICombatant attacker) =>
+        attacker.GetProficiency(Id) > 0 && attacker.TryImprove(Id)
+            ? [new SkillMessage(SkillMessageTarget.Actor, $"Your skill - {skill.Name} - just improved!")]
+            : [];
+
     private ContentSkill.Told Draw() =>
         skill.Texts.Count == 1 ? skill.Texts[0] : skill.Texts[random.Next(1, skill.Texts.Count + 1) - 1];
 
-    /// <summary>
-    /// The fight starts, whatever the effects are, and they come after it. Hitting is how the attacker gets better at it.
-    /// </summary>
+    /// <summary>The fight starts, whatever the effects are, and they come after it.</summary>
     private List<SkillMessage> Hit(Attack attack, ContentSkill.Told told, List<PreparedEffect> effects)
     {
         combat.StartFight(attack);
@@ -74,11 +94,6 @@ public sealed class ContentSkillAttack(
         if (messages.Count == 0)
         {
             messages.AddRange(attack.Messages(told.Texts.Hit));
-        }
-
-        if (attack.Attacker.TryImprove(Id))
-        {
-            messages.Add(new SkillMessage(SkillMessageTarget.Actor, $"Your skill - {skill.Name} - just improved!"));
         }
 
         return messages;

@@ -110,7 +110,8 @@ internal static class ServerBootstrap
 
         // The spells are checked before there is a world, and hurt someone only once there is
         ServiceProvider? services = null;
-        var rules = BuildRules(contentRoot, combat: () => services!.GetRequiredService<CombatDamage>());
+        var rules = BuildRules(contentRoot, combat: () => services!.GetRequiredService<CombatDamage>(),
+            melee: () => services!.GetRequiredService<MeleeRoll>());
         var (skillMetadataRegistry, spellMetadataRegistry, formulaEvaluator, skillRegistry, spellRegistry,
             rulesContent, loadErrors, stats, _, _) = rules;
         ReportSpells(rules, Log);
@@ -455,8 +456,9 @@ internal static class ServerBootstrap
     /// with the effects' handlers. Used by startup and by "--validate".
     /// </summary>
     /// <param name="combat">Where the effects' damage is dealt; without it, as for --validate, none can be</param>
+    /// <param name="melee">What a skill's blow is rolled with; without it, as for --validate, none can be</param>
     internal static LoadedRules BuildRules(
-        string contentRoot, Func<CombatDamage>? combat = null)
+        string contentRoot, Func<CombatDamage>? combat = null, Func<MeleeRoll>? melee = null)
     {
         var (rulesContent, loadErrors) = RulesContentLoader.Load(contentRoot);
         var stats = new EffectiveStats(rulesContent);
@@ -466,13 +468,14 @@ internal static class ServerBootstrap
         var spellMetadataRegistry = new SpellMetadataRegistry(spellFile.Spells, spellFile.Catalog, spellFile.Names);
         var formulaEvaluator = new FormulaEvaluator();
         var effects = GameEffects.Catalog(formulaEvaluator, stats,
-            combat ?? (() => throw new InvalidOperationException("Content that is only checked hurts nobody.")));
+            combat ?? (() => throw new InvalidOperationException("Content that is only checked hurts nobody.")),
+            melee: melee);
 
         return new LoadedRules(
             skillMetadataRegistry,
             spellMetadataRegistry,
             formulaEvaluator,
-            new Application.Skills.SkillRegistry(skillMetadataRegistry, formulaEvaluator, effects),
+            new Application.Skills.SkillRegistry(skillMetadataRegistry, formulaEvaluator, effects, melee),
             new SpellRegistry(spellMetadataRegistry, effects),
             rulesContent,
             loadErrors,

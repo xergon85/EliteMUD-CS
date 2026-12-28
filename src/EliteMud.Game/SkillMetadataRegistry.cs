@@ -2,7 +2,7 @@ namespace EliteMud.Game;
 
 /// <summary>
 /// Registry for skill metadata loaded from content/rules/skills/.
-/// Provides fast lookups by skill ID, name, or alias.
+/// Provides fast lookups by skill ID or name.
 /// 
 /// NOTE: Skill metadata is loaded once at server startup. To reload skill formulas
 /// after editing a skill file, restart the server with: dotnet run --project src/EliteMud.Server
@@ -18,7 +18,6 @@ public sealed class SkillMetadataRegistry
 {
     private readonly IReadOnlyDictionary<SkillId, SkillMetadata> _byId;
     private readonly IReadOnlyDictionary<string, SkillMetadata> _byName;
-    private readonly IReadOnlyDictionary<string, SkillMetadata> _byAlias;
 
     public AbilityCatalog<SkillId> Catalog { get; }
 
@@ -37,17 +36,6 @@ public sealed class SkillMetadataRegistry
             byName.TryAdd(skill.Name, skill);
         }
         _byName = byName;
-
-        // Build alias index (lowercase for case-insensitive lookup)
-        var byAlias = new Dictionary<string, SkillMetadata>(StringComparer.OrdinalIgnoreCase);
-        foreach (var skill in active)
-        {
-            foreach (var alias in skill.Aliases)
-            {
-                byAlias.TryAdd(alias, skill);
-            }
-        }
-        _byAlias = byAlias;
     }
 
     /// <summary>
@@ -64,33 +52,6 @@ public sealed class SkillMetadataRegistry
     public SkillMetadata? GetByName(string name)
     {
         return _byName.TryGetValue(name, out var metadata) ? metadata : null;
-    }
-
-    /// <summary>
-    /// Get skill metadata by alias (case-insensitive)
-    /// E.g., "bs" → backstab
-    /// </summary>
-    public SkillMetadata? GetByAlias(string alias)
-    {
-        return _byAlias.TryGetValue(alias, out var metadata) ? metadata : null;
-    }
-
-    /// <summary>
-    /// Get skill metadata by name or alias (case-insensitive)
-    /// Checks name first, then aliases.
-    /// </summary>
-    public SkillMetadata? GetByNameOrAlias(string nameOrAlias)
-    {
-        return GetByName(nameOrAlias) ?? GetByAlias(nameOrAlias);
-    }
-
-    /// <summary>
-    /// Try to get skill metadata by name or alias
-    /// </summary>
-    public bool TryGet(string nameOrAlias, out SkillMetadata? metadata)
-    {
-        metadata = GetByNameOrAlias(nameOrAlias);
-        return metadata is not null;
     }
 
     /// <summary>

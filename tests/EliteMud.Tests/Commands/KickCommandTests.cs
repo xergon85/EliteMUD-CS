@@ -204,6 +204,37 @@ public sealed class KickCommandTests : IDisposable
         Assert.Equal(3, novice.Context.Player.WaitState);
     }
 
+    /// <summary>The chance counts the victim's armor, so from 110 on even a skill of 0 can hit.</summary>
+    [Theory]
+    [InlineData(100, false)]
+    [InlineData(110, true)]
+    public async Task Kick_WithoutTheSkill_CanHitWhoeverHasNoArmorAtAll(int armorClass, bool hits)
+    {
+        var game = Game(Lucky);
+        var novice = Player(game, "Novice");
+        var guard = Mob("guard", armorClass: armorClass);
+
+        await game.Type(novice, "kick guard");
+
+        Assert.Equal(guard.MaxHitPoints - (hits ? 5 : 0), guard.HitPoints);
+        Assert.Same(novice.Context.Player, guard.Fighting);
+    }
+
+    /// <summary>The position comes before the name, as in legacy for every command.</summary>
+    [Theory]
+    [InlineData("kick")]
+    [InlineData("kick nobody")]
+    public async Task Kick_WhileSleeping_WithNobodyThere_SaysYouAreAsleep(string line)
+    {
+        var game = Game(Lucky);
+        var kicker = Kicker(game);
+        kicker.Context.Player.Position = Position.Sleeping;
+
+        await game.Type(kicker, line);
+
+        Assert.Equal(new[] { "In your dreams, or what?" }, kicker.Lines());
+    }
+
     /// <summary>The refusals every command shares, as for bash.</summary>
     [Theory]
     [InlineData(Position.Sitting, "Maybe you should get on your feet first?")]
@@ -249,12 +280,12 @@ public sealed class KickCommandTests : IDisposable
         return connection;
     }
 
-    private MobInstance Mob(string name, int room = Yard)
+    private MobInstance Mob(string name, int room = Yard, int armorClass = 10)
     {
         var mob = new MobInstance(++_ids, new MobDefinition(
             100, name, name == "orc" ? "an orc" : $"a {name}", "Someone is here.", "Desc", 5, "Human", "None",
             new List<string>(), new StatBlock(10, 10, 10, 10, 10, 10),
-            new List<string>(), 10, 100, 0, new List<MobAttack>(), null));
+            new List<string>(), armorClass, 100, 0, new List<MobAttack>(), null));
         _world.Population.Enter(mob, room);
         return mob;
     }

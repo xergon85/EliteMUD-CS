@@ -4,7 +4,6 @@
   "slug": "fourth-attack",
   "status": "active",
   "name": "fourth attack",
-  "aliases": [],
   "description": "Passively attack four times per round during combat",
   "type": "Passive",
   "category": "Multi-Attack",

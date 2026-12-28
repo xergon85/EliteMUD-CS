@@ -4,7 +4,6 @@
   "slug": "dual-wield",
   "status": "active",
   "name": "dual wield",
-  "aliases": [],
   "description": "Passively attack with your offhand weapon during combat",
   "type": "Passive",
   "category": "Multi-Attack",

@@ -27,10 +27,17 @@ public sealed class SkillRegistry
     private readonly SkillMetadataRegistry _metadata;
 
     /// <param name="effects">What a skill can be made of; without it, one that is made of effects has no implementation</param>
+    /// <param name="melee">
+    /// What a check against armor rolls with, asked for only at the use; without it none can be rolled, but content still
+    /// binds
+    /// </param>
     public SkillRegistry(
-        SkillMetadataRegistry metadataRegistry, FormulaEvaluator formulaEvaluator, EffectCatalog? effects = null)
+        SkillMetadataRegistry metadataRegistry, FormulaEvaluator formulaEvaluator, EffectCatalog? effects = null,
+        Func<MeleeRoll>? melee = null)
     {
         _metadata = metadataRegistry;
+        var checks = new SkillChecks(
+            formulaEvaluator, melee ?? (() => throw new InvalidOperationException("There is no melee roll here.")));
         var active = DiscoverActiveSkills(metadataRegistry, formulaEvaluator);
         var passive = DiscoverPassiveSkills(metadataRegistry, formulaEvaluator);
         var extraAttacks = AttackPass.ExtraAttackSkills.ToHashSet();
@@ -57,7 +64,7 @@ public sealed class SkillRegistry
                     continue;
                 }
 
-                if (!ContentSkill.TryBind(definition, use, effects, formulaEvaluator, out var made, out var problems))
+                if (!ContentSkill.TryBind(definition, use, effects, checks, out var made, out var problems))
                 {
                     findings.AddRange(problems.Select(problem => Finding(definition, problem.Path, problem.Message)));
                     continue;

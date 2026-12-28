@@ -38,7 +38,7 @@ public sealed class AbilityCatalogRuleTests
         Assert.False(original.SkillRegistry.IsAvailable(added));
         Assert.False(original.SkillRegistry.TryGetActiveSkill(added, out _));
         Assert.False(original.SkillRegistry.TryGetPassiveSkill(added, out _));
-        Assert.Null(original.Skills.GetByNameOrAlias(name));
+        Assert.Null(original.Skills.GetByName(name));
 
         skills.Move(id, "new/place/trailing.json");
         skills.Skill(id)["name"] = "Find a Trail";

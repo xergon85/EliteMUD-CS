@@ -164,7 +164,7 @@ public sealed class AbilityCatalogTests
         CheckSkillReport(content.Folder(skills), "rules/skills/planned/kick.json", "mechanics", "mechanics");
 
         var implemented = SkillTree.Shipped().Skill(323);
-        foreach (var field in new[] { "command", "targetType", "minimumPosition", "chance", "onHit", "messages" })
+        foreach (var field in new[] { "command", "targetType", "minimumPosition", "checks", "onHit", "messages" })
         {
             kick[field] = implemented[field]!.DeepClone();
         }

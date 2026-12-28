@@ -175,7 +175,6 @@ internal static partial class ContentLoader
 
     private static SkillMetadata ReadSkill(JsonFields fields, int id, string name)
     {
-        var aliases = ReadTextList(fields, "aliases");
         var description = fields.Text("description") ?? string.Empty;
         var type = fields.Text("type") ?? string.Empty;
         var category = fields.Text("category") ?? string.Empty;
@@ -187,7 +186,7 @@ internal static partial class ContentLoader
         var use = ReadSkillUse(fields);
         fields.Unknown();
 
-        return new SkillMetadata(new SkillId(id), name, aliases, description, type, category, minimumLevel,
+        return new SkillMetadata(new SkillId(id), name, description, type, category, minimumLevel,
             waitStateRounds, skillgainCooldown, classRestrictions, mechanics)
         {
             Use = use,

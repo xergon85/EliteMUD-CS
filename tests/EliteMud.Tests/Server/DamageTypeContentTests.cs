@@ -43,10 +43,6 @@ public sealed class DamageTypeContentTests : IDisposable
         }
     }
 
-    [Fact]
-    public void OnlyAStab_CanBackstab() =>
-        Assert.Same(DamageType.Stab, Assert.Single(DamageType.All, type => type.CanBackstab));
-
     /// <summary>
     /// Each mistake is one error at the file, item and field. The weapon is a hit, with its dice and bonuses as
     /// written, and the rest of its zone loads.

@@ -151,7 +151,8 @@ public class DamagePathTests
 
         fixture.AssertMobKilled();
         var lines = Lines(result);
-        Assert.StartsWith("A:you backstab $N! [", lines[0]);
+        Assert.StartsWith(
+            "A:$N makes a strange sound, but $E is suddenly very silent as you place $p #yin $S back. [", lines[0]);
         Assert.Equal(
             new[]
             {
@@ -179,7 +180,7 @@ public class DamagePathTests
 
         var result = fixture.Backstab(fixture.Attacker, fixture.Mob);
 
-        Assert.Equal($"A:you backstab $N! [{roll * 2 * 2}]", Lines(result)[0]);
+        Assert.EndsWith($"as you place $p #yin $S back. [{roll * 2 * 2}]", Lines(result)[0]);
     }
 
     /// <summary>
@@ -491,32 +492,25 @@ public class DamagePathTests
             _rules = rules;
             var formulas = new FormulaEvaluator(new Random(1));
 
-            // Every skill hits for 50; these tests are about what happens after the hit, not the rolls
+            // Kick and bash hit for 50; these tests are about what happens after the hit, not the rolls
             var skills = ContentLoader.LoadSkills(Content).ToDictionary(pair => pair.Key, pair => pair.Value);
             var chance = skillsHit ? "return true" : "return false";
-            foreach (var type in new[] { new SkillId(323), new SkillId(324) })
+            foreach (var type in new[] { new SkillId(323), new SkillId(324), new SkillId(315) })
             {
                 var use = skills[type].Use!;
                 skills[type] = skills[type] with
                 {
-                    Use = use with { Chance = chance, OnHit = use.OnHit.Select(HurtsFor50).ToList() }
+                    Use = use with
+                    {
+                        Checks = [new WrittenCheck.SkillRoll(chance, "checks[0].chance")],
+                        OnHit = use.OnHit.Select(HurtsFor50).ToList()
+                    }
                 };
             }
 
-            var backstab = skills[new SkillId(315)];
-            skills[backstab.Id] = backstab with
-            {
-                Mechanics = new SkillMechanics
-                {
-                    HitFormula = chance,
-                    DamageFormula = "return 50",
-                    DamageMultiplierFormula = backstab.Mechanics?.DamageMultiplierFormula,
-                    Requirements = backstab.Mechanics?.Requirements
-                }
-            };
-
             var metadata = new SkillMetadataRegistry(skills);
-            _skills = new SkillRegistry(metadata, formulas, GameEffects.Catalog(formulas, Stats, Damage));
+            _skills = new SkillRegistry(
+                metadata, formulas, GameEffects.Catalog(formulas, Stats, Damage, melee: Melee), Melee);
             _calculator = new CombatCalculator(
                 new DodgeSkill(metadata, formulas), new ParrySkill(metadata, formulas), combatRandom);
             var experienceService = new ExperienceService(rules, formulas, new Random(1));
@@ -607,8 +601,9 @@ public class DamagePathTests
             NullLogger<ContentSkillAttack>.Instance);
 
         public SkillResult Backstab(ICombatant attacker, ICombatant victim) =>
-            Run(attacker, victim,
-                new BackstabSkillExecutor(_skills, new MeleeRoll(_calculator, Stats), Damage()).Execute);
+            Run(attacker, victim, Made(new SkillId(315)).Use);
+
+        private MeleeRoll Melee() => new(_calculator, Stats);
 
         public SkillResult Kill(ICombatant attacker, ICombatant victim) =>
             Run(attacker, victim, attack => new TriggerOrBlow(

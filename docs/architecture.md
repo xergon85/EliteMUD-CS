@@ -103,7 +103,8 @@ action. A caller should get the reason for refusal without repeating the rule.
 | Another [damage type](intents/51-damage-type.md) | One entry in `DamageType`: its name, its words, [what is read when it kills and when it misses](intents/63-deaths-and-misses-read-as-legacy.md), and what it can do. Without its texts it doesn't compile | The fight's messages, the loaders, the validation and the tests |
 | Another text with "he", "him" or "his" | `who.Sex.Subject`, `Object` or `Possessive`, or `$e`, `$m` and `$s` in an `act()` text ([sex](intents/64-sex-is-a-type.md)) | `Sex`, which has the words, and no question of who is a mob |
 | Another [mob](intents/52-mob-by-level.md) | Its name, its level and what is special about it | `MobByLevel`, which gives every mob the rest, and both loaders |
-| Another [skill used as an attack](intents/60-kick-and-bash-from-files.md) | A file under `content/rules/skills/` with a fresh positive ID: its chance, its effects, its texts, a `command` if it can be typed, and a `trigger` if it happens by itself | C# skill classes, commands, `TriggerOrBlow`, `CombatRound` and the loaders |
+| Another [skill used as an attack](intents/60-kick-and-bash-from-files.md) | A file under `content/rules/skills/` with a fresh positive ID: what it requires, its [checks](intents/65-backstab-from-a-file.md), its effects, its texts, a `command` if it can be typed, and a `trigger` if it happens by itself | C# skill classes, commands, `TriggerOrBlow`, `CombatRound` and the loaders |
+| Another kind of [check](intents/65-backstab-from-a-file.md) for whether a skill hits | A class that is an `ISkillCheck`, its record in `WrittenCheck`, how the file writes it in `ContentLoader.ReadCheck`, and its line in `SkillChecks` | `ContentSkill`, `ContentSkillAttack`, the commands and the other checks |
 | Another [skill used as an attack](intents/56-triggers.md) that effects can't express | A class that is an `IAttackSkill`: its number, what it costs in waiting, why someone can't use it, and what it does; and its line among the services, `AddSingleton<IAttackSkill, ItsClass>()` in `CommandServiceCollectionExtensions` | `TriggerOrBlow`, `CombatRound` and the loaders; a player's command can use the same class |
 | Another [mob class](intents/54-mob-skills.md), or a change to one | A file under `content/mob-classes/` with its skills | The mobs, both loaders, the store and the fight |
 | Another rule for every attack | An `IAttackRule` and its place in the ordered list | Individual skills, spells and mob callers |
@@ -143,12 +144,18 @@ never keep one for a later tick.
 
 ### An attack skill is a file
 
-Kick and bash have no classes ([kick and bash from files](intents/60-kick-and-bash-from-files.md)). `SkillRegistry` binds a
+Kick, bash and backstab have no classes ([kick and bash from files](intents/60-kick-and-bash-from-files.md)). `SkillRegistry` binds a
 file with `onHit` to its effects once, as a `ContentSkill`, and one runner, `ContentSkillAttack`, uses it for whoever
 types or triggers it. The runner, the reader and the shared command know no skill and no kind of effect, and
 `EffectRuleTests` guards that. The runner works everything out before anything happens.
 
-A file's `command` makes it a word players type (`AttackSkillCommand`). `bash` has a command of its own, since it breaks doors
+What a skill `requires` and what it `checks` are two lists, since they fail in different ways. A requirement refuses: nothing
+happens, and nothing is paid. A check that fails makes a miss: the fight starts, and it costs the wait. The checks are asked
+in order, and the first that fails decides ([backstab from a file](intents/65-backstab-from-a-file.md)). A check only answers;
+what it costs is paid once the whole use is worked out, and it says itself whether its user can still learn from the miss, so
+`ContentSkill` knows no kind of check.
+
+A file's `command` makes a word that players type (`AttackSkillCommand`). `bash` has a command of its own, since it breaks doors
 too, and gives the same runner.
 
 ### A skill can trigger instead of a blow

@@ -4,7 +4,6 @@
   "slug": "dodge",
   "status": "active",
   "name": "dodge",
-  "aliases": [],
   "description": "Passively avoid incoming attacks, reducing damage taken",
   "type": "Passive",
   "category": "Defensive",

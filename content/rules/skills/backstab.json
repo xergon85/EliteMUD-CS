@@ -4,9 +4,6 @@
   "slug": "backstab",
   "status": "active",
   "name": "backstab",
-  "aliases": [
-    "bs"
-  ],
   "description": "A devastating surprise attack dealing massive damage to an unsuspecting victim",
   "type": "Active",
   "category": "Stealth",
@@ -39,33 +36,56 @@
       "difficulty": 10
     }
   ],
-  "mechanics": {
-    "damageMultiplierFormula": "return math.min(math.floor(level / 10) + 1, 5)",
-    "hitFormula": "return random(1,101) <= skillPercent",
-    "requirements": [
-      {
-        "type": "position",
-        "value": "Fighting",
-        "message": "You can't backstab from this position."
+  "command": "backstab",
+  "onYourself": "How can you sneak up on yourself?",
+  "targetType": "SingleEnemy",
+  "minimumPosition": "Standing",
+  "requires": [
+    {
+      "wearing": "Wield",
+      "message": "You need to wield a weapon to make it a success."
+    },
+    {
+      "wielding": "stab",
+      "message": "Only piercing weapons can be used for backstabbing."
+    },
+    {
+      "victim": "notFighting",
+      "message": "You can't backstab a fighting person, too alert!"
+    }
+  ],
+  "checks": [
+    {
+      "kind": "skill_roll",
+      "chance": "return victimAsleep or random(1,101) <= skillPercent"
+    },
+    {
+      "kind": "armor_roll"
+    }
+  ],
+  "onHit": [
+    {
+      "kind": "weapon_damage",
+      "times": "return math.min(div(level, 10) + 1, 5)"
+    }
+  ],
+  "messages": [
+    {
+      "hit": {
+        "attacker": "$N makes a strange sound as you place $p #Rin $S back!",
+        "victim": "Suddenly, $n stabs you in the back!",
+        "room": "$n places $p #Nin the back of $N, resulting in some strange noises and some blood!"
       },
-      {
-        "type": "victimState",
-        "value": "notFighting",
-        "message": "You can't backstab a fighting person - they're too alert!"
+      "miss": {
+        "attacker": "$N quickly avoids your backstab and you nearly cut your own finger!",
+        "victim": "$n tries to backstab you, but you avoid $s!",
+        "room": "$n tries to backstab $N but nearly cuts $s own finger!"
       },
-      {
-        "type": "equipment",
-        "value": "PiercingWeapon",
-        "message": "You need a piercing weapon to backstab!",
-        "implemented": false
+      "kill": {
+        "attacker": "$N makes a strange sound, but $E is suddenly very silent as you place $p #yin $S back.",
+        "victim": "Suddenly $n stabs you in the back, R.I.P.",
+        "room": "$n places $p #Nin the back of $N, resulting in some strange noises, a lot of blood, and a corpse."
       }
-    ],
-    "effects": [
-      {
-        "type": "victimAsleep",
-        "effect": "autoHit",
-        "value": true
-      }
-    ]
-  }
+    }
+  ]
 }

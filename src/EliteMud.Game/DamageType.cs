@@ -2,8 +2,7 @@ namespace EliteMud.Game;
 
 /// <summary>
 /// What kind of blow it is: from a weapon, from bare hands, or from a mob's own claws and teeth. It knows its words, what
-/// everyone reads when it kills and when it misses, and what it can do. How hard any other blow was is
-/// <c>CombatMessageFormatter</c>'s, and what it does to someone is theirs. Content names it ("slash"); legacy's numbers are
+/// everyone reads when it kills and when it misses. How hard any other blow was is <c>CombatMessageFormatter</c>'s, and what it does to someone is theirs. Content names it ("slash"); legacy's numbers are
 /// known only by the legacy import. A new type is written here and nowhere else, with all its texts
 /// (docs/intents/51-damage-type.md, docs/intents/63-deaths-and-misses-read-as-legacy.md).
 /// </summary>
@@ -83,13 +82,12 @@ public sealed class DamageType
             "$n's blast flies just wide of $N."));
 
     /// <summary>
-    /// Legacy's TYPE_PIERCE, the only one that can backstab (act.offensive.c:225). Easy to mix up: a mob's resists list
-    /// calls this one WeaponPierce, not the type below, which reads the same.
+    /// Legacy's TYPE_PIERCE, a type of its own since only it is good for a backstab there (act.offensive.c:225). Easy to
+    /// mix up: a mob's resists list calls this one WeaponPierce, not the type below, which reads the same.
     /// </summary>
-    public static readonly DamageType Stab =
-        new("stab", "pierce", "pierces", PierceKill, PierceMiss) { CanBackstab = true };
+    public static readonly DamageType Stab = new("stab", "pierce", "pierces", PierceKill, PierceMiss);
 
-    /// <summary>Pierces, but is no good for a backstab: WeaponNoBsPierce in a mob's resists list.</summary>
+    /// <summary>Pierces, but doesn't stab: WeaponNoBsPierce in a mob's resists list.</summary>
     public static readonly DamageType Pierce = new("pierce", "pierce", "pierces", PierceKill, PierceMiss);
 
     public static readonly DamageType Claw = new("claw", "claw", "claws",
@@ -149,9 +147,6 @@ public sealed class DamageType
 
     /// <summary>What is read of a blow that misses, as act() templates with their colors (legacy lib/misc/messages).</summary>
     public SeenTexts Miss { get; }
-
-    /// <summary>Whether a weapon of this type can be used for a backstab.</summary>
-    public bool CanBackstab { get; private init; }
 
     /// <summary>The type with that name, in upper or lower case; null when there is none.</summary>
     public static DamageType? Find(string name) =>

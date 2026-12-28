@@ -12,12 +12,16 @@ namespace EliteMud.Application.Combat;
 /// <remarks>A class and not a record: a copy made with <c>with</c> would get around the rules.</remarks>
 public sealed class Attack
 {
+    /// <summary>What the attacker wielded when it began: by the time it is told, they may have died and lost it.</summary>
+    private readonly ObjectDefinition? _weapon;
+
     private bool _noticed;
 
     private Attack(ICombatant attacker, ICombatant victim)
     {
         Attacker = attacker;
         Victim = victim;
+        _weapon = attacker.Wielded()?.Definition;
     }
 
     public ICombatant Attacker { get; }
@@ -45,7 +49,7 @@ public sealed class Attack
         new(SkillMessageTarget.Others, toOthers, Victim, text)
     ];
 
-    /// <summary>The same with a skill's own texts, where each of them may read several lines.</summary>
+    /// <summary>The same with a skill's own texts, where each of them may read several lines, and $p is the weapon.</summary>
     /// <param name="damage">Shown after the attacker's and the victim's last line, if given</param>
     public IEnumerable<SkillMessage> Messages(SeenTexts texts, int? damage = null)
     {
@@ -57,7 +61,7 @@ public sealed class Attack
 
     private IEnumerable<SkillMessage> Lines(SkillMessageTarget reader, IReadOnlyList<string> lines, string afterTheLast) =>
         lines.Select((line, index) =>
-            new SkillMessage(reader, index == lines.Count - 1 ? line + afterTheLast : line, Victim));
+            new SkillMessage(reader, index == lines.Count - 1 ? line + afterTheLast : line, Victim, Object: _weapon));
 }
 
 /// <summary>What came of trying to attack. These are all the cases there are, so a command can switch on it.</summary>

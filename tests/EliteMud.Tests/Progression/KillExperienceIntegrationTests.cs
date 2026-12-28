@@ -32,7 +32,10 @@ public class KillExperienceIntegrationTests
         var skills = ContentLoader.LoadSkills(Content).ToDictionary(pair => pair.Key, pair => pair.Value);
         var kickId = new SkillId(323);
         var kick = skills[kickId];
-        skills[kickId] = kick with { Use = kick.Use! with { Chance = "return true" } };
+        skills[kickId] = kick with
+        {
+            Use = kick.Use! with { Checks = [new WrittenCheck.SkillRoll("return true", "checks[0].chance")] }
+        };
         var metadata = new SkillMetadataRegistry(skills);
         var calculator = new CombatCalculator(new DodgeSkill(metadata, formulas), new ParrySkill(metadata, formulas));
 

@@ -64,8 +64,8 @@ public sealed class FormulaLimitInGameTests : IDisposable
 
         const string Bolted = "rules/spells/test-bolt.json, effects[0].amount (spell 991 'test bolt')";
         Assert.StartsWith("2 content formula(s) are broken:", stopped.Message);
-        Assert.Contains("rules/skills/kick.json, chance (skill 323 'kick')", stopped.Message);
-        Assert.Contains("formula rules/skills/kick.json, chance (skill 323 'kick') " +
+        Assert.Contains("rules/skills/kick.json, checks[0].chance (skill 323 'kick')", stopped.Message);
+        Assert.Contains("formula rules/skills/kick.json, checks[0].chance (skill 323 'kick') " +
                         "(\"local function f() return f() end return f()\") went more than 200 calls deep",
             stopped.Message);
         Assert.Contains($"formula {Bolted} (\"while true do end\") didn't finish within 100000 steps", stopped.Message);
@@ -73,7 +73,7 @@ public sealed class FormulaLimitInGameTests : IDisposable
         var lines = output.ToString().Split(Environment.NewLine);
         Assert.Equal(2, lines.Count(line => line.StartsWith("Error\tBroken formula\t")));
         Assert.Contains(lines, line => line.StartsWith("Error\tBroken formula\t") &&
-                                       line.Contains("rules/skills/kick.json, chance"));
+                                       line.Contains("rules/skills/kick.json, checks[0].chance"));
         Assert.Contains(lines, line => line.StartsWith("Error\tBroken formula\t") && line.Contains(Bolted));
         Assert.Contains(lines, line => line.StartsWith("Error\t") && line.Contains("rules/spells/test-dud.json")
                                        && line.Contains("effects[0].save"));
@@ -158,7 +158,7 @@ public sealed class FormulaLimitInGameTests : IDisposable
     [InlineData("kick", "return math.max(1, level / 2)",
         "if level < 15 then return math.max(1, level / 2) end while true do end", "kick.onHit[0].amount")]
     [InlineData("kick", "return ((10 - div(victimAC, 10)) * 2) + random(1,101) <= skillPercent",
-        "local function f() return f() end return f()", "kick.chance")]
+        "local function f() return f() end return f()", "kick.checks[0].chance")]
     [InlineData("bash", "return 10", "while true do end", "bash.onHit[0].amount")]
     public Task ASkillWhoseFormulaFails_ChangesNothing(string skill, string formula, string broken, string name) =>
         Isolated.Run<FormulaLimitInGameTests>(nameof(SkillChangesNothing), skill, formula, broken, name);

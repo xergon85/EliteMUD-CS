@@ -27,8 +27,6 @@ public sealed class SkillFileTests : IDisposable
         Assert.Equal(new AbilityIdentity<SkillId>(new SkillId(338), "tumble", "tumble", AbilityStatus.Planned),
             Assert.Single(read.Catalog.Entries, entry => entry.Id == new SkillId(338)));
         Assert.Equal([304, 315, 317, 318, 323, 324, 325, 326, 327, 328, 333, 363, 377, 385], read.Skills.Keys.Select(id => id.Value).Order());
-        Assert.Equal("b", Assert.Single(read.Skills[new SkillId(324)].Aliases));
-        Assert.Equal("bs", Assert.Single(read.Skills[new SkillId(315)].Aliases));
         Assert.All(read.Skills.Values, skill => Assert.Equal(new ContentSource(tree.FileOf(skill.Id.Value)), skill.Source));
 
         var rules = ServerBootstrap.BuildRules(Path.Combine(RealWorld.RepositoryRoot, "content"));
@@ -39,7 +37,7 @@ public sealed class SkillFileTests : IDisposable
     }
 
     [Fact]
-    public void LookupConflicts_UseLowestIdAndKeepNamesAheadOfAliases_WhateverThePaths()
+    public void LookupConflicts_UseLowestId_WhateverThePaths()
     {
         foreach (var reverse in new[] { false, true })
         {
@@ -47,18 +45,12 @@ public sealed class SkillFileTests : IDisposable
             tree.Move(323, reverse ? "z/kick.json" : "a/kick.json");
             tree.Copy(323, reverse ? "a/copy.json" : "z/copy.json", 400, "KICK")
                 .Remove("command"); // a word is one skill's
-            var sameAlias = tree.Skill(324);
-            sameAlias["aliases"] = new JsonArray("shared");
-            tree.Skill(315)["aliases"] = new JsonArray("shared");
-            tree.Copy(325, "aliases/name.json", 401, "shared");
             var content = _content.Folder(tree);
 
             var metadata = ContentLoader.ReadSkills(content).Skills;
             var registry = new SkillMetadataRegistry(metadata);
 
             Assert.Equal(323, registry.GetByName("kick")!.Id.Value);
-            Assert.Equal(315, registry.GetByAlias("shared")!.Id.Value);
-            Assert.Equal(401, registry.GetByNameOrAlias("shared")!.Id.Value);
         }
     }
 

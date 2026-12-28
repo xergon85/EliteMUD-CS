@@ -111,6 +111,7 @@ public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
 
         await Round(game);
         Assert.Contains("bites you", Assert.Single(runa.Lines()));
+        runa.Context.Player.Movement = 1; // she had none, so that she gave no blows
         await game.Pulse();
         Assert.Equal(["Your kick hits an elite guard in the solar plexus! [5]"], runa.Lines());
     }

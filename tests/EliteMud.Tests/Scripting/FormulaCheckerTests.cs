@@ -20,7 +20,7 @@ public class FormulaCheckerTests
     [Fact]
     public void Check_ValidFormula_HasNoErrors()
     {
-        var slot = new FormulaSlot("kick.chance", "return ((10 - div(victimAC, 10)) * 2) + random(1,101) <= skillPercent",
+        var slot = new FormulaSlot("kick.checks[0].chance", "return ((10 - div(victimAC, 10)) * 2) + random(1,101) <= skillPercent",
             typeof(SkillChanceInputs), FormulaResult.Boolean);
 
         Assert.Empty(FormulaChecker.Check(_evaluator, new[] { slot }));
@@ -118,16 +118,20 @@ public class FormulaCheckerTests
                 if (entry.TryGetProperty(list, out var effects))
                 {
                     missing.AddRange(effects.EnumerateArray()
-                        .Select((effect, index) => (effect, index))
-                        .Where(effect => effect.effect.TryGetProperty("amount", out _))
-                        .Select(effect => $"{name}.{list}[{effect.index}].amount")
+                        .SelectMany((effect, index) => new[] { "amount", "times" }
+                            .Where(field => effect.TryGetProperty(field, out _))
+                            .Select(field => $"{name}.{list}[{index}].{field}"))
                         .Where(slotName => !slots.Contains(slotName)));
                 }
             }
 
-            if (entry.TryGetProperty("chance", out _) && !slots.Contains($"{name}.chance"))
+            if (entry.TryGetProperty("checks", out var checks))
             {
-                missing.Add($"{name}.chance");
+                missing.AddRange(checks.EnumerateArray()
+                    .Select((check, index) => (check, index))
+                    .Where(check => check.check.TryGetProperty("chance", out _))
+                    .Select(check => $"{name}.checks[{check.index}].chance")
+                    .Where(slotName => !slots.Contains(slotName)));
             }
 
             if (entry.TryGetProperty("trigger", out _) && !slots.Contains($"{name}.trigger.chance"))

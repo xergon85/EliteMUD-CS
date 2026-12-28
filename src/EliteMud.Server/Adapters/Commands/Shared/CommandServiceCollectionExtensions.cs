@@ -34,7 +34,6 @@ internal static class CommandServiceCollectionExtensions
             .AddSingleton<TriggerOrBlow>()
             .AddSingleton<Helpers>()
             .AddSingleton<CombatRound>()
-            .AddSingleton<BackstabSkillExecutor>()
             .AddSingleton<MagicWords>()
             .AddSingleton<SpellCasting>()
 
