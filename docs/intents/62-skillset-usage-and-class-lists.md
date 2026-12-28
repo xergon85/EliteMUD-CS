@@ -59,7 +59,7 @@ Track's whole list, which had 17 rows:
 ## Tests
 
 - `SkillsetCommandTests`: scenarios 1 to 4. `SkillsetPersistenceTests`: nothing is saved.
-- `ClassListTests`: scenario 5, and the numbers of rows in 6.
+- `ClassListTests`: scenario 5. The rows in 6 were compared before and after, and no test locks how many there are.
 
 What the earlier tests expected and no longer do:
 

@@ -25,7 +25,8 @@
       "minLevel": 5,
       "maxProficiency": 90,
       "difficulty": 7
-    }  ],
+    }
+  ],
   "mechanics": {
     "note": "Bless grants +2 hitroll and +5 saving vs magic for 6 hours"
   },

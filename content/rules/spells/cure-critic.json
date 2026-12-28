@@ -25,7 +25,8 @@
       "minLevel": 8,
       "maxProficiency": 95,
       "difficulty": 8
-    }  ],
+    }
+  ],
   "effects": [
     { "kind": "heal", "amount": "return random(1, 8) + random(1, 8) + random(1, 8) + 3" }
   ],

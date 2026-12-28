@@ -31,7 +31,8 @@
       "minLevel": 1,
       "maxProficiency": 95,
       "difficulty": 5
-    }  ],
+    }
+  ],
   "mechanics": {
     "note": "Armor grants -20 AC (better armor) for 24 hours"
   },

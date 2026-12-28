@@ -25,7 +25,8 @@
       "minLevel": 10,
       "maxProficiency": 95,
       "difficulty": 10
-    }  ],
+    }
+  ],
   "effects": [
     {
       "kind": "damage",
