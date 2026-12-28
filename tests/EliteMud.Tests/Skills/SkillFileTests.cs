@@ -28,6 +28,8 @@ public sealed class SkillFileTests : IDisposable
             Assert.Single(read.Catalog.Entries, entry => entry.Id == new SkillId(338)));
         Assert.Equal([304, 315, 317, 318, 323, 324, 325, 326, 327, 328, 333, 363, 377, 385], read.Skills.Keys.Select(id => id.Value).Order());
         Assert.All(read.Skills.Values, skill => Assert.Equal(new ContentSource(tree.FileOf(skill.Id.Value)), skill.Source));
+        Assert.All(read.Skills.Values,
+            skill => Assert.Equal((string)tree.Skill(skill.Id.Value)["description"]!, skill.Description));
 
         var rules = ServerBootstrap.BuildRules(Path.Combine(RealWorld.RepositoryRoot, "content"));
         Assert.Empty(rules.SkillFindings);
@@ -174,6 +176,35 @@ public sealed class SkillFileTests : IDisposable
 
         Assert.Contains(rules.Skills.GetAll(), skill => skill.Id.Value == 324);
         Assert.DoesNotContain(rules.Skills.GetAll(), skill => skill.Id.Value == 323);
+    }
+
+    /// <summary>What skill files once had and nothing used: a file with one is told so, whatever is written there.</summary>
+    [Theory]
+    [InlineData("type", "\"Active\"")]
+    [InlineData("category", "\"Support\"")]
+    [InlineData("skillgainCooldown", "60")]
+    [InlineData("minimumLevel", "1")]
+    [InlineData("mechanics.requirements", "[]")]
+    [InlineData("mechanics.effects", "[]")]
+    [InlineData("mechanics.damageFormula", "\"return level\"")]
+    [InlineData("mechanics.damageMultiplierFormula", "\"return 2\"")]
+    public void AFieldThatNothingUses_IsAnErrorAtItsPlace_AndLeavesTheSkillOut(string path, string written)
+    {
+        var tree = SkillTree.Shipped();
+        var rescue = tree.Skill(325);
+        var inMechanics = path.StartsWith("mechanics.", StringComparison.Ordinal);
+        var owner = inMechanics ? rescue["mechanics"]!.AsObject() : rescue;
+        owner[path.Split('.')[^1]] = JsonNode.Parse(written);
+
+        var rules = SkillContent.Check(_content.Folder(tree));
+
+        var finding = Assert.Single(rules.SkillFindings);
+        Assert.Equal(
+            (ContentSeverity.Error, "rules/skills/rescue.json", path,
+                inMechanics ? "isn't a field of skill mechanics" : "isn't a field of a skill"),
+            (finding.Severity, finding.File, finding.Path, finding.Message));
+        Assert.False(rules.SkillRegistry.IsAvailable(new SkillId(325)));
+        Assert.True(rules.SkillRegistry.IsAvailable(new SkillId(333)));
     }
 
     /// <summary>A cost below 0 would make a wait shorter. 0 is a skill that costs nothing.</summary>

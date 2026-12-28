@@ -5,11 +5,7 @@
   "status": "active",
   "name": "backstab",
   "description": "A devastating surprise attack dealing massive damage to an unsuspecting victim",
-  "type": "Active",
-  "category": "Stealth",
-  "minimumLevel": 1,
   "waitStateRounds": 3,
-  "skillgainCooldown": 60,
   "classRestrictions": [
     {
       "class": "thief",

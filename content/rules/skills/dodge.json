@@ -5,11 +5,7 @@
   "status": "active",
   "name": "dodge",
   "description": "Passively avoid incoming attacks, reducing damage taken",
-  "type": "Passive",
-  "category": "Defensive",
-  "minimumLevel": 1,
   "waitStateRounds": 0,
-  "skillgainCooldown": 60,
   "classRestrictions": [
     {
       "class": "thief",
@@ -50,8 +46,6 @@
   ],
   "mechanics": {
     "activationFormula": "return (random(1,250) + damage) < skillPercent",
-    "effectFormula": "return math.max(0, damage - (level * 2))",
-    "requirements": [],
-    "effects": []
+    "effectFormula": "return math.max(0, damage - (level * 2))"
   }
 }

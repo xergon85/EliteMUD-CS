@@ -31,26 +31,8 @@ public sealed class DodgeSkill : IPassiveSkillHandler, IFormulaSource
 
     public string Name => _metadata.Name;
 
-    public string Description => _metadata.Description;
-
-    public int MinimumLevel => _metadata.MinimumLevel;
-
-    public bool CanActivate(ICombatant user)
-    {
-        // Must have the skill
-        if (user.GetProficiency(SkillId) == 0)
-        {
-            return false;
-        }
-
-        // Must be at minimum level
-        if (user.Level < MinimumLevel)
-        {
-            return false;
-        }
-
-        return true;
-    }
+    /// <summary>Whether they know the skill, at any level (legacy fight.c:1537).</summary>
+    public bool CanActivate(ICombatant user) => user.GetProficiency(SkillId) > 0;
 
     /// <summary>
     /// Attempt to dodge incoming damage using its Lua formulas.

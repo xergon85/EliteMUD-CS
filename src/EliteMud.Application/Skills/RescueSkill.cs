@@ -33,10 +33,6 @@ public sealed class RescueSkill : ISkillHandler, IFormulaSource
     
     public string Name => _metadata.Name;
     
-    public string Description => _metadata.Description;
-    
-    public int MinimumLevel => _metadata.MinimumLevel;
-    
     public int WaitStateRounds => _metadata.WaitStateRounds;
 
     public bool CanUse(ICombatant user)

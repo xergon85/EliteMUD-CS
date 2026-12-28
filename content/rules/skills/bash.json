@@ -5,11 +5,7 @@
   "status": "active",
   "name": "bash",
   "description": "A shield attack that knocks your opponent down",
-  "type": "Active",
-  "category": "Combat",
-  "minimumLevel": 1,
   "waitStateRounds": 2,
-  "skillgainCooldown": 60,
   "classRestrictions": [
     {
       "class": "warrior",

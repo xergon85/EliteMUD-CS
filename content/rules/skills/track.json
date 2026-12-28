@@ -5,11 +5,7 @@
   "status": "active",
   "name": "track",
   "description": "Find the path to a target creature or player",
-  "type": "Active",
-  "category": "Utility",
-  "minimumLevel": 1,
   "waitStateRounds": 1,
-  "skillgainCooldown": 60,
   "classRestrictions": [
     {
       "class": "ranger",
@@ -19,13 +15,6 @@
     }
   ],
   "mechanics": {
-    "hitFormula": "return random(1,101) <= skillPercent",
-    "requirements": [
-      {
-        "type": "position",
-        "value": "Resting",
-        "message": "You can't track from this position."
-      }
-    ]
+    "hitFormula": "return random(1,101) <= skillPercent"
   }
 }

@@ -34,17 +34,6 @@ public interface ISkillHandler
     string Name { get; }
     
     /// <summary>
-    /// Description shown in skill lists and help text.
-    /// </summary>
-    string Description { get; }
-    
-    /// <summary>
-    /// Minimum level required to use this skill.
-    /// Returns 0 if no level requirement.
-    /// </summary>
-    int MinimumLevel { get; }
-    
-    /// <summary>
     /// Number of combat rounds the player must wait after using this skill.
     /// Legacy: WAIT_STATE value (1 round = 2 seconds)
     /// Returns 0 for no cooldown.
@@ -53,7 +42,7 @@ public interface ISkillHandler
     
     /// <summary>
     /// Check if the combatant can use this skill right now.
-    /// Validates: skill proficiency > 0, position, minimum level, etc.
+    /// Validates: skill proficiency > 0, position, etc.
     /// Note: Does NOT check wait state - that's handled by the command layer.
     /// </summary>
     /// <param name="user">The combatant (player or mob) attempting to use the skill</param>

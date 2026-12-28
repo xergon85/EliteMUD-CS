@@ -60,6 +60,31 @@ public class DodgeSkillTests
         Assert.Empty(player.GetAllSkillgainTimes());
     }
 
+    /// <summary>Knowing the skill is enough, and a shield for a parry: the level isn't asked, as in legacy.</summary>
+    [Theory]
+    [InlineData(318, false, true)]
+    [InlineData(328, true, true)]
+    [InlineData(328, false, false)]
+    public void Defense_IsForAnyLevel(int id, bool shield, bool defends)
+    {
+        var registry = CreateSkillRegistry();
+        var formulas = new FormulaEvaluator(new FixedRandom(1));
+        var calculator = new CombatCalculator(new DodgeSkill(registry, formulas), new ParrySkill(registry, formulas));
+        var victim = CreatePlayer(level: 0);
+        victim.SetSkill(new SkillId(id), 100);
+        if (shield)
+        {
+            victim.Equip(
+                new ObjectInstance(1, new ObjectDefinition(
+                    1, "shield", "a shield", "A shield is here.", "Desc", "Armor", ["Take", "Shield"], [], null, [], 1, 10, [])),
+                EquipmentSlot.Shield);
+        }
+
+        var defense = calculator.DefendAgainstMelee(victim, 15);
+
+        Assert.Equal(defends, defense.Message is not null);
+    }
+
     [Fact]
     public void DefendAgainstMelee_NoDodgeSkill_TakesFullDamage()
     {

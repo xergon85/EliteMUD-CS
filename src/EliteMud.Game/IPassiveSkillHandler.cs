@@ -42,19 +42,8 @@ public interface IPassiveSkillHandler
     string Name { get; }
     
     /// <summary>
-    /// Description shown in skill lists and help text.
-    /// </summary>
-    string Description { get; }
-    
-    /// <summary>
-    /// Minimum level required to use this skill.
-    /// Returns 0 if no level requirement.
-    /// </summary>
-    int MinimumLevel { get; }
-    
-    /// <summary>
     /// Check if the combatant can use this passive skill.
-    /// Validates: skill proficiency > 0, minimum level, etc.
+    /// Validates: skill proficiency > 0, equipment, etc.
     /// </summary>
     /// <param name="user">The combatant that would use the skill</param>
     /// <returns>True if the skill can activate, false otherwise</returns>

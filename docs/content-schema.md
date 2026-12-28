@@ -544,11 +544,7 @@ changing that ID or the definition's meaning.
   "name": "kick",
   "status": "active",
   "description": "A powerful kick attack that can start or continue combat",
-  "type": "Active",
-  "category": "Combat",
-  "minimumLevel": 1,
   "waitStateRounds": 3,
-  "skillgainCooldown": 60,
   "classRestrictions": [
     { "class": "warrior", "minLevel": 1, "maxProficiency": 95, "difficulty": 10 },
     { "class": "thief", "minLevel": 18, "maxProficiency": 95, "difficulty": 10 }
@@ -596,21 +592,21 @@ by their files.
   `mechanics` needs a class with its number.
 - `name` - Required nonblank canonical name, looked up without regard to case. Two skills can't share a name (see
   Ability identities). What a skill can be typed as is its `command`.
-- `description`, `type`, `category`, `minimumLevel`, `waitStateRounds` and `skillgainCooldown` - The existing optional
-  display and gameplay metadata. Missing optional fields retain their current defaults. `waitStateRounds` is how many
-  combat rounds, 0 or more, whoever uses a skill with `onHit` waits, player or mob; the other skills don't read it yet.
-  `minimumLevel` is for learning the skill, and isn't asked when it is used.
+- `description` - Optional. What the skill is, for its help text when skills get one. Nothing shows it yet.
+- `waitStateRounds` - Optional, 0 without it. How many combat rounds, 0 or more, whoever uses a skill with `onHit` waits,
+  player or mob; the other skills don't read it yet.
 - `classRestrictions` - Optional list of the classes that can learn the skill. A class that can't is left out, so a skill
   no class learns needs no list. `class` is a stable class ID; `minLevel`, `maxProficiency` and `difficulty` control the
   current training checks. Every named class must exist. A class may appear only once per skill.
-- `mechanics` - Required for active and disabled skills without `onHit`, and an error beside it. Include the formulas
-  used by the skill's implementation. Command skills can use `damageFormula`,
-  `damageMultiplierFormula` and `hitFormula`. Automatic skills can use
-  `activationFormula` and `effectFormula`. The four extra attacks use
-  CombatRound's legacy rolls and equipment check. Their recorded activation
-  formulas remain out of execution. See [Formulas](#formulas).
-- A requirement has `type`, `value` and `message`, and may have `implemented`. An effect has `type`, `target`,
-  `effect`, `value` and `description`; current handlers own how those fields behave.
+- `mechanics` - Required for active and disabled skills without `onHit`, and an error beside it. It has the formulas that
+  the skill's class uses: `hitFormula` for rescue and track, and `activationFormula` and `effectFormula` for dodge and
+  parry. `note` is optional, a comment for builders. The four extra attacks use CombatRound's legacy rolls and equipment
+  check. Their recorded activation formulas remain out of execution. See [Formulas](#formulas).
+
+A skill gets better at most once a minute, whichever it is, so no file says that. `type`, `category`, `skillgainCooldown`
+and `minimumLevel`, and under `mechanics` `requirements`, `effects`, `damageFormula` and `damageMultiplierFormula`, are no
+fields of a skill ([a skill file says only what the game reads](intents/66-skill-files-say-only-what-is-read.md)). A
+file with one of them is reported, as for any unknown field, and the skill is left out.
 
 ### A skill made by its file
 
@@ -720,7 +716,8 @@ with the skill and who used it.
 Move each existing entry to its own file under `content/rules/skills/`. Add integer
 `"version": 1`, a stable slug and an explicit status to each entry;
 remove the old bundle's envelope and its description. Keep the entry's ID, name, mechanics, class
-restrictions, formulas and values, and leave out its `aliases`. The retired `content/skills/skills.json` is reported once as an error and is never
+restrictions, formulas and values, and leave out its `aliases` and the other fields that are none any more (see
+[Fields](#fields)). The retired `content/skills/skills.json` is reported once as an error and is never
 read, even when it is alongside the new files. It cannot supply or restore a missing or invalid skill.
 
 A missing or empty `rules/skills/` tree warns that there are no skill definitions; warnings alone pass `--validate`.

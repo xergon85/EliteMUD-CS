@@ -172,14 +172,6 @@ internal static partial class ContentLoader
             }
         }
 
-        public bool? Boolean(string name) => Value(name) switch
-        {
-            null => null,
-            { ValueKind: JsonValueKind.True } => true,
-            { ValueKind: JsonValueKind.False } => false,
-            { } value => WrongBoolean(name, value, "a true or false value")
-        };
-
         public JsonElement? Typed(string name, JsonValueKind kind, string takes, bool orNull = true)
         {
             switch (Value(name))
@@ -239,12 +231,6 @@ internal static partial class ContentLoader
         }
 
         private int? WrongType(string name, JsonElement value, string takes)
-        {
-            error(At(name), $"is {ContentProblem.Written(value)}; it takes {takes}");
-            return null;
-        }
-
-        private bool? WrongBoolean(string name, JsonElement value, string takes)
         {
             error(At(name), $"is {ContentProblem.Written(value)}; it takes {takes}");
             return null;

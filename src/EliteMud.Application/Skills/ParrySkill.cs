@@ -33,20 +33,11 @@ public sealed class ParrySkill : IPassiveSkillHandler, IFormulaSource
     
     public string Name => _metadata.Name;
     
-    public string Description => _metadata.Description;
-    
-    public int MinimumLevel => _metadata.MinimumLevel;
-    
+    /// <summary>Whether they know the skill, at any level, and wear a shield (legacy fight.c:1523).</summary>
     public bool CanActivate(ICombatant user)
     {
         // Must have the skill
         if (user.GetProficiency(SkillId) == 0)
-        {
-            return false;
-        }
-        
-        // Must be at minimum level
-        if (user.Level < MinimumLevel)
         {
             return false;
         }
