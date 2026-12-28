@@ -150,7 +150,9 @@ public sealed class CombatTickTests : IDisposable
         var triggerOrBlow = new TriggerOrBlow(
             calculator,
             new AttackSkills([]),
-            new MeleeHit(new MeleeRoll(calculator, stats), calculator, damage, stats));
+            new MeleeHit(new MeleeRoll(calculator, stats), calculator, damage, stats),
+            formulas,
+            NullLogger<TriggerOrBlow>.Instance);
         _round = new CombatRound(
             _world,
             attackRules,

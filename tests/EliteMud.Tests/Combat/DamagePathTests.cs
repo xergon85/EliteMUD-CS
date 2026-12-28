@@ -580,7 +580,9 @@ public class DamagePathTests
             Run(attacker, victim, attack => new TriggerOrBlow(
                 _calculator,
                 new AttackSkills([]),
-                new MeleeHit(new MeleeRoll(_calculator, Stats), _calculator, Damage(), Stats)).Take(attack));
+                new MeleeHit(new MeleeRoll(_calculator, Stats), _calculator, Damage(), Stats),
+                new FormulaEvaluator(new Random(1)),
+                NullLogger<TriggerOrBlow>.Instance).Take(attack));
 
         private SkillResult Run(ICombatant attacker, ICombatant victim, Func<Attack, SkillResult> skill) =>
             Attack.Start(attacker, victim, AttackRules.Standard(World)) switch

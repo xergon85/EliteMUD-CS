@@ -1,8 +1,8 @@
 # Spell and skill implementation status
 
 The [shipped catalog](../intents/35-complete-ability-catalog.md) defines all 199
-named legacy abilities. Nine spells and eleven skills are playable. The other
-102 spells and 77 skills have planned identities, including Tumble.
+named legacy abilities. Nine spells and fourteen skills are playable. The other
+102 spells and 74 skills have planned identities, including Tumble.
 
 The tables cover the 111 named spells and 88 named skills in the legacy catalogs.
 Legacy IDs and names come from `spellconst.c`, `constants.c` and `spells.h`.
@@ -286,7 +286,7 @@ is decided separately.
 | 360 | Spy | Planned | — |
 | 361 | Search | Planned | — |
 | 362 | Trip | Planned | — |
-| 363 | Unfair Fight | Planned | — |
+| 363 | Unfair Fight | Playable | Happens by itself instead of a blow, for players and mobs. No class can learn it. |
 | 364 | Headbang | Planned | — |
 | 365 | Extra Damage | Planned | — |
 | 366 | Vitalize Mana | Planned | — |
@@ -300,7 +300,7 @@ is decided separately.
 | 374 | Vitalize Stamina | Planned | — |
 | 375 | Pierce | Planned | — |
 | 376 | First To Attack | Planned | — |
-| 377 | Tail Lash | Planned | — |
+| 377 | Tail Lash | Playable | Happens by itself instead of a blow. No class can learn it, and no race or mob has it yet. |
 | 378 | Horn Butt | Planned | — |
 | 379 | Bite | Planned | — |
 | 380 | Kvack Fu | Planned | — |
@@ -308,7 +308,7 @@ is decided separately.
 | 382 | Repair Weapon | Planned | — |
 | 383 | Detect Traps | Planned | — |
 | 384 | Claw | Planned | — |
-| 385 | Pounce | Planned | — |
+| 385 | Pounce | Playable | Happens by itself instead of a blow. No class can learn it, and no race or mob has it yet. |
 | 386 | Ninjitsu | Planned | — |
 | 387 | Adv. Martial Arts | Planned | — |
 

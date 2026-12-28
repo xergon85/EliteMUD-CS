@@ -1,5 +1,8 @@
 # A skill can trigger instead of a blow, and waiting is the same for everyone
 
+> Later changed by [skills that trigger by themselves](61-skills-that-trigger-by-themselves.md): a skill's file can have a
+> chance too, for whoever knows it, and the mob's own number replaces it.
+
 ## Why
 
 An elite guard has bash among its blows, and since #214 it uses it. But only Thor has to wait after a bash. The guard can do

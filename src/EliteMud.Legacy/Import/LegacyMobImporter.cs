@@ -6,6 +6,10 @@ namespace EliteMud.Legacy.Import;
 
 internal static class LegacyMobImporter
 {
+    private const int TailLash = 377;
+    private const int Claw = 384;
+    private const int Pounce = 385;
+
     public static List<MobContent> Load(
         IReadOnlyList<LegacySourceFile> files,
         LegacyImportLog log,
@@ -199,11 +203,14 @@ internal static class LegacyMobImporter
 
     /// <summary>
     /// Blows, skills and spells (load_mobiles, db.c:1480), each a number, a damage type, a chance and dice, until -1. A
-    /// skill becomes a trigger, with only its chance: legacy never reads the rest.
+    /// skill becomes a trigger, with only its chance: legacy never reads the rest. Claw is an ordinary blow there, with the
+    /// dice of the mob's first one, wherever in the list it stands (hit(), fight.c:1300).
     /// </summary>
     private static void ParseAttacks(LegacyImportParser parser, MobContent mob, LegacyImportLog log, string source)
     {
         var attacks = new List<MobAttackContent>();
+        var claws = new List<int>(); // where in the attacks they are, to get their dice when all are read
+        string? firstDice = null;
         mob.Attacks = attacks;
         var token = parser.ReadToken();
         if (token is null)
@@ -219,7 +226,12 @@ internal static class LegacyMobImporter
             var chance = parser.ReadNumber();
             var damageDice = parser.ReadDiceString();
 
-            if (LegacyImportLookup.SkillFromIndex(attackType) is { } skill)
+            if (attackType == Claw)
+            {
+                claws.Add(attacks.Count);
+                attacks.Add(new MobAttackContent(DamageType.Claw.Name, DamageType: null, chance, DamageDice: null));
+            }
+            else if (LegacyImportLookup.SkillFromIndex(attackType) is { } skill)
             {
                 AddTrigger(mob, attackType, skill, chance, log, source);
             }
@@ -230,6 +242,11 @@ internal static class LegacyMobImporter
                 {
                     blow = DamageType.Hit;
                     log.Warn("Mob attacks", source, $"{attackType}: no such attack; written as '{blow.Name}'");
+                }
+
+                if (blow is not null)
+                {
+                    firstDice ??= damageDice;
                 }
 
                 attacks.Add(blow is not null
@@ -245,18 +262,32 @@ internal static class LegacyMobImporter
 
             attackType = LegacyImportLookup.ParseInt(nextToken);
         }
+
+        foreach (var claw in claws)
+        {
+            attacks[claw] = attacks[claw] with { DamageDice = firstDice ?? DiceByLevel(mob) };
+        }
+    }
+
+    /// <summary>What a mob without a blow of its own strikes with.</summary>
+    private static string DiceByLevel(MobContent mob)
+    {
+        var dice = MobByLevel.Blow(mob.Level, mob.Race).Dice;
+        return $"{dice.Count}d{dice.Sides}+{dice.Bonus}";
     }
 
     /// <summary>
     /// The four skills legacy lets a mob use from its attack list (hit(), fight.c:1300-1352): kick, bash, disarm and
-    /// circle. The others do nothing there, so they are left out. One written twice gets both chances.
+    /// circle. Any other is an ordinary blow there, told by that skill's texts, which no blow here has, so it is left out.
+    /// One written twice gets both chances.
     /// </summary>
     private static void AddTrigger(
         MobContent mob, int number, string skill, int chance, LegacyImportLog log, string source)
     {
         if (number is not (323 or 324 or 345 or 372))
         {
-            log.Info("Mob triggers", source, $"{skill} {chance} left out of the attacks: legacy does nothing with it there");
+            log.Info("Mob triggers", source,
+                $"{skill} {chance} left out of the attacks: in legacy it is an ordinary blow with that skill's texts");
             return;
         }
 
@@ -273,7 +304,8 @@ internal static class LegacyMobImporter
 
     /// <summary>
     /// The skills the mob has besides its class's (load_mobiles, db.c:1504): a number and a percent, until -1. The percent
-    /// can be LVL, LVL2 or LVL3, as in <see cref="ParseResists"/>.
+    /// can be LVL, LVL2 or LVL3, as in <see cref="ParseResists"/>. Claw, pounce and tail lash are left out: legacy asks a
+    /// mob's race for them, and not whether it knows them, so they do nothing for the mobs that have them.
     /// </summary>
     private static void ParseSkills(LegacyImportParser parser, MobContent mob, LegacyImportLog log, string source)
     {
@@ -294,7 +326,12 @@ internal static class LegacyMobImporter
         while (skillType != -1 && iterations++ < LegacyImportConstants.MaxIterations)
         {
             var percentage = parser.ReadNumber();
-            if (LegacyImportLookup.SkillFromIndex(skillType) is { } skill)
+            var skill = LegacyImportLookup.SkillFromIndex(skillType);
+            if (skillType is TailLash or Claw or Pounce)
+            {
+                log.Info("Mob skills", source, $"{skill} {percentage} left out: legacy does nothing with it for a mob");
+            }
+            else if (skill is not null)
             {
                 skills[skill] = SkillPercent(skill, percentage, log, source);
             }

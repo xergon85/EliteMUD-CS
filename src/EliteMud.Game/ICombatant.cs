@@ -29,8 +29,9 @@ public interface ICombatant
 
     /// <summary>
     /// Gives hit points back, up to the maximum, and never takes any away. A player who is stunned or worse gets the
-    /// position their hit points now allow, never a worse one; anyone else keeps theirs, and so does a mob, which is
-    /// alive or dead. Whoever calls it tells those who should know if they regained consciousness.
+    /// position their hit points now allow, never a worse one, but not if they were stunned in a fight with hit points
+    /// left: they get up on their own turn. Anyone else keeps theirs, and so does a mob, which is alive or dead. Whoever
+    /// calls it tells those who should know if they regained consciousness.
     /// </summary>
     /// <param name="maximum">The effective maximum, gear and affects included</param>
     RestoredHitPoints RestoreHitPoints(int amount, int maximum);
@@ -116,7 +117,8 @@ public interface ICombatant
     void UseMana(int amount);
 
     /// <summary>
-    /// The skills that may take the place of a blow, in the order they are tried. Empty for a body that has none.
+    /// The body's own triggers, in the order they are tried. Each goes before the chance its skill has in its file, and
+    /// replaces it. Empty for a body that has none, which can still trigger the skills it knows by their own chance.
     /// </summary>
     IReadOnlyList<Trigger> Triggers { get; }
 

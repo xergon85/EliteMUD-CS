@@ -4341,8 +4341,7 @@
         "critical-hit": 100,
         "blindfight": 100,
         "martial-arts": 100,
-        "pugilism": 100,
-        "tail-lash": 100
+        "pugilism": 100
       },
       "Saves": {
         "MagicResistance": 60

@@ -33,22 +33,31 @@ public sealed record SkillMetadata(
 }
 
 /// <summary>What using a skill takes and does, as its file says: an attack made of effects, as a spell is.</summary>
-/// <param name="Chance">The formula that says whether it hits</param>
+/// <param name="Chance">The formula that says whether it hits; null when it always does</param>
 /// <param name="Requires">What it takes besides the position, in the order it is asked</param>
 /// <param name="OnMiss">What happens after the attack for 0 damage that every miss is</param>
 /// <param name="Messages">The sets of texts, at least one; one set is drawn for each use</param>
+/// <param name="Trigger">When it happens by itself; null when only a body's own trigger or typing uses it</param>
 public sealed record SkillUse(
-    string Chance,
+    string? Chance,
     Position MinimumPosition,
     IReadOnlyList<WornRequirement> Requires,
     IReadOnlyList<SpellEffect> OnHit,
     IReadOnlyList<SpellEffect> OnMiss,
-    IReadOnlyList<SkillTexts> Messages);
+    IReadOnlyList<SkillTexts> Messages,
+    SkillTrigger? Trigger = null);
+
+/// <summary>A skill may take the place of a blow for whoever knows it.</summary>
+/// <param name="Chance">The formula that says whether it does</param>
+/// <param name="At">Where the formula is in the file, as it is spelled there: "trigger.chance"</param>
+public sealed record SkillTrigger(string Chance, string At);
 
 /// <summary>Something must be worn there to use a skill, or else this is what the user is told.</summary>
 public sealed record WornRequirement(EquipmentSlot Slot, string Message);
 
 /// <summary>What is read of one use of a skill, by what came of it.</summary>
+/// <param name="Miss">No lines for a skill that always hits and has none</param>
+/// <param name="Kill">The same as the hit when the file has none</param>
 public sealed record SkillTexts(SeenTexts Hit, SeenTexts Miss, SeenTexts Kill);
 
 /// <summary>The lines each of them reads, as act() templates: $n is the attacker, $N the victim.</summary>

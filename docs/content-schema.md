@@ -193,8 +193,12 @@ content/
 - **`triggers` (optional) is the skills the mob may use instead of a blow**
   ([a skill can trigger instead of a blow](intents/56-triggers.md)): `{ "kick": 5, "bash": 12 }`. The name is the `slug` of
   the skill's file in `content/rules/skills`, and the number its chance, 0 to 100, at each attack the mob has.
-  - They are tried in the order they are written, and each rolls for itself. The first that succeeds takes the place of the
-    blow. With none, the mob gives a blow from `attacks`.
+  - The number replaces the chance the skill may have in its own file (`trigger`, see
+    [A skill made by its file](#a-skill-made-by-its-file)). `30` is 30 of 100 rolls, whatever the percent the mob knows the
+    skill at, and `0` is never. A skill without a chance in either place never triggers.
+  - They are tried in the order they are written, and each rolls for itself. After them come the other skills the mob knows
+    that have a `trigger` of their own, by number. The first that succeeds takes the place of the blow. With none, the mob
+    gives a blow from `attacks`.
   - One is passed over, without a roll, unless the mob knows the skill (see
     [What a mob knows](#what-a-mob-knows-skills)) and can use it right now: bash takes a shield. So is one whose skill the
     game can't use as an attack yet, such as `disarm-foe` and `circle-around`. It can be written all the same.
@@ -233,7 +237,8 @@ world.
 - `class` names the mob class. `MagicUser` is the class `magic-user`; upper and lower case and the hyphen don't matter. A
   mob without a class is `normal`. So is one whose class isn't there, with a warning (`Unknown mob class`).
 - Mobs dodge if they know `dodge`, and parry if they know `parry` and wear a shield. A mob with `kick` or `bash` among its
-  `triggers` uses it if it knows it. `second-attack`, `third-attack` and `fourth-attack` give it more attacks in a round,
+  `triggers` uses it if it knows it. `unfair-fight`, `tail-lash` and `pounce` happen by themselves for a mob that knows them,
+  with nothing in `triggers`. `second-attack`, `third-attack` and `fourth-attack` give it more attacks in a round,
   by chance, and so does `dual-wield` with a weapon in the off hand, as for players. The other skills do nothing
   yet. They can be written all the same, and work the day the game has them.
 
@@ -571,7 +576,7 @@ changing that ID or the definition's meaning.
 ```
 
 (The real file has a second set of `messages`.) A skill is either made by its file, with `onHit`, or has a class in the
-game, with `mechanics`. Kick (323) and bash (324) are made by their files.
+game, with `mechanics`. Kick (323), bash (324), unfair fight (363), tail lash (377) and pounce (385) are made by their files.
 
 ### Fields
 
@@ -607,21 +612,31 @@ These fields go with it, and are errors without it:
   nobody's in a fight: `kick orc`. A word that one of the game's commands has is an error. If two skills ask for the same
   word, both are left out. A file that is left out for another mistake asks for nothing. Without `command` the
   skill is only a trigger, or used by a command of the game, as `bash` is.
+- `trigger` - Optional. The skill happens by itself, instead of a blow, for any player or mob that knows it
+  ([skills that trigger by themselves](intents/61-skills-that-trigger-by-themselves.md)). It is
+  `{ "when": "attack", "chance": "return random(1,1000) < skillPercent" }`. `when` is the moment, and `attack` is the only
+  one: the first blow of a fight, and every later one, the off hand's too. `chance` is a required formula of
+  `SkillChanceInputs`, true if the skill happens. Skills are tried by number. A mob's own number in `triggers` replaces the
+  chance. A skill that costs waiting isn't tried while its user waits. A formula that fails in play is logged, and the next
+  skill is tried, or the blow comes.
 - `targetType` - Required: `SingleEnemy`.
 - `minimumPosition` - Required: `Fighting` or `Standing`. Whoever is lower is told what every command tells them.
 - `requires` - Optional list of `{ "wearing", "message" }`: a place something must be worn, such as `Shield`, and what
   whoever has nothing there is told.
-- `chance` - Required formula of `SkillChanceInputs`, true if the skill hits. Whoever doesn't know the skill can try, and
-  always misses. `victimAC` is the victim's armor class without spells and equipment.
+- `chance` - Formula of `SkillChanceInputs`, true if the skill hits. Required with `command`. Without it the skill always
+  hits, which is for one whose `trigger` has had its roll. Whoever doesn't know the skill can try, and always misses.
+  `victimAC` is the victim's armor class without spells and equipment.
 - `onHit` - Required list of one or more effects, done in order. A hit always starts the fight first, whatever the effects
   are. An effect on a victim who has died or left by then isn't applied; one on the attacker is. They are
   described with the spells' (see [Spells](#spells)): `damage`, which spells use too, and `fall` and `wait`, which only
   skills can have.
 - `onMiss` - Optional list of effects. A miss is always an attack for 0 damage first, which starts the fight.
-  A victim may flee from that by wimpy, and then, as for a hit, only the effects on the attacker are applied.
-- `messages` - Required list of one or more sets of texts; one is drawn for each use. A set has `hit`, `miss` and `kill`,
-  and each has `attacker`, `victim` and `room`: a line, or a list of lines. They are act() templates (`$n` the attacker,
-  `$N` the victim). The damage is added after the attacker's and the victim's last line, as in `[5]`.
+  A victim may flee from that by wimpy, and then, as for a hit, only the effects on the attacker are applied. Without a
+  `chance` nothing misses, so it is never used.
+- `messages` - Required list of one or more sets of texts; one is drawn for each use. A set has `hit`, which is required,
+  `miss`, which is required when the skill has a `chance`, and `kill`, which may be left out: a kill is then told as a hit.
+  Each has `attacker`, `victim` and `room`: a line, or a list of lines. They are act() templates (`$n` the attacker,
+  `$N` the victim). The damage is added after the attacker's and the victim's last line, as in `[5]`, unless it is 0.
 
 Bash wears a shield, knocks its victim down for a round, and falls itself on a miss:
 
@@ -633,6 +648,17 @@ Bash wears a shield, knocks its victim down for a round, and falls itself on a m
   { "kind": "wait", "rounds": 1 }
 ],
 "onMiss": [ { "kind": "fall", "who": "self", "to": "Sitting" } ]
+```
+
+Tail lash can't be typed. It happens by itself, always hits when it does, and stuns:
+
+```json
+"waitStateRounds": 0,
+"trigger": { "when": "attack", "chance": "return random(1,1000) < skillPercent" },
+"onHit": [
+  { "kind": "damage", "amount": "return level", "fallsTo": "Stunned" },
+  { "kind": "wait", "rounds": 1 }
+]
 ```
 
 Every formula is worked out before anything happens. If one fails, nobody is hurt, falls or waits, and the error is logged
@@ -664,7 +690,7 @@ Error  Malformed skill      rules/skills/defences/roll.json, mechanics.activaton
 |---|---|---|
 | `Old skill file` | error | `skills/skills.json` exists. It is not read; move each entry under `rules/skills/`. |
 | `Malformed skill file` | error | The file can't be read, isn't JSON, isn't an object, or discovery found a link or inaccessible entry. That file is left out. |
-| `Malformed skill` | error | Missing or unsupported version, missing/invalid ID or name, unknown or repeated fields, wrong JSON types, repeated class restrictions, null collection items, or invalid text. Also both `mechanics` and `onHit` or neither, an effect that doesn't bind, a missing text or chance, or a `command` that is taken. The skill is left out. |
+| `Malformed skill` | error | Missing or unsupported version, missing/invalid ID or name, unknown or repeated fields, wrong JSON types, repeated class restrictions, null collection items, or invalid text. Also both `mechanics` and `onHit` or neither, an effect that doesn't bind, a missing text, a `command` without a `chance`, a mistake in `trigger`, or a `command` that is taken. The skill is left out. |
 | `Abilities clash` | error | The file shares an ID, slug or name with another skill or a spell. Stops the server; see Ability identities. |
 | `Skill left out` | warning | The ID is below 1, or the tree is missing or empty. |
 
@@ -945,7 +971,7 @@ told at its file and field, as a spell finding is: `rules/spells/magic-missile.j
   | Inputs | Variables | Used by |
   |---|---|---|
   | `LevelInputs` | `level` | skill damage formulas, the `amount` of a heal and of damage, a `wait`'s `rounds`, and an `apply_affect`'s `duration` and `modifier` |
-  | `SkillChanceInputs` | `skillPercent`, `level`, `victimAC` | the `chance` of a skill made by its file |
+  | `SkillChanceInputs` | `skillPercent`, `level`, `victimAC` | the `chance` of a skill made by its file, and its `trigger`'s |
   | `SkillCheckInputs` | `skillPercent` | the hit checks of the other skills |
   | `DefenseCheckInputs` | `damage`, `skillPercent` | dodge/parry activation |
   | `DefenseEffectInputs` | `damage`, `level` | dodge/parry effect |

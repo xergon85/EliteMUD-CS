@@ -53,13 +53,12 @@ public sealed class LegacyMobSkillTests : IDisposable
         Assert.Empty(_log.Messages);
     }
 
-    /// <summary>The tawny lion's claw (12035) is 385 in legacy's file.</summary>
     [Fact]
     public void MoreThan100_Is100_AndLogged()
     {
-        var skill = Assert.Single(Load("384 385 -1").Skills!);
+        var skill = Assert.Single(Load("318 385 -1").Skills!);
 
-        Assert.Equal(("claw", (object)100), (skill.Key, skill.Value));
+        Assert.Equal(("dodge", (object)100), (skill.Key, skill.Value));
         var message = Assert.Single(_log.Messages);
         Assert.Equal("mob/test.mob #5000", message.Source);
         Assert.Contains("385", message.Text);
@@ -74,9 +73,47 @@ public sealed class LegacyMobSkillTests : IDisposable
         Assert.Contains("399", Assert.Single(_log.Messages).Text);
     }
 
+    /// <summary>
+    /// Legacy asks a mob's race for these three, and not whether it knows them. The tawny lion's claw (12035) is 385 there.
+    /// </summary>
+    [Fact]
+    public void ClawPounceAndTailLash_AreLeftOut_AndLogged_AndUnfairFightIsKept()
+    {
+        var skill = Assert.Single(Load("384 385 385 100 363 80 377 100 -1").Skills!);
+
+        Assert.Equal(("unfair-fight", (object)80), (skill.Key, skill.Value));
+        Assert.All(_log.Messages, message =>
+            Assert.Equal(("Mob skills", "mob/test.mob #5000"), (message.Category, message.Source)));
+        Assert.Collection(_log.Messages,
+            message => Assert.StartsWith("claw 385 left out", message.Text),
+            message => Assert.StartsWith("pounce 100 left out", message.Text),
+            message => Assert.StartsWith("tail-lash 100 left out", message.Text));
+    }
+
+    [Fact]
+    public void AMobThatOnlyHadOneOfThose_HasNoSkillsAtAll() => Assert.Null(Load("384 100 -1").Skills);
+
     // ===== Skills in the attack list (docs/intents/56-triggers.md) =====
 
-    /// <summary>In the order they are written; pugilism does nothing there in legacy, so the log says it is gone.</summary>
+    /// <summary>
+    /// An ordinary blow, wherever in the list it stands: its chance is the file's, and its dice are those of the mob's
+    /// first blow, also when a spell stands before that. Without a blow they are those of its level, 25.
+    /// </summary>
+    [Theory]
+    [InlineData("400 0 80 1d54+55 384 0 20 0d0+0 -1", "hit 80 1d54+55, claw 20 1d54+55")]
+    [InlineData("384 0 20 0d0+0 408 0 50 2d6+1 400 0 30 1d4+9 -1", "claw 20 2d6+1, bite 50 2d6+1, hit 30 1d4+9")]
+    [InlineData("28 3 10 1d0+75 384 0 5 0d0+0 400 0 85 4d7+3 -1", "Attack_28 10 1d0+75, claw 5 4d7+3, hit 85 4d7+3")]
+    [InlineData("384 0 100 0d0+0 -1", "claw 100 1d12+12")]
+    public void ClawInTheAttackList_IsABlowWithTheDiceOfTheFirst(string attacks, string written)
+    {
+        var mob = Load("-1", attacks);
+
+        Assert.Equal(written, string.Join(", ", mob.Attacks!.Select(line => $"{line.Type} {line.Chance} {line.DamageDice}")));
+        Assert.Null(mob.Triggers);
+        Assert.Empty(_log.Messages);
+    }
+
+    /// <summary>In the order they are written; pugilism is a blow there in legacy, but no blow here has its texts.</summary>
     [Fact]
     public void InTheAttackList_KickBashDisarmAndCircle_AreTriggers_AndAnotherIsLeftOut()
     {

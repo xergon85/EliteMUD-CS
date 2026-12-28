@@ -24,6 +24,8 @@ public sealed class ContentSkillAttack(
     /// <summary>What its file says (waitStateRounds).</summary>
     public int WaitRounds => skill.WaitStateRounds;
 
+    public Trigger? Trigger => skill.Trigger;
+
     public string? WhyNot(ICombatant attacker) => skill.WhyNot(attacker);
 
     public SkillResult Use(Attack attack)

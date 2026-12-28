@@ -249,7 +249,10 @@ public sealed record MobDefinition(
 
     public IReadOnlyList<MobResist> Resists { get; init; } = Resists ?? Array.Empty<MobResist>();
 
-    /// <summary>The skills it may use instead of a blow, in its file's order.</summary>
+    /// <summary>
+    /// The skills its file gives a chance of its own to come instead of a blow, in the file's order. The others it knows
+    /// may trigger by theirs.
+    /// </summary>
     public IReadOnlyList<Trigger> Triggers { get; init; } = [];
 
     // Clean string properties on construction
@@ -500,7 +503,9 @@ public sealed class PlayerState : ICombatant
         var before = HitPoints;
         HitPoints = HitPointRules.Restore(before, amount, maximum);
 
-        var wasDown = Position <= Position.Stunned;
+        // Stunned by a blow in a fight, and not by their hit points, which then can't get them up either
+        var knockedDown = Position == Position.Stunned && before > 0 && Fighting is not null;
+        var wasDown = Position <= Position.Stunned && !knockedDown;
         if (wasDown)
         {
             var allowed = HitPointRules.PositionAt(HitPoints);
@@ -582,7 +587,7 @@ public sealed class PlayerState : ICombatant
 
     public void Wait(int rounds) => _waiting.Add(rounds);
 
-    /// <summary>None unless they are given some. Never saved.</summary>
+    /// <summary>None unless they are given some, so a skill they know triggers by its own chance. Never saved.</summary>
     public IReadOnlyList<Trigger> Triggers { get; set; } = [];
 
     public bool HasMana(int amount) => Mana >= amount;

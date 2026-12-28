@@ -14,7 +14,7 @@ internal static partial class ContentLoader
 {
     /// <summary>What only a skill that is made by its file has.</summary>
     private static readonly string[] UseFields =
-        ["targetType", "minimumPosition", "requires", "chance", "onMiss", "messages"];
+        ["targetType", "minimumPosition", "requires", "trigger", "chance", "onMiss", "messages"];
 
     /// <summary>What using it does, or null for a skill with mechanics, whose own class says it.</summary>
     private static SkillUse? ReadSkillUse(JsonFields skill)
@@ -64,13 +64,50 @@ internal static partial class ContentLoader
             skill.Error(skill.At("minimumPosition"), $"is '{written}'; it takes one of {string.Join(", ", positions)}");
         }
 
-        var chance = Needed(skill, "chance", "a skill with onHit needs a chance, the formula that says whether it hits");
+        var trigger = ReadTrigger(skill);
+        string? chance = null;
+        var canMiss = IsWritten(skill, "chance");
+        if (canMiss)
+        {
+            chance = Needed(skill, "chance", "is blank; it takes the formula that says whether the skill hits");
+        }
+        else
+        {
+            skill.Any("chance"); // null, which counts as not written
+            if (IsWritten(skill, "command"))
+            {
+                skill.Error(skill.At("chance"),
+                    "a skill that can be typed needs a chance, the formula that says whether it hits");
+            }
+        }
+
         var requires = ReadWorn(skill);
         var onHit = ReadSkillEffects(skill, "onHit", atLeastOne: true);
         var onMiss = ReadSkillEffects(skill, "onMiss", atLeastOne: false);
-        var texts = ReadSkillTexts(skill);
+        var texts = ReadSkillTexts(skill, canMiss);
         // Anything not read is told, and leaves the skill out
-        return new SkillUse(chance ?? string.Empty, minimum ?? Position.Standing, requires, onHit, onMiss, texts);
+        return new SkillUse(chance, minimum ?? Position.Standing, requires, onHit, onMiss, texts, trigger);
+    }
+
+    /// <summary>When the skill happens by itself, or null when the file doesn't say. An attack is the only moment there is.</summary>
+    private static SkillTrigger? ReadTrigger(JsonFields skill)
+    {
+        const string moment = "attack";
+        if (skill.Typed("trigger", JsonValueKind.Object, "an object with when and chance") is not { } written)
+        {
+            return null;
+        }
+
+        var trigger = skill.Inner(written, skill.At("trigger"), "a trigger");
+        var when = Needed(trigger, "when", $"a trigger needs when, the moment it may happen: {moment}");
+        if (when is not null && !string.Equals(when, moment, StringComparison.OrdinalIgnoreCase))
+        {
+            trigger.Error(trigger.At("when"), $"is '{when}'; it takes {moment}");
+        }
+
+        var chance = Needed(trigger, "chance", "a trigger needs a chance, the formula that says whether it happens");
+        trigger.Unknown();
+        return chance is null ? null : new SkillTrigger(chance, trigger.At("chance"));
     }
 
     /// <summary>
@@ -166,9 +203,14 @@ internal static partial class ContentLoader
         return ReadEffects(list, skill.Spelled(field)) ?? [];
     }
 
-    /// <summary>The sets of texts. Their names are the skill's own, though some kind of effect has fields named alike.</summary>
-    private static IReadOnlyList<SkillTexts> ReadSkillTexts(JsonFields skill)
+    /// <summary>
+    /// The sets of texts. Their names are the skill's own, though some kind of effect has fields named alike. A set without
+    /// a kill tells it as a hit.
+    /// </summary>
+    /// <param name="canMiss">Whether each set needs a miss</param>
+    private static IReadOnlyList<SkillTexts> ReadSkillTexts(JsonFields skill, bool canMiss)
     {
+        var nothing = new SeenTexts([], [], []);
         var sets = new List<SkillTexts>();
         if (skill.Typed("messages", JsonValueKind.Array, "a list of sets of texts") is not { } list)
         {
@@ -190,28 +232,32 @@ internal static partial class ContentLoader
             var at = $"{skill.At("messages")}[{index}]";
             if (entry.ValueKind != JsonValueKind.Object)
             {
-                skill.Error(at, $"is {ContentProblem.Written(entry)}; it takes an object with hit, miss and kill");
+                skill.Error(at, $"is {ContentProblem.Written(entry)}; it takes an object with the texts of a hit, a miss and a kill");
                 continue;
             }
 
             var set = skill.Inner(entry, at, "a set of texts");
-            sets.Add(new SkillTexts(ReadSeenTexts(set, "hit"), ReadSeenTexts(set, "miss"), ReadSeenTexts(set, "kill")));
+            var hit = ReadSeenTexts(set, "hit", "is missing; every set of texts has one") ?? nothing;
+            var miss = ReadSeenTexts(set, "miss", canMiss ? "is missing; a skill with a chance can miss" : null) ?? nothing;
+            var kill = ReadSeenTexts(set, "kill", withoutIt: null) ?? hit;
+            sets.Add(new SkillTexts(hit, miss, kill));
             set.Unknown();
         }
 
         return sets;
     }
 
-    private static SeenTexts ReadSeenTexts(JsonFields set, string outcome)
+    /// <param name="withoutIt">What is wrong when it isn't there; null when it may be left out</param>
+    private static SeenTexts? ReadSeenTexts(JsonFields set, string outcome, string? withoutIt)
     {
         if (set.Typed(outcome, JsonValueKind.Object, "an object with attacker, victim and room") is not { } written)
         {
-            if (set.Kind(outcome) is JsonValueKind.Undefined or JsonValueKind.Null)
+            if (withoutIt is not null && !IsWritten(set, outcome))
             {
-                set.Error(set.At(outcome), "is missing; a set of texts has hit, miss and kill");
+                set.Error(set.At(outcome), withoutIt);
             }
 
-            return new SeenTexts([], [], []);
+            return null;
         }
 
         var texts = set.Inner(written, set.At(outcome), "the texts of a hit, a miss or a kill");
@@ -256,6 +302,10 @@ internal static partial class ContentLoader
 
         return lines;
     }
+
+    /// <summary>Whether the field is there, once or more; null counts as not written.</summary>
+    private static bool IsWritten(JsonFields fields, string name) =>
+        fields.Kind(name) is not (JsonValueKind.Undefined or JsonValueKind.Null);
 
     /// <summary>Text the object must have, or null, with what is wrong told.</summary>
     private static string? Needed(JsonFields fields, string name, string without)

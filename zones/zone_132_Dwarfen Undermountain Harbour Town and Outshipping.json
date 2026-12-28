@@ -8681,11 +8681,15 @@
           "Type": "hit",
           "Chance": 80,
           "DamageDice": "1d54+55"
+        },
+        {
+          "Type": "claw",
+          "Chance": 20,
+          "DamageDice": "1d54+55"
         }
       ],
       "Skills": {
         "ninjitsu": 90,
-        "claw": 90,
         "martial-arts": 50
       },
       "Gold": 11664,

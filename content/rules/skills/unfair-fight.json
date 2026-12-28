@@ -2,6 +2,163 @@
   "version": 1,
   "id": 363,
   "slug": "unfair-fight",
+  "status": "active",
   "name": "unfair fight",
-  "status": "planned"
+  "aliases": [],
+  "description": "A dirty trick instead of a blow, which leaves the victim helpless for a while",
+  "type": "Active",
+  "category": "Combat",
+  "minimumLevel": 1,
+  "waitStateRounds": 0,
+  "skillgainCooldown": 60,
+  "classRestrictions": [
+    {
+      "class": "magic-user",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "cleric",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "thief",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "warrior",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "psionicist",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "monk",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "bard",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "knight",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "wizard",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "druid",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "assassin",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "ranger",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "illusionist",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "paladin",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "mariner",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "cavalier",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    },
+    {
+      "class": "ninja",
+      "minLevel": null,
+      "maxProficiency": 0,
+      "difficulty": 0
+    }
+  ],
+  "targetType": "SingleEnemy",
+  "minimumPosition": "Fighting",
+  "trigger": {
+    "when": "attack",
+    "chance": "return random(1,1000) < skillPercent"
+  },
+  "onHit": [
+    {
+      "kind": "damage",
+      "amount": "return 0"
+    },
+    {
+      "kind": "wait",
+      "rounds": 2
+    }
+  ],
+  "messages": [
+    {
+      "hit": {
+        "attacker": "You throw some sand into $N's eyes.",
+        "victim": "$n throws something in your eyes. You can't see.",
+        "room": "$n throws some sand into $N's eyes."
+      }
+    },
+    {
+      "hit": {
+        "attacker": "You bite $N's leg.",
+        "victim": "$n bites you hard on the leg.  Arrrgh!",
+        "room": "$n bites $N's leg real hard."
+      }
+    },
+    {
+      "hit": {
+        "attacker": "You twist $N's nose.",
+        "victim": "$n twists your nose extremely hard.",
+        "room": "$n twists $N's nose wickedly."
+      }
+    },
+    {
+      "hit": {
+        "attacker": "You poke $N in the eyes, getting an anguished scream.",
+        "victim": "$n pokes $s fingers in your eyes.  Aaaaaah!",
+        "room": "$n pokes $N in the eyes."
+      }
+    }
+  ]
 }
