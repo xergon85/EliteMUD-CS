@@ -2,6 +2,45 @@
   "version": 1,
   "id": 372,
   "slug": "circle-around",
+  "status": "active",
   "name": "circle around",
-  "status": "planned"
+  "description": "Get around behind someone in the middle of a fight, and stab them in the back",
+  "waitStateRounds": 2,
+  "command": "circle",
+  "onNobody": "Circle around whom?",
+  "onYourself": "You circle around yourself easily, looking like a fool.",
+  "targetType": "SingleEnemy",
+  "minimumPosition": "Fighting",
+  "requires": [
+    {
+      "wielding": "stab",
+      "message": "You have to wield a piercing weapon."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "skill_roll",
+      "chance": "return victimAsleep or random(1,101) <= skillPercent"
+    }
+  ],
+  "onHit": [
+    {
+      "kind": "use_skill",
+      "skill": "backstab"
+    }
+  ],
+  "missStartsFight": false,
+  "messages": [
+    {
+      "hit": {
+        "attacker": "You easily circle around $N.",
+        "room": "$n easily circles around $N."
+      },
+      "miss": {
+        "attacker": "You try to circle around $N but fail.",
+        "victim": "$n tries to circle around you but fails.",
+        "room": "$n tries to circle around $N but fails."
+      }
+    }
+  ]
 }

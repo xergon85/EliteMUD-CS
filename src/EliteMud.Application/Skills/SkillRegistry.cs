@@ -31,9 +31,13 @@ public sealed class SkillRegistry
     /// What a check against armor rolls with, asked for only at the use; without it none can be rolled, but content still
     /// binds
     /// </param>
+    /// <param name="written">
+    /// The slug of every skill file there is, also of those left out when they were read, so that a skill that uses one of
+    /// them is told apart from one that uses a skill there isn't
+    /// </param>
     public SkillRegistry(
         SkillMetadataRegistry metadataRegistry, FormulaEvaluator formulaEvaluator, EffectCatalog? effects = null,
-        Func<MeleeRoll>? melee = null)
+        Func<MeleeRoll>? melee = null, IReadOnlySet<string>? written = null)
     {
         _metadata = metadataRegistry;
         var checks = new SkillChecks(
@@ -103,6 +107,10 @@ public sealed class SkillRegistry
             }
         }
 
+        // Only now that all are bound, since a skill may use one that comes after it
+        var refused = new HashSet<SkillId>();
+        LeaveOutByOtherSkills();
+
         // Only now, so that a file that is left out for a mistake takes no word from a skill that works
         var asking = metadataRegistry.Catalog.Entries
             .Where(skill => skill.Command is not null
@@ -110,16 +118,65 @@ public sealed class SkillRegistry
             .ToList();
         var clashes = WordClashes(asking).ToList();
         findings.AddRange(clashes.Select(clash => clash.Finding));
-        var clashing = clashes.Select(clash => clash.Skill).ToHashSet();
-        usable.ExceptWith(clashing);
+        refused.UnionWith(clashes.Select(clash => clash.Skill));
+        usable.ExceptWith(refused);
+        LeaveOutByOtherSkills(); // again, for a skill that uses one a clash has just left out
         _available = usable.Where(id => metadataRegistry.GetById(id)!.Status == AbilityStatus.Active).ToHashSet();
 
-        Commands = asking.Where(skill => !clashing.Contains(skill.Id)).ToList();
+        Commands = asking.Where(skill => !refused.Contains(skill.Id)).ToList();
         Findings = findings;
-        ValidationFormulas = formulas.Where(formula => !clashing.Contains(formula.Skill))
+        ValidationFormulas = formulas.Where(formula => !refused.Contains(formula.Skill))
             .Select(formula => formula.Slot).ToList();
         _activeSkills = active.Where(pair => _available.Contains(pair.Key)).ToDictionary();
         _passiveSkills = passive.Where(pair => _available.Contains(pair.Key)).ToDictionary();
+
+        void LeaveOutByOtherSkills()
+        {
+            var mistakes = (
+                from skill in active.Values.OfType<ContentSkill>()
+                where usable.Contains(skill.SkillId)
+                from other in skill.OtherSkills
+                let why = WhyNotUsed(skill.SkillId, other.Slug)
+                where why is not null
+                select (skill.SkillId, Finding: Finding(
+                    metadataRegistry.GetById(skill.SkillId)!, other.Path, $"is '{other.Slug}', {why}"))).ToList();
+            findings.AddRange(mistakes.Select(mistake => mistake.Finding));
+            refused.UnionWith(mistakes.Select(mistake => mistake.SkillId));
+            usable.ExceptWith(refused);
+        }
+
+        // Why a skill can't use the one with that slug, or null if it can
+        string? WhyNotUsed(SkillId user, string slug)
+        {
+            const string leftOut = "which is left out for a mistake in its own file";
+            if (!metadataRegistry.Catalog.TryResolve(slug, out var id))
+            {
+                return written?.Contains(slug) == true ? leftOut : "which is no skill";
+            }
+
+            if (id == user)
+            {
+                return "the skill itself";
+            }
+
+            var status = metadataRegistry.Catalog.Entries.Single(entry => entry.Id == id).Status;
+            if (status != AbilityStatus.Active)
+            {
+                return $"which is {status.ToString().ToLowerInvariant()}; it takes an active skill";
+            }
+
+            if (metadataRegistry.GetById(id)?.Use is null)
+            {
+                return "which has no onHit";
+            }
+
+            if (active.GetValueOrDefault(id) is ContentSkill { OtherSkills.Count: > 0 })
+            {
+                return "which uses a skill itself";
+            }
+
+            return usable.Contains(id) ? null : leftOut;
+        }
     }
 
     public IReadOnlyList<SkillFinding> Findings { get; }

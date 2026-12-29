@@ -14,7 +14,10 @@ internal static partial class ContentLoader
 {
     /// <summary>What only a skill that is made by its file has.</summary>
     private static readonly string[] UseFields =
-        ["targetType", "minimumPosition", "requires", "trigger", "checks", "onMiss", "messages", "onYourself"];
+    [
+        "targetType", "minimumPosition", "requires", "trigger", "checks", "onMiss", "messages", "onYourself", "onNobody",
+        "missStartsFight"
+    ];
 
     /// <summary>What using it does, or null for a skill with mechanics, whose own class says it.</summary>
     private static SkillUse? ReadSkillUse(JsonFields skill)
@@ -70,12 +73,17 @@ internal static partial class ContentLoader
         var onYourself = IsWritten(skill, "onYourself")
             ? Needed(skill, "onYourself", "is blank; it takes what whoever uses the skill on themselves is told")
             : skill.Text("onYourself");
+        var onNobody = IsWritten(skill, "onNobody")
+            ? Needed(skill, "onNobody", "is blank; it takes what whoever uses the skill without anyone to use it on is told")
+            : skill.Text("onNobody");
+        var missStartsFight = skill.Flag("missStartsFight") ?? true;
         var onHit = ReadSkillEffects(skill, "onHit", atLeastOne: true);
         var onMiss = ReadSkillEffects(skill, "onMiss", atLeastOne: false);
         var texts = ReadSkillTexts(skill, canMiss, hasWeapon);
         // Anything not read is told, and leaves the skill out
         return new SkillUse(
-            minimum ?? Position.Standing, requires, checks, onHit, onMiss, texts, trigger, onYourself);
+            minimum ?? Position.Standing, requires, checks, onHit, onMiss, texts, trigger, onYourself,
+            onNobody, missStartsFight);
     }
 
     /// <summary>
@@ -348,7 +356,8 @@ internal static partial class ContentLoader
             }
 
             var set = skill.Inner(entry, at, "a set of texts");
-            var hit = ReadSeenTexts(set, "hit", hasWeapon, "is missing; every set of texts has one") ?? nothing;
+            var hit = ReadSeenTexts(
+                set, "hit", hasWeapon, "is missing; every set of texts has one", victimMayBeLeftOut: true) ?? nothing;
             var miss = ReadSeenTexts(
                 set, "miss", hasWeapon, canMiss ? "is missing; a skill with checks can miss" : null) ?? nothing;
             var kill = ReadSeenTexts(set, "kill", hasWeapon, withoutIt: null) ?? hit;
@@ -360,7 +369,9 @@ internal static partial class ContentLoader
     }
 
     /// <param name="withoutIt">What is wrong when it isn't there; null when it may be left out</param>
-    private static SeenTexts? ReadSeenTexts(JsonFields set, string outcome, bool hasWeapon, string? withoutIt)
+    /// <param name="victimMayBeLeftOut">Whether the victim need not read anything of it</param>
+    private static SeenTexts? ReadSeenTexts(
+        JsonFields set, string outcome, bool hasWeapon, string? withoutIt, bool victimMayBeLeftOut = false)
     {
         if (set.Typed(outcome, JsonValueKind.Object, "an object with attacker, victim and room") is not { } written)
         {
@@ -373,7 +384,8 @@ internal static partial class ContentLoader
         }
 
         var texts = set.Inner(written, set.At(outcome), "the texts of a hit, a miss or a kill");
-        var seen = new SeenTexts(ReadLines(texts, "attacker"), ReadLines(texts, "victim"), ReadLines(texts, "room"));
+        var seen = new SeenTexts(
+            ReadLines(texts, "attacker"), ReadLines(texts, "victim", victimMayBeLeftOut), ReadLines(texts, "room"));
         if (!hasWeapon)
         {
             RefuseWeaponName(texts, "attacker", seen.Attacker);
@@ -396,8 +408,9 @@ internal static partial class ContentLoader
         }
     }
 
-    /// <summary>One line, or a list of them. Everyone reads something, so none is empty.</summary>
-    private static IReadOnlyList<string> ReadLines(JsonFields texts, string reader)
+    /// <summary>One line, or a list of them, none of them empty.</summary>
+    /// <param name="mayBeLeftOut">Whether there need not be any; what is written is still read</param>
+    private static IReadOnlyList<string> ReadLines(JsonFields texts, string reader, bool mayBeLeftOut = false)
     {
         var at = texts.At(reader);
         IReadOnlyList<string> lines;
@@ -405,7 +418,11 @@ internal static partial class ContentLoader
         {
             case JsonValueKind.Undefined or JsonValueKind.Null:
                 texts.Any(reader);
-                texts.Error(at, "is missing; it takes a line of text, or a list of lines");
+                if (!mayBeLeftOut)
+                {
+                    texts.Error(at, "is missing; it takes a line of text, or a list of lines");
+                }
+
                 return [];
             case JsonValueKind.Array:
                 lines = ReadTextList(texts, reader);

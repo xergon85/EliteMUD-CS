@@ -1,8 +1,8 @@
 # Spell and skill implementation status
 
 The [shipped catalog](../intents/35-complete-ability-catalog.md) defines all 199
-named legacy abilities. Nine spells and fourteen skills are playable. The other
-102 spells and 74 skills have planned identities, including Tumble.
+named legacy abilities. Nine spells and fifteen skills are playable. The other
+102 spells and 73 skills have planned identities, including Tumble.
 
 The tables cover the 111 named spells and 88 named skills in the legacy catalogs.
 Legacy IDs and names come from `spellconst.c`, `constants.c` and `spells.h`.
@@ -295,7 +295,7 @@ is decided separately.
 | 369 | Mounted Battle | Planned | — |
 | 370 | Find Path | Planned | — |
 | 371 | Navigate | Planned | — |
-| 372 | Circle Around | Planned | — |
+| 372 | Circle Around | Playable | `circle` command, made by its file, and nine mobs' trigger: its own roll, then a whole backstab, also in a fight. No class learns it yet. |
 | 373 | Pugilism | Planned | — |
 | 374 | Vitalize Stamina | Planned | — |
 | 375 | Pierce | Planned | — |

@@ -420,6 +420,63 @@ public sealed class ContentSkillTests() : MobFight(RoomFlags.PkOk, waysOut: true
         Assert.Equal(wait == 0, orc.Fighting is null);
     }
 
+    // ===== A skill that uses another (docs/intents/68-circle-uses-backstab.md) =====
+
+    /// <summary>Its own hit or miss is read first, and then the kick, with a roll of its own.</summary>
+    [Theory]
+    [InlineData("onHit", 1, "You stomp on an orc!")]
+    [InlineData("onMiss", 101, "You stomp beside an orc.")]
+    public async Task AnySkill_CanUseAnother(string outcome, int roll, string told)
+    {
+        var stomp = StompSkill();
+        Write(stomp, outcome, """[{"kind": "use_skill", "skill": "kick"}]""");
+        var game = Game(With(stomp));
+        var orc = Orc(Bite);
+        var thor = Knowing(game, Stomp);
+        thor.Context.Player.SetSkill(Kick, 100);
+        Dice100.Then(1, 101, roll, 1).Then(1, 2, 1);
+
+        await game.Type(thor, "stomp orc");
+
+        Assert.Equal([told, "Your boots need polishing again -- blood all over... [5]"], thor.Lines());
+        Assert.Equal((995, 0), (orc.HitPoints, thor.Context.Player.WaitState)); // stomp's wait, which is none, not kick's
+    }
+
+    /// <summary>The effects of a miss are still done, though it starts no fight.</summary>
+    [Fact]
+    public async Task AMissThatStartsNoFight_IsOnlyTold_AndDoesWhatItsFileSays()
+    {
+        var stomp = StompSkill();
+        Write(stomp, "missStartsFight", "false");
+        Write(stomp, "onMiss", """[{"kind": "fall", "who": "self", "to": "Sitting"}]""");
+        var game = Game(With(stomp));
+        var orc = Orc(Bite);
+        var thor = Knowing(game, Stomp);
+        Dice100.Then(1, 101, 101);
+
+        await game.Type(thor, "stomp orc");
+
+        Assert.Equal(["You stomp beside an orc."], thor.Lines());
+        Assert.Equal((null, null), (orc.Fighting, thor.Context.Player.Fighting));
+        Assert.Equal(Position.Sitting, thor.Context.Player.Position);
+    }
+
+    [Fact]
+    public void APreparedUse_IsAppliedOnce()
+    {
+        var applied = 0;
+        var use = new PreparedUse(() =>
+        {
+            applied++;
+            return [];
+        });
+
+        Assert.Equal(0, applied);
+        use.Apply();
+        Assert.Throws<InvalidOperationException>(() => use.Apply());
+        Assert.Equal(1, applied);
+    }
+
     // ===== 17. A formula that fails =====
 
     /// <summary>The wait's formula, which comes after the damage: that isn't done either.</summary>
@@ -483,6 +540,22 @@ public sealed class ContentSkillTests() : MobFight(RoomFlags.PkOk, waysOut: true
         "requires[0]", "each has an entry of its own")]
     [InlineData("messages/0/hit/attacker", "\"You hit $N with $p!\"", "messages[0].hit.attacker", "names the wielded weapon, $p")]
     [InlineData("onYourself", "\" \"", "onYourself", "is blank")]
+    [InlineData("onNobody", "\" \"", "onNobody", "is blank")]
+    [InlineData("onNobody", "5", "onNobody", "it takes text")]
+    [InlineData("missStartsFight", "\"no\"", "missStartsFight", "it takes true or false")]
+    [InlineData("messages/0/hit/victim", "\"\"", "messages[0].hit.victim", "is blank")]
+    [InlineData("messages/0/hit/attacker", null, "messages[0].hit.attacker", "is missing")]
+    [InlineData("messages/0/miss/victim", null, "messages[0].miss.victim", "is missing")]
+    [InlineData("onHit", """[{"kind": "use_skill"}]""", "onHit[0]", "has no skill")]
+    [InlineData("onHit", """[{"kind": "use_skill", "skill": 323}]""", "onHit[0].skill", "it takes text")]
+    [InlineData("onHit", """[{"kind": "use_skill", "skill": "sparkle"}]""", "onHit[0].skill", "is 'sparkle', which is no skill")]
+    [InlineData("onHit", """[{"kind": "use_skill", "skill": "tumble"}]""", "onHit[0].skill",
+        "is 'tumble', which is planned; it takes an active skill")]
+    [InlineData("onHit", """[{"kind": "use_skill", "skill": "rescue"}]""", "onHit[0].skill", "is 'rescue', which has no onHit")]
+    [InlineData("onHit", """[{"kind": "use_skill", "skill": "circle-around"}]""", "onHit[0].skill",
+        "is 'circle-around', which uses a skill itself")]
+    [InlineData("onHit", """[{"kind": "use_skill", "skill": "stomp"}]""", "onHit[0].skill", "is 'stomp', the skill itself")]
+    [InlineData("onMiss", """[{"kind": "use_skill", "skill": "sparkle"}]""", "onMiss[0].skill", "which is no skill")]
     [InlineData("command", """["stomp", "st"]""", "command", "it takes text")]
     [InlineData("trigger", """{"when": "death", "chance": "return true"}""", "trigger.when", "is 'death'; it takes attack")]
     [InlineData("trigger", """{"chance": "return true"}""", "trigger.when", "needs when")]
@@ -532,7 +605,7 @@ public sealed class ContentSkillTests() : MobFight(RoomFlags.PkOk, waysOut: true
 
         Assert.Contains($"{StompFile}, command (", output.ToString());
         Assert.Contains("rules/skills/kick.json, command (", output.ToString());
-        Assert.Equal(["backstab"], rules.SkillRegistry.Commands.Select(skill => skill.Name));
+        Assert.Equal(["backstab", "circle around"], rules.SkillRegistry.Commands.Select(skill => skill.Name));
         Assert.Equal(
             [
                 ("rules/skills/kick.json", "command", $"is 'kick', which {StompFile} has too"),
@@ -541,6 +614,55 @@ public sealed class ContentSkillTests() : MobFight(RoomFlags.PkOk, waysOut: true
             rules.SkillFindings.Select(finding => (finding.File, finding.Path, finding.Message)).Order());
         Assert.False(rules.SkillRegistry.IsAvailable(Kick));
         Assert.False(rules.SkillRegistry.IsAvailable(Stomp));
+    }
+
+    /// <summary>
+    /// Circle can't do without backstab, whatever is wrong with it: a field that can't be read, an effect that can't be
+    /// bound, a word another skill has too, or that it is turned off. The server and --validate say why.
+    /// </summary>
+    [Theory]
+    [InlineData("field", "which is left out for a mistake in its own file")]
+    [InlineData("effect", "which is left out for a mistake in its own file")]
+    [InlineData("word", "which is left out for a mistake in its own file")]
+    [InlineData("disabled", "which is disabled; it takes an active skill")]
+    public void WithoutBackstab_CircleIsLeftOutToo(string mistake, string why)
+    {
+        var stomp = StompSkill();
+        var skills = With(stomp);
+        var backstab = skills.Skill(315);
+        switch (mistake)
+        {
+            case "field":
+                backstab["requires"]![0] = null;
+                break;
+            case "effect":
+                backstab["onHit"]![0]!["kind"] = "sparkle";
+                break;
+            case "word":
+                stomp["command"] = "backstab";
+                break;
+            case "disabled":
+                backstab["status"] = "disabled";
+                break;
+        }
+
+        using var content = new SkillContent();
+        var root = content.Folder(skills, zones: false);
+
+        var rules = ServerBootstrap.BuildRules(root);
+        ServerBootstrap.StopOnBrokenRules(rules);
+        var output = new StringWriter();
+        ServerBootstrap.ValidateContent(root, output);
+
+        var finding = Assert.Single(rules.SkillFindings, finding => finding.Id == 372);
+        Assert.Equal(
+            ("rules/skills/circle-around.json", "onHit[0].skill", $"is 'backstab', {why}"),
+            (finding.File, finding.Path, finding.Message));
+        Assert.Contains("rules/skills/circle-around.json, onHit[0].skill (", output.ToString());
+        Assert.False(rules.SkillRegistry.IsAvailable(new SkillId(372)));
+        Assert.False(rules.SkillRegistry.IsAvailable(new SkillId(315)));
+        Assert.DoesNotContain(rules.SkillRegistry.Commands, skill => skill.Name == "circle around");
+        Assert.True(rules.SkillRegistry.IsAvailable(Kick));
     }
 
     /// <summary>A file that is left out for a mistake has no claim to the word: the shipped kick keeps it, and works.</summary>

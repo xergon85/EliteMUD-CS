@@ -13,15 +13,18 @@ namespace EliteMud.Tests.Combat;
 /// </summary>
 public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
 {
-    private const int CircleAround = 372;
+    private const int DisarmFoe = 345; // the game doesn't have it yet
     private const int TailLash = 398;
     private const int Soulhunter = 24006;
+    private const int VampireDragonlord = 18224;
 
     private static readonly SkillId SecondAttack = new(304);
+    private static readonly SkillId Backstab = new(315);
+    private static readonly SkillId CircleAround = new(372);
 
     private const string Bashed = "An elite guard sends you sprawling with a powerful bash! [10]";
     private const string Kicked = "You're hit in solar plexus, wow, this is breathtaking!! [5]"; // the dice draw the last set
-    private const string Circled = "An elite guard circles around you.";
+    private const string Disarmed = "An elite guard disarms you.";
     private const string GetsUp = "You regain your senses and scramble to your feet.";
 
     // ===== 1. Instead of the blow =====
@@ -199,9 +202,9 @@ public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
     public async Task OneItCantUse_IsPassedOver_WithoutARollOrAWait_AndNobodyIsTold(string why)
     {
         var game = why == "isn't available"
-            ? Game(new Circle(waitRounds: 2, whyNot: "That skill isn't available right now."))
+            ? Game(new Disarm(waitRounds: 2, whyNot: "That skill isn't available right now."))
             : Game();
-        var skill = why is "isn't available" or "nothing handles it" ? new SkillId(CircleAround) : Bash;
+        var skill = why is "isn't available" or "nothing handles it" ? new SkillId(DisarmFoe) : Bash;
         var guard = Guard(new Trigger(skill, 100));
         if (why == "no shield")
         {
@@ -230,15 +233,15 @@ public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
     [InlineData(1, false)]
     public async Task WhileItWaits_OnlyASkillThatCostsNothingTriggers(int waitRounds, bool triggers)
     {
-        var game = Game(new Circle(waitRounds));
-        var guard = Guard(new Trigger(Kick, 100), new Trigger(new SkillId(CircleAround), 100));
+        var game = Game(new Disarm(waitRounds));
+        var guard = Guard(new Trigger(Kick, 100), new Trigger(new SkillId(DisarmFoe), 100));
         var runa = Runa(game, guard, hitPoints: 4000);
 
         await Round(game);
         Assert.Equal([Kicked], runa.Lines());
 
         await Round(game);
-        Assert.Equal(triggers, Assert.Single(runa.Lines()) == Circled);
+        Assert.Equal(triggers, Assert.Single(runa.Lines()) == Disarmed);
         Assert.Equal(2, guard.WaitState);
     }
 
@@ -307,30 +310,70 @@ public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
     [Fact]
     public async Task TheWaitForKill_DoesntStopATriggerInTheSameAttack()
     {
-        var game = Game(new Circle(waitRounds: 2));
+        var game = Game(new Disarm(waitRounds: 2));
         Orc(Bite);
-        var smaug = Smaug(game, new Trigger(new SkillId(CircleAround), 100));
+        var smaug = Smaug(game, new Trigger(new SkillId(DisarmFoe), 100));
 
         await game.Type(smaug, "kill orc");
 
-        Assert.Contains("You circle around an orc.", smaug.Lines());
+        Assert.Contains("You disarm an orc.", smaug.Lines());
         Assert.Equal(3, smaug.Context.Player.WaitState);
     }
 
-    // ===== 10. A new skill is one class =====
+    // ===== 10. Circle (docs/intents/68-circle-uses-backstab.md) =====
 
+    /// <summary>It stabs instead of its blow, and she reads only the stab. Without a weapon or the skill it isn't rolled.</summary>
     [Theory]
-    [InlineData(20, "The soulhunter circles around you.")]
-    [InlineData(21, "The soulhunter bites you hard. [3843/4000 HP]")]
-    public async Task TheRealSoulhunter_Circles_WhenAClassHandlesIt(int roll, string read)
+    [InlineData("can")]
+    [InlineData("no weapon")]
+    [InlineData("doesn't know it")]
+    public async Task AGuardWithAStabbingWeapon_CirclesInsteadOfItsBlow(string how)
     {
-        var game = Game(new Circle());
-        var runa = Runa(game, Enter(RealWorld.State.MobDefinitions[Soulhunter]), hitPoints: 4000);
+        var game = Game();
+        var guard = Guard(new Trigger(CircleAround, 100));
+        guard.SetProficiency(Backstab, 100);
+        if (how != "no weapon")
+        {
+            guard.Equip(Dagger(), EquipmentSlot.Wield);
+        }
+
+        if (how == "doesn't know it")
+        {
+            guard.SetProficiency(CircleAround, 0);
+        }
+
+        var runa = Runa(game, guard, hitPoints: 1000);
+        var onlooker = Player(game, "Onlooker");
+
+        await Round(game);
+
+        var circles = how == "can";
+        Assert.Contains(
+            circles ? "Suddenly, an elite guard stabs you in the back! [" : "you as they bite",
+            Assert.Single(runa.Lines()));
+        Assert.Equal(circles, onlooker.Lines()[0] == "An elite guard easily circles around Runa.");
+        Assert.Equal(circles ? (1, 2) : (0, 0), (Dice100.Rolls(1, 100), guard.WaitState));
+    }
+
+    /// <summary>
+    /// Given a dagger. The soulhunter can't backstab, so it gets around and misses; one above its chance is its blow, with
+    /// the dagger's 4 added. The dragonlord knows both.
+    /// </summary>
+    [Theory]
+    [InlineData(Soulhunter, 20, "soulhunter tries to backstab you, but you avoid")]
+    [InlineData(Soulhunter, 21, "soulhunter bites you hard. [3839/4000 HP]")]
+    [InlineData(VampireDragonlord, 10, "Vampire Dragonlord stabs you in the back!")]
+    public async Task ARealMobWithADagger_Circles(int id, int roll, string read)
+    {
+        var game = Game();
+        var mob = Enter(RealWorld.State.MobDefinitions[id]);
+        mob.Equip(Dagger(), EquipmentSlot.Wield);
+        var runa = Runa(game, mob, hitPoints: 4000);
         Draw(roll, 1);
 
         await Round(game);
 
-        Assert.Equal([read], runa.Lines());
+        Assert.Contains(runa.Lines(), line => line.Contains(read));
     }
 
     /// <summary>Every real mob that can trigger a bash, with what its class and its file give it.</summary>
@@ -370,7 +413,10 @@ public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
 
     [Fact]
     public void TwoAttackSkillsWithOneNumber_AreRefused() =>
-        Assert.Throws<InvalidOperationException>(() => new AttackSkills([new Circle(), new Circle()]));
+        Assert.Throws<InvalidOperationException>(() => new AttackSkills([new Disarm(), new Disarm()]));
+
+    private static ObjectInstance Dagger() =>
+        Item("Weapon", new ObjectDetails { Weapon = new ObjectWeapon(1, 4, DamageType.Stab, 0) });
 
     /// <summary>What she has read, except that she scrambled up after a bash.</summary>
     private static List<string> OfTheGuard(TestConnection runa) => runa.Lines().Where(line => line != GetsUp).ToList();
@@ -383,10 +429,10 @@ public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
         return smaug;
     }
 
-    /// <summary>What circle will be one day: a class of its own, and nothing else changes.</summary>
-    private sealed class Circle(int waitRounds = 0, string? whyNot = null) : IAttackSkill
+    /// <summary>A skill with a class of its own, by the number of one the game doesn't have yet.</summary>
+    private sealed class Disarm(int waitRounds = 0, string? whyNot = null) : IAttackSkill
     {
-        public SkillId Id { get; } = new(CircleAround);
+        public SkillId Id { get; } = new(DisarmFoe);
 
         public int WaitRounds => waitRounds;
 
@@ -396,9 +442,9 @@ public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
         {
             attack.Attacker.Wait(WaitRounds);
             return SkillResult.Succeeded(attack.Messages(
-                toAttacker: "You circle around $N.",
-                toVictim: "$n circles around you.",
-                toOthers: "$n circles around $N."));
+                toAttacker: "You disarm $N.",
+                toVictim: "$n disarms you.",
+                toOthers: "$n disarms $N."));
         }
     }
 

@@ -30,10 +30,12 @@ public sealed record SkillMetadata(
 /// <summary>What using a skill takes and does, as its file says: an attack made of effects, as a spell is.</summary>
 /// <param name="Requires">What it takes besides the position, in the order it is asked; without it nothing happens</param>
 /// <param name="Checks">What it takes to hit, in the order it is asked; none for a skill that always hits</param>
-/// <param name="OnMiss">What happens after the attack for 0 damage that every miss is</param>
+/// <param name="OnMiss">What a miss does, after the attack for 0 damage if it is one (<paramref name="MissStartsFight"/>)</param>
 /// <param name="Messages">The sets of texts, at least one; one set is drawn for each use</param>
 /// <param name="Trigger">When it happens by itself; null when only a body's own trigger or typing uses it</param>
 /// <param name="OnYourself">What whoever types it at themselves is told; null for what the attack rules say</param>
+/// <param name="OnNobody">What whoever types it without anyone to use it on is told; null for a question made of its word</param>
+/// <param name="MissStartsFight">Whether a miss is an attack for 0 damage; otherwise it is only told</param>
 public sealed record SkillUse(
     Position MinimumPosition,
     IReadOnlyList<UseRequirement> Requires,
@@ -42,7 +44,9 @@ public sealed record SkillUse(
     IReadOnlyList<SpellEffect> OnMiss,
     IReadOnlyList<SkillTexts> Messages,
     SkillTrigger? Trigger = null,
-    string? OnYourself = null);
+    string? OnYourself = null,
+    string? OnNobody = null,
+    bool MissStartsFight = true);
 
 /// <summary>One of the things that decide whether a skill hits, as its file has it. These are all the kinds there are.</summary>
 public abstract record WrittenCheck
@@ -96,6 +100,7 @@ public sealed record VictimNotFightingRequirement(string Message) : UseRequireme
 }
 
 /// <summary>What is read of one use of a skill, by what came of it.</summary>
+/// <param name="Hit">Without a line for the victim when the file has none: then they notice only what the hit leads to</param>
 /// <param name="Miss">No lines for a skill without checks that has none</param>
 /// <param name="Kill">The same as the hit when the file has none</param>
 public sealed record SkillTexts(SeenTexts Hit, SeenTexts Miss, SeenTexts Kill);

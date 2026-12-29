@@ -36,6 +36,17 @@ public interface IAttackSkill
     /// <summary>What whoever types it at themselves is told; null for what the attack rules say.</summary>
     string? OnYourself => null;
 
+    /// <summary>What whoever types it without anyone to use it on is told; null for a question made of its word.</summary>
+    string? OnNobody => null;
+
     /// <summary>Uses it, with its own messages, damage and waits.</summary>
     SkillResult Use(Attack attack);
+
+    /// <summary>
+    /// Works out one use of it, with nothing changed yet. Whether it can be used, and the wait, are no part of it.
+    /// </summary>
+    /// <exception cref="EliteMud.Scripting.FormulaEvaluationException">If a formula fails for this use</exception>
+    /// <exception cref="NotSupportedException">If the skill has a class of its own that doesn't say how</exception>
+    PreparedUse Prepare(Attack attack) =>
+        throw new NotSupportedException($"{GetType().Name} can only be used, not worked out ahead.");
 }
