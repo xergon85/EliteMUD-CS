@@ -124,6 +124,9 @@ public readonly record struct AffectSource(string Kind, int Id)
 
     public static AffectSource Skill(SkillId skill) => new("skill", skill.Value);
 
+    /// <summary>An affect with a file of its own, whatever gives it: affect 1 is blindness.</summary>
+    public static AffectSource File(int affect) => new("affect", affect);
+
     public override string ToString() => $"{Kind} {Id}";
 }
 

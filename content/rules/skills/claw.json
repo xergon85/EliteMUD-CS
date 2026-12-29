@@ -2,6 +2,44 @@
   "version": 1,
   "id": 384,
   "slug": "claw",
+  "status": "active",
   "name": "claw",
-  "status": "planned"
+  "description": "Claws at the victim's eyes instead of a blow, which can blind them",
+  "waitStateRounds": 0,
+  "targetType": "SingleEnemy",
+  "minimumPosition": "Fighting",
+  "trigger": {
+    "when": "attack",
+    "chance": "return random(1,1000) < skillPercent"
+  },
+  "onHit": [
+    {
+      "kind": "damage",
+      "amount": "return level"
+    },
+    {
+      "kind": "afflict",
+      "affect": "blindness",
+      "duration": 1,
+      "save": "saving_physical",
+      "messages": {
+        "victim": "You can't see!!!.",
+        "room": "$N flails around blindly!"
+      }
+    }
+  ],
+  "messages": [
+    {
+      "hit": {
+        "attacker": "You claw $N's eyes.",
+        "victim": "$n claws your eyes out.",
+        "room": "$n claws $N's eyes out."
+      },
+      "kill": {
+        "attacker": "You rip $N's head off.",
+        "victim": "$n rips your head off.",
+        "room": "$n rips $N's head off."
+      }
+    }
+  ]
 }

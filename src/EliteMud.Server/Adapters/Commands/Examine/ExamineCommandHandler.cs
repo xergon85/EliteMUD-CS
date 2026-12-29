@@ -21,6 +21,12 @@ internal sealed class ExamineCommandHandler : ICommandHandler
         ConnectionContext context,
         CancellationToken cancellationToken)
     {
+        if (context.Player.Position > Position.Sleeping && Blindness.Is(context.Player))
+        {
+            await context.Session.SendLineAsync(LookHandler.Blinded, cancellationToken);
+            return CommandOutcome.Continue;
+        }
+
         // Examine is just an alias for "look <target>"
         var result = _lookHandler.HandleLookAt(context.Player, command.Argument ?? string.Empty);
         await context.Session.SendLineAsync(result.Message, cancellationToken);

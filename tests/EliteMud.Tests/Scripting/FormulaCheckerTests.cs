@@ -168,7 +168,9 @@ public class FormulaCheckerTests
 
     private List<FormulaSlot> AllSlots(string contentRoot)
     {
-        var effects = GameEffects.Catalog(_evaluator, new EffectiveStats(RulesContent.Empty), NoCombat.Here);
+        var affectFiles = ContentLoader.ReadAffects(contentRoot);
+        var effects = GameEffects.Catalog(_evaluator, new EffectiveStats(RulesContent.Empty), NoCombat.Here,
+            affects: new AffectCatalog(affectFiles.Affects, affectFiles.Written, _evaluator));
         var skillFile = ContentLoader.ReadSkills(contentRoot);
         var skills = new SkillRegistry(
             new SkillMetadataRegistry(skillFile.Skills, skillFile.Catalog), _evaluator, effects);

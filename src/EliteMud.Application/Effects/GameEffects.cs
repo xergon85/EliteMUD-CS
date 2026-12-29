@@ -24,9 +24,11 @@ public static class GameEffects
     /// <param name="world">
     /// Where things fall, asked for only when one does; without it none can, but content still binds
     /// </param>
+    /// <param name="affects">The affects with a file of their own, which an effect can name: none unless given</param>
     public static EffectCatalog Catalog(
         FormulaEvaluator formulas, EffectiveStats stats, Func<CombatDamage> combat, RenewalPolicies? renewals = null,
-        Func<MeleeRoll>? melee = null, Func<AttackSkills>? skills = null, Func<IWorldState>? world = null) =>
+        Func<MeleeRoll>? melee = null, Func<AttackSkills>? skills = null, Func<IWorldState>? world = null,
+        AffectCatalog? affects = null) =>
         new EffectCatalog(formulas)
             .Add(new HealEffect(), new HealHandler(stats))
             .Add(new DamageEffect(), new DamageHandler(stats, combat))
@@ -38,5 +40,6 @@ public static class GameEffects
             .Add(new UseSkillEffect(skills ?? (() => throw new InvalidOperationException("There are no skills to use here."))),
                 new UseSkillHandler())
             .Add(new DisarmEffect(),
-                new DisarmHandler(world ?? (() => throw new InvalidOperationException("There is no world here."))));
+                new DisarmHandler(world ?? (() => throw new InvalidOperationException("There is no world here."))))
+            .Add(new AfflictEffect(affects ?? AffectCatalog.Empty), new AfflictHandler(stats, new AverageRenewal()));
 }

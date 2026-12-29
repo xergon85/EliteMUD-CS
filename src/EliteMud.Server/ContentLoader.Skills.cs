@@ -16,7 +16,6 @@ internal static partial class ContentLoader
 {
     private const string SkillsTree = "rules/skills";
     private const string OldSkillsFile = "skills/skills.json";
-    private static readonly byte[] SkillUtf8Bom = [0xEF, 0xBB, 0xBF];
 
     public static SkillFile ReadSkills(string contentRoot)
     {
@@ -85,36 +84,19 @@ internal static partial class ContentLoader
         void FileError(string message) => findings.Add(new SkillFinding(
             ContentSeverity.Error, SkillFinding.MalformedFile, file.Path, "", null, null, message));
 
-        JsonDocument document;
-        try
+        var (document, problem) = ReadObject(file, "one skill");
+        if (document is null)
         {
-            var bytes = File.ReadAllBytes(file.FullPath);
-            document = JsonDocument.Parse(bytes.AsMemory(bytes.AsSpan().StartsWith(SkillUtf8Bom) ? SkillUtf8Bom.Length : 0));
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            FileError($"can't be read: {error.Message}");
-            return (null, null, false, findings);
-        }
-        catch (JsonException error)
-        {
-            FileError($"isn't JSON at line {error.LineNumber + 1}, column {error.BytePositionInLine + 1}: " +
-                      error.Message.Split(" LineNumber:")[0]);
+            FileError(problem!);
             return (null, null, false, findings);
         }
 
         using (document)
         {
             var root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object)
-            {
-                FileError($"is {ContentProblem.Written(root)}; it takes an object, one skill");
-                return (null, null, false, findings);
-            }
-
             var errors = new List<(string At, string Message)>();
             var fields = new JsonFields(root, "", "a skill", (path, message) => errors.Add((path, message)));
-            var claim = ReadVersionedIdentity(fields, file.Path, "skill", SkillVersion(fields));
+            var claim = ReadVersionedIdentity(fields, file.Path, "skill", IsVersion1(fields, "a skill file"));
             if (claim.Status is not null)
             {
                 claim = claim with { Command = ReadCommand(fields, file.Path) };
@@ -150,26 +132,6 @@ internal static partial class ContentLoader
                 Source = new ContentSource(file.Path),
                 Status = claim.Status.Value
             }, claim, true, findings);
-        }
-    }
-
-    private static bool SkillVersion(JsonFields fields)
-    {
-        if (!fields.Has("version"))
-        {
-            fields.Error("", "has no version; a skill file is version 1");
-            return false;
-        }
-
-        switch (fields.Value("version"))
-        {
-            case { ValueKind: JsonValueKind.Number } version when version.TryGetInt32(out var number) && number == 1:
-                return true;
-            case { } version:
-                fields.Error(fields.At("version"), $"is {ContentProblem.Written(version)}; a skill file is version 1");
-                return false;
-            default:
-                return false;
         }
     }
 

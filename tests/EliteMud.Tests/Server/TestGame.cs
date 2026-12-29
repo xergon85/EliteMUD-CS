@@ -155,9 +155,11 @@ internal sealed class TestGame : IDisposable
         var rules = RulesContentLoader.Load(content).Rules;
         var stats = new EffectiveStats(rules, random);
         ServiceProvider? provider = null;
+        var affectFiles = ContentLoader.ReadAffects(content);
+        var affects = new AffectCatalog(affectFiles.Affects, affectFiles.Written, formulas);
         var catalog = GameEffects.Catalog(
             formulas, stats, () => provider!.GetRequiredService<CombatDamage>(), renewals, Melee,
-            () => provider!.GetRequiredService<Application.Skills.AttackSkills>(), () => world);
+            () => provider!.GetRequiredService<Application.Skills.AttackSkills>(), () => world, affects);
         effects(catalog);
         var services = new ServiceCollection()
             .AddFakeLogging()
@@ -170,6 +172,7 @@ internal sealed class TestGame : IDisposable
             .AddSingleton(formulas)
             .AddSingleton(new Application.Skills.SkillRegistry(skills, formulas, catalog, Melee))
             .AddSingleton(_ => new SpellRegistry(spells, catalog))
+            .AddSingleton(game => AffectDefinitions.Of(game.GetRequiredService<SpellRegistry>(), affects))
             .AddSingleton(rules)
             .AddSingleton<ExperienceService>()
             .AddSingleton<PlayerProgression>()

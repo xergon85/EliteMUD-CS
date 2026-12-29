@@ -1,3 +1,4 @@
+using EliteMud.Application.Effects;
 using EliteMud.Application.Spells;
 using EliteMud.Game;
 
@@ -17,10 +18,16 @@ public sealed class AffectDefinitions
         _names = names ?? new Dictionary<AffectSource, string>();
     }
 
-    /// <summary>The affects of the spells that can be cast.</summary>
-    public static AffectDefinitions Of(SpellRegistry spells) =>
-        new(spells.GetAllSpells().Select(spell => spell.Affect).OfType<IAffectDefinition>(),
-            spells.Names.ToDictionary(spell => AffectSource.Spell(spell.Key), spell => spell.Value));
+    /// <summary>The affects of the spells that can be cast, and those with a file of their own.</summary>
+    /// <param name="files">The affects with a file of their own: none unless given</param>
+    public static AffectDefinitions Of(SpellRegistry spells, AffectCatalog? files = null)
+    {
+        files ??= AffectCatalog.Empty;
+        return new AffectDefinitions(
+            spells.GetAllSpells().Select(spell => spell.Affect).OfType<IAffectDefinition>().Concat(files.Definitions),
+            spells.Names.Select(spell => KeyValuePair.Create(AffectSource.Spell(spell.Key), spell.Value))
+                .Concat(files.Names).ToDictionary());
+    }
 
     public IAffectDefinition? Find(AffectSource source) => _definitions.GetValueOrDefault(source);
 

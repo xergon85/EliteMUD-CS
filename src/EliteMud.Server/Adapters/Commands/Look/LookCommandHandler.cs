@@ -42,7 +42,12 @@ internal sealed class LookCommandHandler : ICommandHandler
             await context.Session.SendLineAsync("You can't see anything, you're sleeping!", cancellationToken);
             return CommandOutcome.Continue;
         }
-        
+        else if (Blindness.Is(context.Player))
+        {
+            await context.Session.SendLineAsync(LookHandler.Blinded, cancellationToken);
+            return CommandOutcome.Continue;
+        }
+
         // If a target is specified
         if (!string.IsNullOrWhiteSpace(command.Argument))
         {

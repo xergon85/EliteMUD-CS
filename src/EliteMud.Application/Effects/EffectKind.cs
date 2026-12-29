@@ -33,6 +33,12 @@ public abstract class EffectKind<TUse, TEffect, TResult> where TUse : IEffectUse
     /// </summary>
     public virtual bool ForSkillsOnly => false;
 
+    /// <summary>
+    /// Whether what it says only adds to what it belongs to, so that a hit still needs a text of its own
+    /// (<see cref="IEffectOutcome.OnlyAdds"/>).
+    /// </summary>
+    protected virtual bool OnlyAdds => false;
+
     /// <summary>The field that names another skill by its slug; null for a kind without one.</summary>
     protected virtual EffectField<string>? SkillField => null;
 
@@ -96,7 +102,10 @@ public abstract class EffectKind<TUse, TEffect, TResult> where TUse : IEffectUse
             return new PreparedEffect(() =>
             {
                 var result = handler.Apply(effect, use);
-                return new EffectOutcome<TResult>(result, kind.Tell(result, use, owner).ToList());
+                return new EffectOutcome<TResult>(result, kind.Tell(result, use, owner).ToList())
+                {
+                    OnlyAdds = kind.OnlyAdds
+                };
             }, kind.OnTarget(effect));
         }
 
