@@ -152,6 +152,8 @@ public sealed class CombatTickTests : IDisposable
             new AttackSkills([]),
             new MeleeHit(new MeleeRoll(calculator, stats), calculator, damage, stats),
             formulas,
+            damage,
+            _world,
             NullLogger<TriggerOrBlow>.Instance);
         _round = new CombatRound(
             _world,

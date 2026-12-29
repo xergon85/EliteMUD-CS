@@ -322,6 +322,24 @@ public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
         Assert.Equal(3, smaug.Context.Player.WaitState);
     }
 
+    /// <summary>Its miss starts no fight when it is typed, but a trigger is somebody's attack (fight.c:1340).</summary>
+    [Fact]
+    public void ATriggerThatMisses_StartsTheFight_WhenItIsTheFirstAttack()
+    {
+        var game = Game();
+        var guard = Guard(new Trigger(CircleAround, 100));
+        guard.SetProficiency(CircleAround, 1);
+        guard.Equip(Dagger(), EquipmentSlot.Wield);
+        var runa = Player(game, "Runa");
+        Dice100.Then(1, 101, 101);
+
+        game.Run<KillCommand>(guard, "runa");
+
+        Assert.Equal("An elite guard tries to circle around you but fails.", Assert.Single(runa.Lines()));
+        Assert.Same(runa.Context.Player, guard.Fighting);
+        Assert.Same(guard, runa.Context.Player.Fighting);
+    }
+
     // ===== 10. Circle (docs/intents/68-circle-uses-backstab.md) =====
 
     /// <summary>It stabs instead of its blow, and she reads only the stab. Without a weapon or the skill it isn't rolled.</summary>
@@ -413,6 +431,23 @@ public sealed class MobTriggerTests() : MobFight(RoomFlags.PkOk)
             disarms, Assert.Single(onlooker.Lines()) == "An elite guard easily disarms Runa, sending a thing flying.");
         Assert.Equal(disarms, World.GetObjectsInRoom(Yard).Contains(weapon));
         Assert.Equal(disarms ? (1, 2) : (0, 0), (Dice100.Rolls(1, 100), guard.WaitState));
+    }
+
+    /// <summary>It has no opponent to disarm until the fight has started, so its first attack is its blow.</summary>
+    [Fact]
+    public void AGuardsFirstAttack_IsItsBlow_AndNotADisarm()
+    {
+        var game = Game();
+        var guard = Guard(new Trigger(DisarmFoe, 100));
+        var runa = Player(game, "Runa", hitPoints: 1000);
+        runa.Context.Player.Equip(Item("Weapon"), EquipmentSlot.Wield);
+
+        game.Run<KillCommand>(guard, "runa");
+
+        Assert.Contains("you as they bite", Assert.Single(runa.Lines()));
+        Assert.NotNull(runa.Context.Player.Wielded());
+        Assert.Same(runa.Context.Player, guard.Fighting);
+        Assert.Equal(0, Dice100.Rolls(1, 100));
     }
 
     /// <summary>Its chance is 10, and it knows the skill from its class.</summary>

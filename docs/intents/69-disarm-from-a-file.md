@@ -54,7 +54,7 @@ Disarm is a file. These parts are new, and any skill can use them:
    wielded.
 10. A weapon for both hands falls. One in the other hand stays.
 11. A mob with the trigger, that knows it, disarms instead of giving its blow. When its victim wields nothing, or it doesn't
-    know the skill, it gives its blow.
+    know the skill, it gives its blow. So it does in the attack that starts the fight: it has no opponent yet.
 12. Thor gets better at it only when it works.
 13. A disarmed player who quits doesn't have the sword when they come back, and there aren't two.
 14. Reported at its place, with the skill left out: `disarm` in a spell, `$P` in a file that doesn't require the victim to be
