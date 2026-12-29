@@ -6,32 +6,6 @@
   "name": "backstab",
   "description": "A devastating surprise attack dealing massive damage to an unsuspecting victim",
   "waitStateRounds": 3,
-  "classRestrictions": [
-    {
-      "class": "thief",
-      "minLevel": 1,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "bard",
-      "minLevel": 1,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "assassin",
-      "minLevel": 1,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "ninja",
-      "minLevel": 5,
-      "maxProficiency": 95,
-      "difficulty": 10
-    }
-  ],
   "command": "backstab",
   "onYourself": "How can you sneak up on yourself?",
   "targetType": "SingleEnemy",

@@ -177,12 +177,11 @@ internal static partial class ContentLoader
     {
         var description = fields.Text("description") ?? string.Empty;
         var waitStateRounds = fields.NumberFrom0("waitStateRounds") ?? 0;
-        var classRestrictions = ReadSkillRestrictions(fields);
         var mechanics = ReadSkillMechanics(fields);
         var use = ReadSkillUse(fields);
         fields.Unknown();
 
-        return new SkillMetadata(new SkillId(id), name, description, waitStateRounds, classRestrictions, mechanics)
+        return new SkillMetadata(new SkillId(id), name, description, waitStateRounds, mechanics)
         {
             Use = use,
             FieldNames = fields.Names()
@@ -219,63 +218,6 @@ internal static partial class ContentLoader
         }
 
         return result;
-    }
-
-    private static IReadOnlyDictionary<string, ClassSkillRestriction> ReadSkillRestrictions(JsonFields skill)
-    {
-        var restrictions = new Dictionary<string, ClassSkillRestriction>(StringComparer.Ordinal);
-        var firstAt = new Dictionary<string, int>(StringComparer.Ordinal);
-        var at = skill.At("classRestrictions");
-        if (skill.Typed("classRestrictions", JsonValueKind.Array, "a list of class restrictions") is not { } list)
-        {
-            return restrictions;
-        }
-
-        foreach (var (entry, index) in list.EnumerateArray().Select((entry, index) => (entry, index)))
-        {
-            if (entry.ValueKind != JsonValueKind.Object)
-            {
-                skill.Error($"{at}[{index}]",
-                    $"is {ContentProblem.Written(entry)}; it takes an object with class, minLevel, maxProficiency and difficulty");
-                continue;
-            }
-
-            var restriction = skill.Inner(entry, $"{at}[{index}]", "a class restriction");
-            var name = restriction.Text("class");
-            var minLevel = restriction.NumberOrNull("minLevel");
-            var maxProficiency = restriction.Number("maxProficiency") ?? 0;
-            var difficulty = restriction.Number("difficulty") ?? 0;
-            restriction.Unknown();
-            if (name is null || string.IsNullOrWhiteSpace(name))
-            {
-                var reason = name is not null ? "is blank; it takes the name of a class"
-                    : restriction.Kind("class") switch
-                    {
-                        JsonValueKind.Undefined => "has no class; a class restriction names the class it is for",
-                        JsonValueKind.Null => "is null; it takes the name of a class",
-                        _ => null
-                    };
-                if (reason is not null)
-                {
-                    skill.Error(restriction.At("class"), reason);
-                }
-
-                continue;
-            }
-
-            if (firstAt.TryGetValue(name, out var first))
-            {
-                skill.Error(restriction.At("class"),
-                    $"is '{name}', already restricted at {skill.Spelled("classRestrictions")}[{first}]");
-                continue;
-            }
-
-            firstAt[name] = index;
-            restrictions[name] = new ClassSkillRestriction(
-                minLevel, maxProficiency, difficulty, restriction.At("class"));
-        }
-
-        return restrictions;
     }
 
     private static SkillMechanics? ReadSkillMechanics(JsonFields skill)

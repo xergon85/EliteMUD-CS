@@ -82,7 +82,7 @@ After the ID correction, the skill bundle moved to one versioned document per
 skill under `content/rules/skills/`. Follow [#185](../intents/27-individual-spell-files.md)
 for recursive discovery, paths, duplicate claims and validation. [Intent 32](../intents/32-individual-skill-files.md)
 records the split and comparisons. A file move preserves saved practice, and active and passive skills use the loaded
-definitions. Learning requirements remain where they are until the class data jobs.
+definitions. Learning requirements have since moved to the class files ([intent 67](../intents/67-class-says-what-it-teaches.md)).
 
 [Typed skill IDs](../intents/33-typed-skill-id.md) (`typed-skill-id`) are complete.
 Hunt 334 can have an identity before it has gameplay. Availability still comes
@@ -110,8 +110,8 @@ separate from initial grants and spell execution.
 | Proposed job | Needs | What proves it works |
 | --- | --- | --- |
 | 1. [Move class files](class-training.md#class-files) (`class-file-migration`) | Ability catalog | All 17 classes bind typed families and starting skill slugs. Ranger resolves planned Hunt. Starting modifiers and skills remain data only. |
-| 2. [Move spell learning data](class-training.md#spell-learning-data) | 1 | Import all teachable legacy rows into `training.spells` by slug, including planned spells. Retire spell-side learning fields together. A Cleric granted Bless early can still cast it. |
-| 3. [Move skill learning data](class-training.md#skill-learning-data) | 1 and a skill execution audit | Fill `training.skills` by slug for the full catalog. Preserve genuine use requirements. Reuse the checks from 2. |
+| 2. [Move spell and skill learning data](class-training.md#spell-and-skill-learning-data) | — | **Done** in one job, before 1 ([intent 67](../intents/67-class-says-what-it-teaches.md)). The rows of the shipped abilities are in the class files' `training`. |
+| 3. [Add the planned abilities' rows](class-training.md#spell-and-skill-learning-data) | 2 | Every teachable legacy row is in `training`, by slug, for the full catalog. |
 | 4. [Resolve training and show it](class-training.md#training-lookup-and-use) | 2 and 3 | One policy computes eligibility, price, ceiling and factor. Check Quick Fix in both class orders. Only available abilities can be practiced. |
 | 5. [Gate improvement through use](class-training.md#training-lookup-and-use) | 4 | An extra ability still works but cannot improve. Restoring eligibility allows gains up to the cap. Decide the gain roll separately. |
 | 6. [Earn and save sessions](levelling-and-classes.md#practice-sessions) | Existing progression, independent of 1–5 | Level-up awards sessions once. The balance survives reconnect and stays at or below 100. |
@@ -119,8 +119,8 @@ separate from initial grants and spell execution.
 
 Applying starting modifiers and skills belongs to a later character creation
 job. Family access rules, playable multiclass characters, disciplines and race
-file migration are separate. The spell content batch can resume after the
-spell learning data move and the cure check without waiting for guilds.
+file migration are separate. The spell learning data has moved, so the spell
+content batch can resume after the cure check without waiting for guilds.
 
 ## Which mechanics cover the most spells?
 

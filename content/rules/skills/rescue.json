@@ -6,44 +6,6 @@
   "name": "rescue",
   "description": "Heroically take over combat to protect an ally being attacked",
   "waitStateRounds": 2,
-  "classRestrictions": [
-    {
-      "class": "cleric",
-      "minLevel": 1,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "warrior",
-      "minLevel": 1,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "knight",
-      "minLevel": 1,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "ranger",
-      "minLevel": 1,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "paladin",
-      "minLevel": 1,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "cavalier",
-      "minLevel": 1,
-      "maxProficiency": 95,
-      "difficulty": 10
-    }
-  ],
   "mechanics": {
     "hitFormula": "return random(1,101) <= skillPercent"
   }

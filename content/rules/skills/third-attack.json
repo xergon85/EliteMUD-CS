@@ -6,56 +6,6 @@
   "name": "third attack",
   "description": "Passively attack three times per round during combat",
   "waitStateRounds": 0,
-  "classRestrictions": [
-    {
-      "class": "warrior",
-      "minLevel": 12,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "monk",
-      "minLevel": 12,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "knight",
-      "minLevel": 12,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "assassin",
-      "minLevel": 12,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "ranger",
-      "minLevel": 12,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "paladin",
-      "minLevel": 12,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "cavalier",
-      "minLevel": 12,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "ninja",
-      "minLevel": 12,
-      "maxProficiency": 95,
-      "difficulty": 10
-    }
-  ],
   "mechanics": {
     "activationFormula": "return random(1,140) < skillPercent",
     "note": "Legacy fight.c:1788-1790 - 3rd attack requires skill > random(1,140)"

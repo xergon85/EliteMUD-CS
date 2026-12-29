@@ -22,6 +22,12 @@ internal static partial class ContentLoader
         /// <summary>The word a skill's file asks for, to be typed by; null for none.</summary>
         public CommandWord? Command { get; init; }
 
+        /// <summary>
+        /// The slug as it stands in the file. A file of another version has it too, but doesn't claim it as its
+        /// <see cref="Slug"/>, so it clashes with nobody.
+        /// </summary>
+        public string? WrittenSlug { get; init; } = Slug;
+
         public AbilityIdentity<TId> ToEntry<TId>(TId id) where TId : struct =>
             new(id, Slug!, Name!, Status!.Value) { Command = Command };
     }
@@ -35,7 +41,10 @@ internal static partial class ContentLoader
         }
 
         return new AbilityFileIdentity(
-            fields.AbilityId(report: false), null, null, null, kind, file, fields.At("id"), "slug", "name");
+            fields.AbilityId(report: false), null, null, null, kind, file, fields.At("id"), "slug", "name")
+        {
+            WrittenSlug = fields.WrittenSlug()
+        };
     }
 
     private static AbilityFileIdentity ReadAbilityIdentity(JsonFields fields, string file, string kind)

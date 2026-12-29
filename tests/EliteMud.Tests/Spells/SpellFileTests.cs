@@ -9,6 +9,7 @@ using EliteMud.Data.Entities;
 using EliteMud.Game;
 using EliteMud.Server;
 using EliteMud.Tests.Server;
+using EliteMud.Tests.Skills;
 using Microsoft.Extensions.Logging.Testing;
 
 namespace EliteMud.Tests.Spells;
@@ -307,6 +308,11 @@ public sealed class SpellFileTests : IDisposable
         }
 
         var content = _content.Folder(spells, bundle: OldBundle());
+        if (changed)
+        {
+            ClassFiles.Forget(content, "armor");
+        }
+
         var rules = SpellContent.Check(content,
         [
             (Bundle, Moved),

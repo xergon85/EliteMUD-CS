@@ -7,26 +7,11 @@
   "description": "A bolt of magical energy that unerringly strikes its target",
   "type": "Damage",
   "school": "Evocation",
-  "minimumLevel": 1,
   "manaCost": 6,
   "castTimeRounds": 1,
   "waitStateRounds": 1,
   "targetType": "SingleEnemy",
   "minimumPosition": "Fighting",
-  "classRestrictions": [
-    {
-      "class": "magic-user",
-      "minLevel": 1,
-      "maxProficiency": 95,
-      "difficulty": 5
-    },
-    {
-      "class": "wizard",
-      "minLevel": 1,
-      "maxProficiency": 95,
-      "difficulty": 5
-    }
-  ],
   "effects": [
     {
       "kind": "damage",

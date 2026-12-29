@@ -7,20 +7,11 @@
   "description": "A sharp thrust of thought stabs into your target's mind",
   "type": "Damage",
   "school": "Psionics",
-  "minimumLevel": 1,
   "manaCost": 6,
   "castTimeRounds": 1,
   "waitStateRounds": 1,
   "targetType": "SingleEnemy",
   "minimumPosition": "Fighting",
-  "classRestrictions": [
-    {
-      "class": "psionicist",
-      "minLevel": 1,
-      "maxProficiency": 95,
-      "difficulty": 3
-    }
-  ],
   "effects": [
     {
       "kind": "damage",

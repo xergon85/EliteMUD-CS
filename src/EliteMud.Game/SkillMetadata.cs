@@ -2,7 +2,7 @@ namespace EliteMud.Game;
 
 /// <summary>
 /// Metadata for a skill loaded from an individual file under content/rules/skills/.
-/// Contains static skill properties like name, description, class restrictions, and mechanics.
+/// Contains static skill properties like name, description and mechanics.
 /// </summary>
 /// <param name="Description">What the skill is, for its help text; empty when the file has none</param>
 public sealed record SkillMetadata(
@@ -10,7 +10,6 @@ public sealed record SkillMetadata(
     string Name,
     string Description,
     int WaitStateRounds,
-    IReadOnlyDictionary<string, ClassSkillRestriction> ClassRestrictions,
     SkillMechanics? Mechanics)
 {
     /// <summary>Where this definition came from, if read from a content file.</summary>
@@ -105,15 +104,6 @@ public sealed record SkillTexts(SeenTexts Hit, SeenTexts Miss, SeenTexts Kill);
 /// <param name="Room">What everyone else there reads</param>
 public sealed record SeenTexts(
     IReadOnlyList<string> Attacker, IReadOnlyList<string> Victim, IReadOnlyList<string> Room);
-
-/// <summary>
-/// Class-specific restrictions for learning and using a skill
-/// </summary>
-public sealed record ClassSkillRestriction(
-    int? MinLevel,
-    int MaxProficiency,
-    int Difficulty,
-    string? SourcePath = null);
 
 /// <summary>
 /// The formulas of a skill that has a class of its own, and a note for builders.

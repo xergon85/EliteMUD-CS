@@ -6,62 +6,6 @@
   "name": "dual wield",
   "description": "Passively attack with your offhand weapon during combat",
   "waitStateRounds": 0,
-  "classRestrictions": [
-    {
-      "class": "thief",
-      "minLevel": 15,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "warrior",
-      "minLevel": 15,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "monk",
-      "minLevel": 15,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "knight",
-      "minLevel": 15,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "assassin",
-      "minLevel": 15,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "ranger",
-      "minLevel": 15,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "paladin",
-      "minLevel": 15,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "cavalier",
-      "minLevel": 15,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "ninja",
-      "minLevel": 15,
-      "maxProficiency": 95,
-      "difficulty": 10
-    }
-  ],
   "mechanics": {
     "activationFormula": "return random(1,160) < skillPercent",
     "note": "Legacy fight.c:1796-1800 - Dual wield requires skill > random(1,160) AND weapon in HOLD slot"

@@ -48,10 +48,10 @@ internal static partial class ContentLoader
     }
 
     /// <summary>
-    /// Reads an object's fields once, without regard to case. Both document readers use it for the same written
+    /// Reads an object's fields once, without regard to case. Every reader that uses it tells the same written
     /// paths and duplicate-key behavior; each reader decides which fields and values are valid.
     /// </summary>
-    private sealed class JsonFields(JsonElement written, string at, string owner, Action<string, string> error)
+    internal sealed class JsonFields(JsonElement written, string at, string owner, Action<string, string> error)
     {
         private readonly HashSet<string> _read = new(StringComparer.OrdinalIgnoreCase);
 
@@ -115,8 +115,7 @@ internal static partial class ContentLoader
             var slug = Text("slug");
             if (Kind("slug") is null)
             {
-                var claimed = Written("slug").Select(ReadableText).Distinct(StringComparer.Ordinal).ToArray();
-                return claimed is [{ } only] ? only : null;
+                return WrittenSlug();
             }
 
             if (Kind("slug") is JsonValueKind.Undefined or JsonValueKind.Null ||
@@ -126,6 +125,13 @@ internal static partial class ContentLoader
             }
 
             return slug;
+        }
+
+        /// <summary>The slug, if it can be read and its copies agree. Tells of no mistake.</summary>
+        public string? WrittenSlug()
+        {
+            var claimed = Written("slug").Select(ReadableText).Distinct(StringComparer.Ordinal).ToArray();
+            return claimed is [{ } only] ? only : null;
         }
 
         private static string? ReadableText(JsonElement value)
@@ -154,10 +160,6 @@ internal static partial class ContentLoader
             error(At(name), $"is {number}; it takes a whole number, 0 or more");
             return null;
         }
-
-        public int? NumberOrNull(string name) => Value(name) is { ValueKind: not JsonValueKind.Null } value
-            ? WholeNumber(name, value, "a whole number, or null")
-            : null;
 
         public string? Text(string name)
         {

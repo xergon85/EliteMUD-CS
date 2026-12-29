@@ -7,26 +7,11 @@
   "description": "A cone of searing flames erupts from your hands",
   "type": "Damage",
   "school": "Evocation",
-  "minimumLevel": 5,
   "manaCost": 12,
   "castTimeRounds": 1,
   "waitStateRounds": 1,
   "targetType": "SingleEnemy",
   "minimumPosition": "Fighting",
-  "classRestrictions": [
-    {
-      "class": "magic-user",
-      "minLevel": 5,
-      "maxProficiency": 95,
-      "difficulty": 8
-    },
-    {
-      "class": "wizard",
-      "minLevel": 5,
-      "maxProficiency": 95,
-      "difficulty": 8
-    }
-  ],
   "effects": [
     {
       "kind": "damage",

@@ -533,7 +533,7 @@ Saved proficiency and gain times remain keyed as before. During development,
 **Files:** `content/rules/skills/`, one skill per JSON file, such as `kick.json`.
 
 Each file has `version: 1` and one skill definition. The file name and its folder are for builders; the existing
-integer `id` is the identity used by handlers, class restrictions and character saves. Move or rename a file without
+integer `id` is the identity used by handlers and character saves. Move or rename a file without
 changing that ID or the definition's meaning.
 
 ```json
@@ -545,10 +545,6 @@ changing that ID or the definition's meaning.
   "status": "active",
   "description": "A powerful kick attack that can start or continue combat",
   "waitStateRounds": 3,
-  "classRestrictions": [
-    { "class": "warrior", "minLevel": 1, "maxProficiency": 95, "difficulty": 10 },
-    { "class": "thief", "minLevel": 18, "maxProficiency": 95, "difficulty": 10 }
-  ],
   "command": "kick",
   "targetType": "SingleEnemy",
   "minimumPosition": "Fighting",
@@ -595,9 +591,6 @@ by their files.
 - `description` - Optional. What the skill is, for its help text when skills get one. Nothing shows it yet.
 - `waitStateRounds` - Optional, 0 without it. How many combat rounds, 0 or more, whoever uses a skill with `onHit` waits,
   player or mob; the other skills don't read it yet.
-- `classRestrictions` - Optional list of the classes that can learn the skill. A class that can't is left out, so a skill
-  no class learns needs no list. `class` is a stable class ID; `minLevel`, `maxProficiency` and `difficulty` control the
-  current training checks. Every named class must exist. A class may appear only once per skill.
 - `mechanics` - Required for active and disabled skills without `onHit`, and an error beside it. It has the formulas that
   the skill's class uses: `hitFormula` for rescue and track, and `activationFormula` and `effectFormula` for dodge and
   parry. `note` is optional, a comment for builders. The four extra attacks use CombatRound's legacy rolls and equipment
@@ -606,7 +599,8 @@ by their files.
 A skill gets better at most once a minute, whichever it is, so no file says that. `type`, `category`, `skillgainCooldown`
 and `minimumLevel`, and under `mechanics` `requirements`, `effects`, `damageFormula` and `damageMultiplierFormula`, are no
 fields of a skill ([a skill file says only what the game reads](intents/66-skill-files-say-only-what-is-read.md)). A
-file with one of them is reported, as for any unknown field, and the skill is left out.
+file with one of them is reported, as for any unknown field, and the skill is left out. So is one with
+`classRestrictions`: which classes learn a skill is in the [class files](#what-a-class-teaches-training).
 
 ### A skill made by its file
 
@@ -715,9 +709,9 @@ with the skill and who used it.
 
 Move each existing entry to its own file under `content/rules/skills/`. Add integer
 `"version": 1`, a stable slug and an explicit status to each entry;
-remove the old bundle's envelope and its description. Keep the entry's ID, name, mechanics, class
-restrictions, formulas and values, and leave out its `aliases` and the other fields that are none any more (see
-[Fields](#fields)). The retired `content/skills/skills.json` is reported once as an error and is never
+remove the old bundle's envelope and its description. Keep the entry's ID, name, mechanics,
+formulas and values, and leave out its `aliases` and the other fields that are none any more (see
+[Fields](#fields)). Its class restrictions become rows in the [class files](#what-a-class-teaches-training). The retired `content/skills/skills.json` is reported once as an error and is never
 read, even when it is alongside the new files. It cannot supply or restore a missing or invalid skill.
 
 A missing or empty `rules/skills/` tree warns that there are no skill definitions; warnings alone pass `--validate`.
@@ -738,14 +732,15 @@ Error  Malformed skill      rules/skills/defences/roll.json, mechanics.activaton
 |---|---|---|
 | `Old skill file` | error | `skills/skills.json` exists. It is not read; move each entry under `rules/skills/`. |
 | `Malformed skill file` | error | The file can't be read, isn't JSON, isn't an object, or discovery found a link or inaccessible entry. That file is left out. |
-| `Malformed skill` | error | Missing or unsupported version, missing/invalid ID or name, unknown or repeated fields, wrong JSON types, repeated class restrictions, null collection items, or invalid text. Also both `mechanics` and `onHit` or neither, an effect that doesn't bind, a missing text, a `command` without a `skill_roll` in `checks`, a `chance` outside `checks`, an unknown kind of check, a mistake in `requires` or `trigger`, `$p` without a required weapon, or a `command` that is taken. The skill is left out. |
+| `Malformed skill` | error | Missing or unsupported version, missing/invalid ID or name, unknown or repeated fields, wrong JSON types, null collection items, or invalid text. Also both `mechanics` and `onHit` or neither, an effect that doesn't bind, a missing text, a `command` without a `skill_roll` in `checks`, a `chance` outside `checks`, an unknown kind of check, a mistake in `requires` or `trigger`, `$p` without a required weapon, or a `command` that is taken. The skill is left out. |
 | `Abilities clash` | error | The file shares an ID, slug or name with another skill or a spell. Stops the server; see Ability identities. |
 | `Skill left out` | warning | The ID is below 1, or the tree is missing or empty. |
 
-Other readable files are still checked and loaded when one skill file is bad. A missing skill does not stop startup,
+Other readable files are still checked and loaded when one skill file is bad. A skill left out does not stop startup,
 disable unrelated actions, or erase saved practice. Commands for unavailable skills are refused before costs, waits or
-combat; a missing defence or extra swing is skipped. Broken formulas on loaded skills and references to unknown
-classes in loaded definitions remain fatal startup rules and are also reported by `--validate` at the file and field.
+combat; a missing defence or extra swing is skipped. Broken formulas on loaded skills remain fatal startup rules and are
+also reported by `--validate` at the file and field. So is a class that teaches a skill whose slug no file has (see
+[What a class teaches](#what-a-class-teaches-training)): take the rows away with the file.
 
 ## Spells
 **Files:** `content/rules/spells/`, one spell per file, such as `cure-light.json`
@@ -760,15 +755,11 @@ classes in loaded definitions remain fatal startup rules and are also reported b
   "description": "Channels healing energy to restore minor wounds",
   "type": "Healing",
   "school": "Healing",
-  "minimumLevel": 1,
   "manaCost": 8,
   "castTimeRounds": 1,
   "waitStateRounds": 1,
   "targetType": "SingleAlly",
   "minimumPosition": "Fighting",
-  "classRestrictions": [
-    { "class": "cleric", "minLevel": 1, "maxProficiency": 95, "difficulty": 5 }
-  ],
   "effects": [
     { "kind": "heal", "amount": "return random(1, 8) + 1 + div(level, 16)" }
   ],
@@ -795,7 +786,8 @@ error at its path.
   identities).
 - `name` - legacy's name (`spells[]`, spellconst.c), which players type between quotes (`cast 'cure light'`). The start of
   it works too; if several playable spells fit, the lowest `id` wins. There are no aliases.
-- `minimumLevel` - for learning the spell. Casting it only takes knowing it.
+- Which classes learn the spell, and from which level, is in the [class files](#what-a-class-teaches-training). A spell
+  with `classRestrictions` or `minimumLevel` is an error, and is left out. Casting it only takes knowing it.
 - `manaCost` - what a cast costs. Losing concentration costs half, rounded down.
 - `waitStateRounds` - combat rounds the caster waits, whether or not the spell works.
 - `castTimeRounds` - not used yet.
@@ -991,7 +983,7 @@ Error	Spell can't be cast	rules/spells/wards/divine/bless.json, effects[0].renew
 |---|---|---|
 | `Old spell file` | error | `spells/spells.json` is there. It isn't read; see Moving from `spells/spells.json`. |
 | `Malformed spell file` | error | A file that can't be read, isn't JSON (with the parser's line and column) or isn't an object, or a folder under `rules/spells/` that can't be listed, a link there, or a `.json` name there that isn't a regular file. The file is left out; the other files are read. |
-| `Malformed spell` | error | A file without `version` or of another version, without `id`, with a `targetType` that names no target, a class restriction whose `class` is missing, null or blank, or a field of the spell, of a class restriction or of `mechanics` that is of the wrong JSON type, that it doesn't take, or that is written twice (names match without regard to case, as always, and the path names the field as written), a class restricted twice in one spell (matched as written, as classes are looked up), or text that isn't valid Unicode (`"\uD800"`). The file is left out; the others are read. |
+| `Malformed spell` | error | A file without `version` or of another version, without `id`, with a `targetType` that names no target, a field of the spell or of `mechanics` that is of the wrong JSON type, that it doesn't take, or that is written twice (names match without regard to case, as always, and the path names the field as written), or text that isn't valid Unicode (`"\uD800"`). The file is left out; the others are read. |
 | `Abilities clash` | error | The file shares an `id`, `slug` or `name` with another spell or a skill, broken files included: each is told, with where the others are. Stops the server; see Ability identities. |
 | `Spell can't be cast` | error | A spell that was read, but that has no effects, or whose effects don't bind or aren't for its `targetType` (each problem at its path, `effects[0]...`, or for content written before effects at the `mechanics` field it came from), or that writes a heal or timed affect two ways. It is left out of play as described above. |
 | `Spell left out` | warning | An `id` below 1, or no spell file at all (`rules/spells` missing or empty, and no `spells/spells.json`). |
@@ -1086,7 +1078,41 @@ already loaded from values still to be used at character creation.
 | `primeStats` | string[] | `str`, `int`, `wis`, `dex`, `con`, `cha` |
 | `strengthBonus` | bool | gets exceptional strength (18/xx) |
 | `thac0LevelDivisor` | int | THAC0 is 20 − level / this (legacy `get_thaco()`: 3 for fighters, 4 for the rest); at least 1 |
+| `training` | `{skills, spells}` | what the class teaches, see below; not generated, and kept when the import writes the file again |
 | `titles` | `{male, female}`[] | exactly 40 rows, one per 3 levels as in legacy `titles[][]` |
+
+### What a class teaches (`training`)
+
+```json
+"training": {
+  "skills": [
+    { "skill": "backstab", "minLevel": 5, "maxProficiency": 95, "practiceFactor": 10 }
+  ],
+  "spells": []
+}
+```
+
+A row is something the class can learn. A class that can't learn it has no row for it. A class that learns nothing yet has
+two empty lists, or no `training`; a list that is left out is empty. The lists are checked, but nothing in play uses them yet
+([a class says what it teaches](intents/67-class-says-what-it-teaches.md)). Every row has all four fields:
+
+- `skill`, or `spell` in `spells` - The slug of the skill or spell, as its file has it. It can be planned, turned off, or left
+  out for a mistake in its own file. The same one can't be twice in a list.
+- `minLevel` - The level from which the class can learn it, 1 or more.
+- `maxProficiency` - How well the class can learn it at most, 1 to 100.
+- `practiceFactor` - 1 or more. A higher number is meant to give more for each practice, as legacy's `difficulty` did.
+
+Each mistake is told with the file, the list, the row and the field:
+
+```
+Error	Broken rules content	classes/ninja.json: training.skills[0].skill is 'bakstab', but no skill has that slug
+```
+
+A slug isn't checked against skills when the content has no skill file at all, nor against spells when it has no spell file.
+A skill or spell file of another version is left out, but the classes still know its slug.
+
+No field of a class, race or progression file can be written twice, whatever the case: the second would silently replace the
+first, such as everything a class teaches.
 
 ### Race (`content/races/<id>.json`)
 | Field | Type | Notes |

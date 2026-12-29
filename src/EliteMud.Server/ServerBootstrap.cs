@@ -311,13 +311,11 @@ internal static class ServerBootstrap
                     rules.AbilityClashes.Select(clash => $"{clash.Location}: {clash.Message}")));
         }
 
-        var rulesErrors = rules.LoadErrors
-            .Concat(RulesContentLoader.CheckClassReferences(rules.Rules, rules.Skills.GetAll(), rules.Spells.GetAll()))
-            .ToList();
-        if (rulesErrors.Count > 0)
+        if (rules.LoadErrors.Count > 0)
         {
             throw new ContentConfigurationException(
-                $"{rulesErrors.Count} problem(s) in class/race/progression content:\n  " + string.Join("\n  ", rulesErrors));
+                $"{rules.LoadErrors.Count} problem(s) in class/race/progression content:\n  " +
+                string.Join("\n  ", rules.LoadErrors));
         }
 
         Log.LogInformation(
@@ -365,10 +363,7 @@ internal static class ServerBootstrap
             output.WriteLine(line);
         }
 
-        var rulesErrors = rules.LoadErrors
-            .Concat(RulesContentLoader.CheckClassReferences(rules.Rules, rules.Skills.GetAll(), rules.Spells.GetAll()))
-            .ToList();
-        foreach (var error in rulesErrors)
+        foreach (var error in rules.LoadErrors)
         {
             output.WriteLine($"Error\tBroken rules content\t{error}");
         }
@@ -386,9 +381,9 @@ internal static class ServerBootstrap
             output.WriteLine($"  {line}");
         }
 
-        if (rulesErrors.Count > 0)
+        if (rules.LoadErrors.Count > 0)
         {
-            output.WriteLine($"  Error    {rulesErrors.Count,5}  Broken rules content");
+            output.WriteLine($"  Error    {rules.LoadErrors.Count,5}  Broken rules content");
         }
 
         if (formulaErrors.Count > 0)
@@ -396,7 +391,7 @@ internal static class ServerBootstrap
             output.WriteLine($"  Error    {formulaErrors.Count,5}  Broken formula");
         }
 
-        return ContentValidationReport.CountErrors(findings) + rulesErrors.Count + formulaErrors.Count;
+        return ContentValidationReport.CountErrors(findings) + rules.LoadErrors.Count + formulaErrors.Count;
     }
 
     /// <summary>
@@ -460,11 +455,13 @@ internal static class ServerBootstrap
     internal static LoadedRules BuildRules(
         string contentRoot, Func<CombatDamage>? combat = null, Func<MeleeRoll>? melee = null)
     {
-        var (rulesContent, loadErrors) = RulesContentLoader.Load(contentRoot);
-        var stats = new EffectiveStats(rulesContent);
+        // The skills and spells first: the classes name what they teach
         var skillFile = ContentLoader.ReadSkills(contentRoot);
-        var skillMetadataRegistry = new SkillMetadataRegistry(skillFile.Skills, skillFile.Catalog);
         var spellFile = ContentLoader.ReadSpells(contentRoot);
+        var (rulesContent, loadErrors) = RulesContentLoader.Load(
+            contentRoot, new ClassTraining(skillFile.Claims, spellFile.Claims));
+        var stats = new EffectiveStats(rulesContent);
+        var skillMetadataRegistry = new SkillMetadataRegistry(skillFile.Skills, skillFile.Catalog);
         var spellMetadataRegistry = new SpellMetadataRegistry(spellFile.Spells, spellFile.Catalog, spellFile.Names);
         var formulaEvaluator = new FormulaEvaluator();
         var effects = GameEffects.Catalog(formulaEvaluator, stats,

@@ -12,6 +12,13 @@
   ],
   "strengthBonus": false,
   "thac0LevelDivisor": 4,
+  "training": {
+    "skills": [
+      { "skill": "backstab", "minLevel": 1, "maxProficiency": 95, "practiceFactor": 10 },
+      { "skill": "dodge", "minLevel": 45, "maxProficiency": 95, "practiceFactor": 10 }
+    ],
+    "spells": []
+  },
   "titles": [
     {
       "male": "Commoner",
