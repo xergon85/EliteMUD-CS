@@ -178,6 +178,7 @@ public sealed class LegacyRulesImporterTests : IDisposable
     [Theory]
     [InlineData("{ nope")]
     [InlineData("[]")]
+    [InlineData("""{"training": {"skills": []}, "Training": {}}""")]
     public async Task AClassFileThatCantBeRead_StopsTheImport(string text)
     {
         Directory.CreateDirectory(Path.Combine(_content, "classes"));

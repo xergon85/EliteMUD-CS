@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using EliteMud.Game;
 
 namespace EliteMud.Server;
@@ -18,6 +19,7 @@ internal static class RulesContentLoader
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
+        AllowDuplicateProperties = false,
         ReadCommentHandling = JsonCommentHandling.Skip
     };
 
@@ -260,6 +262,18 @@ internal static class RulesContentLoader
 
     // ===== File shapes (written by "elitemud-import rules", edited through the content editor) =====
 
+    /// <summary>
+    /// Keeps a value as it is written, with a field that is there twice, so its own reader can tell where the mistake is.
+    /// </summary>
+    private sealed class AsWritten : JsonConverter<JsonElement>
+    {
+        public override JsonElement Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+            JsonElement.ParseValue(ref reader);
+
+        public override void Write(Utf8JsonWriter writer, JsonElement value, JsonSerializerOptions options) =>
+            value.WriteTo(writer);
+    }
+
     private abstract class IdentifiedFile
     {
         public string Id { get; set; } = "";
@@ -281,6 +295,7 @@ internal static class RulesContentLoader
         public List<string> PrimeStats { get; set; } = new();
         public bool StrengthBonus { get; set; }
         public int Thac0LevelDivisor { get; set; }
+        [JsonConverter(typeof(AsWritten))]
         public JsonElement Training { get; set; }
         public List<TitleFile> Titles { get; set; } = new();
     }

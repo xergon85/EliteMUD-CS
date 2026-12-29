@@ -1109,6 +1109,10 @@ Error	Broken rules content	classes/ninja.json: training.skills[0].skill is 'baks
 ```
 
 A slug isn't checked against skills when the content has no skill file at all, nor against spells when it has no spell file.
+A skill or spell file of another version is left out, but the classes still know its slug.
+
+No field of a class, race or progression file can be written twice, whatever the case: the second would silently replace the
+first, such as everything a class teaches.
 
 ### Race (`content/races/<id>.json`)
 | Field | Type | Notes |

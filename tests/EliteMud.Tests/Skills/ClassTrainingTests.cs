@@ -48,6 +48,8 @@ public sealed class ClassTrainingTests : IDisposable
         "training.skills[1].difficulty isn't a field of a row of training.skills")]
     [InlineData("skills", """{"skill": "bash", "minLevel": 1, "MinLevel": 1, "maxProficiency": 95, "practiceFactor": 10}""",
         "training.skills[1].minLevel is written twice; JSON readers disagree on which counts, so neither does")]
+    [InlineData("skills", """{"skill": "bash", "minLevel": 1, "minLevel": 1, "maxProficiency": 95, "practiceFactor": 10}""",
+        "training.skills[1].minLevel is written twice; JSON readers disagree on which counts, so neither does")]
     // A value of another type
     [InlineData("skills", """{"skill": "bash", "minLevel": "1", "maxProficiency": 95, "practiceFactor": 10}""",
         "training.skills[1].minLevel is text; it takes a whole number")]
@@ -133,6 +135,49 @@ public sealed class ClassTrainingTests : IDisposable
             ],
             rules.Rules.Classes["monk"].Training);
         Assert.False(rules.SkillRegistry.IsAvailable(new SkillId(323)));
+    }
+
+    /// <summary>
+    /// A skill and a spell file of another version are left out, and told. The classes that teach them aren't wrong, so
+    /// the server starts.
+    /// </summary>
+    [Fact]
+    public void AnAbilityFileOfAnotherVersion_IsToldThere_AndNotAtTheClasses()
+    {
+        var skills = SkillTree.Shipped();
+        skills.Skill(315)["version"] = 99;
+        var spells = SpellTree.Shipped();
+        spells.Spell(3)["version"] = 99;
+
+        var rules = ServerBootstrap.BuildRules(_content.Folder(skills, zones: false, spells: spells));
+
+        ServerBootstrap.StopOnBrokenRules(rules);
+        Assert.Empty(rules.LoadErrors);
+        Assert.Single(rules.SkillFindings, finding => finding.Id == 315);
+        Assert.Single(rules.SpellFindings, finding => finding.Id == 3);
+        Assert.Contains(rules.Rules.Classes["ninja"].Training, taught => taught.Ability.Equals(new SkillId(315)));
+        Assert.Contains(rules.Rules.Classes["cleric"].Training, taught => taught.Ability.Equals(new SpellId(3)));
+    }
+
+    /// <summary>A field written twice, in any case, would lose the first: the file is told, and the server doesn't start.</summary>
+    [Theory]
+    [InlineData("training")]
+    [InlineData("Training")]
+    public void TrainingWrittenTwice_StopsTheServer_AndValidateTellsIt(string again)
+    {
+        var content = _content.Folder(SkillTree.Shipped());
+        ClassFiles.Edit(content, "ninja", _ => { });
+        var ninja = Path.Combine(content, "classes", "ninja.json");
+        File.WriteAllText(ninja, File.ReadAllText(ninja).TrimEnd()[..^1] + $", \"{again}\": {{\"skills\": []}}}}");
+
+        var output = new StringWriter();
+        ServerBootstrap.ValidateContent(content, output);
+        Assert.Contains(output.ToString().Split(Environment.NewLine), line =>
+            line.StartsWith("Error\tBroken rules content\tclasses/ninja.json: ") &&
+            line.Contains("'training'", StringComparison.OrdinalIgnoreCase));
+
+        var stopped = Assert.Throws<ContentConfigurationException>(() => ServerBootstrap.CreateServer(0, content));
+        Assert.Contains("classes/ninja.json: ", stopped.Message);
     }
 
     [Fact]

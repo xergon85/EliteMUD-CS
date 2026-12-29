@@ -132,8 +132,8 @@ internal sealed class ClassTraining(
 
     /// <summary>Every slug a file has, with its number; null for one whose files don't give one number.</summary>
     private static Dictionary<string, int?> Slugs(IEnumerable<ContentLoader.AbilityFileIdentity> claims) => claims
-        .Where(claim => !string.IsNullOrWhiteSpace(claim.Slug))
-        .GroupBy(claim => claim.Slug!, StringComparer.Ordinal)
+        .Where(claim => !string.IsNullOrWhiteSpace(claim.WrittenSlug))
+        .GroupBy(claim => claim.WrittenSlug!, StringComparer.Ordinal)
         .ToDictionary(
             group => group.Key,
             group => group.Select(claim => claim.Id).Distinct().ToList() is [>= 1 and var id] ? id : (int?)null,

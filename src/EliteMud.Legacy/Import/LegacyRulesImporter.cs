@@ -112,7 +112,7 @@ public sealed partial class LegacyRulesImporter
     }
 
     /// <summary>The training in a class file, as written there; null when there is no file, or none in it.</summary>
-    /// <exception cref="InvalidDataException">If the file isn't a JSON object, so what it teaches can't be kept</exception>
+    /// <exception cref="InvalidDataException">If the file isn't a JSON object, or has training twice, so what it teaches can't be kept</exception>
     private static string? ReadTraining(string classFile)
     {
         if (!File.Exists(classFile))
@@ -129,10 +129,13 @@ public sealed partial class LegacyRulesImporter
                 throw new InvalidDataException($"{classFile} isn't a JSON object, so its training can't be kept");
             }
 
-            return document.RootElement.EnumerateObject()
+            var written = document.RootElement.EnumerateObject()
                 .Where(field => string.Equals(field.Name, "training", StringComparison.OrdinalIgnoreCase))
                 .Select(field => field.Value.GetRawText())
-                .LastOrDefault();
+                .ToList();
+            return written.Count <= 1
+                ? written.SingleOrDefault()
+                : throw new InvalidDataException($"{classFile} has training twice, so it isn't known which to keep");
         }
         catch (JsonException error)
         {

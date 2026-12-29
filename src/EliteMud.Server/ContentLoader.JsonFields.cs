@@ -115,8 +115,7 @@ internal static partial class ContentLoader
             var slug = Text("slug");
             if (Kind("slug") is null)
             {
-                var claimed = Written("slug").Select(ReadableText).Distinct(StringComparer.Ordinal).ToArray();
-                return claimed is [{ } only] ? only : null;
+                return WrittenSlug();
             }
 
             if (Kind("slug") is JsonValueKind.Undefined or JsonValueKind.Null ||
@@ -126,6 +125,13 @@ internal static partial class ContentLoader
             }
 
             return slug;
+        }
+
+        /// <summary>The slug, if it can be read and its copies agree. Tells of no mistake.</summary>
+        public string? WrittenSlug()
+        {
+            var claimed = Written("slug").Select(ReadableText).Distinct(StringComparer.Ordinal).ToArray();
+            return claimed is [{ } only] ? only : null;
         }
 
         private static string? ReadableText(JsonElement value)

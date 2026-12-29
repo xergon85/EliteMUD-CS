@@ -41,6 +41,9 @@ Nothing in play uses the lists, before or after: training isn't built. They are 
 - **A row may name a planned or turned-off skill or spell.** So may it one whose file is left out for a mistake of its own: that
   mistake is told there, and it doesn't stop the server through the classes. A slug that no file has is a mistake, so a
   file is taken away together with its rows. A file whose slug can't be read, such as one that isn't JSON, counts as no file.
+  A file of another version is left out, but its slug is known here.
+- **No field can be written twice in a class, race or progression file.** The last one would count, so a bad merge could
+  silently empty what a class teaches. The importer refuses a class file with two `training` as well.
 - **With no skill file at all, no skill's slug is judged,** and the same for spells, as for the skills that mobs name. Content
   without them only had a warning, and still does.
 - **A mistake stops the server from starting,** as a misspelled class in a skill's file did, and `--validate` tells it. The plan
