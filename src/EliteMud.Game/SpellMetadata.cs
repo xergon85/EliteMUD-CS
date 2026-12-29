@@ -4,7 +4,7 @@ namespace EliteMud.Game;
 
 /// <summary>
 /// Metadata for a spell loaded from its file under content/rules/spells
-/// Contains static spell properties like name, description, class restrictions, and mechanics.
+/// Contains static spell properties like name, description and mechanics.
 /// </summary>
 public sealed record SpellMetadata(
     int Id,
@@ -12,13 +12,11 @@ public sealed record SpellMetadata(
     string Description,
     string Type,
     string School,
-    int MinimumLevel,
     int ManaCost,
     int CastTimeRounds,
     int WaitStateRounds,
     string TargetType,
     Position MinimumPosition,
-    IReadOnlyDictionary<string, ClassSpellRestriction> ClassRestrictions,
     SpellMechanics? Mechanics,
     IReadOnlyList<SpellEffect>? Effects = null)
 {
@@ -83,14 +81,6 @@ public sealed record SpellEffect(
         ? From?.GetValueOrDefault(path) ?? At
         : path.Length == 0 ? At : $"{At}.{path}";
 }
-
-/// <summary>
-/// Class-specific restrictions for learning and casting a spell
-/// </summary>
-public sealed record ClassSpellRestriction(
-    int? MinLevel,
-    int MaxProficiency,
-    int Difficulty);
 
 /// <summary>
 /// A note for builders, and the formulas of spells written before effects, which the loader makes effects of

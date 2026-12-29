@@ -6,56 +6,6 @@
   "name": "fourth attack",
   "description": "Passively attack four times per round during combat",
   "waitStateRounds": 0,
-  "classRestrictions": [
-    {
-      "class": "warrior",
-      "minLevel": 18,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "monk",
-      "minLevel": 18,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "knight",
-      "minLevel": 18,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "assassin",
-      "minLevel": 18,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "ranger",
-      "minLevel": 18,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "paladin",
-      "minLevel": 18,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "cavalier",
-      "minLevel": 18,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "ninja",
-      "minLevel": 18,
-      "maxProficiency": 95,
-      "difficulty": 10
-    }
-  ],
   "mechanics": {
     "activationFormula": "return random(1,160) < skillPercent",
     "note": "Legacy fight.c:1792-1794 - 4th attack requires skill > random(1,160)"

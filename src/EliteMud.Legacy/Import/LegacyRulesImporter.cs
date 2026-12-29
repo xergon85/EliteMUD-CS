@@ -58,6 +58,7 @@ public sealed partial class LegacyRulesImporter
     /// Read the legacy source under <paramref name="legacyRoot"/> (its src/ folder) and write the rules content
     /// under <paramref name="contentPath"/>: classes/, races/, progression/xp-curves/ and progression/level-up/.
     /// <paramref name="config"/> defaults to <paramref name="contentPath"/>/meta/legacy-import.json.
+    /// A class file that is there already keeps its training, which isn't imported.
     /// </summary>
     public async ValueTask<LegacyImportLog> ImportAsync(
         string legacyRoot,
@@ -96,6 +97,7 @@ public sealed partial class LegacyRulesImporter
                 thac0.TryGetValue(c.Id, out var divisor)
                     ? divisor
                     : throw new InvalidDataException($"class {c.Id} is in no get_thaco() case"),
+                ReadTraining(Path.Combine(contentPath, "classes", $"{c.Id}.json")),
                 c.Titles))
             .ToList();
 
@@ -107,6 +109,35 @@ public sealed partial class LegacyRulesImporter
         Directory.CreateDirectory(Path.Combine(contentPath, "meta"));
         await log.SaveAsync(Path.Combine(contentPath, "meta", "legacy-rules-import-log.txt"), cancellationToken);
         return log;
+    }
+
+    /// <summary>The training in a class file, as written there; null when there is no file, or none in it.</summary>
+    /// <exception cref="InvalidDataException">If the file isn't a JSON object, so what it teaches can't be kept</exception>
+    private static string? ReadTraining(string classFile)
+    {
+        if (!File.Exists(classFile))
+        {
+            return null;
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(
+                File.ReadAllText(classFile), new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip });
+            if (document.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                throw new InvalidDataException($"{classFile} isn't a JSON object, so its training can't be kept");
+            }
+
+            return document.RootElement.EnumerateObject()
+                .Where(field => string.Equals(field.Name, "training", StringComparison.OrdinalIgnoreCase))
+                .Select(field => field.Value.GetRawText())
+                .LastOrDefault();
+        }
+        catch (JsonException error)
+        {
+            throw new InvalidDataException($"{classFile} isn't JSON, so its training can't be kept: {error.Message}", error);
+        }
     }
 
     private sealed record LegacyClass(int Number, string Id, string Name, string Abbreviation,

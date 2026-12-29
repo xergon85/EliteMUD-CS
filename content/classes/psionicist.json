@@ -12,6 +12,13 @@
   ],
   "strengthBonus": false,
   "thac0LevelDivisor": 4,
+  "training": {
+    "skills": [],
+    "spells": [
+      { "spell": "gravity-focus", "minLevel": 85, "maxProficiency": 75, "practiceFactor": 1 },
+      { "spell": "mind-jab", "minLevel": 1, "maxProficiency": 95, "practiceFactor": 3 }
+    ]
+  },
   "titles": [
     {
       "male": "Commoner",

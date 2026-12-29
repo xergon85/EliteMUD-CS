@@ -6,38 +6,6 @@
   "name": "bash",
   "description": "A shield attack that knocks your opponent down",
   "waitStateRounds": 2,
-  "classRestrictions": [
-    {
-      "class": "warrior",
-      "minLevel": 12,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "knight",
-      "minLevel": 6,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "ranger",
-      "minLevel": 18,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "paladin",
-      "minLevel": 12,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "cavalier",
-      "minLevel": 6,
-      "maxProficiency": 95,
-      "difficulty": 10
-    }
-  ],
   "targetType": "SingleEnemy",
   "minimumPosition": "Fighting",
   "requires": [

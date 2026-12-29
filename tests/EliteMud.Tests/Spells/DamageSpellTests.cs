@@ -93,18 +93,21 @@ public sealed class DamageSpellTests : IDisposable
 
     /// <summary>The classes that learn them, as legacy's tables have it (spellconst.c:267, 278, 396, 407, 526, 537).</summary>
     [Theory]
-    [InlineData(MindJab, 6, 1, Position.Fighting, "psionicist 1 95 3")]
-    [InlineData(GravityFocus, 200, 85, Position.Standing,
+    [InlineData(MindJab, 6, Position.Fighting, "psionicist 1 95 3")]
+    [InlineData(GravityFocus, 200, Position.Standing,
         "illusionist 95 95 1, magic-user 90 85 2, psionicist 85 75 1, wizard 85 95 2")]
-    public void TheNewSpells_HaveLegacysNumbers(int id, int mana, int level, Position position, string classes)
+    public void TheNewSpells_HaveLegacysNumbers(int id, int mana, Position position, string classes)
     {
         var rules = SpellContent.Check(_content.Folder(SpellTree.Shipped()), []);
         var spell = rules.Spells.Get(new SpellId(id))!;
 
-        Assert.Equal((mana, level, position, 1, "SingleEnemy"),
-            (spell.ManaCost, spell.MinimumLevel, spell.MinimumPosition, spell.WaitStateRounds, spell.TargetType));
-        Assert.Equal(classes, string.Join(", ", spell.ClassRestrictions.OrderBy(restriction => restriction.Key)
-            .Select(restriction => $"{restriction.Key} {restriction.Value.MinLevel} {restriction.Value.MaxProficiency} {restriction.Value.Difficulty}")));
+        Assert.Equal((mana, position, 1, "SingleEnemy"),
+            (spell.ManaCost, spell.MinimumPosition, spell.WaitStateRounds, spell.TargetType));
+        AbilityId ability = new SpellId(id);
+        Assert.Equal(classes, string.Join(", ", rules.Rules.Classes.Values
+            .OrderBy(learner => learner.Id, StringComparer.Ordinal)
+            .SelectMany(learner => learner.Training.Where(taught => taught.Ability.Equals(ability))
+                .Select(taught => $"{learner.Id} {taught.MinLevel} {taught.MaxProficiency} {taught.PracticeFactor}"))));
     }
 
     /// <summary>

@@ -48,8 +48,9 @@ Ranger's class file contributes the following data for a later creation job.
 ```
 
 Hunt can resolve while planned. Loading the class grants nothing.
-After the file move, add a `training` section. This is a fragment of Wizard
-showing one future spell entry, not a complete loadable class.
+The `training` section is **done**, before the file move and in the class files
+where they are ([intent 67](../intents/67-class-says-what-it-teaches.md)). This is
+a fragment of Wizard showing one future spell entry, not a complete loadable class.
 
 ```json
 {
@@ -71,11 +72,11 @@ the class cannot teach. Reject a null level, duplicate references within a
 list, unknown fields and invalid numbers. Report the file, class, index and
 field. Abilities with no teacher can still exist.
 
-Move the complete set of teachable legacy rows for each ability kind at
-its cutover. Planned and disabled references are valid but unavailable for
-practice. A typo is an error. For training entries, the proposed recovery is
-to flag the error at startup and in `--validate`, disable that entry and keep
-unrelated entries usable. Keep failures in essential class data fatal.
+The 89 rows that the skill and spell files had are moved. Legacy's rows for
+abilities that are only planned are still to come. Planned and disabled
+references are valid but unavailable for practice. A mistake in an entry stops
+the server, as the rest of a class file does, and `--validate` tells it. Classes
+are few and always needed, and one that quietly teaches less is hard to notice.
 
 ## How class contributions combine
 
@@ -136,27 +137,18 @@ creation. Reuse `ContentDiscovery` from #185. Compare every loaded class before
 and after the move. Move Wizard into a subdirectory, create a character, save
 and reconnect. Check duplicate IDs, duplicate menu keys, a broken XP reference
 and an old folder left beside the new one. Report the old path without loading
-two copies. Leave training ownership and race file locations unchanged.
+two copies. Move each `training` as it is, and leave race file locations unchanged.
 
-### Spell learning data
+### Spell and skill learning data
 
-Start from [the seven-spell audit](../reference/spell-and-skill-status.md#class-data-and-improvement).
-Check the full catalog, including Mind Jab and Gravity Focus. Transpose the three arrays in `spellconst.c` using spell ID
+**Done for the shipped abilities**, both kinds in one job
+([intent 67](../intents/67-class-says-what-it-teaches.md)): 69 skill rows and 20
+spell rows, and `classRestrictions` and the spells' `minimumLevel` are gone.
+
+Still to come are the rows of planned abilities. Start from [the seven-spell audit](../reference/spell-and-skill-status.md#class-data-and-improvement).
+Transpose the three arrays in `spellconst.c` using spell ID
 minus one and legacy class number minus one. Compare all eligible rows.
-Move the data and remove spell `classRestrictions` and `minimumLevel` together.
-Retire their reader and old reference checks. Explain rejected old files to
-builders. Test a misspelled field, a disabled spell, a spell with no teacher
-and a learned spell saved and restored while unavailable. Leave casting,
-item levels and existing proficiency untouched.
-
-### Skill learning data
-
-Audit each skill's execution checks before moving its training data.
-[Map the IDs](../reference/spell-and-skill-status.md#skills) by behavior.
-By this point the ID correction has restored Parry to 328 and Fourth Attack
-to 327. Verify both slugs resolve to those IDs and saved proficiency survives
-the class data move. Move skill access once
-and preserve any genuine execution requirement. Check mob callers separately.
+[Map the skill IDs](../reference/spell-and-skill-status.md#skills) by behavior.
 
 ### Training lookup and use
 

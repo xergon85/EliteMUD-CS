@@ -8,6 +8,7 @@ using EliteMud.Application.World.Validation;
 using EliteMud.Game;
 using EliteMud.Server;
 using EliteMud.Tests.Server;
+using EliteMud.Tests.Skills;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 
@@ -183,9 +184,9 @@ public sealed class SpellValidationTests : IDisposable
         var hands = file.Spell(5);
         hands.Remove("school");
         hands["__twice"] = 1;
-        var bolt = file.Spell(30)["classRestrictions"]![0]!.AsObject();
-        bolt["minLevle"] = bolt["minLevel"]!.DeepClone();
-        bolt.Remove("minLevel");
+        var bolt = file.Spell(30)["mechanics"]!.AsObject();
+        bolt["noet"] = bolt["note"]!.DeepClone();
+        bolt.Remove("note");
         file.Spell(3)["effects"]![0]!["modifiers"]![1]!["stat"] = "saving_magci";
         file.Rewrite(5, text => text.Replace("\"__twice\":1", "\"school\":\"Evocation\",\"school\":\"Fire\""));
 
@@ -194,7 +195,7 @@ public sealed class SpellValidationTests : IDisposable
         [
             ("rules/spells/burning-hands.json, school", Twice),
             ("rules/spells/cure-light.json, manaCost", "is an object; it takes a whole number"),
-            ("rules/spells/lightning-bolt.json, classRestrictions[0].minLevle", "isn't a field of a class restriction"),
+            ("rules/spells/lightning-bolt.json, mechanics.noet", "isn't a field of mechanics"),
             ("rules/spells/wards/bless.json, effects[0].modifiers[1].stat",
                 "effects[0].modifiers[1].stat (apply_affect) is 'saving_magci', which is no stat")
         ]);
@@ -313,6 +314,11 @@ public sealed class SpellValidationTests : IDisposable
         }
 
         var content = Content(file);
+        if (!twice)
+        {
+            ClassFiles.Forget(content, "magic-missile");
+        }
+
         const string Missile = "rules/spells/magic-missile.json";
         const string Other = "rules/spells/missile-copy.json";
         var rules = Check(content, [], clashes: twice
@@ -486,20 +492,14 @@ public sealed class SpellValidationTests : IDisposable
     [InlineData("description", "[]", "description", "is a list; it takes text")]
     [InlineData("type", "{}", "type", "is an object; it takes text")]
     [InlineData("school", "true", "school", "is true; it takes text")]
-    [InlineData("minimumLevel", "\"1\"", "minimumLevel", "is text; it takes a whole number")]
+    [InlineData("minimumLevel", "1", "minimumLevel", "isn't a field of a spell")]
     [InlineData("manaCost", "1.5", "manaCost", "is 1.5; it takes a whole number")]
     [InlineData("castTimeRounds", "null", "castTimeRounds", "is null; it takes a whole number")]
     [InlineData("waitStateRounds", "3000000000", "waitStateRounds", "is 3000000000; it takes a whole number")]
     [InlineData("waitStateRounds", "-1", "waitStateRounds", "is -1; it takes a whole number, 0 or more")]
     [InlineData("targetType", "1", "targetType", "is 1; it takes text")]
     [InlineData("minimumPosition", "8", "minimumPosition", "is 8; it takes text")]
-    [InlineData("classRestrictions", "{}", "classRestrictions", "is an object; it takes a list of class restrictions")]
-    [InlineData("classRestrictions", "[5]", "classRestrictions[0]", "is 5; it takes an object with class, minLevel, maxProficiency and difficulty")]
-    [InlineData("classRestrictions[0].class", "1", "classRestrictions[0].class", "is 1; it takes text")]
-    [InlineData("classRestrictions[0].minLevel", "\"3\"", "classRestrictions[0].minLevel", "is text; it takes a whole number, or null")]
-    [InlineData("classRestrictions[0].maxProficiency", "null", "classRestrictions[0].maxProficiency", "is null; it takes a whole number")]
-    [InlineData("classRestrictions[0].difficulty", "[]", "classRestrictions[0].difficulty", "is a list; it takes a whole number")]
-    [InlineData("classRestrictions[0].level", "3", "classRestrictions[0].level", "isn't a field of a class restriction")]
+    [InlineData("classRestrictions", "[]", "classRestrictions", "isn't a field of a spell")]
     [InlineData("mechanics", "[]", "mechanics", "is a list; it takes an object")]
     [InlineData("mechanics", """{"note": 1}""", "mechanics.note", "is 1; it takes text")]
     [InlineData("mechanics", """{"damageFormula": 2}""", "mechanics.damageFormula", "isn't a field of mechanics")]
@@ -509,7 +509,7 @@ public sealed class SpellValidationTests : IDisposable
     {
         var file = SpellTree.Shipped();
         var copy = BuffFixture.CopyOfBless(file, 990, "test blessing", BlessEffect());
-        Set(copy, field, JsonNode.Parse(value));
+        copy[field] = JsonNode.Parse(value);
 
         var rules = Check(Content(file, zones: false), [($"{Copy}, {path}", why)], world: 1);
 
@@ -519,19 +519,17 @@ public sealed class SpellValidationTests : IDisposable
 
     /// <summary>
     /// A field written in another case is read, and its error is at the field as written: of a spell, of its
-    /// mechanics, of a class restriction, and of a field written twice (its first copy).
+    /// mechanics, and of a field written twice (its first copy).
     /// </summary>
     [Theory]
     [InlineData("", "manaCost", "\"ManaCost\": {}", "ManaCost", "is an object; it takes a whole number")]
     [InlineData("mechanics", "note", "\"Note\": 5", "mechanics.Note", "is 5; it takes text")]
-    [InlineData("classRestrictions[0]", "maxProficiency", "\"MaxProficiency\": \"x\"",
-        "classRestrictions[0].MaxProficiency", "is text; it takes a whole number")]
     [InlineData("", "manaCost", "\"ManaCost\": 5, \"manaCost\": 5", "ManaCost", Twice)]
     public void AFieldInAnotherCase_IsToldAsWritten(string inside, string field, string written, string path, string why)
     {
         var file = SpellTree.Shipped();
         var hands = file.Spell(5);
-        var owner = inside.Length == 0 ? hands : Step(hands, inside)!.AsObject();
+        var owner = inside.Length == 0 ? hands : hands[inside]!.AsObject();
         owner.Remove(field);
         owner["__here"] = 1;
         file.Rewrite(5, text => text.Replace("\"__here\":1", written));
@@ -692,7 +690,7 @@ public sealed class SpellValidationTests : IDisposable
     }
 
     /// <summary>
-    /// Names written in another case all the way down, Version, Effects, MinimumPosition, ClassRestrictions and Class:
+    /// Names written in another case all the way down, Version, Effects, MinimumPosition, Mechanics and Note:
     /// each finding's path is as written, and Version is the version.
     /// </summary>
     [Fact]
@@ -713,16 +711,14 @@ public sealed class SpellValidationTests : IDisposable
         cure.Remove("minimumPosition");
         cure["MinimumPosition"] = "Figthing";
         var armor = file.Spell(1);
-        var again = armor["classRestrictions"]![0]!.DeepClone().AsObject();
-        Rename(again, "class", "Class");
-        armor["classRestrictions"]!.AsArray().Add(again);
-        Rename(armor, "classRestrictions", "ClassRestrictions");
+        armor["mechanics"]!["note"] = 5;
+        Rename(armor["mechanics"]!.AsObject(), "note", "Note");
+        Rename(armor, "mechanics", "Mechanics");
         Rename(file.Spell(15), "version", "Version");
-        var last = armor["ClassRestrictions"]!.AsArray().Count - 1;
 
         var rules = Check(Content(file),
         [
-            ($"rules/spells/armor.json, ClassRestrictions[{last}].Class", "is 'magic-user', already restricted at ClassRestrictions[0]"),
+            ("rules/spells/armor.json, Mechanics.Note", "is 5; it takes text"),
             ($"{Bless}, Effects[0].modifiers[0].stat", "Effects[0].modifiers[0].stat (apply_affect) is 'hitrol', which is no stat")
         ]);
 
@@ -795,67 +791,6 @@ public sealed class SpellValidationTests : IDisposable
         Assert.StartsWith(locked ? "can't be read: " : "is text that isn't valid Unicode", finding.Message);
         Assert.Equal(9, read.Spells.Count);
         Assert.Equal(2, ServerBootstrap.ValidateContent(content, new StringWriter()));
-    }
-
-    /// <summary>
-    /// A class restricted twice in one spell is an error at the second, as a field written twice: entry order would
-    /// otherwise pick its maxProficiency. The spell is left out; the rest still cast.
-    /// </summary>
-    [Fact]
-    public void AClassRestrictedTwice_IsAnError_AndTheSpellIsOut()
-    {
-        var file = SpellTree.Shipped();
-        file.Spell(3)["classRestrictions"]!.AsArray().Add(JsonNode.Parse(
-            """{"class": "cleric", "minLevel": 3, "maxProficiency": 10, "difficulty": 6}"""));
-
-        var rules = Check(Content(file),
-            [($"{Bless}, classRestrictions[2].class", "is 'cleric', already restricted at classRestrictions[0]")]);
-
-        Assert.Null(rules.SpellRegistry.Find("bless"));
-        Assert.Equal(8, rules.SpellRegistry.GetAllSpells().Count);
-        Assert.Equal(1, rules.DisabledSpells);
-    }
-
-    /// <summary>A class restriction that names no class, missing, null, empty or blank: an error at its class.</summary>
-    [Theory]
-    [InlineData(null, "has no class; a class restriction names the class it is for")]
-    [InlineData("null", "is null; it takes the name of a class")]
-    [InlineData("\"\"", "is blank; it takes the name of a class")]
-    [InlineData("\"  \"", "is blank; it takes the name of a class")]
-    public void AClassRestriction_WithoutAClass_IsAnError(string? written, string why)
-    {
-        var file = SpellTree.Shipped();
-        var restriction = file.Spell(3)["classRestrictions"]![1]!.AsObject();
-        restriction.Remove("class");
-        if (written is not null)
-        {
-            restriction["class"] = JsonNode.Parse(written);
-        }
-
-        var rules = Check(Content(file), [($"{Bless}, classRestrictions[1].class", why)]);
-
-        Assert.Null(rules.SpellRegistry.Find("bless"));
-        Assert.Equal(8, rules.SpellRegistry.GetAllSpells().Count);
-    }
-
-    /// <summary>
-    /// Classes are looked up as written, so "Cleric" beside "cleric" is no repeat but a class that doesn't exist: the
-    /// existing class check refuses it, as one error in --validate and at startup.
-    /// </summary>
-    [Fact]
-    public void AClassRestrictedTwice_InAnotherCase_IsAClassThatDoesNotExist()
-    {
-        var file = SpellTree.Shipped();
-        file.Spell(3)["classRestrictions"]!.AsArray().Add(JsonNode.Parse(
-            """{"class": "Cleric", "minLevel": 3, "maxProficiency": 10, "difficulty": 6}"""));
-        var content = Content(file);
-
-        Assert.Empty(ContentLoader.ReadSpells(content).Findings);
-        var output = new StringWriter();
-        Assert.Equal(1, ServerBootstrap.ValidateContent(content, output));
-        Assert.Contains("spell 'bless': class 'Cleric' doesn't exist", output.ToString());
-        Assert.Throws<ContentConfigurationException>(
-            () => ServerBootstrap.StopOnBrokenRules(ServerBootstrap.BuildRules(content)));
     }
 
     /// <summary>A copy of bless whose id is written Id: the duplicate is told at Id, as written.</summary>
@@ -956,30 +891,4 @@ public sealed class SpellValidationTests : IDisposable
 
     private PlayerState Load(EliteMud.Data.Entities.Character character, TestGame game) => CharacterMapper.ToPlayerState(
         character, _fixture.World, AffectDefinitions.Of(game.Service<SpellRegistry>()), new FakeLogger());
-
-    /// <summary>Sets a value at a path such as "classRestrictions[0].minLevel".</summary>
-    private static void Set(JsonObject spell, string path, JsonNode? value)
-    {
-        JsonNode node = spell;
-        var parts = path.Split('.');
-        foreach (var part in parts[..^1])
-        {
-            node = Step(node, part)!;
-        }
-
-        var last = parts[^1];
-        if (last.EndsWith(']'))
-        {
-            var name = last[..last.IndexOf('[')];
-            node[name]![int.Parse(last[(last.IndexOf('[') + 1)..^1])] = value;
-        }
-        else
-        {
-            node[last] = value;
-        }
-    }
-
-    private static JsonNode? Step(JsonNode node, string part) => part.EndsWith(']')
-        ? node[part[..part.IndexOf('[')]]![int.Parse(part[(part.IndexOf('[') + 1)..^1])]
-        : node[part];
 }

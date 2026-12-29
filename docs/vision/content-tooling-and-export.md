@@ -82,8 +82,8 @@ alternative homes for the same spell. If both declare ID 1, report both paths.
 Keep schemas and import staging outside the directories scanned for definitions.
 
 **Spell documents.** Use one flat JSON object per file under `content/rules/spells/`.
-Keep the numeric ID. The [training migration](../plans/class-training.md#spell-learning-data) moves
-class access out of spells. Renaming a file must preserve learned spells and active affects. A generated schema can offer the
+Keep the numeric ID. Class access is in the [class files](../plans/class-training.md#spell-and-skill-learning-data),
+not in spells. Renaming a file must preserve learned spells and active affects. A generated schema can offer the
 defensive stats that [the effect accepts](content-driven-spells.md#pick-up-here).
 
 **Provisional versioning.** Try a required integer `version` beside `id`. Start at

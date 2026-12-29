@@ -1,6 +1,4 @@
 using System.Text.Json;
-using EliteMud.Application.Skills;
-using EliteMud.Application.World.Validation;
 using EliteMud.Game;
 
 namespace EliteMud.Server;
@@ -23,7 +21,12 @@ internal static class RulesContentLoader
         ReadCommentHandling = JsonCommentHandling.Skip
     };
 
-    public static (RulesContent Rules, IReadOnlyList<string> Errors) Load(string contentRoot)
+    /// <param name="training">
+    /// Reads what each class teaches, by the slugs of the content's skills and spells. Without it the classes teach
+    /// nothing, and their training isn't checked.
+    /// </param>
+    public static (RulesContent Rules, IReadOnlyList<string> Errors) Load(
+        string contentRoot, ClassTraining? training = null)
     {
         var errors = new List<string>();
 
@@ -76,12 +79,13 @@ internal static class RulesContentLoader
                 errors.Add($"{path}: {data.Titles.Count} titles, expected {TitleRows}");
             }
 
+            var taught = training?.Read(data.Training, (at, message) => errors.Add($"{path}: {at} {message}")) ?? [];
             if (curve is not null && profile is not null)
             {
                 classes[data.Id] = new ClassDefinition(
                     data.Id, data.Name, data.Abbreviation, data.LegacyNumber, data.MenuKey, curve, profile, data.PrimeStats,
                     data.StrengthBonus, data.Thac0LevelDivisor,
-                    data.Titles.Select(t => new ClassTitle(t.Male, t.Female)).ToList());
+                    data.Titles.Select(t => new ClassTitle(t.Male, t.Female)).ToList(), taught);
             }
         }
 
@@ -168,31 +172,6 @@ internal static class RulesContentLoader
             errors.Add($"{path}: {ex.Message}");
             return invalid;
         }
-    }
-
-    /// <summary>
-    /// Skills and spells say which classes can learn them (Q1: access is stored on the skill). Every class named
-    /// there must exist, or a typo would quietly make the skill unlearnable.
-    /// </summary>
-    public static IReadOnlyList<string> CheckClassReferences(
-        RulesContent rules, IEnumerable<SkillMetadata> skills, IEnumerable<SpellMetadata> spells)
-    {
-        var known = string.Join(", ", rules.Classes.Keys.Order(StringComparer.Ordinal));
-        var skillErrors = skills.SelectMany(skill => skill.ClassRestrictions
-                .Where(restriction => !rules.Classes.ContainsKey(restriction.Key))
-                .Select(restriction =>
-                {
-                    var finding = new SkillFinding(ContentSeverity.Error, "", skill.Source?.File,
-                        restriction.Value.SourcePath ?? "", skill.Id.Value, skill.Name,
-                        $"class '{restriction.Key}' doesn't exist (known: {known})");
-                    return finding.Detail;
-                }));
-        var spellErrors = spells.SelectMany(spell => spell.ClassRestrictions.Keys
-            .Where(classId => !rules.Classes.ContainsKey(classId))
-            .Select(classId => $"spell '{spell.Name}': class '{classId}' doesn't exist (known: {known})"));
-
-        return skillErrors.Concat(spellErrors)
-            .ToList();
     }
 
     /// <summary>Every menu entry needs one lowercase letter, different from the others in its menu.</summary>
@@ -302,6 +281,7 @@ internal static class RulesContentLoader
         public List<string> PrimeStats { get; set; } = new();
         public bool StrengthBonus { get; set; }
         public int Thac0LevelDivisor { get; set; }
+        public JsonElement Training { get; set; }
         public List<TitleFile> Titles { get; set; } = new();
     }
 

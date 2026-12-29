@@ -12,6 +12,10 @@
   ],
   "strengthBonus": false,
   "thac0LevelDivisor": 4,
+  "training": {
+    "skills": [],
+    "spells": []
+  },
   "titles": [
     {
       "male": "Commoner",

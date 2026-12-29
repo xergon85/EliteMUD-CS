@@ -57,7 +57,7 @@ public sealed class SkillFileTests : IDisposable
     }
 
     [Fact]
-    public void FormulaAndClassReferenceLocations_PreserveEveryWrittenParentSpelling()
+    public void FormulaLocations_PreserveEveryWrittenParentSpelling()
     {
         var tree = SkillTree.Shipped();
         var dodge = tree.Skill(318);
@@ -67,25 +67,21 @@ public sealed class SkillFileTests : IDisposable
         dodge.Remove("mechanics");
         dodge["MeCHanics"] = mechanics;
 
-        var track = tree.Skill(333);
-        var restrictions = track["classRestrictions"]!.DeepClone().AsArray();
-        restrictions[0]!["class"] = "not-a-class";
-        var firstRestriction = restrictions[0]!.AsObject();
-        var className = firstRestriction["class"]!.DeepClone();
-        firstRestriction.Remove("class");
-        firstRestriction["cLaSs"] = className;
-        track.Remove("classRestrictions");
-        track["CLASSRestrictions"] = restrictions;
+        var kick = tree.Skill(323);
+        var checks = kick["checks"]!.DeepClone().AsArray();
+        checks[0]!.AsObject().Remove("chance");
+        checks[0]!["ChanCe"] = "return unknownName";
+        kick.Remove("checks");
+        kick["CHecks"] = checks;
 
         var content = _content.Folder(tree);
         var rules = ServerBootstrap.BuildRules(content);
-        var formula = Assert.Single(ServerBootstrap.CheckFormulas(
-            rules.Formulas, rules.SkillRegistry, rules.SpellRegistry, rules.Rules));
-        var classReference = Assert.Single(RulesContentLoader.CheckClassReferences(
-            rules.Rules, rules.Skills.GetAll(), rules.Spells.GetAll()));
+        var formulas = ServerBootstrap.CheckFormulas(
+            rules.Formulas, rules.SkillRegistry, rules.SpellRegistry, rules.Rules);
 
-        Assert.Contains("rules/skills/dodge.json, MeCHanics.AcTiVationFormula", formula);
-        Assert.Contains("rules/skills/track.json, CLASSRestrictions[0].cLaSs", classReference);
+        Assert.Equal(2, formulas.Count);
+        Assert.Single(formulas, error => error.Contains("rules/skills/dodge.json, MeCHanics.AcTiVationFormula"));
+        Assert.Single(formulas, error => error.Contains("rules/skills/kick.json, CHecks[0].ChanCe"));
     }
 
     [Theory]
@@ -145,11 +141,9 @@ public sealed class SkillFileTests : IDisposable
         tree.Add("broken/text-version.json", new JsonObject { ["version"] = "1", ["id"] = 901, ["name"] = "Text version" });
         tree.Add("broken/version-99.json", new JsonObject { ["version"] = 99, ["id"] = 902, ["name"] = "Future" });
         tree.Text("broken/repeated.json", "{\"version\":1,\"id\":903,\"ID\":903,\"name\":\"Repeated\",\"slug\":\"repeated\",\"status\":\"active\"}");
-        tree.Skill(333)["classRestrictions"]![0] = null;
+        tree.Skill(315)["requires"]![0] = null;
         tree.Skill(325)["mechanics"]!["hitFormla"] = "return true";
         tree.Skill(323)["chnce"] = "return true";
-        tree.Skill(323)["classRestrictions"]!.AsArray().Add(
-            tree.Skill(323)["classRestrictions"]![0]!.DeepClone());
         var content = _content.Folder(tree);
 
         var rules = SkillContent.Check(content);
@@ -164,10 +158,8 @@ public sealed class SkillFileTests : IDisposable
         Assert.Contains(rules.SkillFindings, finding => finding.Path == "version" && finding.Message.Contains("is 99"));
         Assert.Contains(rules.SkillFindings, finding => finding.File == "rules/skills/broken/repeated.json"
                                                        && finding.Path == "id" && finding.Message.Contains("twice"));
-        Assert.Contains(rules.SkillFindings, finding => finding.Path == "classRestrictions[0]"
+        Assert.Contains(rules.SkillFindings, finding => finding.Path == "requires[0]"
                                                        && finding.Message.Contains("null"));
-        Assert.Contains(rules.SkillFindings, finding => finding.Path == "classRestrictions[9].class"
-                                                       && finding.Message.Contains("already restricted at classRestrictions[0]"));
         foreach (var misspelt in new[] { "mechanics.hitFormla", "chnce" })
         {
             Assert.Contains(rules.SkillFindings, finding => finding.Path == misspelt
@@ -184,6 +176,7 @@ public sealed class SkillFileTests : IDisposable
     [InlineData("category", "\"Support\"")]
     [InlineData("skillgainCooldown", "60")]
     [InlineData("minimumLevel", "1")]
+    [InlineData("classRestrictions", "[]")]
     [InlineData("mechanics.requirements", "[]")]
     [InlineData("mechanics.effects", "[]")]
     [InlineData("mechanics.damageFormula", "\"return level\"")]
@@ -251,6 +244,7 @@ public sealed class SkillFileTests : IDisposable
         tree.Skill(324)["waitStateRounds"] = "three";
         // Without zones, which is an error of its own; the other is that the warriors' kick is no skill any more
         var content = _content.Folder(tree, zones: false, bundle: bundle);
+        ClassFiles.Forget(content, "kick");
 
         var rules = SkillContent.Check(content, world: 2);
 
@@ -322,15 +316,15 @@ public sealed class SkillFileTests : IDisposable
     }
 
     [Fact]
-    public void BrokenExecutableFormulaAndClassReference_AreReportedAlongsideFileAndSpellErrors()
+    public void BrokenExecutableFormulaAndTraining_AreReportedAlongsideFileAndSpellErrors()
     {
         var tree = SkillTree.Shipped();
         tree.Skill(325)["mechanics"]!["hitFormla"] = "return true";
         tree.Skill(318)["mechanics"]!["activationFormula"] = "return unknownName";
-        tree.Skill(333)["classRestrictions"]![0]!["class"] = "not-a-class";
         var spells = Tests.Spells.SpellTree.Shipped();
         spells.Text("broken.json", "[]");
         var content = _content.Folder(tree, spells: spells);
+        ClassFiles.Edit(content, "ranger", ranger => ranger["training"]!["skills"]![9]!["skill"] = "trakc");
 
         var rules = ServerBootstrap.BuildRules(content);
         var output = new StringWriter();
@@ -339,17 +333,17 @@ public sealed class SkillFileTests : IDisposable
         Assert.Contains(rules.SkillFindings, finding => finding.Path == "mechanics.hitFormla");
         Assert.Contains(ServerBootstrap.CheckFormulas(rules.Formulas, rules.SkillRegistry, rules.SpellRegistry, rules.Rules),
             error => error.Contains("rules/skills/dodge.json, mechanics.activationFormula"));
-        Assert.Contains(RulesContentLoader.CheckClassReferences(rules.Rules, rules.Skills.GetAll(), rules.Spells.GetAll()),
-            error => error.Contains("class 'not-a-class' doesn't exist"));
+        const string misspelt = "classes/ranger.json: training.skills[9].skill is 'trakc', but no skill has that slug";
+        Assert.Equal([misspelt], rules.LoadErrors);
         Assert.Contains("Error\tMalformed skill\trules/skills/rescue.json, mechanics.hitFormla", output.ToString());
         Assert.Contains(output.ToString().Split(Environment.NewLine), line => line.Contains("activationFormula"));
-        Assert.Contains("Error\tBroken rules content\trules/skills/track.json, classRestrictions[0].class", output.ToString());
+        Assert.Contains($"Error\tBroken rules content\t{misspelt}", output.ToString());
         Assert.Contains("Error\tMalformed spell file\trules/spells/broken.json", output.ToString());
         Assert.Equal(9, rules.SpellRegistry.GetAllSpells().Count);
 
         Assert.Throws<ContentConfigurationException>(() => ServerBootstrap.StopOnBrokenRules(rules));
         tree.Skill(318)["mechanics"]!["activationFormula"] = "return (random(1,250) + damage) < skillPercent";
-        tree.Skill(333)["classRestrictions"]![0]!["class"] = "ranger";
+        ClassFiles.Edit(content, "ranger", ranger => ranger["training"]!["skills"]![9]!["skill"] = "track");
         tree.WriteTo(content);
         var repaired = ServerBootstrap.BuildRules(content);
         ServerBootstrap.StopOnBrokenRules(repaired);

@@ -12,6 +12,14 @@
   ],
   "strengthBonus": false,
   "thac0LevelDivisor": 4,
+  "training": {
+    "skills": [],
+    "spells": [
+      { "spell": "bless", "minLevel": 5, "maxProficiency": 90, "practiceFactor": 7 },
+      { "spell": "cure-critic", "minLevel": 8, "maxProficiency": 95, "practiceFactor": 8 },
+      { "spell": "cure-light", "minLevel": 1, "maxProficiency": 95, "practiceFactor": 5 }
+    ]
+  },
   "titles": [
     {
       "male": "Dryw",

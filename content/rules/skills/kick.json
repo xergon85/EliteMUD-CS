@@ -6,62 +6,6 @@
   "name": "kick",
   "description": "A powerful kick attack that can start or continue combat",
   "waitStateRounds": 3,
-  "classRestrictions": [
-    {
-      "class": "thief",
-      "minLevel": 18,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "warrior",
-      "minLevel": 1,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "monk",
-      "minLevel": 1,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "knight",
-      "minLevel": 1,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "assassin",
-      "minLevel": 9,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "ranger",
-      "minLevel": 1,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "paladin",
-      "minLevel": 1,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "cavalier",
-      "minLevel": 1,
-      "maxProficiency": 95,
-      "difficulty": 10
-    },
-    {
-      "class": "ninja",
-      "minLevel": 9,
-      "maxProficiency": 95,
-      "difficulty": 10
-    }
-  ],
   "command": "kick",
   "targetType": "SingleEnemy",
   "minimumPosition": "Fighting",

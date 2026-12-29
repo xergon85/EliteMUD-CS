@@ -59,6 +59,7 @@ public sealed class SkillsetAbilityClashTests : IDisposable
 
         changed["status"] = status;
         // So a name can be another's slug, or a slug another's name, and nothing else is shared
+        var taught = other["slug"]!.DeepClone();
         other["name"] = "First Fixture";
         other["slug"] = "other-fixture";
         var (field1, field2) = shared switch
@@ -93,6 +94,7 @@ public sealed class SkillsetAbilityClashTests : IDisposable
         Assert.False(File.Exists(Path.Combine(content, "..", "elitemud.db")));
 
         changed[field1] = own;
+        other["slug"] = taught; // the class files name it by that
         var corrected = ServerBootstrap.BuildRules(_content.Folder(skills, zones: false, spells: spells));
         Assert.Empty(corrected.AbilityClashes);
         ServerBootstrap.StopOnBrokenRules(corrected);

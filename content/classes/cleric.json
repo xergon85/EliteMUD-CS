@@ -12,6 +12,17 @@
   ],
   "strengthBonus": false,
   "thac0LevelDivisor": 4,
+  "training": {
+    "skills": [
+      { "skill": "rescue", "minLevel": 1, "maxProficiency": 95, "practiceFactor": 10 }
+    ],
+    "spells": [
+      { "spell": "armor", "minLevel": 1, "maxProficiency": 95, "practiceFactor": 5 },
+      { "spell": "bless", "minLevel": 3, "maxProficiency": 95, "practiceFactor": 6 },
+      { "spell": "cure-critic", "minLevel": 8, "maxProficiency": 95, "practiceFactor": 8 },
+      { "spell": "cure-light", "minLevel": 1, "maxProficiency": 95, "practiceFactor": 5 }
+    ]
+  },
   "titles": [
     {
       "male": "Commoner",

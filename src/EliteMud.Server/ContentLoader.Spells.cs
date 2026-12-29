@@ -23,11 +23,11 @@ internal sealed record SpellFile(
 
 /// <summary>
 /// The reader of content/rules/spells: one spell per file, in any folder (<see cref="ContentDiscovery"/>). It checks
-/// each file's version and shape, each field's JSON type, and fields nothing reads or written twice, in class
-/// restrictions and mechanics too. An effect is kept as written, for its kind to bind (<see cref="SpellEffect"/>); the
-/// old ways to write a heal or a timed affect go through their adapters. A file with an error is left out, and so is
-/// every file whose id or slug another spell has, which stops the server (<see cref="AbilityClashes"/>). The old file
-/// of every spell, spells/spells.json, is no longer read.
+/// each file's version and shape, each field's JSON type, and fields nothing reads or written twice, in mechanics too.
+/// An effect is kept as written, for its kind to bind (<see cref="SpellEffect"/>); the old ways to write a heal or a
+/// timed affect go through their adapters. A file with an error is left out, and so is every file whose id or slug
+/// another spell has, which stops the server (<see cref="AbilityClashes"/>). The old file of every spell,
+/// spells/spells.json, is no longer read.
 /// </summary>
 internal static partial class ContentLoader
 {
@@ -214,7 +214,6 @@ internal static partial class ContentLoader
         var description = spell.Text("description");
         var type = spell.Text("type");
         var school = spell.Text("school");
-        var minimumLevel = spell.Number("minimumLevel") ?? 0;
         var manaCost = spell.Number("manaCost") ?? 0;
         var castTimeRounds = spell.Number("castTimeRounds") ?? 0;
         var waitStateRounds = spell.NumberFrom0("waitStateRounds") ?? 0;
@@ -228,7 +227,6 @@ internal static partial class ContentLoader
         }
 
         var position = spell.Text("minimumPosition");
-        var restrictions = ReadRestrictions(spell);
         var mechanics = ReadMechanics(spell);
         var effects = spell.Typed("effects", JsonValueKind.Array, "a list of effects");
         if (effects is { } list && BrokenText(list, spell.At("effects")) is { } broken)
@@ -244,8 +242,8 @@ internal static partial class ContentLoader
             allowed => string.Equals(allowed.ToString(), position, StringComparison.OrdinalIgnoreCase));
         var metadata = new SpellMetadata(
             id, name, description ?? string.Empty, type ?? string.Empty, school ?? string.Empty,
-            minimumLevel, manaCost, castTimeRounds, waitStateRounds, targetType ?? "Self",
-            minimumPosition ?? Position.Standing, restrictions, mechanics,
+            manaCost, castTimeRounds, waitStateRounds, targetType ?? "Self",
+            minimumPosition ?? Position.Standing, mechanics,
             ReadEffects(effects, spell.Spelled("effects")) ?? AdaptHealingFormula(mechanics) ?? AdaptOldBuff(id, mechanics))
         {
             // Both ways to write a heal or a timed affect: neither wins, and the spell can't be cast until one goes
@@ -272,65 +270,6 @@ internal static partial class ContentLoader
         };
         return (metadata,
             minimumPosition is null ? (position ?? string.Empty, spell.At("minimumPosition")) : null);
-    }
-
-    private static Dictionary<string, ClassSpellRestriction> ReadRestrictions(JsonFields spell)
-    {
-        // Ordinal, as classes are looked up: a class restricted twice is an error, so entry order picks nothing
-        var restrictions = new Dictionary<string, ClassSpellRestriction>(StringComparer.Ordinal);
-        var firstAt = new Dictionary<string, int>(StringComparer.Ordinal);
-        var at = spell.At("classRestrictions");
-        if (spell.Typed("classRestrictions", JsonValueKind.Array, "a list of class restrictions") is not { } list)
-        {
-            return restrictions;
-        }
-
-        foreach (var (entry, index) in list.EnumerateArray().Select((entry, index) => (entry, index)))
-        {
-            if (entry.ValueKind != JsonValueKind.Object)
-            {
-                spell.Error($"{at}[{index}]",
-                    $"is {ContentProblem.Written(entry)}; it takes an object with class, minLevel, maxProficiency and difficulty");
-                continue;
-            }
-
-            var restriction = spell.Inner(entry, $"{at}[{index}]", "a class restriction");
-            var name = restriction.Text("class");
-            var minLevel = restriction.NumberOrNull("minLevel");
-            var maxProficiency = restriction.Number("maxProficiency") ?? 0;
-            var difficulty = restriction.Number("difficulty") ?? 0;
-            restriction.Unknown();
-            // A restriction for no class would be dropped, and the spell quietly learnable by fewer classes
-            var noClass = name is not null
-                ? string.IsNullOrWhiteSpace(name) ? "is blank; it takes the name of a class" : null
-                : restriction.Kind("class") switch
-                {
-                    JsonValueKind.Undefined => "has no class; a class restriction names the class it is for",
-                    JsonValueKind.Null => "is null; it takes the name of a class",
-                    _ => null // of another type or written twice, which is told already
-                };
-            if (noClass is not null)
-            {
-                spell.Error(restriction.At("class"), noClass);
-            }
-
-            if (string.IsNullOrWhiteSpace(name))
-            {
-                continue;
-            }
-
-            if (firstAt.TryGetValue(name, out var first))
-            {
-                spell.Error(restriction.At("class"),
-                    $"is '{name}', already restricted at {spell.Spelled("classRestrictions")}[{first}]");
-                continue;
-            }
-
-            firstAt[name] = index;
-            restrictions[name] = new ClassSpellRestriction(minLevel, maxProficiency, difficulty);
-        }
-
-        return restrictions;
     }
 
     private static SpellMechanics? ReadMechanics(JsonFields spell)

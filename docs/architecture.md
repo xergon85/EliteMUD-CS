@@ -65,9 +65,10 @@ the learning level. Casting, item activation and restoration need no guild
 or class lookup for learning eligibility. Adding a teacher changes its class
 entry alone. Derive reverse lookups from the same data.
 
-This is the target ownership. The [class migration](plans/class-training.md)
-moves existing spell and skill restrictions in stages. See the [schema](content-schema.md)
-for the current file formats.
+The class files hold these rows as `training` ([a class says what it
+teaches](intents/67-class-says-what-it-teaches.md)), and `ClassTraining` checks them against
+the skill and spell files. No training rule uses them yet; the [plan](plans/class-training.md)
+has the next steps. See the [schema](content-schema.md) for the current file formats.
 
 ## Put each decision where every caller needs it
 
@@ -279,8 +280,9 @@ name that isn't a regular file without opening it, and knows no content type
 (`ContentDiscoveryRuleTests`, `ContentDiscoveryTests`). The reader owns each document's version, shape, ID
 claims and findings. Registration, casting and saves know nothing of files. Each
 document carries an integer `version`; a reader refuses one it doesn't know instead
-of guessing from its shape. Skills also use the shared `JsonFields` helpers for written-key handling, while each
-reader keeps its own content policy. Classes, races and progression keep their current readers.
+of guessing from its shape. Skills and the classes' `training` also use the shared `JsonFields` helpers for written-key
+handling, while each reader keeps its own content policy. The rest of the classes, races and progression keep their current
+readers. They are read after the skills and spells, which the classes name.
 
 The individual files are also the [ability catalog](intents/34-ability-catalog.md).
 A builder lookup (`AbilityCatalog`, one per kind, slugs as written) returns a typed

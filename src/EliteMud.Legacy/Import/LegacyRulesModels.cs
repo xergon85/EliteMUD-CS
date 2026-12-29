@@ -1,7 +1,11 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
 namespace EliteMud.Legacy.Import;
 
 // Output of LegacyRulesImporter: one JSON file per class, race, XP curve and level-up profile.
 
+/// <param name="Training">JSON as it stands in the class file before the import; left out when null.</param>
 internal sealed record ClassRulesContent(
     string Id,
     string Name,
@@ -13,7 +17,20 @@ internal sealed record ClassRulesContent(
     IReadOnlyList<string> PrimeStats,
     bool StrengthBonus,
     int Thac0LevelDivisor,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [property: JsonConverter(typeof(JsonAsWritten))]
+    string? Training,
     IReadOnlyList<TitleContent> Titles);
+
+/// <summary>Writes text that is JSON already as it is, its line breaks and indentation included.</summary>
+internal sealed class JsonAsWritten : JsonConverter<string>
+{
+    public override string Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+        throw new NotSupportedException("Only written.");
+
+    public override void Write(Utf8JsonWriter writer, string value, JsonSerializerOptions options) =>
+        writer.WriteRawValue(value, skipInputValidation: true);
+}
 
 internal sealed record TitleContent(string Male, string Female);
 

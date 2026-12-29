@@ -48,10 +48,10 @@ internal static partial class ContentLoader
     }
 
     /// <summary>
-    /// Reads an object's fields once, without regard to case. Both document readers use it for the same written
+    /// Reads an object's fields once, without regard to case. Every reader that uses it tells the same written
     /// paths and duplicate-key behavior; each reader decides which fields and values are valid.
     /// </summary>
-    private sealed class JsonFields(JsonElement written, string at, string owner, Action<string, string> error)
+    internal sealed class JsonFields(JsonElement written, string at, string owner, Action<string, string> error)
     {
         private readonly HashSet<string> _read = new(StringComparer.OrdinalIgnoreCase);
 
@@ -154,10 +154,6 @@ internal static partial class ContentLoader
             error(At(name), $"is {number}; it takes a whole number, 0 or more");
             return null;
         }
-
-        public int? NumberOrNull(string name) => Value(name) is { ValueKind: not JsonValueKind.Null } value
-            ? WholeNumber(name, value, "a whole number, or null")
-            : null;
 
         public string? Text(string name)
         {

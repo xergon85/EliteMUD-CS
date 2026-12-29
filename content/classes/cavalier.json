@@ -12,6 +12,19 @@
   ],
   "strengthBonus": true,
   "thac0LevelDivisor": 3,
+  "training": {
+    "skills": [
+      { "skill": "bash", "minLevel": 6, "maxProficiency": 95, "practiceFactor": 10 },
+      { "skill": "dual-wield", "minLevel": 15, "maxProficiency": 95, "practiceFactor": 10 },
+      { "skill": "fourth-attack", "minLevel": 18, "maxProficiency": 95, "practiceFactor": 10 },
+      { "skill": "kick", "minLevel": 1, "maxProficiency": 95, "practiceFactor": 10 },
+      { "skill": "parry", "minLevel": 18, "maxProficiency": 95, "practiceFactor": 10 },
+      { "skill": "rescue", "minLevel": 1, "maxProficiency": 95, "practiceFactor": 10 },
+      { "skill": "second-attack", "minLevel": 6, "maxProficiency": 95, "practiceFactor": 10 },
+      { "skill": "third-attack", "minLevel": 12, "maxProficiency": 95, "practiceFactor": 10 }
+    ],
+    "spells": []
+  },
   "titles": [
     {
       "male": "Commoner",

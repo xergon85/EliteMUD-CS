@@ -100,30 +100,6 @@ public sealed class SkillMetadataLoaderTests
     }
     
     [Fact]
-    public void LoadSkills_ShouldLoadClassRestrictions()
-    {
-        // Arrange
-        var contentRoot = FindContentRoot();
-        
-        // Act
-        var skills = ContentLoader.LoadSkills(contentRoot);
-        
-        // Assert
-        var kick = skills[new SkillId(323)];
-        Assert.NotNull(kick.ClassRestrictions);
-        
-        // Warriors can learn kick at level 1
-        Assert.True(kick.ClassRestrictions.ContainsKey("warrior"));
-        var warriorRestriction = kick.ClassRestrictions["warrior"];
-        Assert.Equal(1, warriorRestriction.MinLevel);
-        Assert.Equal(95, warriorRestriction.MaxProficiency);
-        Assert.Equal(10, warriorRestriction.Difficulty);
-        
-        // Magic Users cannot learn kick, so they aren't listed
-        Assert.False(kick.ClassRestrictions.ContainsKey("magic-user"));
-    }
-    
-    [Fact]
     public void LoadSkills_ShouldLoadDodgeAsPassiveSkill()
     {
         // Arrange

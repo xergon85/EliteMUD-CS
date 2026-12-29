@@ -148,6 +148,55 @@ public sealed class LegacyRulesImporterTests : IDisposable
         Assert.Equal("unknown", Read("races/angel.json").GetProperty("availability").GetString());
     }
 
+    /// <summary>What a class teaches isn't legacy's: a rerun keeps it as written, and writes the rest as it was.</summary>
+    [Fact]
+    public async Task ImportingAgain_KeepsTraining_AndChangesNothingElse()
+    {
+        var first = await ImportAsync();
+        var warrior = Path.Combine(_content, "classes", "warrior.json");
+        const string before = "  \"titles\": [";
+        var training = """
+              "training": {
+                "skills": [
+                  { "skill": "kick", "minLevel": 1, "maxProficiency": 95, "practiceFactor": 10 }
+                ],
+                "spells": []
+              },
+
+            """;
+        File.WriteAllText(warrior, File.ReadAllText(warrior).Replace(before, training + before));
+        Assert.Contains("\"practiceFactor\": 10", File.ReadAllText(warrior));
+        var files = Texts();
+
+        var second = await ImportAsync();
+
+        Assert.Equal(files, Texts());
+        Assert.Equal(first.Messages, second.Messages);
+    }
+
+    /// <summary>A class file that can't be read would lose its training, so nothing is written over it, or beside it.</summary>
+    [Theory]
+    [InlineData("{ nope")]
+    [InlineData("[]")]
+    public async Task AClassFileThatCantBeRead_StopsTheImport(string text)
+    {
+        Directory.CreateDirectory(Path.Combine(_content, "classes"));
+        var warrior = Path.Combine(_content, "classes", "warrior.json");
+        File.WriteAllText(warrior, text);
+
+        var stopped = await Assert.ThrowsAsync<InvalidDataException>(ImportAsync);
+
+        Assert.Contains("warrior.json", stopped.Message);
+        Assert.Equal([warrior], Directory.GetFiles(Path.Combine(_content, "classes")));
+        Assert.Equal(text, File.ReadAllText(warrior));
+    }
+
+    /// <summary>Every file of the content, by path.</summary>
+    private SortedDictionary<string, string> Texts() => new(
+        Directory.GetFiles(_content, "*", SearchOption.AllDirectories)
+            .ToDictionary(file => file, file => File.ReadAllText(file)),
+        StringComparer.Ordinal);
+
     private async Task<LegacyImportLog> ImportAsync() =>
         await new LegacyRulesImporter().ImportAsync(LegacyRoot, _content, CancellationToken.None);
 

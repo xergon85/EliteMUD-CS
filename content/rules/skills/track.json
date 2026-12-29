@@ -6,14 +6,6 @@
   "name": "track",
   "description": "Find the path to a target creature or player",
   "waitStateRounds": 1,
-  "classRestrictions": [
-    {
-      "class": "ranger",
-      "minLevel": 1,
-      "maxProficiency": 95,
-      "difficulty": 8
-    }
-  ],
   "mechanics": {
     "hitFormula": "return random(1,101) <= skillPercent"
   }
