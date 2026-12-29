@@ -424,7 +424,7 @@ internal sealed class TelnetServer
         {
             _log.LogInformation("[Session {ConnectionId}] {Player} has reconnected", context.Id, player.Name);
             context.Session.SendLine("Reconnecting.");
-            _act.ToNotChar(player, "$n has reconnected.");
+            _act.RoomSees(player, "$n has reconnected.");
             return;
         }
 
@@ -440,7 +440,7 @@ internal sealed class TelnetServer
             "[Session {ConnectionId}] {Player} taken over from session {OldConnectionId}",
             context.Id, player.Name, old.Id);
         context.Session.SendLine("You take over your own body, already in use!");
-        _act.ToNotChar(player, TakenOverInRoom);
+        _act.RoomSees(player, TakenOverInRoom);
     }
 
     private async Task LookAroundAsync(ConnectionContext context, CancellationToken cancellationToken) =>
@@ -519,7 +519,7 @@ internal sealed class TelnetServer
         _connectionRegistry.LoseLink(context);
         var saving = _saveQueue.QueueSaveAndWaitAsync(player, CancellationToken.None);
         _ = GameTickService.RetryIfFailedAsync(saving, player, _gate, _log);
-        _act.ToNotChar(player, "$n has lost $s link.");
+        _act.RoomSees(player, "$n has lost $s link.");
     }
 
     /// <summary>States whose prompt asks for a password, so the client must not echo the input.</summary>

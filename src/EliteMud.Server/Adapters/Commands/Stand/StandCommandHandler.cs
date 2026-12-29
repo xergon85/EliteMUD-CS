@@ -33,7 +33,7 @@ internal sealed class StandCommandHandler : ICommandHandler
         // Send message to player
         await context.Session.SendLineAsync("You stand up.", cancellationToken);
 
-        _act.ToNotChar(player, "$n clambers to $s feet.");
+        _act.RoomSees(player, "$n clambers to $s feet.");
 
         return CommandOutcome.Continue;
     }

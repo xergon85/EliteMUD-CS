@@ -1,7 +1,7 @@
+using EliteMud.Application.Characters;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Commands.Tell;
 using EliteMud.Application.Session;
-using EliteMud.Application.World;
 using EliteMud.Server.Adapters.Commands.Shared;
 
 namespace EliteMud.Server.Adapters.Commands.Tell;
@@ -9,15 +9,17 @@ namespace EliteMud.Server.Adapters.Commands.Tell;
 [Command("tell", DuringWait = true)]
 internal sealed class TellCommandHandler : ICommandHandler
 {
-    private readonly IWorldState _worldState;
+    private readonly Visible _visible;
     private readonly ICharacterOutput _output;
+    private readonly ActMessenger _act;
     private readonly TellHandler _tellHandler;
 
-    public TellCommandHandler(IWorldState worldState, ICharacterOutput output)
+    public TellCommandHandler(Visible visible, ICharacterOutput output, ActMessenger act)
     {
-        _worldState = worldState;
+        _visible = visible;
         _output = output;
-        _tellHandler = new TellHandler(output, new ActMessageService());
+        _act = act;
+        _tellHandler = new TellHandler(output);
     }
 
     public async ValueTask<CommandOutcome> HandleAsync(
@@ -32,10 +34,10 @@ internal sealed class TellCommandHandler : ICommandHandler
         var recipientName = parts.Length > 0 ? parts[0] : null;
         var message = parts.Length > 1 ? parts[1] : null;
 
-        // Find the recipient by name (case-insensitive)
+        // Find the recipient by name (case-insensitive), wherever they are
         var recipient = string.IsNullOrWhiteSpace(recipientName)
             ? null
-            : _worldState.Population.Players
+            : _visible.InGame(context.Player).Players
                 .FirstOrDefault(p => p.Name.Equals(recipientName, StringComparison.OrdinalIgnoreCase));
 
         var result = _tellHandler.Handle(context.Player, recipient, recipientName, message);
@@ -48,16 +50,19 @@ internal sealed class TellCommandHandler : ICommandHandler
         }
 
         // Send message to sender
-        await context.Session.SendLineAsync(result.Message, cancellationToken);
-
-        if (!result.Success)
+        if (result.Message != null)
         {
-            return CommandOutcome.Continue;
+            await context.Session.SendLineAsync(result.Message, cancellationToken);
         }
 
         if (result.Notice != null)
         {
-            await context.Session.SendLineAsync(result.Notice, cancellationToken);
+            _act.ToChar(context.Player, result.Notice, result.Recipient);
+        }
+
+        if (!result.Success)
+        {
+            return CommandOutcome.Continue;
         }
 
         // Send message to recipient

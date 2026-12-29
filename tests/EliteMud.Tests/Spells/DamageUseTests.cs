@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using EliteMud.Application.Characters;
 using EliteMud.Application.Combat;
 using EliteMud.Application.Effects;
 using EliteMud.Application.Spells;
@@ -194,7 +195,8 @@ public sealed class DamageUseTests : IDisposable
         new(Allowed(attacker, victim), 10, AffectOrigin.Cast(new SpellId(MindJab)));
 
     private Attack Allowed(ICombatant attacker, ICombatant victim) =>
-        Assert.IsType<AttackAttempt.Allowed>(Attack.Start(attacker, victim, AttackRules.Standard(_fixture.World))).Attack;
+        Assert.IsType<AttackAttempt.Allowed>(
+            Attack.Start(attacker, victim, AttackRules.Standard(_fixture.World), Sight.Standard)).Attack;
 
     /// <summary>Dice that fail at this roll of a hundred: the first is magic resistance, the second the save.</summary>
     private sealed class FaultyDice(int at) : Random

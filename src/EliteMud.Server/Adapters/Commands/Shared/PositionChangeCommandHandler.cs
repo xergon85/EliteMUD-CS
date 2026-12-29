@@ -7,10 +7,13 @@ namespace EliteMud.Server.Adapters.Commands.Shared;
 /// <summary>
 /// Configuration for position change commands.
 /// </summary>
+/// <param name="RoomMessage">An act() template, where $n is the player</param>
+/// <param name="OnlySeen">Whether those who can't see the player don't read it</param>
 internal sealed record PositionChangeConfig(
     Position TargetPosition,
     string PlayerMessage,
     string RoomMessage,
+    bool OnlySeen = false,
     bool UseWakeValidation = false);
 
 /// <summary>
@@ -51,7 +54,14 @@ internal sealed class PositionChangeCommandHandler : ICommandHandler
         await context.Session.SendLineAsync(_config.PlayerMessage, cancellationToken);
 
         // Broadcast to room
-        _act.BroadcastToRoom(context.Player, string.Format(_config.RoomMessage, player.Name));
+        if (_config.OnlySeen)
+        {
+            _act.RoomSees(context.Player, _config.RoomMessage);
+        }
+        else
+        {
+            _act.RoomIsTold(context.Player, _config.RoomMessage);
+        }
 
         return CommandOutcome.Continue;
     }

@@ -1,3 +1,4 @@
+using EliteMud.Application.Characters;
 using EliteMud.Application.Commands;
 using EliteMud.Application.World;
 using EliteMud.Game;
@@ -212,7 +213,8 @@ public class WorldPopulationTests
         Population.Leave(gone);
 
         var who = TestCommand.Run(
-            new WhoCommand(_world, RulesContent.Empty, TestCommand.EveryoneConnected), Player(3, "Asker"));
+            new WhoCommand(new Visible(_world, Sight.Standard), RulesContent.Empty, TestCommand.EveryoneConnected),
+            Player(3, "Asker"));
 
         Assert.Contains("Ingame", who);
         Assert.DoesNotContain("Gone", who);

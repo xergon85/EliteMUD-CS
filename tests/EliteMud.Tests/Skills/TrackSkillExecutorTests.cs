@@ -1,4 +1,5 @@
 using EliteMud.Application.Ai;
+using EliteMud.Application.Characters;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Skills;
 using EliteMud.Application.World;
@@ -229,7 +230,8 @@ public class TrackSkillExecutorTests
         var pathfindingService = new PathfindingService();
 
         // Create track executor
-        var executor = new TrackSkillExecutor(skillRegistry, pathfindingService, worldState);
+        var executor = new TrackSkillExecutor(
+            skillRegistry, pathfindingService, worldState, new Visible(worldState, Sight.Standard));
 
         // Create test player
         var tracker = new PlayerState(1, "TestRanger", 100)

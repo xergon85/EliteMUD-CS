@@ -22,13 +22,13 @@ public static class RegainConsciousness
         ?
         [
             new(SkillMessageTarget.Actor, Own),
-            new(SkillMessageTarget.Others, ForTheRoom("$n"))
+            new(SkillMessageTarget.Others, ForTheRoom("$n"), OnlySeen: true)
         ]
         :
         [
-            new(SkillMessageTarget.Actor, ForTheRoom("$N"), who),
+            new(SkillMessageTarget.Actor, ForTheRoom("$N"), who, OnlySeen: true),
             new(SkillMessageTarget.Victim, Own, who),
-            new(SkillMessageTarget.Others, ForTheRoom("$N"), who)
+            new(SkillMessageTarget.Others, ForTheRoom("$N"), who, OnlySeen: true)
         ];
 
     private static string ForTheRoom(string name) => $"{name} regains consciousness.";

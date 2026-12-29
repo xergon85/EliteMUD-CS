@@ -23,11 +23,14 @@ public sealed record ResetZoneResult(bool Success, string Message)
     public static ResetZoneResult Succeeded(string message) => new(true, message);
 }
 
-public sealed record SayResult(bool Success, string Message, string? BroadcastMessage)
+/// <param name="BroadcastMessage">An act() template, where $t is the <paramref name="Text"/></param>
+/// <param name="Text">What they typed</param>
+public sealed record SayResult(bool Success, string Message, string? BroadcastMessage, string? Text = null)
 {
     public static SayResult Failed(string message) => new(false, message, null);
 
-    public static SayResult Succeeded(string message, string broadcastMessage) => new(true, message, broadcastMessage);
+    public static SayResult Succeeded(string message, string broadcastMessage, string text) =>
+        new(true, message, broadcastMessage, text);
 }
 
 public sealed record RoomView(
@@ -38,49 +41,72 @@ public sealed record RoomView(
     IReadOnlyList<string> PlayerLines,
     string ExitLine);
 
-/// <param name="Notice">What else the sender should know about the recipient, or null</param>
+/// <param name="Message">What the sender reads first, or null</param>
+/// <param name="Notice">What the sender reads about the recipient after it, an act() template where $N is them, or null</param>
 public sealed record TellResult(
-    bool Success, string Message, string? RecipientMessage, PlayerState? Recipient, bool IsHistoryRequest,
+    bool Success, string? Message, string? RecipientMessage, PlayerState? Recipient, bool IsHistoryRequest,
     string? Notice = null)
 {
     public static TellResult Failed(string message) => new(false, message, null, null, false);
+
+    /// <summary>It doesn't reach them, and why is about them.</summary>
+    public static TellResult NotReached(PlayerState recipient, string notice) =>
+        new(false, null, null, recipient, false, notice);
 
     public static TellResult Succeeded(
         string message, string recipientMessage, PlayerState recipient, string? notice) =>
         new(true, message, recipientMessage, recipient, false, notice);
 
-    public static TellResult ShowHistory() => new(false, string.Empty, null, null, true);
+    public static TellResult ShowHistory() => new(false, null, null, null, true);
 }
 
-public sealed record ReplyResult(bool Success, string Message, string? RecipientMessage, PlayerState? Recipient)
+/// <param name="Message">What the sender reads first, or null</param>
+/// <param name="Notice">What the sender reads about the recipient after it, an act() template where $N is them, or null</param>
+public sealed record ReplyResult(
+    bool Success, string? Message, string? RecipientMessage, PlayerState? Recipient, string? Notice = null)
 {
     public static ReplyResult Failed(string message) => new(false, message, null, null);
+
+    /// <summary>It doesn't reach them, and why is about them.</summary>
+    public static ReplyResult NotReached(PlayerState recipient, string notice) =>
+        new(false, null, null, recipient, notice);
 
     public static ReplyResult Succeeded(string message, string recipientMessage, PlayerState recipient) =>
         new(true, message, recipientMessage, recipient);
 }
 
-public sealed record EmoteResult(bool Success, string Message, string? BroadcastMessage)
+/// <param name="BroadcastMessage">An act() template, where $t is the <paramref name="Text"/></param>
+/// <param name="Text">What they typed</param>
+public sealed record EmoteResult(bool Success, string Message, string? BroadcastMessage, string? Text = null)
 {
     public static EmoteResult Failed(string message) => new(false, message, null);
 
-    public static EmoteResult Succeeded(string message, string broadcastMessage) => new(true, message, broadcastMessage);
+    public static EmoteResult Succeeded(string message, string broadcastMessage, string text) =>
+        new(true, message, broadcastMessage, text);
 }
 
-public sealed record GossipResult(bool Success, string Message, string? BroadcastMessage, bool IsHistoryRequest)
+/// <param name="BroadcastMessage">An act() template, where $t is the <paramref name="Text"/></param>
+/// <param name="Text">What they typed</param>
+public sealed record GossipResult(
+    bool Success, string Message, string? BroadcastMessage, bool IsHistoryRequest, string? Text = null)
 {
     public static GossipResult Failed(string message) => new(false, message, null, false);
 
-    public static GossipResult Succeeded(string message, string broadcastMessage) => new(true, message, broadcastMessage, false);
-    
+    public static GossipResult Succeeded(string message, string broadcastMessage, string text) =>
+        new(true, message, broadcastMessage, false, text);
+
     public static GossipResult ShowHistory() => new(false, string.Empty, null, true);
 }
 
-public sealed record ShoutResult(bool Success, string Message, string? BroadcastMessage, bool IsHistoryRequest)
+/// <param name="BroadcastMessage">An act() template, where $t is the <paramref name="Text"/></param>
+/// <param name="Text">What they typed</param>
+public sealed record ShoutResult(
+    bool Success, string Message, string? BroadcastMessage, bool IsHistoryRequest, string? Text = null)
 {
     public static ShoutResult Failed(string message) => new(false, message, null, false);
 
-    public static ShoutResult Succeeded(string message, string broadcastMessage) => new(true, message, broadcastMessage, false);
+    public static ShoutResult Succeeded(string message, string broadcastMessage, string text) =>
+        new(true, message, broadcastMessage, false, text);
     
     public static ShoutResult ShowHistory() => new(false, string.Empty, null, true);
 }

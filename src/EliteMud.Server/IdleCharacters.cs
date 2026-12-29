@@ -62,7 +62,7 @@ internal sealed class IdleCharacters(
         if (player.RoomId == Limbo)
         {
             world.Population.Move(player, room);
-            act.ToNotChar(player, "$n has returned.");
+            act.RoomSees(player, "$n has returned.");
         }
     }
 
@@ -94,7 +94,7 @@ internal sealed class IdleCharacters(
 
     private void GoToLimbo(PlayerState player)
     {
-        act.ToNotChar(player, "$n disappears into the void.");
+        act.RoomSees(player, "$n disappears into the void.");
         output.SendLine(player, "You have been idle, and are pulled into a void.");
         world.Population.StopFightsOf(player);
 

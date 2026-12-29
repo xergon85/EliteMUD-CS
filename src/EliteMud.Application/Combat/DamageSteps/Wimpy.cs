@@ -47,8 +47,9 @@ public sealed class Wimpy : IDamageStep
         }
 
         // Legacy do_flee tells the room only once it has found a way out
-        messages.Add(new SkillMessage(SkillMessageTarget.Actor, "$N panics, and attempts to flee.", victim));
-        messages.Add(new SkillMessage(SkillMessageTarget.Others, "$N panics, and attempts to flee.", victim));
+        const string panics = "$N panics, and attempts to flee.";
+        messages.Add(new SkillMessage(SkillMessageTarget.Actor, panics, victim, OnlySeen: true));
+        messages.Add(new SkillMessage(SkillMessageTarget.Others, panics, victim, OnlySeen: true));
 
         foreach (var line in _flee.ApplyFleeResult(victim, result))
         {

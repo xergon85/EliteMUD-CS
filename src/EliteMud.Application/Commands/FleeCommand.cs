@@ -24,7 +24,7 @@ public sealed class FleeCommand(IWorldState worldState, CombatExperience experie
         }
 
         // Legacy: act.offensive.c:443
-        context.Act.ToNotChar(actor, "$n panics, and attempts to flee.");
+        context.Act.RoomSees(actor, "$n panics, and attempts to flee.");
 
         var result = AttemptFlee(actor, actor.RoomId);
         if (!result.Success)

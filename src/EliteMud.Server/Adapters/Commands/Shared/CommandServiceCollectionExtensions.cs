@@ -1,3 +1,4 @@
+using EliteMud.Application.Characters;
 using EliteMud.Application.Combat;
 using EliteMud.Application.Commands;
 using EliteMud.Application.Commands.Shared;
@@ -29,6 +30,8 @@ internal static class CommandServiceCollectionExtensions
             })
             .AddSkillExecutors()
             .AddSingleton(provider => AttackRules.Standard(provider.GetRequiredService<IWorldState>()))
+            .AddSingleton(Sight.Standard)
+            .AddSingleton<Visible>()
             .AddSingleton<MeleeHit>()
             .AddAttackSkills()
             .AddSingleton<TriggerOrBlow>()
@@ -91,11 +94,11 @@ internal static class CommandServiceCollectionExtensions
             services.AddSingleton<ICommandHandler>(provider =>
             {
                 var executor = (ISkillExecutor)provider.GetRequiredService(type);
-                var worldState = provider.GetRequiredService<IWorldState>();
+                var visible = provider.GetRequiredService<Visible>();
                 var messageSender = provider.GetRequiredService<SkillMessageSender>();
                 var skills = provider.GetRequiredService<SkillRegistry>();
 
-                return new SkillCommandHandler(executor, worldState, messageSender, skills);
+                return new SkillCommandHandler(executor, visible, messageSender, skills);
             });
         }
 

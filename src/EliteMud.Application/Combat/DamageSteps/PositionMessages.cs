@@ -67,10 +67,12 @@ public sealed class PositionMessages : IDamageStep
     {
         if (!context.SelfInflicted)
         {
-            context.Messages.Add(new SkillMessage(SkillMessageTarget.Actor, toRoom, context.Victim));
+            context.Messages.Add(new SkillMessage(
+                SkillMessageTarget.Actor, toRoom, context.Victim, OnlySeen: true));
         }
 
-        context.Messages.Add(new SkillMessage(SkillMessageTarget.Others, toRoom, context.Victim));
+        context.Messages.Add(new SkillMessage(
+            SkillMessageTarget.Others, toRoom, context.Victim, OnlySeen: true));
         context.Messages.Add(new SkillMessage(SkillMessageTarget.Victim, toVictim, context.Victim));
     }
 }

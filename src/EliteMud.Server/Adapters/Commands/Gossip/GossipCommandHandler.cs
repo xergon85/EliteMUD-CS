@@ -1,6 +1,5 @@
 using EliteMud.Application.Commands.Gossip;
 using EliteMud.Application.Commands.Shared;
-using EliteMud.Application.Session;
 using EliteMud.Application.World;
 using EliteMud.Server.Adapters.Commands.Shared;
 
@@ -10,13 +9,13 @@ namespace EliteMud.Server.Adapters.Commands.Gossip;
 internal sealed class GossipCommandHandler : ICommandHandler
 {
     private readonly IWorldState _worldState;
-    private readonly ICharacterOutput _output;
+    private readonly ActMessenger _act;
     private readonly GossipHandler _gossipHandler;
 
-    public GossipCommandHandler(IWorldState worldState, ICharacterOutput output)
+    public GossipCommandHandler(IWorldState worldState, ActMessenger act)
     {
         _worldState = worldState;
-        _output = output;
+        _act = act;
         _gossipHandler = new GossipHandler();
     }
 
@@ -25,7 +24,7 @@ internal sealed class GossipCommandHandler : ICommandHandler
         ConnectionContext context,
         CancellationToken cancellationToken)
     {
-        var result = _gossipHandler.Handle(context.Player, command.Argument);
+        var result = _gossipHandler.Handle(command.Argument);
 
         // Handle history request (legacy feature - not implemented yet)
         if (result.IsHistoryRequest)
@@ -43,10 +42,7 @@ internal sealed class GossipCommandHandler : ICommandHandler
         }
 
         // Broadcast to all connected players (global channel)
-        foreach (var player in _worldState.Population.Players.Where(player => player != context.Player))
-        {
-            _output.SendLine(player, result.BroadcastMessage);
-        }
+        _act.AreTold(_worldState.Population.Players, context.Player, result.BroadcastMessage, result.Text);
 
         return CommandOutcome.Continue;
     }

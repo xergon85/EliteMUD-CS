@@ -132,7 +132,16 @@ public sealed record SkillTexts(SeenTexts Hit, SeenTexts Miss, SeenTexts Kill);
 /// </summary>
 /// <param name="Room">What everyone else there reads</param>
 public sealed record SeenTexts(
-    IReadOnlyList<string> Attacker, IReadOnlyList<string> Victim, IReadOnlyList<string> Room);
+    IReadOnlyList<string> Attacker, IReadOnlyList<string> Victim, IReadOnlyList<RoomLine> Room);
+
+/// <summary>
+/// A line for the others in the room. Any text can be used as one, and is then read by everybody there.
+/// </summary>
+/// <param name="OnlySeen">Whether it takes sight: whoever can't see the first one it names, $n or $N, doesn't read it</param>
+public sealed record RoomLine(string Text, bool OnlySeen = false)
+{
+    public static implicit operator RoomLine(string text) => new(text);
+}
 
 /// <summary>
 /// The formulas of a skill that has a class of its own, and a note for builders.

@@ -1,3 +1,4 @@
+using EliteMud.Application.Characters;
 using EliteMud.Application.Combat;
 using EliteMud.Application.Commands.Look;
 using EliteMud.Application.Progression;
@@ -122,7 +123,7 @@ public sealed class LinklessTests : IDisposable
             arena._game.LoseLink(arena._thor);
         }
 
-        var attempt = Attack.Start(freja, thor, AttackRules.Standard(arena._world));
+        var attempt = Attack.Start(freja, thor, AttackRules.Standard(arena._world), Sight.Standard);
         var outcome = arena._game.Service<CombatDamage>()
             .Apply(Assert.IsType<AttackAttempt.Allowed>(attempt).Attack, 50);
 

@@ -75,9 +75,9 @@ internal sealed class RecallCommandHandler : ICommandHandler
         }
 
         // Messages to room before leaving
-        _act.BroadcastToRoom(context.Player, $"{player.Name} seeks deep into prayer.");
-        
-        _act.BroadcastToRoom(context.Player, $"The gods reach down and escort {player.Name} to safety!");
+        _act.RoomIsTold(context.Player, "$n seeks deep into prayer.");
+
+        _act.RoomIsTold(context.Player, "The gods reach down and escort $n to safety!");
         
         // Validate recall room exists (safety check)
         if (!_worldState.World.Rooms.ContainsKey(RecallRoomId))
@@ -112,7 +112,7 @@ internal sealed class RecallCommandHandler : ICommandHandler
             cancellationToken);
         
         // Message to new room
-        _act.BroadcastToRoom(context.Player, $"The gods drop {player.Name} in the middle of the room!");
+        _act.RoomIsTold(context.Player, "The gods drop $n in the middle of the room!");
         
         // Warning at max level
         if (player.Level == MaxRecallLevel)

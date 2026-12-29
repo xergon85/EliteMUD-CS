@@ -1,3 +1,4 @@
+using EliteMud.Application.Characters;
 using EliteMud.Application.Combat;
 using EliteMud.Application.World;
 using EliteMud.Game;
@@ -79,7 +80,7 @@ public sealed class AttackTests
         _world.Population.Enter(attacker, Yard);
         var guard = Guard(Yard);
 
-        var attempt = Attack.Start(attacker, guard, AttackRules.Standard(_world));
+        var attempt = Attack.Start(attacker, guard, AttackRules.Standard(_world), Sight.Standard);
 
         var messages = Assert.IsType<AttackAttempt.Allowed>(attempt).Attack.Messages("to me", "to you", "to them");
         Assert.Equal(new[] { "Actor: to me", "Victim: to you", "Others: to them" },
@@ -88,7 +89,8 @@ public sealed class AttackTests
     }
 
     private string WhyNot(ICombatant attacker, ICombatant victim) =>
-        Assert.IsType<AttackAttempt.Refused>(Attack.Start(attacker, victim, AttackRules.Standard(_world))).Why;
+        Assert.IsType<AttackAttempt.Refused>(
+            Attack.Start(attacker, victim, AttackRules.Standard(_world), Sight.Standard)).Why;
 
     private static PlayerState Player(int id, string name, int room) =>
         new(id, name, room, level: 10, "warrior", "human", sex: Sex.Male) { MaxHitPoints = 100, HitPoints = 100 };

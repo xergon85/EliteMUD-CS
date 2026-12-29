@@ -58,14 +58,15 @@ internal sealed class GetCommandHandler : ICommandHandler
                     // Getting from container: "You get $p from the corpse."
                     _act.ToChar(context.Player, "You get $p from the $t.", obj: obj, textArg: result.ContainerName);
 
-                    _act.ToNotChar(context.Player, "$n gets $p from the $t.", obj: obj, textArg: result.ContainerName);
+                    _act.RoomSees(
+                        context.Player, "$n gets $p from the $t.", obj: obj, textArg: result.ContainerName);
                 }
                 else
                 {
                     // Getting from room: "You get $p."
                     _act.ToChar(context.Player, "You get $p.", obj: obj);
 
-                    _act.ToNotChar(context.Player, "$n gets $p.", obj: obj);
+                    _act.RoomSees(context.Player, "$n gets $p.", obj: obj);
                 }
             }
             return CommandOutcome.Continue;
@@ -87,7 +88,7 @@ internal sealed class GetCommandHandler : ICommandHandler
                 _act.ToChar(
                     context.Player, "You get $p from the $t.", obj: result.Object, textArg: result.ContainerName);
 
-                _act.ToNotChar(
+                _act.RoomSees(
                     context.Player, "$n gets $p from the $t.", obj: result.Object, textArg: result.ContainerName);
             }
             else
@@ -95,7 +96,7 @@ internal sealed class GetCommandHandler : ICommandHandler
                 // Getting from room: "You get $p."
                 _act.ToChar(context.Player, "You get $p.", obj: result.Object);
 
-                _act.ToNotChar(context.Player, "$n gets $p.", obj: result.Object);
+                _act.RoomSees(context.Player, "$n gets $p.", obj: result.Object);
             }
         }
 
@@ -187,7 +188,7 @@ internal sealed class GetCommandHandler : ICommandHandler
                         "You get $p from the $t.",
                         obj: item.Definition, textArg: container.Definition.ShortDescription);
 
-                    _act.ToNotChar(
+                    _act.RoomSees(
                         context.Player,
                         "$n gets $p from the $t.",
                         obj: item.Definition, textArg: container.Definition.ShortDescription);

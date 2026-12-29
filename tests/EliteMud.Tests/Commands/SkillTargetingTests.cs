@@ -1,3 +1,4 @@
+using EliteMud.Application.Characters;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Skills;
 using EliteMud.Application.World;
@@ -80,7 +81,8 @@ public sealed class SkillTargetingTests : IDisposable
             new LookCommandHandler(
                 _world, new MockScriptEngine(), RulesContent.Empty, new SessionCharacterOutput(_connections)));
         var metadata = new SkillMetadataRegistry(ContentLoader.LoadSkills(Path.Combine(RealWorld.RepositoryRoot, "content")));
-        var handler = new SkillCommandHandler(executor, _world, sender, new SkillRegistry(metadata, new FormulaEvaluator()));
+        var handler = new SkillCommandHandler(
+            executor, new Visible(_world, Sight.Standard), sender, new SkillRegistry(metadata, new FormulaEvaluator()));
         return handler.HandleAsync(new CommandRequest("skill", argument, null), _actor.Context, CancellationToken.None)
             .AsTask();
     }

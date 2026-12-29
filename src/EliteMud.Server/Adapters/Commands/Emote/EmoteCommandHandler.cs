@@ -32,7 +32,7 @@ internal sealed class EmoteCommandHandler : ICommandHandler
         }
 
         // The rest of the room sees it too
-        _act.BroadcastToRoom(context.Player, result.BroadcastMessage);
+        _act.RoomIsTold(context.Player, result.BroadcastMessage, textArg: result.Text);
 
         return CommandOutcome.Continue;
     }

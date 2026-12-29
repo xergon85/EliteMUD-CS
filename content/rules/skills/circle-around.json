@@ -34,12 +34,12 @@
     {
       "hit": {
         "attacker": "You easily circle around $N.",
-        "room": "$n easily circles around $N."
+        "room": { "onlySeen": "$n easily circles around $N." }
       },
       "miss": {
         "attacker": "You try to circle around $N but fail.",
         "victim": "$n tries to circle around you but fails.",
-        "room": "$n tries to circle around $N but fails."
+        "room": { "onlySeen": "$n tries to circle around $N but fails." }
       }
     }
   ]

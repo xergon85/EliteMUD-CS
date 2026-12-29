@@ -38,7 +38,7 @@ internal sealed class DropCommandHandler : ICommandHandler
             {
                 _act.ToChar(context.Player, "you drop $p.", obj: obj);
 
-                _act.ToNotChar(context.Player, "$n drops $p.", obj: obj);
+                _act.RoomSees(context.Player, "$n drops $p.", obj: obj);
             }
             return CommandOutcome.Continue;
         }
@@ -46,7 +46,7 @@ internal sealed class DropCommandHandler : ICommandHandler
         // Handle single object
         _act.ToChar(context.Player, "you drop $p.", obj: result.Object);
 
-        _act.ToNotChar(context.Player, "$n drops $p.", obj: result.Object);
+        _act.RoomSees(context.Player, "$n drops $p.", obj: result.Object);
 
         return CommandOutcome.Continue;
     }

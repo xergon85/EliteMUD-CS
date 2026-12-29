@@ -1,14 +1,15 @@
+using EliteMud.Application.Characters;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Progression;
 using EliteMud.Application.Session;
-using EliteMud.Application.World;
 using EliteMud.Game;
 using System.Text;
 
 namespace EliteMud.Application.Commands;
 
 /// <summary>
-/// Shows all players currently online, but not the linkless: legacy lists connections (act.informative.c:1440).
+/// Shows all players currently online whom the reader can see, wherever they are, but not the linkless: legacy lists
+/// connections (act.informative.c:1440).
 /// Matches legacy EliteMUD format:
 /// 
 /// #rPlayers
@@ -18,11 +19,13 @@ namespace EliteMud.Application.Commands;
 /// X visible characters displayed.
 /// </summary>
 [Command("who", DuringWait = true)]
-public sealed class WhoCommand(IWorldState worldState, RulesContent rules, ICharacterOutput connections) : ICommand
+public sealed class WhoCommand(Visible visible, RulesContent rules, ICharacterOutput connections) : ICommand
 {
     public void Run(CommandContext context)
     {
-        var players = worldState.Population.Players.Where(player => connections.IsConnected(player)).ToList();
+        var players = visible.InGame(context.Actor).Players
+            .Where(player => connections.IsConnected(player))
+            .ToList();
         var output = new StringBuilder();
 
         // Header - red "Players" with separator

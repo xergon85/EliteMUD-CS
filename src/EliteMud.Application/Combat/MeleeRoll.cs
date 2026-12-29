@@ -37,7 +37,7 @@ public sealed class MeleeRoll
             ? new[]
             {
                 new SkillMessage(SkillMessageTarget.Actor, "You pant for breath..."),
-                new SkillMessage(SkillMessageTarget.Others, "$n pants for breath.")
+                new SkillMessage(SkillMessageTarget.Others, "$n pants for breath.", OnlySeen: true)
             }
             : Array.Empty<SkillMessage>();
     }

@@ -1,3 +1,4 @@
+using EliteMud.Application.Characters;
 using EliteMud.Application.Combat.DamageSteps;
 using EliteMud.Application.Combat;
 using EliteMud.Application.Commands;
@@ -78,7 +79,7 @@ public class KillExperienceIntegrationTests
         };
         player.SetSkill(new SkillId(323), 100);
 
-        var attempt = Attack.Start(player, mob, AttackRules.Standard(world));
+        var attempt = Attack.Start(player, mob, AttackRules.Standard(world), Sight.Standard);
         var result = executor.Use(Assert.IsType<AttackAttempt.Allowed>(attempt).Attack);
 
         Assert.True(result.Success);

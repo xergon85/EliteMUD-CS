@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using EliteMud.Application.Affects;
 using EliteMud.Application.Formulas;
@@ -14,8 +15,80 @@ public sealed record Afflict(Affect Fresh, SaveChoice Save, AfflictTexts Texts);
 /// <summary>Whether the victim has the affect now, and what is read then.</summary>
 public sealed record Afflicted(bool Landed, AfflictTexts Texts);
 
-/// <summary>What is read when the affect lands; null where the content says nothing, and then nothing is.</summary>
-public sealed record AfflictTexts(string? Victim, string? Room);
+/// <summary>What is read when the affect lands; null or none where the content says nothing, and then nothing is.</summary>
+public sealed record AfflictTexts(string? Victim, IReadOnlyList<RoomLine> Room);
+
+/// <summary>
+/// The lines the others in the room read: one, or a list of them. Each is text, or an object with <c>onlySeen</c>, whose text
+/// only those read who see the first one it names. Empty text by itself is no line.
+/// </summary>
+public sealed class RoomLinesField(string name, string purpose) : EffectField<IReadOnlyList<RoomLine>>(name, purpose)
+{
+    private static readonly TextField OnlySeen = new("onlySeen", "line only those who see the first one it names read");
+
+    private static readonly string OneTakes = $"text, or an object with {OnlySeen.Name}";
+
+    public override string Takes => $"{OneTakes}, or a list of these";
+
+    internal override IReadOnlyList<RoomLine> Read(JsonElement value, string at, FieldReader reader)
+    {
+        switch (value.ValueKind)
+        {
+            case JsonValueKind.String when value.GetString()!.Length == 0:
+                return [];
+            case JsonValueKind.Array:
+                if (value.GetArrayLength() == 0)
+                {
+                    reader.Problem(at, "is an empty list; it takes a line of text, or a list of lines");
+                }
+
+                return
+                [
+                    .. value.EnumerateArray()
+                        .Select((line, index) => ReadOne(line, $"{at}[{index}]", OneTakes, reader))
+                        .OfType<RoomLine>()
+                ];
+            default:
+                return ReadOne(value, at, Takes, reader) is { } only ? [only] : [];
+        }
+    }
+
+    /// <summary>One line, or null, with what is wrong told.</summary>
+    private static RoomLine? ReadOne(JsonElement value, string at, string takes, FieldReader reader)
+    {
+        switch (value.ValueKind)
+        {
+            case JsonValueKind.String:
+                var told = value.GetString()!;
+                if (string.IsNullOrWhiteSpace(told))
+                {
+                    reader.Problem(at, "is blank; it takes a line of text");
+                    return null;
+                }
+
+                return new RoomLine(told);
+            case JsonValueKind.Object:
+                var problems = reader.Problems.Count;
+                var fields = reader.Object(
+                    value.EnumerateObject().Select(field => KeyValuePair.Create(field.Name, field.Value)), at, [OnlySeen]);
+                if (reader.Problems.Count > problems)
+                {
+                    return null;
+                }
+
+                var seen = fields.Get(OnlySeen);
+                if (string.IsNullOrWhiteSpace(seen))
+                {
+                    reader.Problem($"{at}.{OnlySeen.Name}", "is blank; it takes a line of text");
+                    return null;
+                }
+
+                return new RoomLine(seen, OnlySeen: true);
+            default:
+                return reader.Malformed<RoomLine?>(at, value, takes);
+        }
+    }
+}
 
 /// <summary>
 /// <c>afflict</c> in the content: an enemy gets an affect that has a file of its own, such as blindness. The file says what
@@ -31,10 +104,11 @@ public sealed class AfflictEffect : EffectKind<HostileUse, Afflict, Afflicted>
 
     private static readonly EffectField<string> Victim = new TextField("victim", "line the victim gets").Or("");
 
-    private static readonly EffectField<string> Room = new TextField("room", "line the others in the room see").Or("");
+    private static readonly EffectField<IReadOnlyList<RoomLine>> Room =
+        new RoomLinesField("room", "line, or lines, the others in the room see").Or("");
 
     private static readonly EffectField<AfflictTexts> Messages = new ObjectField<AfflictTexts>("messages", "lines it says",
-            messages => new AfflictTexts(Text(messages.Get(Victim)), Text(messages.Get(Room))), Victim, Room)
+            messages => new AfflictTexts(Text(messages.Get(Victim)), messages.Get(Room)), Victim, Room)
         .Or(new JsonObject());
 
     private readonly AffectField _affect;
@@ -58,14 +132,20 @@ public sealed class AfflictEffect : EffectKind<HostileUse, Afflict, Afflicted>
 
     protected override IEnumerable<SkillMessage> Tell(Afflicted result, HostileUse use, EffectOwner owner)
     {
-        if (result is { Landed: true, Texts.Victim: { } victim })
+        if (!result.Landed)
+        {
+            yield break;
+        }
+
+        if (result.Texts.Victim is { } victim)
         {
             yield return new SkillMessage(SkillMessageTarget.Victim, victim, use.Attack.Victim);
         }
 
-        if (result is { Landed: true, Texts.Room: { } room })
+        foreach (var room in result.Texts.Room)
         {
-            yield return new SkillMessage(SkillMessageTarget.Others, room, use.Attack.Victim);
+            yield return new SkillMessage(
+                SkillMessageTarget.Others, room.Text, use.Attack.Victim, OnlySeen: room.OnlySeen);
         }
     }
 

@@ -76,25 +76,17 @@ public static class CombatMessageFormatter
     /// Format a combat message based on damage dealt as percentage of victim's max HP.
     /// Legacy: dam_message() in fight.c:658-777
     /// </summary>
-    /// <param name="attackerName">Name of the attacker</param>
-    /// <param name="victimName">Name of the victim</param>
     /// <param name="damage">Damage dealt, at least 1</param>
     /// <param name="victimMaxHp">Victim's maximum HP</param>
     /// <param name="blow">What kind of blow it was, for its word</param>
     /// <param name="perspective">Message perspective (ToChar, ToVict, ToRoom)</param>
-    /// <returns>Formatted combat message</returns>
+    /// <returns>An act() template, where $n is the attacker and $N the victim</returns>
     public static string FormatCombatMessage(
-        string attackerName,
-        string victimName,
         int damage,
         int victimMaxHp,
         DamageType blow,
         MessagePerspective perspective)
     {
-        // Trim names to remove legacy leading/trailing whitespace and newlines
-        attackerName = attackerName.Trim();
-        victimName = victimName.Trim();
-
         // Calculate damage as percentage of victim's max HP
         int percent = damage * 100 / Math.Max(1, victimMaxHp);
 
@@ -121,33 +113,16 @@ public static class CombatMessageFormatter
             _ => throw new ArgumentOutOfRangeException(nameof(perspective))
         };
 
-        // Replace substitution codes (legacy act() function from comm.c)
-        // $n = attacker's name
-        // $N = victim's name
+        // Fill in the gaps, but not $n and $N, which depend on who reads it
         // $e = "they" (attacker)
         // $M = "them" (victim)
         // $s = "their" (attacker)
-        // $w, $W = the blow's word, "slash" and "slashes"; first, so a name can't hold a gap
-        string message = template.Replace("$w", blow.Verb).Replace("$W", blow.VerbPlural);
-
-        if (perspective == MessagePerspective.ToChar)
-        {
-            message = message.Replace("$N", victimName);
-            message = message.Replace("$M", "them");
-        }
-        else if (perspective == MessagePerspective.ToVict)
-        {
-            message = message.Replace("$n", attackerName);
-            message = message.Replace("$s", "their");
-            message = message.Replace("$e", "they");
-        }
-        else // ToRoom
-        {
-            message = message.Replace("$n", attackerName);
-            message = message.Replace("$N", victimName);
-            message = message.Replace("$s", "their");
-        }
-
-        return message;
+        // $w, $W = the blow's word, "slash" and "slashes"
+        return template
+            .Replace("$w", blow.Verb)
+            .Replace("$W", blow.VerbPlural)
+            .Replace("$e", "they")
+            .Replace("$M", "them")
+            .Replace("$s", "their");
     }
 }

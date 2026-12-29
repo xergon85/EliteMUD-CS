@@ -1,11 +1,10 @@
 using EliteMud.Application.Commands.Shared;
-using EliteMud.Game;
 
 namespace EliteMud.Application.Commands.Gossip;
 
 public sealed class GossipHandler
 {
-    public GossipResult Handle(PlayerState player, string? message)
+    public GossipResult Handle(string? message)
     {
         if (string.IsNullOrWhiteSpace(message))
         {
@@ -14,8 +13,7 @@ public sealed class GossipHandler
 
         var trimmedMessage = message.Trim();
         var senderMessage = $"#YYou gossip, '{trimmedMessage}#Y'#N";
-        var broadcastMessage = $"#Y{player.Name} gossips, '{trimmedMessage}#Y'#N";
 
-        return GossipResult.Succeeded(senderMessage, broadcastMessage);
+        return GossipResult.Succeeded(senderMessage, "#Y$n gossips, '$t#Y'#N", trimmedMessage);
     }
 }

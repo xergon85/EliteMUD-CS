@@ -25,7 +25,7 @@ internal sealed class SayCommandHandler : ICommandHandler
         ConnectionContext context,
         CancellationToken cancellationToken)
     {
-        var result = _sayHandler.Handle(context.Player, command.Argument ?? string.Empty);
+        var result = _sayHandler.Handle(command.Argument ?? string.Empty);
         await context.Session.SendLineAsync(result.Message, cancellationToken);
         if (!result.Success || string.IsNullOrWhiteSpace(result.BroadcastMessage))
         {
@@ -40,7 +40,7 @@ internal sealed class SayCommandHandler : ICommandHandler
             Array.Empty<ExitDefinition>());
         
         await context.ExecuteScriptHookAsync(_scriptEngine, ScriptHook.OnSay, dummyRoom, command.Argument, cancellationToken);
-        _act.BroadcastToRoom(context.Player, result.BroadcastMessage);
+        _act.RoomIsTold(context.Player, result.BroadcastMessage, textArg: result.Text);
         return CommandOutcome.Continue;
     }
 }

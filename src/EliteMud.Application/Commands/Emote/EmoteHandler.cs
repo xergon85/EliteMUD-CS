@@ -5,7 +5,7 @@ namespace EliteMud.Application.Commands.Emote;
 
 public sealed class EmoteHandler
 {
-    public EmoteResult Handle(PlayerState player, string? action)
+    public EmoteResult Handle(ICombatant actor, string? action)
     {
         if (string.IsNullOrWhiteSpace(action))
         {
@@ -13,8 +13,6 @@ public sealed class EmoteHandler
         }
 
         var trimmedAction = action.Trim();
-        var message = $"{player.Name} {trimmedAction} #N";
-
-        return EmoteResult.Succeeded(message, message);
+        return EmoteResult.Succeeded($"{actor.Name} {trimmedAction} #N", "$n $t #N", trimmedAction);
     }
 }

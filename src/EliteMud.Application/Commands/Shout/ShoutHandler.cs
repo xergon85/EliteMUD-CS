@@ -25,8 +25,7 @@ public sealed class ShoutHandler
 
         var trimmedMessage = message.Trim();
         var senderMessage = $"#cYou yell, '{trimmedMessage}#c'#N";
-        var broadcastMessage = $"#c{player.Name} yells, '{trimmedMessage}#c'#N";
 
-        return ShoutResult.Succeeded(senderMessage, broadcastMessage);
+        return ShoutResult.Succeeded(senderMessage, "#c$n yells, '$t#c'#N", trimmedMessage);
     }
 }

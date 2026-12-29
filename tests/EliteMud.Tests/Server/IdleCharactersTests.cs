@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using EliteMud.Application.Characters;
 using EliteMud.Application.Combat;
 using EliteMud.Application.Progression;
 using EliteMud.Application.Session;
@@ -447,7 +448,7 @@ public sealed class IdleCharactersTests : IDisposable
 
     private void Hit(ICombatant attacker, ICombatant victim, int damage)
     {
-        var attempt = Attack.Start(attacker, victim, AttackRules.Standard(_world));
+        var attempt = Attack.Start(attacker, victim, AttackRules.Standard(_world), Sight.Standard);
         _game.Service<CombatDamage>().Apply(Assert.IsType<AttackAttempt.Allowed>(attempt).Attack, damage);
     }
 

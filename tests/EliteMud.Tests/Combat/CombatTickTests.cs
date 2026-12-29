@@ -1,4 +1,5 @@
 using EliteMud.Application.Ai;
+using EliteMud.Application.Characters;
 using EliteMud.Application.Combat;
 using EliteMud.Application.Combat.DamageSteps;
 using EliteMud.Application.Commands;
@@ -146,7 +147,7 @@ public sealed class CombatTickTests : IDisposable
             stats,
             departures,
             NullLogger<IgnoreCorpse>.Instance);
-        var attackStarter = new AttackStarter(attackRules);
+        var attackStarter = new AttackStarter(attackRules, Sight.Standard);
         var triggerOrBlow = new TriggerOrBlow(
             calculator,
             new AttackSkills([]),
@@ -158,6 +159,7 @@ public sealed class CombatTickTests : IDisposable
         _round = new CombatRound(
             _world,
             attackRules,
+            Sight.Standard,
             triggerOrBlow,
             new Helpers(_world, attackStarter, triggerOrBlow, NullLogger<Helpers>.Instance),
             calculator,
@@ -173,7 +175,9 @@ public sealed class CombatTickTests : IDisposable
             stats,
             new SkillMessageSender(TestActMessenger.For(_world, connections), connections, look),
             saves,
-            new MobAiService(new MockScriptEngine(), new PathfindingService(), attackStarter, triggerOrBlow),
+            new MobAiService(
+                new MockScriptEngine(), new PathfindingService(), attackStarter, triggerOrBlow,
+                new Visible(_world, Sight.Standard)),
             departures,
             new IdleCharacters(
                 _world, TestActMessenger.For(_world, connections), new SessionCharacterOutput(connections),

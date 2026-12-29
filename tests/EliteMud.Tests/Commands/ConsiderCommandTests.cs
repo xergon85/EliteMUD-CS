@@ -1,3 +1,4 @@
+using EliteMud.Application.Characters;
 using EliteMud.Application.Commands;
 using EliteMud.Application.World;
 using EliteMud.Game;
@@ -345,7 +346,7 @@ public class ConsiderCommandTests
 
         var worldState = new WorldState(worldDef, mobDefs, objDefs, roomMobs, roomObjs, zones);
         var player = CreatePlayer();
-        var command = new ConsiderCommand(worldState);
+        var command = new ConsiderCommand(new Visible(worldState, Sight.Standard));
 
         return (command, player, worldState);
     }

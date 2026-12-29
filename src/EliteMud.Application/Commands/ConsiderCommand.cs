@@ -1,3 +1,4 @@
+using EliteMud.Application.Characters;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.World;
 using EliteMud.Game;
@@ -9,14 +10,14 @@ namespace EliteMud.Application.Commands;
 /// Legacy: do_consider() in act.informative.c:2320-2411
 /// </summary>
 [Command("consider", Aliases = ["con"], DuringWait = true)]
-public sealed class ConsiderCommand(IWorldState worldState) : ICommand
+public sealed class ConsiderCommand(Visible visible) : ICommand
 {
     public void Run(CommandContext context)
     {
         var actor = context.Actor;
         var target = string.IsNullOrWhiteSpace(context.Argument)
             ? null
-            : worldState.Population.MobsIn(actor.RoomId).FirstOrDefault(mob =>
+            : visible.InRoom(actor).Mobs.FirstOrDefault(mob =>
                 mob.Definition.Name.Contains(context.Argument, StringComparison.OrdinalIgnoreCase));
         if (target == null)
         {

@@ -24,7 +24,7 @@
       "save": "saving_physical",
       "messages": {
         "victim": "You can't see!!!.",
-        "room": "$N flails around blindly!"
+        "room": { "onlySeen": "$N flails around blindly!" }
       }
     }
   ],

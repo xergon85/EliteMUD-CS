@@ -677,6 +677,15 @@ These fields go with it, and are errors without it:
   victim to be `wielding`. Both are errors in `onYourself`, `onNobody` and the `message` of what a skill requires, where no
   weapon's name is filled in. The damage is added after the attacker's and the victim's last line, as in `[5]`, unless it is 0.
 
+  A blind reader reads "someone" for `$n` and `$N`. A line for the `room` that tells of something only seen is an object with
+  the field `onlySeen`, and then whoever can't see the first one it names, `$n` or `$N`, doesn't read it at all. One that names
+  neither is about the attacker ([who a blind character can see](intents/71-who-a-blind-character-can-see.md)). Only the `room` takes it: the attacker and
+  the victim read all of theirs. It stands for one line, alone or in a list:
+
+  ```json
+  "room": [ { "onlySeen": "$n easily bashes $N." }, "$n sends $N sprawling with a powerful bash!" ]
+  ```
+
 Bash wears a shield, knocks its victim down for a round, and falls itself on a miss:
 
 ```json
@@ -743,7 +752,7 @@ reads of a miss ([disarm from a file](intents/69-disarm-from-a-file.md)):
     "hit": {
       "attacker": "You send $S weapon flying.",
       "victim": "$n makes a quick manouver, disarming you.",
-      "room": "$n easily disarms $N, sending $P flying."
+      "room": { "onlySeen": "$n easily disarms $N, sending $P flying." }
     },
     "miss": { "attacker": "You try to disarm your opponent but fail." }
   }
@@ -768,7 +777,7 @@ Claw hurts, and gives an affect that has [a file of its own](#affects), unless t
 "onHit": [
   { "kind": "damage", "amount": "return level" },
   { "kind": "afflict", "affect": "blindness", "duration": 1, "save": "saving_physical",
-    "messages": { "victim": "You can't see!!!.", "room": "$N flails around blindly!" } }
+    "messages": { "victim": "You can't see!!!.", "room": { "onlySeen": "$N flails around blindly!" } } }
 ]
 ```
 
@@ -802,7 +811,7 @@ Error  Malformed skill      rules/skills/defences/roll.json, mechanics.activaton
 |---|---|---|
 | `Old skill file` | error | `skills/skills.json` exists. It is not read; move each entry under `rules/skills/`. |
 | `Malformed skill file` | error | The file can't be read, isn't JSON, isn't an object, or discovery found a link or inaccessible entry. That file is left out. |
-| `Malformed skill` | error | Missing or unsupported version, missing/invalid ID or name, unknown or repeated fields, wrong JSON types, null collection items, or invalid text. Also both `mechanics` and `onHit` or neither, an effect that doesn't bind, a missing text, a `command` without a `skill_roll` in `checks`, a `chance` outside `checks`, an unknown kind of check, a mistake in `requires` or `trigger`, `$p` or `$P` without the required weapon, another `targetType` than there are, or a `command` that is taken. Also a `use_skill` with a skill that can't be used, which may be left out for a mistake in its own file. The skill is left out. |
+| `Malformed skill` | error | Missing or unsupported version, missing/invalid ID or name, unknown or repeated fields, wrong JSON types, null collection items, or invalid text. Also both `mechanics` and `onHit` or neither, an effect that doesn't bind, a missing text, a `command` without a `skill_roll` in `checks`, a `chance` outside `checks`, an unknown kind of check, a mistake in `requires` or `trigger`, `$p` or `$P` without the required weapon, an `onlySeen` for the attacker or the victim, without text or with another field beside it, another `targetType` than there are, or a `command` that is taken. Also a `use_skill` with a skill that can't be used, which may be left out for a mistake in its own file. The skill is left out. |
 | `Abilities clash` | error | The file shares an ID, slug or name with another skill or a spell. Stops the server; see Ability identities. |
 | `Skill left out` | warning | The ID is below 1, or the tree is missing or empty. |
 
@@ -840,7 +849,8 @@ one spell gives stays in that spell's file, with `apply_affect`.
   don't change it. No two affects can share one.
 - `slug` - Required. What `afflict` names it by. No two affects can share one.
 - `name` - Required. What `affects` shows, as "Blindness".
-- `blinds` - Optional, `false` without it. Whoever has it is blind: `look` and `examine` show nothing, and `score` says so.
+- `blinds` - Optional, `false` without it. Whoever has it is blind: `look` and `examine` show nothing, `score` says so, and
+  they can't see anyone else ([who a blind character can see](intents/71-who-a-blind-character-can-see.md)).
 - `modifiers` - What it changes, as in `apply_affect` (see [Spells](#spells)). Required unless it blinds.
 - `wearOff` - Optional. What the one it was on reads when it ends.
 
@@ -921,7 +931,7 @@ error at its path.
   | `weapon_damage` | hurts an enemy as a blow with the attacker's weapon does, times a number: strength, damroll, the weapon's dice and effects, and more for a victim who lay down before the fight started. No save, dodge or parry. Only for skills, as `fall` | `times`: a number of `LevelInputs`, at least 0, made whole before the damage is multiplied; a formula may use `random`. |
   | `use_skill` | uses another skill on the same enemy: its checks, and then its hit or its miss, with its own texts. See [A skill made by its file](#a-skill-made-by-its-file). Only for skills, as `fall` | `skill`: the `slug` of an active skill with `onHit`. Not the skill itself, and not one that uses a skill. |
   | `disarm` | knocks what the victim wields, in one hand or both, to the floor of the room they are in, whatever it is (legacy `do_disarm`, act.offensive.c:797). What they hold in the other hand stays, and from empty hands nothing falls. It tells nothing itself, so the skill's `hit` is read. Only for skills, as `fall` | none |
-  | `afflict` | gives an enemy an affect that has [a file of its own](#affects), unless a save helps them; one that is on is renewed to the average of the hours. Only for skills, as `fall` | `affect`: the affect's `slug`. `duration`: a number of `LevelInputs`, at least 0, the game hours it lasts; it may use `random`. `save` (optional, `"none"`): the key of the saving throw that keeps it away. `messages` (optional): `victim` and `room` text, read when it lands. |
+  | `afflict` | gives an enemy an affect that has [a file of its own](#affects), unless a save helps them; one that is on is renewed to the average of the hours. Only for skills, as `fall` | `affect`: the affect's `slug`. `duration`: a number of `LevelInputs`, at least 0, the game hours it lasts; it may use `random`. `save` (optional, `"none"`): the key of the saving throw that keeps it away. `messages` (optional): `victim` and `room` text, read when it lands. `room` takes what it takes in a skill's `messages`: a line of text, or `{ "onlySeen": "..." }` for one that whoever can't see the first one it names doesn't read, or a list of these, each sent by itself. An empty list and a blank line are errors; `""` alone is no line. |
   | `apply_affect` | gives the target bonuses to stats for a time, as one affect of the spell with one timer (legacy `mag_affects`, magic.c:526); a recast while it is on renews its time | `duration`: a number of `LevelInputs`, at least 0, the game hours it lasts; it may use `random`, rolled once per cast. `modifiers`: a list of one or more `{ "stat", "modifier" }`, each a stat effects can change, by its key (as an item's bonuses), and a number of `LevelInputs` without `random`; each stat once per effect. `renewal` (optional, `"average"`): how a recast renews the time left. `messages` (optional): `recipient`, `room` and `wearOff` text. |
 
   **Damage.** Burning hands (5), lightning bolt (30), magic missile (32), mind jab (79) and gravity focus (90) are

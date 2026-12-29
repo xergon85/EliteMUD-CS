@@ -414,7 +414,7 @@ internal static partial class ContentLoader
         var texts = set.Inner(written, set.At(outcome), "the texts of a hit, a miss or a kill");
         var seen = new SeenTexts(
             ReadLines(texts, "attacker", weapons), ReadLines(texts, "victim", weapons, victimMayBeLeftOut),
-            ReadLines(texts, "room", weapons, roomMayBeLeftOut));
+            ReadRoomLines(texts, weapons, roomMayBeLeftOut));
         texts.Unknown();
         return seen;
     }
@@ -489,6 +489,78 @@ internal static partial class ContentLoader
 
             RefuseWeapons(texts, line, place, weapons);
         }
+    }
+
+    /// <summary>As <see cref="ReadLines"/>, where each line can also be an object with onlySeen.</summary>
+    private static IReadOnlyList<RoomLine> ReadRoomLines(JsonFields texts, RequiredWeapons weapons, bool mayBeLeftOut)
+    {
+        const string Room = "room";
+        if (!IsWritten(texts, Room))
+        {
+            return [.. ReadLines(texts, Room, weapons, mayBeLeftOut).Select(line => new RoomLine(line))];
+        }
+
+        var at = texts.At(Room);
+        switch (texts.Value(Room))
+        {
+            case null: // written twice, which is told
+                return [];
+            case { ValueKind: JsonValueKind.Array } list:
+                if (list.GetArrayLength() == 0)
+                {
+                    texts.Error(at, "is an empty list; it takes a line of text, or a list of lines");
+                }
+
+                return
+                [
+                    .. list.EnumerateArray()
+                        .Select((line, index) => ReadRoomLine(texts, line, $"{at}[{index}]", weapons))
+                        .OfType<RoomLine>()
+                ];
+            case { } only:
+                return ReadRoomLine(texts, only, at, weapons) is { } read ? [read] : [];
+        }
+    }
+
+    /// <summary>Text, which everybody there reads, or an object with onlySeen, which only those who see it do.</summary>
+    private static RoomLine? ReadRoomLine(JsonFields texts, JsonElement written, string at, RequiredWeapons weapons)
+    {
+        var (line, place, onlySeen) = (default(string), at, false);
+        switch (written.ValueKind)
+        {
+            case JsonValueKind.String:
+                if (BrokenText(written, at) is { } broken)
+                {
+                    texts.Error(broken, BrokenTextMessage);
+                    return null;
+                }
+
+                line = written.GetString();
+                break;
+            case JsonValueKind.Object:
+                var fields = texts.Inner(written, at, "a line only those who see it read");
+                (line, place, onlySeen) = (Needed(fields, "onlySeen", "is missing or blank; it takes a line of text"),
+                    fields.At("onlySeen"), true);
+                fields.Unknown();
+                if (line is null)
+                {
+                    return null;
+                }
+
+                break;
+            default:
+                texts.Error(at, $"is {ContentProblem.Written(written)}; it takes text, or an object with onlySeen");
+                return null;
+        }
+
+        if (string.IsNullOrWhiteSpace(line))
+        {
+            texts.Error(place, "is blank; it takes a line of text");
+            return null;
+        }
+
+        RefuseWeapons(texts, line, place, weapons);
+        return new RoomLine(line, onlySeen);
     }
 
     /// <summary>Whether the field is there, once or more; null counts as not written.</summary>
