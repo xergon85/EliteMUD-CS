@@ -157,16 +157,19 @@ public sealed class WorldState : IWorldState
         // Remove from player inventory
         player.RemoveFromInventory(obj);
 
-        // Add to room
-        if (!_roomObjects.TryGetValue(player.RoomId, out var roomObjects))
+        PutOnFloor(obj, player.RoomId);
+        return true;
+    }
+
+    private void PutOnFloor(ObjectInstance obj, int roomId)
+    {
+        if (!_roomObjects.TryGetValue(roomId, out var roomObjects))
         {
             roomObjects = new List<ObjectInstance>();
-            _roomObjects[player.RoomId] = roomObjects;
+            _roomObjects[roomId] = roomObjects;
         }
 
         roomObjects.Add(obj);
-
-        return true;
     }
 
     public bool TakeObjectForMob(MobInstance mob, int objectInstanceId, int roomId)
@@ -204,15 +207,7 @@ public sealed class WorldState : IWorldState
         // Remove from mob inventory
         mob.RemoveFromInventory(obj);
 
-        // Add to room
-        if (!_roomObjects.TryGetValue(roomId, out var roomObjects))
-        {
-            roomObjects = new List<ObjectInstance>();
-            _roomObjects[roomId] = roomObjects;
-        }
-
-        roomObjects.Add(obj);
-
+        PutOnFloor(obj, roomId);
         return true;
     }
 
@@ -253,6 +248,17 @@ public sealed class WorldState : IWorldState
         // Add back to inventory
         player.AddToInventory(obj);
 
+        return true;
+    }
+
+    public bool DropEquipment(ICombatant combatant, EquipmentSlot slot)
+    {
+        if (combatant.Unequip(slot) is not { } obj)
+        {
+            return false;
+        }
+
+        PutOnFloor(obj, combatant.RoomId);
         return true;
     }
 
@@ -504,14 +510,7 @@ public sealed class WorldState : IWorldState
             return false;
         }
 
-        if (!_roomObjects.TryGetValue(reset.RoomId.Value, out var list))
-        {
-            list = new List<ObjectInstance>();
-            _roomObjects[reset.RoomId.Value] = list;
-        }
-
-        var objectInstance = new ObjectInstance(_nextObjectInstanceId++, objectDefinition);
-        list.Add(objectInstance);
+        PutOnFloor(new ObjectInstance(_nextObjectInstanceId++, objectDefinition), reset.RoomId.Value);
         return true;
     }
 
@@ -785,12 +784,7 @@ public sealed class WorldState : IWorldState
         }
 
         // Place corpse in room (fight.c:392)
-        if (!_roomObjects.TryGetValue(roomId, out var roomObjects))
-        {
-            roomObjects = new List<ObjectInstance>();
-            _roomObjects[roomId] = roomObjects;
-        }
-        roomObjects.Add(corpse);
+        PutOnFloor(corpse, roomId);
 
         return corpse;
     }
@@ -855,12 +849,7 @@ public sealed class WorldState : IWorldState
         // For now, skip gold transfer for mobs
 
         // Place corpse in room (fight.c:392)
-        if (!_roomObjects.TryGetValue(roomId, out var roomObjects))
-        {
-            roomObjects = new List<ObjectInstance>();
-            _roomObjects[roomId] = roomObjects;
-        }
-        roomObjects.Add(corpse);
+        PutOnFloor(corpse, roomId);
 
         return corpse;
     }

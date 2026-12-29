@@ -397,6 +397,35 @@ public sealed class ContentSkillTests() : MobFight(RoomFlags.PkOk, waysOut: true
         Assert.Equal(hitPoints, orc.HitPoints);
     }
 
+    // ===== What the victim wields (docs/intents/69-disarm-from-a-file.md) =====
+
+    /// <summary>
+    /// Any skill can take a victim who wields something, name both weapons, and read the victim's level. A refusal names
+    /// the victim, and costs nothing.
+    /// </summary>
+    [Fact]
+    public async Task AnySkill_CanTakeAVictimWhoWields_AndNameBothWeapons()
+    {
+        var stomp = StompSkill();
+        Write(stomp, "requires",
+            """[{"wearing": "Wield", "message": "With what?"}, {"victim": "wielding", "message": "$N has $S hands free."}]""");
+        Write(stomp, "messages/0/hit/attacker", "\"You parry $P with $p!\"");
+        Write(stomp, "checks/0/chance", "\"return victimLevel == 10 and level == 10\"");
+        var game = Game(With(stomp));
+        var orc = Orc(Bite);
+        var thor = Knowing(game, Stomp);
+        thor.Context.Player.Equip(Item("Weapon"), EquipmentSlot.Wield);
+
+        await game.Type(thor, "stomp orc");
+        Assert.Equal(["An orc has its hands free."], thor.Lines());
+        Assert.Equal((1000, null), (orc.HitPoints, orc.Fighting));
+
+        var club = Item("Weapon").Definition with { ShortDescription = "a club" };
+        orc.Equip(new ObjectInstance(2, club), EquipmentSlot.BothHands);
+        await game.Type(thor, "stomp orc");
+        Assert.Equal(["You parry a club with a thing! [7]"], thor.Lines());
+    }
+
     /// <summary>The swing of a heavy dagger takes 10 movement, unless a formula fails: then the use costs nothing.</summary>
     [Theory]
     [InlineData("return 1", 90, 3)]
@@ -534,7 +563,13 @@ public sealed class ContentSkillTests() : MobFight(RoomFlags.PkOk, waysOut: true
         "checks[1].chance", "isn't a field")]
     [InlineData("chance", "\"return true\"", "chance", "belongs in checks")]
     [InlineData("requires", """[{"wielding": "stba", "message": "No."}]""", "requires[0].wielding", "did you mean 'stab'?")]
-    [InlineData("requires", """[{"victim": "asleep", "message": "No."}]""", "requires[0].victim", "it takes notFighting")]
+    [InlineData("requires", """[{"victim": "asleep", "message": "No."}]""", "requires[0].victim",
+        "is 'asleep'; it takes notFighting or wielding")]
+    [InlineData("targetType", "\"Everyone\"", "targetType", "is 'Everyone'; a skill with onHit takes SingleEnemy or Opponent")]
+    [InlineData("targetType", null, "targetType", "needs a targetType, SingleEnemy or Opponent")]
+    [InlineData("messages/0/hit/room", "\"$P flies!\"", "messages[0].hit.room", "names what the victim wields, $P")]
+    [InlineData("messages/0/miss/attacker", "[\"One.\", \"Not $P!\"]", "messages[0].miss.attacker[1]",
+        "names what the victim wields, $P")]
     [InlineData("requires", """[{"message": "No."}]""", "requires[0]", "requires nothing")]
     [InlineData("requires", """[{"wearing": "Shield", "victim": "notFighting", "message": "No."}]""",
         "requires[0]", "each has an entry of its own")]
@@ -545,7 +580,8 @@ public sealed class ContentSkillTests() : MobFight(RoomFlags.PkOk, waysOut: true
     [InlineData("missStartsFight", "\"no\"", "missStartsFight", "it takes true or false")]
     [InlineData("messages/0/hit/victim", "\"\"", "messages[0].hit.victim", "is blank")]
     [InlineData("messages/0/hit/attacker", null, "messages[0].hit.attacker", "is missing")]
-    [InlineData("messages/0/miss/victim", null, "messages[0].miss.victim", "is missing")]
+    [InlineData("messages/0/miss/attacker", null, "messages[0].miss.attacker", "is missing")]
+    [InlineData("messages/0/kill/victim", null, "messages[0].kill.victim", "is missing")]
     [InlineData("onHit", """[{"kind": "use_skill"}]""", "onHit[0]", "has no skill")]
     [InlineData("onHit", """[{"kind": "use_skill", "skill": 323}]""", "onHit[0].skill", "it takes text")]
     [InlineData("onHit", """[{"kind": "use_skill", "skill": "sparkle"}]""", "onHit[0].skill", "is 'sparkle', which is no skill")]
@@ -605,7 +641,7 @@ public sealed class ContentSkillTests() : MobFight(RoomFlags.PkOk, waysOut: true
 
         Assert.Contains($"{StompFile}, command (", output.ToString());
         Assert.Contains("rules/skills/kick.json, command (", output.ToString());
-        Assert.Equal(["backstab", "circle around"], rules.SkillRegistry.Commands.Select(skill => skill.Name));
+        Assert.Equal(["backstab", "circle around", "disarm foe"], rules.SkillRegistry.Commands.Select(skill => skill.Name).Order());
         Assert.Equal(
             [
                 ("rules/skills/kick.json", "command", $"is 'kick', which {StompFile} has too"),

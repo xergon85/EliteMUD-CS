@@ -56,6 +56,7 @@ public class ActMessageService
     /// - $o - object name
     /// - $p - object short description
     /// - $a - a/an for object
+    /// - $P - short description of the victim's object
     /// </summary>
     /// <param name="message">Message template with substitution codes</param>
     /// <param name="viewer">The player who will see this message</param>
@@ -63,6 +64,7 @@ public class ActMessageService
     /// <param name="victim">The target character (PlayerState or MobInstance, optional)</param>
     /// <param name="obj">The object involved (optional)</param>
     /// <param name="textArg">Additional text argument (optional)</param>
+    /// <param name="victimObj">An object of the victim's (optional)</param>
     /// <returns>Formatted message ready to send</returns>
     public string FormatMessage(
         string message,
@@ -70,7 +72,8 @@ public class ActMessageService
         object? actor = null,
         object? victim = null,
         ObjectDefinition? obj = null,
-        string? textArg = null)
+        string? textArg = null,
+        ObjectDefinition? victimObj = null)
     {
         if (string.IsNullOrWhiteSpace(message))
             return string.Empty;
@@ -105,6 +108,11 @@ public class ActMessageService
             result = result.Replace("$o", obj.Name ?? string.Empty);
             result = result.Replace("$p", obj.ShortDescription ?? string.Empty);
             result = result.Replace("$a", GetArticle(obj.Name ?? string.Empty));
+        }
+
+        if (victimObj != null)
+        {
+            result = result.Replace("$P", victimObj.ShortDescription ?? string.Empty);
         }
 
         // Text argument substitution

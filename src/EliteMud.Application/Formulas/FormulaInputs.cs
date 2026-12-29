@@ -15,15 +15,16 @@ public sealed record LevelInputs(int Level);
 public sealed record SkillCheckInputs(int SkillPercent);
 
 /// <summary>
-/// For the chance of a skill made by its file, whichever skill it is. Level is the attacker's, VictimAC the victim's armor
-/// class without spells and equipment. VictimAsleep is true for whoever is asleep or worse, such as stunned.
+/// For the chance of a skill made by its file, whichever skill it is. Level is the attacker's and VictimLevel the victim's,
+/// VictimAC the victim's armor class without spells and equipment. VictimAsleep is true for whoever is asleep or worse,
+/// such as stunned.
 /// </summary>
-public sealed record SkillChanceInputs(int SkillPercent, int Level, int VictimAC, bool VictimAsleep)
+public sealed record SkillChanceInputs(int SkillPercent, int Level, int VictimLevel, int VictimAC, bool VictimAsleep)
 {
     /// <summary>The numbers of this skill in this attack.</summary>
     public static SkillChanceInputs For(SkillId skill, Attack attack) => new(
-        attack.Attacker.GetProficiency(skill), attack.Attacker.Level, attack.Victim.ArmorClass,
-        attack.Victim.Position <= Position.Sleeping);
+        attack.Attacker.GetProficiency(skill), attack.Attacker.Level, attack.Victim.Level,
+        attack.Victim.ArmorClass, attack.Victim.Position <= Position.Sleeping);
 
     /// <param name="at">Where the formula is in the skill's file</param>
     public static FormulaSlot Slot(SkillMetadata skill, string at, string formula) =>

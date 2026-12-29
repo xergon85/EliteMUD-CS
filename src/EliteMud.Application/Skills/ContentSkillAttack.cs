@@ -36,12 +36,14 @@ public sealed class ContentSkillAttack(
 
     public string? WhyNotOn(ICombatant victim) => skill.WhyNotOn(victim);
 
+    public bool OnlyOpponent => skill.OnlyOpponent;
+
     public SkillResult Use(Attack attack)
     {
         var attacker = attack.Attacker;
         if ((WhyNot(attacker) ?? WhyNotOn(attack.Victim)) is { } reason)
         {
-            return SkillResult.Failed(reason);
+            return SkillResult.Failed(new SkillMessage(SkillMessageTarget.Actor, reason, attack.Victim));
         }
 
         PreparedUse use;

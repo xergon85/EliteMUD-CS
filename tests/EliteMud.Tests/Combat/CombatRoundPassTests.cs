@@ -14,7 +14,7 @@ namespace EliteMud.Tests.Combat;
 /// </summary>
 public sealed class CombatRoundPassTests() : MobFight(RoomFlags.PkOk, waysOut: true)
 {
-    private const int CostsNothing = 345; // one the game doesn't have yet
+    private const int Taunt = 357; // the game doesn't have it yet
 
     private const string Bashed = "An elite guard sends you sprawling with a powerful bash! [10]";
     private const string GetsUp = "You regain your senses and scramble to your feet.";
@@ -306,13 +306,13 @@ public sealed class CombatRoundPassTests() : MobFight(RoomFlags.PkOk, waysOut: t
     public async Task ASkillThatCostsNothing_TriggersInEveryPass()
     {
         var game = Game(new Free());
-        var guard = Guard(new Trigger(new SkillId(CostsNothing), 100));
+        var guard = Guard(new Trigger(new SkillId(Taunt), 100));
         KnowsEveryAttack(guard);
         var runa = Runa(game, guard, hitPoints: 1000);
 
         await Round(game);
 
-        Assert.Equal(Enumerable.Repeat("An elite guard circles around you.", 5), runa.Lines());
+        Assert.Equal(Enumerable.Repeat("An elite guard taunts you.", 5), runa.Lines());
     }
 
     [Fact]
@@ -627,15 +627,15 @@ public sealed class CombatRoundPassTests() : MobFight(RoomFlags.PkOk, waysOut: t
     /// <summary>A skill that costs no waiting.</summary>
     private sealed class Free : IAttackSkill
     {
-        public SkillId Id { get; } = new(CostsNothing);
+        public SkillId Id { get; } = new(Taunt);
 
         public int WaitRounds => 0;
 
         public string? WhyNot(ICombatant attacker) => null;
 
         public SkillResult Use(Attack attack) => SkillResult.Succeeded(attack.Messages(
-            toAttacker: "You circle around $N.",
-            toVictim: "$n circles around you.",
-            toOthers: "$n circles around $N."));
+            toAttacker: "You taunt $N.",
+            toVictim: "$n taunts you.",
+            toOthers: "$n taunts $N."));
     }
 }

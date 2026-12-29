@@ -112,7 +112,8 @@ internal static class ServerBootstrap
         ServiceProvider? services = null;
         var rules = BuildRules(contentRoot, combat: () => services!.GetRequiredService<CombatDamage>(),
             melee: () => services!.GetRequiredService<MeleeRoll>(),
-            skills: () => services!.GetRequiredService<Application.Skills.AttackSkills>());
+            skills: () => services!.GetRequiredService<Application.Skills.AttackSkills>(),
+            world: () => services!.GetRequiredService<IWorldState>());
         var (skillMetadataRegistry, spellMetadataRegistry, formulaEvaluator, skillRegistry, spellRegistry,
             rulesContent, loadErrors, stats, _, _) = rules;
         ReportSpells(rules, Log);
@@ -454,9 +455,10 @@ internal static class ServerBootstrap
     /// <param name="combat">Where the effects' damage is dealt; without it, as for --validate, none can be</param>
     /// <param name="melee">What a skill's blow is rolled with; without it, as for --validate, none can be</param>
     /// <param name="skills">The skills that a skill can use; without it, as for --validate, none can be</param>
+    /// <param name="world">Where the effects' things fall; without it, as for --validate, nothing can</param>
     internal static LoadedRules BuildRules(
         string contentRoot, Func<CombatDamage>? combat = null, Func<MeleeRoll>? melee = null,
-        Func<Application.Skills.AttackSkills>? skills = null)
+        Func<Application.Skills.AttackSkills>? skills = null, Func<IWorldState>? world = null)
     {
         // The skills and spells first: the classes name what they teach
         var skillFile = ContentLoader.ReadSkills(contentRoot);
@@ -469,7 +471,7 @@ internal static class ServerBootstrap
         var formulaEvaluator = new FormulaEvaluator();
         var effects = GameEffects.Catalog(formulaEvaluator, stats,
             combat ?? (() => throw new InvalidOperationException("Content that is only checked hurts nobody.")),
-            melee: melee, skills: skills);
+            melee: melee, skills: skills, world: world);
 
         return new LoadedRules(
             skillMetadataRegistry,

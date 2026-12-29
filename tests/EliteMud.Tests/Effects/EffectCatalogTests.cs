@@ -98,6 +98,7 @@ public sealed class EffectCatalogTests : IDisposable
                     "fall, puts the attacker or the victim on the ground; wait, makes the victim wait, and lose as many passes of the round; " +
                     "weapon_damage, hurts an enemy as a blow with the attacker's weapon does, times a number; " +
                     "use_skill, uses another skill on the same enemy, with its own rolls, damage and texts; " +
+                    "disarm, knocks what the victim wields to the floor; " +
                     "test-mark, marks the target with a number)")
             ],
             binding.Problems);

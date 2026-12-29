@@ -36,6 +36,7 @@ public sealed record SkillMetadata(
 /// <param name="OnYourself">What whoever types it at themselves is told; null for what the attack rules say</param>
 /// <param name="OnNobody">What whoever types it without anyone to use it on is told; null for a question made of its word</param>
 /// <param name="MissStartsFight">Whether a miss is an attack for 0 damage; otherwise it is only told</param>
+/// <param name="Target">Whom typing it uses it on</param>
 public sealed record SkillUse(
     Position MinimumPosition,
     IReadOnlyList<UseRequirement> Requires,
@@ -46,7 +47,18 @@ public sealed record SkillUse(
     SkillTrigger? Trigger = null,
     string? OnYourself = null,
     string? OnNobody = null,
-    bool MissStartsFight = true);
+    bool MissStartsFight = true,
+    SkillTargetType Target = SkillTargetType.SingleEnemy);
+
+/// <summary>Whom typing a skill uses it on, by the names its file has for them.</summary>
+public enum SkillTargetType
+{
+    /// <summary>Whoever is named, or else the one the user fights.</summary>
+    SingleEnemy,
+
+    /// <summary>The one the user fights, whatever is typed after the word.</summary>
+    Opponent
+}
 
 /// <summary>One of the things that decide whether a skill hits, as its file has it. These are all the kinds there are.</summary>
 public abstract record WrittenCheck
@@ -70,7 +82,7 @@ public abstract record WrittenCheck
 public sealed record SkillTrigger(string Chance, string At);
 
 /// <summary>What must be so before a skill can be used, of its user or of the victim.</summary>
-/// <param name="Message">What the user is told when it isn't</param>
+/// <param name="Message">What the user is told when it isn't; one about the victim is an act() template, where $N is the victim</param>
 public abstract record UseRequirement(string Message)
 {
     /// <summary>Whether what it takes of the user is so; true when it takes nothing of them.</summary>
@@ -99,13 +111,25 @@ public sealed record VictimNotFightingRequirement(string Message) : UseRequireme
     public override bool MetByVictim(ICombatant victim) => victim.Fighting is null;
 }
 
+/// <summary>The victim must wield something, in one hand or both. It needn't be a weapon.</summary>
+public sealed record VictimWieldingRequirement(string Message) : UseRequirement(Message)
+{
+    public override bool MetByVictim(ICombatant victim) => victim.Wielded() is not null;
+}
+
 /// <summary>What is read of one use of a skill, by what came of it.</summary>
 /// <param name="Hit">Without a line for the victim when the file has none: then they notice only what the hit leads to</param>
-/// <param name="Miss">No lines for a skill without checks that has none</param>
+/// <param name="Miss">
+/// Without a line for the victim or the room when the file has none for them; no lines at all for a skill without checks
+/// that has none
+/// </param>
 /// <param name="Kill">The same as the hit when the file has none</param>
 public sealed record SkillTexts(SeenTexts Hit, SeenTexts Miss, SeenTexts Kill);
 
-/// <summary>The lines each of them reads, as act() templates: $n is the attacker, $N the victim, $p the wielded weapon.</summary>
+/// <summary>
+/// The lines each of them reads, as act() templates: $n is the attacker, $N the victim, $p the attacker's wielded weapon
+/// and $P the victim's.
+/// </summary>
 /// <param name="Room">What everyone else there reads</param>
 public sealed record SeenTexts(
     IReadOnlyList<string> Attacker, IReadOnlyList<string> Victim, IReadOnlyList<string> Room);

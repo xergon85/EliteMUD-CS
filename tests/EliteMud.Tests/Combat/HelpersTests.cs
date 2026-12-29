@@ -378,7 +378,7 @@ public sealed class HelpersTests() : MobFight(waysOut: true)
     {
         public ICombatant? First { get; private set; }
 
-        public SkillId Id { get; } = new(345); // one the game doesn't have yet
+        public SkillId Id { get; } = new(357); // taunt, which the game doesn't have yet
 
         public int WaitRounds => 0;
 

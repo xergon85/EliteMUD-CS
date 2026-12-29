@@ -78,6 +78,9 @@ public interface ICombatant
     /// <summary>What the combatant wears, wields and holds, by slot (legacy ch->equipment).</summary>
     IReadOnlyDictionary<EquipmentSlot, ObjectInstance> Equipment { get; }
 
+    /// <summary>Takes the item out of a slot, and it is then nowhere; null when the slot is empty.</summary>
+    ObjectInstance? Unequip(EquipmentSlot slot);
+
     /// <summary>
     /// The class, by its content id, such as "magic-user" (legacy GET_CLASS). A mob's class has the same id as the
     /// player class legacy gives the same number.

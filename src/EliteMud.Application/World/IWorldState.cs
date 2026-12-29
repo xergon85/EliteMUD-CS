@@ -295,6 +295,12 @@ public interface IWorldState
 
     bool UnequipObject(PlayerState player, EquipmentSlot slot);
 
+    /// <summary>
+    /// Moves what someone wears, wields or holds in a slot to the floor of the room they are in, whatever it is. False when
+    /// the slot is empty.
+    /// </summary>
+    bool DropEquipment(ICombatant combatant, EquipmentSlot slot);
+
     ObjectInstance? LoadObjectToPlayer(PlayerState player, int objectDefinitionId);
 
     /// <summary>

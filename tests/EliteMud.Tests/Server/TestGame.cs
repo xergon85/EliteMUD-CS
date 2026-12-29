@@ -157,7 +157,7 @@ internal sealed class TestGame : IDisposable
         ServiceProvider? provider = null;
         var catalog = GameEffects.Catalog(
             formulas, stats, () => provider!.GetRequiredService<CombatDamage>(), renewals, Melee,
-            () => provider!.GetRequiredService<Application.Skills.AttackSkills>());
+            () => provider!.GetRequiredService<Application.Skills.AttackSkills>(), () => world);
         effects(catalog);
         var services = new ServiceCollection()
             .AddFakeLogging()
