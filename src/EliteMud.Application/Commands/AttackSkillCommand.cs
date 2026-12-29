@@ -6,9 +6,10 @@ namespace EliteMud.Application.Commands;
 
 /// <summary>
 /// Use a skill on someone by the word its file gives it (<see cref="AbilityIdentity{TId}.Command"/>): the character by
-/// that name, or else whoever you're fighting (legacy do_kick, act.offensive.c:648). There is one for each such skill, so
-/// it has no name of its own. Their position and movement come before the name, as in legacy for every command (interpreter.c:935), and
-/// what the skill requires of its user before the attack rules (do_backstab, act.offensive.c:205).
+/// that name, or else whoever you're fighting (legacy do_kick, act.offensive.c:648). A skill for an opponent only takes no
+/// name (do_disarm, act.offensive.c:797). There is one for each such skill, so it has no name of its own. Their position
+/// and movement come before the name, as in legacy for every command (interpreter.c:935), and what the skill requires of
+/// its user before the attack rules (do_backstab, act.offensive.c:205).
 /// </summary>
 public sealed class AttackSkillCommand(
     AttackSkills skills, TargetFinder targets, AttackStarter attackStarter, AbilityIdentity<SkillId> identity) : ICommand
@@ -28,7 +29,8 @@ public sealed class AttackSkillCommand(
             return;
         }
 
-        var victim = targets.Find(actor, context.Argument, Scope.Characters) is Target.Character(var named)
+        var victim = !skill.OnlyOpponent
+                     && targets.Find(actor, context.Argument, Scope.Characters) is Target.Character(var named)
             ? named
             : actor.Fighting;
         if (victim == null)

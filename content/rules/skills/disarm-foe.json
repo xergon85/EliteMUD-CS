@@ -2,6 +2,42 @@
   "version": 1,
   "id": 345,
   "slug": "disarm-foe",
+  "status": "active",
   "name": "disarm foe",
-  "status": "planned"
+  "description": "Knock the weapon out of your opponent's hand",
+  "waitStateRounds": 2,
+  "command": "disarm",
+  "onNobody": "You are not fighting anyone.",
+  "targetType": "Opponent",
+  "minimumPosition": "Fighting",
+  "requires": [
+    {
+      "victim": "wielding",
+      "message": "$N isn't wielding anything."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "skill_roll",
+      "chance": "return random(1,101) < skillPercent - victimLevel"
+    }
+  ],
+  "onHit": [
+    {
+      "kind": "disarm"
+    }
+  ],
+  "missStartsFight": false,
+  "messages": [
+    {
+      "hit": {
+        "attacker": "You send $S weapon flying.",
+        "victim": "$n makes a quick manouver, disarming you.",
+        "room": "$n easily disarms $N, sending $P flying."
+      },
+      "miss": {
+        "attacker": "You try to disarm your opponent but fail."
+      }
+    }
+  ]
 }

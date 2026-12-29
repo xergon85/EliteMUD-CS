@@ -36,31 +36,18 @@ public sealed class ActMessenger
     /// </summary>
     public void Send(ICombatant actor, SkillMessage message, int roomId)
     {
-        switch (message.Target)
+        IEnumerable<PlayerState> viewers = message.Target switch
         {
-            case SkillMessageTarget.Actor:
-                ToChar(actor, message.Template, message.Victim, message.Object, message.Text);
-                break;
-
-            // Only a player victim has anyone to read it
-            case SkillMessageTarget.Victim when message.Victim is ICombatant victim:
-                ToVict(actor, message.Template, victim, message.Object, message.Text);
-                break;
-
-            case SkillMessageTarget.Room:
-                ShowEach(_world.Population.PlayersIn(roomId),
-                    message.Template, actor, message.Victim, message.Object, message.Text);
-                break;
-
-            case SkillMessageTarget.Others:
-                ShowEach(AllBut(actor, message.Victim, roomId),
-                    message.Template, actor, message.Victim, message.Object, message.Text);
-                break;
-
-            case SkillMessageTarget.NextDoor:
-                ShowEach(NextDoorTo(roomId).Where(viewer => viewer != message.Victim),
-                    message.Template, actor, message.Victim, message.Object, message.Text);
-                break;
+            SkillMessageTarget.Actor => IfPlayer(actor),
+            SkillMessageTarget.Victim => IfPlayer(message.Victim),
+            SkillMessageTarget.Room => _world.Population.PlayersIn(roomId),
+            SkillMessageTarget.Others => AllBut(actor, message.Victim, roomId),
+            SkillMessageTarget.NextDoor => NextDoorTo(roomId).Where(viewer => viewer != message.Victim),
+            _ => []
+        };
+        foreach (var viewer in viewers)
+        {
+            Show(viewer, message.Template, actor, message.Victim, message.Object, message.Text, message.VictimObject);
         }
     }
 
@@ -122,6 +109,9 @@ public sealed class ActMessenger
         }
     }
 
+    /// <summary>Themselves, or nobody for a mob, which has no one to read it.</summary>
+    private static PlayerState[] IfPlayer(object? who) => who is PlayerState player ? [player] : [];
+
     private IReadOnlyList<PlayerState> ViewersOf(ICombatant actor) => _world.Population.PlayersIn(actor.RoomId);
 
     private IEnumerable<PlayerState> AllBut(ICombatant actor, object? victim, int roomId) =>
@@ -149,8 +139,9 @@ public sealed class ActMessenger
     }
 
     private void Show(
-        PlayerState viewer, string message, ICombatant actor, object? victim, ObjectDefinition? obj, string? textArg) =>
-        _output.Send(viewer, _format.FormatMessage(Choose(message), viewer, actor, victim, obj, textArg));
+        PlayerState viewer, string message, ICombatant actor, object? victim, ObjectDefinition? obj, string? textArg,
+        ObjectDefinition? victimObj = null) =>
+        _output.Send(viewer, _format.FormatMessage(Choose(message), viewer, actor, victim, obj, textArg, victimObj));
 
     /// <summary>
     /// Legacy act()'s random choice (comm.c:1535-1638): "{utters^mumbles^recites}" becomes one of the three, picked for

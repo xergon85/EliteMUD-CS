@@ -41,6 +41,9 @@ public sealed class ContentSkill : ISkillHandler, IFormulaSource
     /// <summary>What whoever types it without anyone to use it on is told, if its file says.</summary>
     public string? OnNobody => _use.OnNobody;
 
+    /// <summary>Whether typing it uses it on the one the user fights, whatever comes after the word.</summary>
+    public bool OnlyOpponent => _use.Target == SkillTargetType.Opponent;
+
     /// <summary>Whether a miss is an attack for 0 damage; otherwise it is only told.</summary>
     public bool MissStartsFight => _use.MissStartsFight;
 
@@ -127,7 +130,9 @@ public sealed class ContentSkill : ISkillHandler, IFormulaSource
     public string? WhyNotReady(ICombatant user) =>
         PositionCheck.WhyNot(user, _use.MinimumPosition) ?? Exhaustion.WhyNot(user);
 
-    /// <summary>Why it can't be used on this victim right now, or null if it can.</summary>
+    /// <summary>
+    /// Why it can't be used on this victim right now, as an act() template where $N is the victim, or null if it can.
+    /// </summary>
     public string? WhyNotOn(ICombatant victim) =>
         _use.Requires.FirstOrDefault(required => !required.MetByVictim(victim))?.Message;
 

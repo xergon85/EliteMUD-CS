@@ -1,8 +1,8 @@
 # Spell and skill implementation status
 
 The [shipped catalog](../intents/35-complete-ability-catalog.md) defines all 199
-named legacy abilities. Nine spells and fifteen skills are playable. The other
-102 spells and 73 skills have planned identities, including Tumble.
+named legacy abilities. Nine spells and sixteen skills are playable. The other
+102 spells and 72 skills have planned identities, including Tumble.
 
 The tables cover the 111 named spells and 88 named skills in the legacy catalogs.
 Legacy IDs and names come from `spellconst.c`, `constants.c` and `spells.h`.
@@ -268,7 +268,7 @@ is decided separately.
 | 342 | Feign Death | Planned | — |
 | 343 | Riding Landbased | Planned | — |
 | 344 | Riding Airborne | Planned | — |
-| 345 | Disarm Foe | Planned | — |
+| 345 | Disarm Foe | Playable | `disarm` command, made by its file, and 26 mobs' trigger: what the opponent wields ends up on the floor. No class learns it yet. |
 | 346 | Fish | Planned | — |
 | 347 | Forgery | Planned | — |
 | 348 | Stonemasonry | Planned | — |

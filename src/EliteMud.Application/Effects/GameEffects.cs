@@ -21,9 +21,12 @@ public static class GameEffects
     /// <param name="skills">
     /// The skills an effect can use, asked for only when one is; without it none can be, but content still binds
     /// </param>
+    /// <param name="world">
+    /// Where things fall, asked for only when one does; without it none can, but content still binds
+    /// </param>
     public static EffectCatalog Catalog(
         FormulaEvaluator formulas, EffectiveStats stats, Func<CombatDamage> combat, RenewalPolicies? renewals = null,
-        Func<MeleeRoll>? melee = null, Func<AttackSkills>? skills = null) =>
+        Func<MeleeRoll>? melee = null, Func<AttackSkills>? skills = null, Func<IWorldState>? world = null) =>
         new EffectCatalog(formulas)
             .Add(new HealEffect(), new HealHandler(stats))
             .Add(new DamageEffect(), new DamageHandler(stats, combat))
@@ -33,5 +36,7 @@ public static class GameEffects
             .Add(new WeaponDamageEffect(melee ?? (() => throw new InvalidOperationException("There is no melee roll here."))),
                 new DamageHandler(stats, combat))
             .Add(new UseSkillEffect(skills ?? (() => throw new InvalidOperationException("There are no skills to use here."))),
-                new UseSkillHandler());
+                new UseSkillHandler())
+            .Add(new DisarmEffect(),
+                new DisarmHandler(world ?? (() => throw new InvalidOperationException("There is no world here."))));
 }

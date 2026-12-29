@@ -188,7 +188,8 @@ internal static partial class ContentLoader
         };
     }
 
-    private static IReadOnlyList<string> ReadTextList(JsonFields owner, string field)
+    /// <param name="check">Given each text that can be read, and its place in the file</param>
+    private static IReadOnlyList<string> ReadTextList(JsonFields owner, string field, Action<string, string> check)
     {
         var result = new List<string>();
         var at = owner.At(field);
@@ -204,7 +205,9 @@ internal static partial class ContentLoader
             {
                 try
                 {
-                    result.Add(value.GetString()!);
+                    var text = value.GetString()!;
+                    result.Add(text);
+                    check(text, path);
                 }
                 catch (InvalidOperationException)
                 {

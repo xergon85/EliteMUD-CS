@@ -135,6 +135,7 @@ public sealed class EffectRuleTests
         Assert.Contains("damage", names);
         Assert.Contains("weapon_damage", names);
         Assert.Contains("use_skill", names);
+        Assert.Contains("disarm", names);
         Assert.Contains("test-curse", names);
 
         var readerFiles = new[] { "ContentLoader.Spells.cs", "ContentLoader.JsonFields.cs", "ContentLoader.SkillUse.cs" };

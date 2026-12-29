@@ -145,8 +145,8 @@ never keep one for a later tick.
 
 ### An attack skill is a file
 
-Kick, bash, backstab and circle have no classes ([kick and bash from files](intents/60-kick-and-bash-from-files.md)). `SkillRegistry` binds a
-file with `onHit` to its effects once, as a `ContentSkill`, and one runner, `ContentSkillAttack`, uses it for whoever
+Kick, bash, backstab, circle and [disarm](intents/69-disarm-from-a-file.md) have no classes
+([kick and bash from files](intents/60-kick-and-bash-from-files.md)). `SkillRegistry` binds a file with `onHit` to its effects once, as a `ContentSkill`, and one runner, `ContentSkillAttack`, uses it for whoever
 types or triggers it. The runner, the reader and the shared command know no skill and no kind of effect, and
 `EffectRuleTests` guards that. The runner works everything out before anything happens.
 

@@ -30,8 +30,17 @@ public interface IAttackSkill
     /// <summary>The part of <see cref="WhyNot"/> that is their position and their movement; null when those will do.</summary>
     string? WhyNotReady(ICombatant attacker) => null;
 
-    /// <summary>Why it can't be used on this victim right now, or null if it can. Nothing happens by asking.</summary>
+    /// <summary>
+    /// Why it can't be used on this victim right now, or null if it can. It is an act() template, where $N is the victim.
+    /// Nothing happens by asking.
+    /// </summary>
     string? WhyNotOn(ICombatant victim) => null;
+
+    /// <summary>
+    /// Whether typing it uses it on the one the user fights, whatever comes after the word; otherwise it can be used on
+    /// whoever is named.
+    /// </summary>
+    bool OnlyOpponent => false;
 
     /// <summary>What whoever types it at themselves is told; null for what the attack rules say.</summary>
     string? OnYourself => null;

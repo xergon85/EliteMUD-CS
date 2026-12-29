@@ -1139,6 +1139,57 @@ public class CharacterMapperPersistenceTests : IDisposable
         Assert.Contains("wheat", loadedContentNames);
     }
 
+    /// <summary>
+    /// Saved with a sword in hand, disarmed, and saved again as when he quits: he comes back without it, and there is one
+    /// sword, on the floor.
+    /// </summary>
+    [Fact]
+    public async Task ADisarmedPlayerWhoQuits_ComesBackWithoutTheSword_AndThereIsOne()
+    {
+        var disarm = new SkillId(345);
+        var account = CreateAccount("testuser");
+        _dbContext.Accounts.Add(account);
+        _dbContext.SaveChanges();
+        var character = CreateCharacter("Thor", account.AccountId);
+        character.Level = 10;
+        _dbContext.Characters.Add(character);
+        _dbContext.SaveChanges();
+        var thor = CharacterMapper.ToPlayerState(character, _worldState, TestAffects.Definitions, NullLogger.Instance);
+        var sword = _worldState.CreateObjectInstance(3)!;
+        thor.Equip(sword, EquipmentSlot.Wield);
+        Save(thor);
+        Assert.Single(_dbContext.CharacterEquipment.ToList());
+
+        var room = new RoomDefinition(1, "Test Room", "A test room.", new List<ExitDefinition>(), RoomFlags.PkOk);
+        var world = new WorldState(
+            new WorldDefinition(new Dictionary<int, RoomDefinition> { [1] = room }),
+            new Dictionary<int, MobDefinition>(), new Dictionary<int, ObjectDefinition>(),
+            new Dictionary<int, List<MobInstance>> { [1] = [] }, new Dictionary<int, List<ObjectInstance>> { [1] = [] },
+            new List<ZoneDefinition>());
+        using var game = new TestGame(world, new ScriptedDice());
+        using var his = game.Connect(thor);
+        using var hers = game.Connect(new PlayerState(thor.Id + 1, "Runa", 1, level: 10, "warrior", "human"));
+        var runa = hers.Context.Player;
+        runa.SetSkill(disarm, 100);
+        (runa.Fighting, runa.Position) = (thor, Position.Fighting);
+        (thor.Fighting, thor.Position) = (runa, Position.Fighting);
+        await game.Type(hers, "disarm");
+        game.Leave(his);
+        Save(thor);
+
+        Assert.Empty(_dbContext.CharacterEquipment.ToList());
+        var loaded = CharacterMapper.ToPlayerState(character, _worldState, TestAffects.Definitions, NullLogger.Instance);
+        Assert.Empty(loaded.Equipment);
+        Assert.Empty(loaded.Inventory);
+        Assert.Same(sword, Assert.Single(world.GetObjectsInRoom(1)));
+
+        void Save(PlayerState player)
+        {
+            CharacterMapper.UpdateCharacterFromPlayerState(character, player);
+            _dbContext.SaveChanges();
+        }
+    }
+
     // Helper methods
 
     /// <summary>The only character in the database, with the rows of what they know.</summary>

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using EliteMud.Application.Formulas;
 using EliteMud.Application.Skills;
+using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Scripting;
 using Microsoft.Extensions.Logging;
@@ -15,14 +16,30 @@ namespace EliteMud.Application.Combat;
 /// </summary>
 public sealed class TriggerOrBlow(
     CombatCalculator combatCalculator, AttackSkills skills, MeleeHit meleeHit, FormulaEvaluator formulas,
-    ILogger<TriggerOrBlow> log)
+    CombatDamage combat, IWorldState world, ILogger<TriggerOrBlow> log)
 {
+    private readonly StillHere _stillHere = new(world);
+
     /// <param name="offHand">The dual-wield attack, which swings the held weapon</param>
     /// <returns>A failure only when the attacker is too winded to do anything at all</returns>
     public SkillResult Take(Attack attack, bool offHand = false) =>
         meleeHit.Winded(attack.Attacker)
-        ?? Triggered(attack)?.Use(attack)
-        ?? meleeHit.Strike(attack, offHand);
+        ?? (Triggered(attack) is { } skill ? Use(skill, attack) : meleeHit.Strike(attack, offHand));
+
+    /// <summary>
+    /// The fight has started after it, also when the skill's miss starts none (legacy hit(), fight.c:1340), unless one of
+    /// them died or left.
+    /// </summary>
+    private SkillResult Use(IAttackSkill skill, Attack attack)
+    {
+        var result = skill.Use(attack);
+        if (attack.Attacker.Fighting is null && _stillHere.WhyNot(attack.Attacker, attack.Victim) is null)
+        {
+            combat.StartFight(attack);
+        }
+
+        return result;
+    }
 
     private IAttackSkill? Triggered(Attack attack)
     {
@@ -51,12 +68,13 @@ public sealed class TriggerOrBlow(
 
     /// <summary>
     /// The skill, or null when it can't trigger right now: nobody is told why. Whether they know it is asked here, since
-    /// a skill may let anyone try, as bash does.
+    /// a skill may let anyone try, as bash does. One for an opponent can't be the attack that starts the fight.
     /// </summary>
     private IAttackSkill? Usable(Attack attack, SkillId id) =>
         skills.ForAttack(id) is { } skill
         && attack.Attacker.GetProficiency(id) > 0
         && (skill.WaitRounds <= 0 || attack.Attacker.CanAct())
+        && (!skill.OnlyOpponent || attack.Attacker.Fighting == attack.Victim)
         && skill.WhyNot(attack.Attacker) is null
         && skill.WhyNotOn(attack.Victim) is null
             ? skill
