@@ -100,6 +100,7 @@ action. A caller should get the reason for refusal without repeating the rule.
 | Another spell using an existing effect | A file under `content/rules/spells/` with a fresh positive ID and slug | C# spell classes, registration and casting |
 | Another effect kind, helpful or hostile | Its fields, whether it takes an attack, typed behaviour and handler, registered together | `CastCommand`, `ISpellHandler`, `EffectSpell` and `SpellCasting` |
 | Another saving throw a spell can name | A stat that is an `ISavingThrow`, with any key but `none` | The damage effect, its `save` field and the spell code |
+| Another [affect](intents/70-claw-blinds.md) that skills can give | A file under `content/rules/affects/` with a fresh positive ID and slug | `afflict`, the loaders, the save and the tick |
 | Another stat | A stat definition with its inputs and tests | The resolver, generated registration logic and legacy location codes |
 | Another [damage type](intents/51-damage-type.md) | One entry in `DamageType`: its name, its words, [what is read when it kills and when it misses](intents/63-deaths-and-misses-read-as-legacy.md), and what it can do. Without its texts it doesn't compile | The fight's messages, the loaders, the validation and the tests |
 | Another text with "he", "him" or "his" | `who.Sex.Subject`, `Object` or `Possessive`, or `$e`, `$m` and `$s` in an `act()` text ([sex](intents/64-sex-is-a-type.md)) | `Sex`, which has the words, and no question of who is a mob |
@@ -142,6 +143,16 @@ Effects know nothing of spells, so skills use the same ones, and an item can. `E
 guards that through every signature an effect has, finds any third use in the game's
 assemblies, and shows that the ways around an attack don't compile. An `Attack` is for now: prepare and apply in the same action, and
 never keep one for a later tick.
+
+### An affect that several things give has a file
+
+What an affect is and who gives it are apart ([claw blinds](intents/70-claw-blinds.md)). `rules/affects/blindness.json` says
+what blindness changes, and claw's `afflict` says for how long, what resists it and what is read. The affect's source is its
+own number, `affect 1`, so whoever gives it, nobody has it twice, a save restores it without knowing who gave it, and a cure
+has one thing to take away. An affect that only one spell gives, such as bless, stays in the spell's file.
+
+`AffectCatalog` binds the files before the effects are bound, so that `afflict` can look up the one it names. `Blindness.Is`
+answers whether someone is blind, for any body, and nobody else reads the flag.
 
 ### An attack skill is a file
 

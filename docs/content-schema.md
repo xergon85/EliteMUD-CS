@@ -18,6 +18,8 @@ content/
   scripts/
     scripts.json
   rules/
+    affects/
+      **/<name>.json   one file per affect that skills can give, in any folder
     skills/
       **/<name>.json   one file per skill, in any folder
     spells/
@@ -246,7 +248,7 @@ world.
   mob without a class is `normal`. So is one whose class isn't there, with a warning (`Unknown mob class`).
 - Mobs dodge if they know `dodge`, and parry if they know `parry` and wear a shield. A mob with `kick`, `bash`,
   `circle-around` or `disarm-foe` among its `triggers` uses it if it knows it. One that circles stabs only as well as it knows `backstab`.
-  `unfair-fight`, `tail-lash` and `pounce` happen by themselves for a mob that knows them,
+  `unfair-fight`, `tail-lash`, `claw` and `pounce` happen by themselves for a mob that knows them,
   with nothing in `triggers`. `second-attack`, `third-attack` and `fourth-attack` give it more attacks in a round,
   by chance, and so does `dual-wield` with a weapon in the off hand, as for players. The other skills do nothing
   yet. They can be written all the same, and work the day the game has them.
@@ -580,7 +582,7 @@ changing that ID or the definition's meaning.
 
 (The real file has a second set of `messages`.) A skill is either made by its file, with `onHit`, or has a class in the
 game, with `mechanics`. Backstab (315), kick (323), bash (324), disarm foe (345), unfair fight (363), circle around
-(372), tail lash (377) and pounce (385) are made by their files.
+(372), tail lash (377), claw (384) and pounce (385) are made by their files.
 
 ### Fields
 
@@ -658,7 +660,8 @@ These fields go with it, and are errors without it:
 - `onHit` - Required list of one or more effects, done in order. A hit always starts the fight first, whatever the effects
   are. An effect on a victim who has died or left by then isn't applied; one on the attacker is. They are
   described with the spells' (see [Spells](#spells)): `damage`, which spells use too, and `fall`, `wait`,
-  `weapon_damage`, `use_skill` and `disarm`, which only skills can have.
+  `weapon_damage`, `use_skill`, `disarm` and `afflict`, which only skills can have. The `hit` text is read unless an effect
+  tells the hit itself, as damage does. What `afflict` says only adds to it, so the `hit` is read before that.
 - `missStartsFight` - Optional, `true` or `false`, and `true` without it. With `false` a miss is its text, its `onMiss` if it
   has one, and the wait: no attack, so no fight starts and nobody flees.
 - `onMiss` - Optional list of effects. A miss is an attack for 0 damage first, which starts the fight, unless
@@ -758,6 +761,17 @@ Tail lash can't be typed. It happens by itself, always hits when it does, and st
 ]
 ```
 
+Claw hurts, and gives an affect that has [a file of its own](#affects), unless the victim's save helps them
+([claw blinds](intents/70-claw-blinds.md)):
+
+```json
+"onHit": [
+  { "kind": "damage", "amount": "return level" },
+  { "kind": "afflict", "affect": "blindness", "duration": 1, "save": "saving_physical",
+    "messages": { "victim": "You can't see!!!.", "room": "$N flails around blindly!" } }
+]
+```
+
 Every formula is worked out before anything happens, those of a skill that is used too. If one fails, nobody is hurt, falls, waits or loses movement, and the error is logged
 with the skill and who used it.
 
@@ -797,6 +811,46 @@ disable unrelated actions, or erase saved practice. Commands for unavailable ski
 combat; a missing defence or extra swing is skipped. Broken formulas on loaded skills remain fatal startup rules and are
 also reported by `--validate` at the file and field. So is a class that teaches a skill whose slug no file has (see
 [What a class teaches](#what-a-class-teaches-training)): take the rows away with the file.
+
+## Affects
+**Files:** `content/rules/affects/`, one affect per JSON file, such as `blindness.json`
+([claw blinds](intents/70-claw-blinds.md)).
+
+An affect that several things can give, or that something can take away, has a file of its own. The file says what it is.
+Whoever gives it, with the effect `afflict`, says for how long, what resists it and what is read then. An affect that only
+one spell gives stays in that spell's file, with `apply_affect`.
+
+```json
+{
+  "version": 1,
+  "id": 1,
+  "slug": "blindness",
+  "name": "blindness",
+  "blinds": true,
+  "modifiers": [
+    { "stat": "hitroll", "modifier": -4 },
+    { "stat": "armor_class", "modifier": 40 }
+  ],
+  "wearOff": "You feel a cloak of blindness disolve."
+}
+```
+
+- `version` - Required integer `1`.
+- `id` - Required, 1 or more. Affects have numbers of their own, beside the skills' and the spells'. A save keeps it, so
+  don't change it. No two affects can share one.
+- `slug` - Required. What `afflict` names it by. No two affects can share one.
+- `name` - Required. What `affects` shows, as "Blindness".
+- `blinds` - Optional, `false` without it. Whoever has it is blind: `look` and `examine` show nothing, and `score` says so.
+- `modifiers` - What it changes, as in `apply_affect` (see [Spells](#spells)). Required unless it blinds.
+- `wearOff` - Optional. What the one it was on reads when it ends.
+
+Nobody has the same affect twice. Given again, it lasts the average of the hours left and the new ones, and its numbers
+aren't doubled. Two different affects count together. A save keeps the affect's number, hours left and level, and the rest
+comes from the file at login. If the file is gone by then, the affect is dropped, and the log says so.
+
+A mistake is a `Malformed affect`, an error at its place in the file, at startup and in `--validate`. The affect is left out,
+and so is every skill that gives it. An id or a slug that two files share leaves both out. The game starts all the same, but
+a broken formula stops it, as elsewhere. No folder, or an empty one, is no mistake.
 
 ## Spells
 **Files:** `content/rules/spells/`, one spell per file, such as `cure-light.json`
@@ -867,6 +921,7 @@ error at its path.
   | `weapon_damage` | hurts an enemy as a blow with the attacker's weapon does, times a number: strength, damroll, the weapon's dice and effects, and more for a victim who lay down before the fight started. No save, dodge or parry. Only for skills, as `fall` | `times`: a number of `LevelInputs`, at least 0, made whole before the damage is multiplied; a formula may use `random`. |
   | `use_skill` | uses another skill on the same enemy: its checks, and then its hit or its miss, with its own texts. See [A skill made by its file](#a-skill-made-by-its-file). Only for skills, as `fall` | `skill`: the `slug` of an active skill with `onHit`. Not the skill itself, and not one that uses a skill. |
   | `disarm` | knocks what the victim wields, in one hand or both, to the floor of the room they are in, whatever it is (legacy `do_disarm`, act.offensive.c:797). What they hold in the other hand stays, and from empty hands nothing falls. It tells nothing itself, so the skill's `hit` is read. Only for skills, as `fall` | none |
+  | `afflict` | gives an enemy an affect that has [a file of its own](#affects), unless a save helps them; one that is on is renewed to the average of the hours. Only for skills, as `fall` | `affect`: the affect's `slug`. `duration`: a number of `LevelInputs`, at least 0, the game hours it lasts; it may use `random`. `save` (optional, `"none"`): the key of the saving throw that keeps it away. `messages` (optional): `victim` and `room` text, read when it lands. |
   | `apply_affect` | gives the target bonuses to stats for a time, as one affect of the spell with one timer (legacy `mag_affects`, magic.c:526); a recast while it is on renews its time | `duration`: a number of `LevelInputs`, at least 0, the game hours it lasts; it may use `random`, rolled once per cast. `modifiers`: a list of one or more `{ "stat", "modifier" }`, each a stat effects can change, by its key (as an item's bonuses), and a number of `LevelInputs` without `random`; each stat once per effect. `renewal` (optional, `"average"`): how a recast renews the time left. `messages` (optional): `recipient`, `room` and `wearOff` text. |
 
   **Damage.** Burning hands (5), lightning bolt (30), magic missile (32), mind jab (79) and gravity focus (90) are

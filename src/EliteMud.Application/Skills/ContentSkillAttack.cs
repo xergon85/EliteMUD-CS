@@ -104,12 +104,13 @@ public sealed class ContentSkillAttack(
     private List<SkillMessage> Hit(Attack attack, ContentSkill.Told told, List<PreparedEffect> effects)
     {
         combat.StartFight(attack);
-        var messages = Apply(attack, effects);
+        var outcomes = Apply(attack, effects);
+        var messages = outcomes.SelectMany(outcome => outcome.Messages).ToList();
 
-        // An effect that says anything has told the hit, such as one that hurts, with how much it was
-        if (messages.Count == 0)
+        // An effect that says more than what it adds has told the hit, such as one that hurts, with how much it was
+        if (!outcomes.Any(outcome => outcome is { OnlyAdds: false, Messages.Count: > 0 }))
         {
-            messages.AddRange(attack.Messages(told.Texts.Hit));
+            messages.InsertRange(0, attack.Messages(told.Texts.Hit));
         }
 
         return messages;
@@ -127,22 +128,22 @@ public sealed class ContentSkillAttack(
             messages.AddRange(combat.Apply(attack, 0).Messages);
         }
 
-        messages.AddRange(Apply(attack, effects));
+        messages.AddRange(Apply(attack, effects).SelectMany(outcome => outcome.Messages));
         return messages;
     }
 
-    /// <summary>The effects in order, but for those on a victim who has died or left by then.</summary>
-    private List<SkillMessage> Apply(Attack attack, List<PreparedEffect> effects)
+    /// <summary>What the effects did, in order, but for those on a victim who has died or left by then.</summary>
+    private List<IEffectOutcome> Apply(Attack attack, List<PreparedEffect> effects)
     {
-        var messages = new List<SkillMessage>();
+        var outcomes = new List<IEffectOutcome>();
         foreach (var effect in effects)
         {
             if (!effect.OnTarget || _stillHere.WhyNot(attack.Attacker, attack.Victim) is null)
             {
-                messages.AddRange(effect.Apply().Messages);
+                outcomes.Add(effect.Apply());
             }
         }
 
-        return messages;
+        return outcomes;
     }
 }

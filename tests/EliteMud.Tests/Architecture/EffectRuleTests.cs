@@ -121,7 +121,9 @@ public sealed class EffectRuleTests
                     ? new WeaponDamageEffect(() => throw new InvalidOperationException("Nothing is rolled here."))
                     : type == typeof(UseSkillEffect)
                         ? new UseSkillEffect(() => throw new InvalidOperationException("Nothing is used here."))
-                        : Activator.CreateInstance(type)))
+                        : type == typeof(AfflictEffect)
+                            ? new AfflictEffect(AffectCatalog.Empty)
+                            : Activator.CreateInstance(type)))
             .ToList();
         var names = kinds
             .SelectMany(kind => FieldNames((IReadOnlyList<EffectField>)Read(kind, nameof(HealEffect.Fields))))
@@ -136,6 +138,7 @@ public sealed class EffectRuleTests
         Assert.Contains("weapon_damage", names);
         Assert.Contains("use_skill", names);
         Assert.Contains("disarm", names);
+        Assert.Contains("afflict", names);
         Assert.Contains("test-curse", names);
 
         var readerFiles = new[] { "ContentLoader.Spells.cs", "ContentLoader.JsonFields.cs", "ContentLoader.SkillUse.cs" };
@@ -156,8 +159,13 @@ public sealed class EffectRuleTests
 
         foreach (var node in machinery)
         {
+            // What a skill requires has a field "victim" of its own, as the lines of afflict have
+            var ofItsOwn = node is MethodDeclarationSyntax { Identifier.ValueText: "ReadRequires" or "ReadRequirement" }
+                ? "victim"
+                : null;
             Assert.DoesNotContain(node.DescendantNodes().OfType<LiteralExpressionSyntax>(), literal =>
-                literal.IsKind(SyntaxKind.StringLiteralExpression) && names.Contains(literal.Token.ValueText));
+                literal.IsKind(SyntaxKind.StringLiteralExpression) && literal.Token.ValueText != ofItsOwn
+                                                                  && names.Contains(literal.Token.ValueText));
         }
     }
 

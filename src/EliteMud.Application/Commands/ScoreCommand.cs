@@ -113,7 +113,11 @@ public sealed class ScoreCommand(RulesContent rules, EffectiveStats stats) : ICo
         // TODO: Use actual Position field when implemented
         // For now, default to standing
         output.AppendLine("#BYou are standing.#N");
-        
+        if (Blindness.Is(player))
+        {
+            output.AppendLine("You have been blinded!");
+        }
+
         // TODO: Conditions (hunger/thirst/drunk) - requires Conditions system
         // if (player.Drunk > 10)
         //   output.AppendLine("#RYou are intoxicated.#N");

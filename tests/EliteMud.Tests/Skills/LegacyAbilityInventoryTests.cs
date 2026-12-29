@@ -71,7 +71,7 @@ public sealed class LegacyAbilityInventoryTests
         Assert.True(catalog.TryResolve("track", out var track));
         Assert.Equal(333, track.Value);
 
-        int[] playableSkills = [304, 315, 317, 318, 323, 324, 325, 326, 327, 328, 333, 345, 363, 372, 377, 385];
+        int[] playableSkills = [304, 315, 317, 318, 323, 324, 325, 326, 327, 328, 333, 345, 363, 372, 377, 384, 385];
         Assert.Equal(playableSkills, catalog.Entries.Where(entry => rules.SkillRegistry.IsAvailable(entry.Id))
             .Select(entry => entry.Id.Value).Order());
         foreach (var skill in catalog.Entries.Where(entry => !playableSkills.Contains(entry.Id.Value)))
@@ -81,9 +81,9 @@ public sealed class LegacyAbilityInventoryTests
             Assert.False(rules.SkillRegistry.TryGetPassiveSkill(skill.Id, out _));
         }
 
-        Assert.Equal(72,catalog.Entries.Count(entry => entry.Status == AbilityStatus.Planned));
+        Assert.Equal(71,catalog.Entries.Count(entry => entry.Status == AbilityStatus.Planned));
         Assert.Equal(102, rules.Spells.Catalog.Entries.Count(entry => entry.Status == AbilityStatus.Planned));
-        Assert.Equal(16,catalog.Entries.Count(entry => entry.Status == AbilityStatus.Active));
+        Assert.Equal(17,catalog.Entries.Count(entry => entry.Status == AbilityStatus.Active));
         Assert.Equal(9, rules.Spells.Catalog.Entries.Count(entry => entry.Status == AbilityStatus.Active));
         Assert.Equal(new[] { 1, 3, 5, 15, 16, 30, 32, 79, 90 },
             rules.SpellRegistry.GetAllSpells().Select(spell => spell.Id.Value).Order());

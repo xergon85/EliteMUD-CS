@@ -7,6 +7,61 @@ namespace EliteMud.Server;
 /// <summary>JSON document helpers shared by content readers; policy remains in each reader.</summary>
 internal static partial class ContentLoader
 {
+    private static readonly byte[] ByteOrderMark = [0xEF, 0xBB, 0xBF];
+
+    /// <summary>A file that holds one JSON object, or what is wrong with it.</summary>
+    /// <param name="what">What the object is, such as "one skill"</param>
+    private static (JsonDocument? Document, string? Problem) ReadObject(ContentFile file, string what)
+    {
+        JsonDocument document;
+        try
+        {
+            var bytes = File.ReadAllBytes(file.FullPath);
+            document = JsonDocument.Parse(bytes.AsMemory(bytes.AsSpan().StartsWith(ByteOrderMark) ? ByteOrderMark.Length : 0));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return (null, $"can't be read: {error.Message}");
+        }
+        catch (JsonException error)
+        {
+            return (null, $"isn't JSON at line {error.LineNumber + 1}, column {error.BytePositionInLine + 1}: " +
+                          error.Message.Split(" LineNumber:")[0]);
+        }
+
+        if (document.RootElement.ValueKind == JsonValueKind.Object)
+        {
+            return (document, null);
+        }
+
+        using (document)
+        {
+            return (null, $"is {ContentProblem.Written(document.RootElement)}; it takes an object, {what}");
+        }
+    }
+
+    /// <summary>Whether the file is version 1; if not, it is told.</summary>
+    /// <param name="what">What the file is, such as "a skill file"</param>
+    private static bool IsVersion1(JsonFields fields, string what)
+    {
+        if (!fields.Has("version"))
+        {
+            fields.Error("", $"has no version; {what} is version 1");
+            return false;
+        }
+
+        switch (fields.Value("version"))
+        {
+            case { ValueKind: JsonValueKind.Number } version when version.TryGetInt32(out var number) && number == 1:
+                return true;
+            case { } version:
+                fields.Error(fields.At("version"), $"is {ContentProblem.Written(version)}; {what} is version 1");
+                return false;
+            default:
+                return false;
+        }
+    }
+
     private static string? ReadableName(JsonProperty field)
     {
         try

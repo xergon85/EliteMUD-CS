@@ -99,6 +99,7 @@ public sealed class EffectCatalogTests : IDisposable
                     "weapon_damage, hurts an enemy as a blow with the attacker's weapon does, times a number; " +
                     "use_skill, uses another skill on the same enemy, with its own rolls, damage and texts; " +
                     "disarm, knocks what the victim wields to the floor; " +
+                    "afflict, gives an enemy who doesn't resist it an affect that has a file of its own; " +
                     "test-mark, marks the target with a number)")
             ],
             binding.Problems);

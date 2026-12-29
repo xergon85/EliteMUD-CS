@@ -28,29 +28,23 @@ public interface IAffectDefinition
     string? WearOffMessage { get; }
 
     /// <summary>How long a fresh one lasts, given at that level.</summary>
+    /// <exception cref="InvalidOperationException">If whoever gives it decides that (<see cref="Lasting"/>)</exception>
     int Duration(int level);
 
     /// <summary>What it adds to stats, each by its own rule.</summary>
     IReadOnlyList<AffectBonus> Bonuses { get; }
 
     /// <summary>A fresh affect, given at that level by that origin.</summary>
-    Affect Give(int level, AffectOrigin origin) => new()
-    {
-        Source = Source,
-        Name = Name,
-        Modifiers = Bonuses.Select(bonus => bonus.At(level)).ToList(),
-        DurationHours = Duration(level),
-        InvocationLevel = level,
-        Origin = origin,
-        Flag = Flag,
-        WearOffMessage = WearOffMessage
-    };
+    Affect Give(int level, AffectOrigin origin) => Lasting(Duration(level), level, origin);
 
     /// <summary>
     /// A saved affect as it is now, with nothing told and nothing spent: its bonuses by today's rules at the level it
     /// was given at.
     /// </summary>
-    Affect Restore(int hours, int level, AffectOrigin? origin) => new()
+    Affect Restore(int hours, int level, AffectOrigin? origin) => Lasting(hours, level, origin);
+
+    /// <summary>The affect with that many hours left, its bonuses worked out at that level.</summary>
+    Affect Lasting(int hours, int level, AffectOrigin? origin) => new()
     {
         Source = Source,
         Name = Name,

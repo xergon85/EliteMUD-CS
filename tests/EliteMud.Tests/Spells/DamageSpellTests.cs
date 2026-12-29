@@ -352,6 +352,8 @@ public sealed class DamageSpellTests : IDisposable
     [InlineData("""{"kind": "weapon_damage", "times": 1}""", "effects[0] (weapon_damage) is for skills; a spell can't have it")]
     [InlineData("""{"kind": "use_skill", "skill": "backstab"}""", "effects[0] (use_skill) is for skills; a spell can't have it")]
     [InlineData("""{"kind": "disarm"}""", "effects[0] (disarm) is for skills; a spell can't have it")]
+    [InlineData("""{"kind": "afflict", "affect": "blindness", "duration": 2}""",
+        "effects[0] (afflict) is for skills; a spell can't have it")]
     public async Task AnEffectOnlySkillsHave_LeavesTheSpellOut(string effect, string why)
     {
         await AssertLeftOut(spell => spell["effects"] = JsonNode.Parse($"[{effect}]"), ("effects[0].kind", why));

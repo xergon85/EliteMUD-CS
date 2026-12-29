@@ -11,6 +11,9 @@ public sealed class LookHandler
     /// <summary>After the name and title of a player without a connection (act.informative.c:417-418).</summary>
     private const string Linkless = " (#Rlinkless#N)";
 
+    /// <summary>All that a blind player sees, whatever they look at.</summary>
+    public const string Blinded = "You can see - nothing, you're blinded!";
+
     private readonly RulesContent _rules;
     private readonly IWorldState _worldState;
     private readonly ICharacterOutput _output;

@@ -135,7 +135,16 @@ public interface IEffectHandler<TUse, TEffect, TResult> where TUse : IEffectUse
 public interface IEffectOutcome
 {
     IReadOnlyList<SkillMessage> Messages { get; }
+
+    /// <summary>
+    /// Whether the messages only add to a hit, and don't tell it: damage tells the hit, with how much it was, and an affect
+    /// that lands says only that.
+    /// </summary>
+    bool OnlyAdds => false;
 }
 
 /// <summary>What an effect did, as its own result, such as <see cref="Healed"/>, and as messages.</summary>
-public sealed record EffectOutcome<TResult>(TResult Result, IReadOnlyList<SkillMessage> Messages) : IEffectOutcome;
+public sealed record EffectOutcome<TResult>(TResult Result, IReadOnlyList<SkillMessage> Messages) : IEffectOutcome
+{
+    public bool OnlyAdds { get; init; }
+}

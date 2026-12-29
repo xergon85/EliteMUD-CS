@@ -1,8 +1,8 @@
 # Spell and skill implementation status
 
 The [shipped catalog](../intents/35-complete-ability-catalog.md) defines all 199
-named legacy abilities. Nine spells and sixteen skills are playable. The other
-102 spells and 72 skills have planned identities, including Tumble.
+named legacy abilities. Nine spells and seventeen skills are playable. The other
+102 spells and 71 skills have planned identities, including Tumble.
 
 The tables cover the 111 named spells and 88 named skills in the legacy catalogs.
 Legacy IDs and names come from `spellconst.c`, `constants.c` and `spells.h`.
@@ -307,7 +307,7 @@ is decided separately.
 | 381 | Mend Armor | Planned | — |
 | 382 | Repair Weapon | Planned | — |
 | 383 | Detect Traps | Planned | — |
-| 384 | Claw | Planned | — |
+| 384 | Claw | Playable | Happens by itself instead of a blow, and can blind for a game hour. No class can learn it, and no race or mob has it yet. |
 | 385 | Pounce | Playable | Happens by itself instead of a blow. No class can learn it, and no race or mob has it yet. |
 | 386 | Ninjitsu | Planned | — |
 | 387 | Adv. Martial Arts | Planned | — |

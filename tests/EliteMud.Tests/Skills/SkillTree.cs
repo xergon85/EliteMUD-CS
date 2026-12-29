@@ -83,7 +83,25 @@ internal sealed class SkillTree
             File.WriteAllText(file, text);
         }
 
+        CopyAffects(contentRoot);
         return contentRoot;
+    }
+
+    /// <summary>The shipped affects, which skills name, unless the content has some already.</summary>
+    private static void CopyAffects(string contentRoot)
+    {
+        const string affects = "rules/affects";
+        if (Directory.Exists(Path.Combine(contentRoot, affects)))
+        {
+            return;
+        }
+
+        foreach (var file in ContentDiscovery.Find(Path.Combine(RealWorld.RepositoryRoot, "content"), affects).Files)
+        {
+            var copy = Path.Combine(contentRoot, file.Path);
+            Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+            File.Copy(file.FullPath, copy);
+        }
     }
 
     private static int? IdOf(JsonObject skill) =>

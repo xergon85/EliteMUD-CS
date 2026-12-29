@@ -116,6 +116,7 @@ internal static class ServerBootstrap
             world: () => services!.GetRequiredService<IWorldState>());
         var (skillMetadataRegistry, spellMetadataRegistry, formulaEvaluator, skillRegistry, spellRegistry,
             rulesContent, loadErrors, stats, _, _) = rules;
+        ReportAffects(rules, Log);
         ReportSpells(rules, Log);
         ReportSkills(rules, Log);
         StopOnBrokenRules(rules);
@@ -150,7 +151,7 @@ internal static class ServerBootstrap
             .AddSingleton(spellMetadataRegistry)
             .AddSingleton(skillRegistry)
             .AddSingleton(spellRegistry)
-            .AddSingleton(AffectDefinitions.Of(spellRegistry))
+            .AddSingleton(AffectDefinitions.Of(spellRegistry, rules.Affects))
             .AddSingleton(formulaEvaluator)
             .AddSingleton(rulesContent)
             .AddSingleton<ExperienceService>()
@@ -325,7 +326,8 @@ internal static class ServerBootstrap
             rules.Rules.Classes.Count, rules.Rules.Races.Count, rules.Rules.XpCurves.Count,
             rules.Rules.LevelUpProfiles.Count);
 
-        var formulaErrors = CheckFormulas(rules.Formulas, rules.SkillRegistry, rules.SpellRegistry, rules.Rules);
+        var formulaErrors = CheckFormulas(
+            rules.Formulas, rules.SkillRegistry, rules.SpellRegistry, rules.Rules, rules.Affects);
         if (formulaErrors.Count > 0)
         {
             throw new ContentConfigurationException(
@@ -356,6 +358,7 @@ internal static class ServerBootstrap
 
         // A bad skill document doesn't hide other skill or spell findings.
         var rules = BuildRules(contentRoot);
+        findings.AddRange(rules.AffectFindings);
         findings.AddRange(rules.SpellFindings.Select(finding => finding.ToContentFinding()));
         findings.AddRange(rules.SkillFindings.Select(finding => finding.ToContentFinding()));
         findings.AddRange(rules.AbilityClashes);
@@ -370,7 +373,8 @@ internal static class ServerBootstrap
             output.WriteLine($"Error\tBroken rules content\t{error}");
         }
 
-        var formulaErrors = CheckFormulas(rules.Formulas, rules.SkillRegistry, rules.SpellRegistry, rules.Rules);
+        var formulaErrors = CheckFormulas(
+            rules.Formulas, rules.SkillRegistry, rules.SpellRegistry, rules.Rules, rules.Affects);
         foreach (var error in formulaErrors)
         {
             output.WriteLine($"Error\tBroken formula\t{error.ReplaceLineEndings(" ")}");
@@ -394,6 +398,20 @@ internal static class ServerBootstrap
         }
 
         return ContentValidationReport.CountErrors(findings) + rules.LoadErrors.Count + formulaErrors.Count;
+    }
+
+    /// <summary>
+    /// What startup tells of the affects with files of their own: each mistake. The game starts without those affects, and
+    /// without the skills that give them.
+    /// </summary>
+    internal static void ReportAffects(LoadedRules rules, ILogger log)
+    {
+        foreach (var finding in rules.AffectFindings)
+        {
+            log.LogError("Affect content: {Location}: {Message}", finding.Location, finding.Message);
+        }
+
+        log.LogInformation("Affect content: {Count} affects with files of their own.", rules.Affects.Definitions.Count);
     }
 
     /// <summary>
@@ -469,9 +487,12 @@ internal static class ServerBootstrap
         var skillMetadataRegistry = new SkillMetadataRegistry(skillFile.Skills, skillFile.Catalog);
         var spellMetadataRegistry = new SpellMetadataRegistry(spellFile.Spells, spellFile.Catalog, spellFile.Names);
         var formulaEvaluator = new FormulaEvaluator();
+        // The affects before the effects that name them
+        var affectFiles = ContentLoader.ReadAffects(contentRoot);
+        var affects = new AffectCatalog(affectFiles.Affects, affectFiles.Written, formulaEvaluator);
         var effects = GameEffects.Catalog(formulaEvaluator, stats,
             combat ?? (() => throw new InvalidOperationException("Content that is only checked hurts nobody.")),
-            melee: melee, skills: skills, world: world);
+            melee: melee, skills: skills, world: world, affects: affects);
 
         return new LoadedRules(
             skillMetadataRegistry,
@@ -484,7 +505,11 @@ internal static class ServerBootstrap
             loadErrors,
             stats,
             skillFile,
-            spellFile);
+            spellFile)
+        {
+            Affects = affects,
+            AffectFindings = [.. affectFiles.Findings, .. affects.Findings]
+        };
     }
 
     /// <param name="SpellFile">The spell file as read, with what reading it found</param>
@@ -500,6 +525,12 @@ internal static class ServerBootstrap
         SkillFile SkillFile,
         SpellFile SpellFile)
     {
+        /// <summary>The affects with a file of their own.</summary>
+        public required AffectCatalog Affects { get; init; }
+
+        /// <summary>Every mistake in the affects' files, from reading and from binding them.</summary>
+        public required IReadOnlyList<ContentFinding> AffectFindings { get; init; }
+
         /// <summary>Every skill and spell file that shares a number, slug or name with another, of either kind.</summary>
         public IReadOnlyList<ContentFinding> AbilityClashes { get; } =
             ContentLoader.AbilityClashes(SkillFile.Claims.Concat(SpellFile.Claims));
@@ -518,18 +549,21 @@ internal static class ServerBootstrap
     }
 
     /// <summary>
-    /// Run every skill, spell and level-up formula once with sample inputs (syntax, unknown variables, result type).
+    /// Run every skill, spell, affect and level-up formula once with sample inputs (syntax, unknown variables, result type).
     /// </summary>
+    /// <param name="affects">The affects with a file of their own: none unless given</param>
     internal static IReadOnlyList<string> CheckFormulas(
         FormulaEvaluator formulaEvaluator,
         Application.Skills.SkillRegistry skillRegistry,
         SpellRegistry spellRegistry,
-        RulesContent rulesContent) =>
-        FormulaChecker.Check(formulaEvaluator, FormulaSlots(skillRegistry, spellRegistry, rulesContent));
+        RulesContent rulesContent,
+        AffectCatalog? affects = null) =>
+        FormulaChecker.Check(formulaEvaluator, FormulaSlots(skillRegistry, spellRegistry, rulesContent, affects));
 
-    /// <summary>Every skill, spell and progression formula of the content, by where it is written.</summary>
+    /// <summary>Every skill, spell, affect and progression formula of the content, by where it is written.</summary>
     internal static IEnumerable<FormulaSlot> FormulaSlots(
-        Application.Skills.SkillRegistry skillRegistry, SpellRegistry spellRegistry, RulesContent rulesContent)
+        Application.Skills.SkillRegistry skillRegistry, SpellRegistry spellRegistry, RulesContent rulesContent,
+        AffectCatalog? affects = null)
     {
         var spells = spellRegistry.ValidationSpells.SelectMany(spell => spell is IFormulaSource source
             ? source.FormulaSlots.Select(slot => slot with { Name = SpellFormulaAt(spell, slot.Name) })
@@ -537,6 +571,7 @@ internal static class ServerBootstrap
 
         return skillRegistry.ValidationFormulas
             .Concat(spells)
+            .Concat(affects?.FormulaSlots ?? [])
             .Concat(rulesContent.LevelUpProfiles.Values.SelectMany(LevelUpFormulaSlots))
             .Append(new FormulaSlot(
                 "progression/rules.maxGainFormula",

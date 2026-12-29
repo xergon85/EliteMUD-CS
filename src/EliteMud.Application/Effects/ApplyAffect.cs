@@ -3,7 +3,6 @@ using System.Text.Json.Nodes;
 using EliteMud.Application.Affects;
 using EliteMud.Application.Formulas;
 using EliteMud.Application.Skills;
-using EliteMud.Application.Stats;
 using EliteMud.Game;
 using EliteMud.Scripting;
 
@@ -33,20 +32,6 @@ public sealed class ApplyAffectEffect : EffectKind<FriendlyUse, ApplyAffect, Aff
     private static readonly NumberField<LevelInputs> Duration =
         new("duration", "game hours it lasts, the hour it comes to 0 its last", Randomness.Allowed) { AtLeast = 0 };
 
-    private static readonly StatField Stat = new("stat", "stat it changes");
-
-    /// <summary>Worked out again when a saved affect is restored, so it may not roll.</summary>
-    private static readonly NumberField<LevelInputs> Amount =
-        new("modifier", "amount it changes the stat by, at the level it is given at", Randomness.Forbidden);
-
-    private static readonly ListField<AffectBonus> Modifiers = new("modifiers", "stats it changes",
-        new ObjectField<AffectBonus>("bonus", "stat and the amount it changes",
-            bonus => Bonus(bonus.Get(Stat), bonus.Get(Amount)), Stat, Amount))
-    {
-        // Each stat once, so what the affect gives a stat is written in one place
-        AtLeastOne = true, UniqueBy = (Stat, bonus => bonus.Stat.Key)
-    };
-
     private static readonly EffectField<string> Recipient =
         new TextField("recipient", "line the one it lands on gets, instead of that it was cast").Or("");
 
@@ -74,10 +59,10 @@ public sealed class ApplyAffectEffect : EffectKind<FriendlyUse, ApplyAffect, Aff
 
     public override string Purpose => "gives the target bonuses to stats for a time, renewed by a recast";
 
-    public override IReadOnlyList<EffectField> Fields => [Duration, _renewal, Modifiers, Messages];
+    public override IReadOnlyList<EffectField> Fields => [Duration, _renewal, AffectParts.Modifiers, Messages];
 
     protected override IAffectDefinition Affect(BoundFields fields, EffectOwner owner) => new ContentAffect(
-        owner, fields.Get(Duration), fields.Get(_renewal), fields.Get(Modifiers), fields.Get(Messages));
+        owner, fields.Get(Duration), fields.Get(_renewal), fields.Get(AffectParts.Modifiers), fields.Get(Messages));
 
     protected override ApplyAffect Resolve(BoundFields fields, FriendlyUse use) =>
         throw new UnreachableException("apply_affect is always bound with its affect");
@@ -87,11 +72,6 @@ public sealed class ApplyAffectEffect : EffectKind<FriendlyUse, ApplyAffect, Aff
 
     protected override IEnumerable<SkillMessage> Tell(AffectGiven given, FriendlyUse use, EffectOwner owner) =>
         AffectMessages.Cast(given.Affect, owner.Name, use.Actor, use.Target);
-
-    /// <summary>A bonus to the stat the content names: the catalog's stat makes it, by the level given.</summary>
-    private static AffectBonus Bonus(StatInfo stat, BoundNumber<LevelInputs> amount) =>
-        stat.Bonus(level => amount.At(new LevelInputs(level)))
-        ?? throw new InvalidOperationException($"Stat '{stat.Key}' takes no modifier, so no affect can change it.");
 
     private static string? Text(string written) => written.Length == 0 ? null : written;
 }
@@ -147,15 +127,7 @@ public sealed class ApplyAffectHandler : IEffectHandler<FriendlyUse, ApplyAffect
 {
     public AffectGiven Apply(ApplyAffect apply, FriendlyUse use)
     {
-        var target = use.Target;
-        var affect = apply.Fresh;
-        int? left = target.Affects.FirstOrDefault(on => on.Source == affect.Source)?.DurationHours;
-        if (left is { } hours)
-        {
-            affect.DurationHours = apply.Definition.Renew(hours, affect.DurationHours);
-        }
-
-        target.AddAffect(affect);
-        return new AffectGiven(apply.Definition, affect.DurationHours, left);
+        var left = AffectParts.Give(use.Target, apply.Fresh, apply.Definition.Renew);
+        return new AffectGiven(apply.Definition, apply.Fresh.DurationHours, left);
     }
 }
