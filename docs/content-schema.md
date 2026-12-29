@@ -671,7 +671,8 @@ These fields go with it, and are errors without it:
   victim doesn't notice, and `victim` and `room` in a `miss`, for one that only the attacker notices. They are act()
   templates (`$n` the attacker, `$N` the victim, `$p` the attacker's wielded weapon, `$P` what the victim wielded when the
   attack began). `$p` is an error in a skill that doesn't require a wielded weapon, and `$P` in one that doesn't require the
-  victim to be `wielding`. The damage is added after the attacker's and the victim's last line, as in `[5]`, unless it is 0.
+  victim to be `wielding`. Both are errors in `onYourself`, `onNobody` and the `message` of what a skill requires, where no
+  weapon's name is filled in. The damage is added after the attacker's and the victim's last line, as in `[5]`, unless it is 0.
 
 Bash wears a shield, knocks its victim down for a round, and falls itself on a miss:
 

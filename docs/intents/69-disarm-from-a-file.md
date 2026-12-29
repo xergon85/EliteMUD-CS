@@ -58,7 +58,8 @@ Disarm is a file. These parts are new, and any skill can use them:
 12. Thor gets better at it only when it works.
 13. A disarmed player who quits doesn't have the sword when they come back, and there aren't two.
 14. Reported at its place, with the skill left out: `disarm` in a spell, `$P` in a file that doesn't require the victim to be
-    wielding, another `targetType` or `victim` than there are, and a miss without a line for the attacker.
+    wielding, another `targetType` or `victim` than there are, and a miss without a line for the attacker. `$p` and `$P`
+    are also reported in what is told when the skill isn't used.
 15. Kick, bash, backstab, circle, unfair fight, tail lash and pounce do and read as before.
 
 ## Tests

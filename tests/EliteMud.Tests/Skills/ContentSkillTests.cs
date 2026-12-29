@@ -570,6 +570,10 @@ public sealed class ContentSkillTests() : MobFight(RoomFlags.PkOk, waysOut: true
     [InlineData("messages/0/hit/room", "\"$P flies!\"", "messages[0].hit.room", "names what the victim wields, $P")]
     [InlineData("messages/0/miss/attacker", "[\"One.\", \"Not $P!\"]", "messages[0].miss.attacker[1]",
         "names what the victim wields, $P")]
+    [InlineData("onNobody", "\"Nobody is wielding $P.\"", "onNobody", "names a weapon, $P, which only the texts in messages can")]
+    [InlineData("onYourself", "\"Not with your $p!\"", "onYourself", "names a weapon, $p, which only the texts in messages can")]
+    [InlineData("requires", """[{"victim": "wielding", "message": "$N isn't wielding $P."}]""", "requires[0].message",
+        "names a weapon, $P, which only the texts in messages can")]
     [InlineData("requires", """[{"message": "No."}]""", "requires[0]", "requires nothing")]
     [InlineData("requires", """[{"wearing": "Shield", "victim": "notFighting", "message": "No."}]""",
         "requires[0]", "each has an entry of its own")]
@@ -623,6 +627,26 @@ public sealed class ContentSkillTests() : MobFight(RoomFlags.PkOk, waysOut: true
         Assert.Contains($"{StompFile}, {path} (", output.ToString());
         Assert.False(rules.SkillRegistry.IsAvailable(Stomp));
         Assert.True(rules.SkillRegistry.IsAvailable(Kick));
+    }
+
+    /// <summary>A line that can't be read doesn't move the places of those after it.</summary>
+    [Fact]
+    public void MistakesInOneList_AreEachToldAtTheirLine()
+    {
+        var stomp = StompSkill();
+        Write(stomp, "messages/0/hit/attacker", """[null, "$P flies!", " "]""");
+        using var content = new SkillContent();
+
+        var rules = ServerBootstrap.BuildRules(content.Folder(With(stomp), zones: false));
+
+        Assert.Equal(
+            [
+                ("messages[0].hit.attacker[0]", "is null; it takes text"),
+                ("messages[0].hit.attacker[1]",
+                    "names what the victim wields, $P, which this skill doesn't require (requires, victim wielding)"),
+                ("messages[0].hit.attacker[2]", "is blank; it takes a line of text")
+            ],
+            rules.SkillFindings.Select(finding => (finding.Path, finding.Message)));
     }
 
     [Fact]

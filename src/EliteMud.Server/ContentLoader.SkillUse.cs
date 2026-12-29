@@ -81,6 +81,8 @@ internal static partial class ContentLoader
         var onNobody = IsWritten(skill, "onNobody")
             ? Needed(skill, "onNobody", "is blank; it takes what whoever uses the skill without anyone to use it on is told")
             : skill.Text("onNobody");
+        RefuseAnyWeapon(skill, "onYourself", onYourself);
+        RefuseAnyWeapon(skill, "onNobody", onNobody);
         var missStartsFight = skill.Flag("missStartsFight") ?? true;
         var onHit = ReadSkillEffects(skill, "onHit", atLeastOne: true);
         var onMiss = ReadSkillEffects(skill, "onMiss", atLeastOne: false);
@@ -92,9 +94,13 @@ internal static partial class ContentLoader
     }
 
     /// <summary>Whose wielded weapon a skill requires, so that its texts can name it.</summary>
-    /// <param name="Users">$p</param>
-    /// <param name="Victims">$P</param>
+    /// <param name="Users"><see cref="UsersWeapon"/></param>
+    /// <param name="Victims"><see cref="VictimsWeapon"/></param>
     private sealed record RequiredWeapons(bool Users, bool Victims);
+
+    private const string UsersWeapon = "$p";
+
+    private const string VictimsWeapon = "$P";
 
     /// <summary>
     /// What decides whether the skill hits, in the order it is asked, and whether the file has any. A skill that can be
@@ -252,6 +258,7 @@ internal static partial class ContentLoader
     private static UseRequirement? ReadRequirement(JsonFields fields, string at)
     {
         var message = Needed(fields, "message", "has no message, what the user is told when it isn't so");
+        RefuseAnyWeapon(fields, "message", message);
         var asked = new[] { "wearing", "wielding", "victim" }.Where(field => IsWritten(fields, field)).ToList();
         if (asked.Count != 1)
         {
@@ -406,48 +413,45 @@ internal static partial class ContentLoader
 
         var texts = set.Inner(written, set.At(outcome), "the texts of a hit, a miss or a kill");
         var seen = new SeenTexts(
-            ReadLines(texts, "attacker"), ReadLines(texts, "victim", victimMayBeLeftOut),
-            ReadLines(texts, "room", roomMayBeLeftOut));
-        if (!weapons.Users)
-        {
-            Refuse("$p",
-                "names the wielded weapon, $p, which this skill doesn't require (requires, wearing Wield or wielding)");
-        }
-
-        if (!weapons.Victims)
-        {
-            Refuse("$P", "names what the victim wields, $P, which this skill doesn't require (requires, victim wielding)");
-        }
-
+            ReadLines(texts, "attacker", weapons), ReadLines(texts, "victim", weapons, victimMayBeLeftOut),
+            ReadLines(texts, "room", weapons, roomMayBeLeftOut));
         texts.Unknown();
         return seen;
-
-        void Refuse(string sign, string why)
-        {
-            RefuseWeaponName(texts, "attacker", seen.Attacker, sign, why);
-            RefuseWeaponName(texts, "victim", seen.Victim, sign, why);
-            RefuseWeaponName(texts, "room", seen.Room, sign, why);
-        }
     }
 
-    /// <summary>Tells of each line that names a weapon by that sign, for a skill that can be used without it.</summary>
-    private static void RefuseWeaponName(
-        JsonFields texts, string reader, IReadOnlyList<string> lines, string sign, string why)
+    /// <summary>Tells of a line that names a weapon the skill can be used without.</summary>
+    private static void RefuseWeapons(JsonFields texts, string line, string at, RequiredWeapons weapons)
     {
-        var isList = texts.Kind(reader) == JsonValueKind.Array;
-        foreach (var index in Enumerable.Range(0, lines.Count)
-                     .Where(index => lines[index].Contains(sign, StringComparison.Ordinal)))
+        if (!weapons.Users && Names(line, UsersWeapon))
         {
-            texts.Error(isList ? $"{texts.At(reader)}[{index}]" : texts.At(reader), why);
+            texts.Error(at,
+                $"names the wielded weapon, {UsersWeapon}, which this skill doesn't require (requires, wearing Wield or wielding)");
+        }
+
+        if (!weapons.Victims && Names(line, VictimsWeapon))
+        {
+            texts.Error(at,
+                $"names what the victim wields, {VictimsWeapon}, which this skill doesn't require (requires, victim wielding)");
         }
     }
+
+    /// <summary>Tells of a weapon named in what is told when the skill isn't used: there no weapon's name is filled in.</summary>
+    private static void RefuseAnyWeapon(JsonFields fields, string name, string? text)
+    {
+        foreach (var sign in new[] { UsersWeapon, VictimsWeapon }.Where(sign => text is not null && Names(text, sign)))
+        {
+            fields.Error(fields.At(name), $"names a weapon, {sign}, which only the texts in messages can");
+        }
+    }
+
+    private static bool Names(string text, string sign) => text.Contains(sign, StringComparison.Ordinal);
 
     /// <summary>One line, or a list of them, none of them empty.</summary>
     /// <param name="mayBeLeftOut">Whether there need not be any; what is written is still read</param>
-    private static IReadOnlyList<string> ReadLines(JsonFields texts, string reader, bool mayBeLeftOut = false)
+    private static IReadOnlyList<string> ReadLines(
+        JsonFields texts, string reader, RequiredWeapons weapons, bool mayBeLeftOut = false)
     {
         var at = texts.At(reader);
-        IReadOnlyList<string> lines;
         switch (texts.Kind(reader))
         {
             case JsonValueKind.Undefined or JsonValueKind.Null:
@@ -459,29 +463,32 @@ internal static partial class ContentLoader
 
                 return [];
             case JsonValueKind.Array:
-                lines = ReadTextList(texts, reader);
+                var lines = ReadTextList(texts, reader, (line, place) => Check(line, place, "is blank; it takes a line of text"));
                 if (texts.Any(reader)?.GetArrayLength() == 0)
                 {
                     texts.Error(at, "is an empty list; it takes a line of text, or a list of lines");
                 }
 
-                break;
+                return lines;
             default:
-                var line = texts.Text(reader);
-                if (line is not null && string.IsNullOrWhiteSpace(line))
+                if (texts.Text(reader) is not { } only)
                 {
-                    texts.Error(at, "is blank; it takes a line of text, or a list of lines");
+                    return [];
                 }
 
-                return line is null ? [] : [line];
+                Check(only, at, "is blank; it takes a line of text, or a list of lines");
+                return [only];
         }
 
-        foreach (var index in Enumerable.Range(0, lines.Count).Where(index => string.IsNullOrWhiteSpace(lines[index])))
+        void Check(string line, string place, string blank)
         {
-            texts.Error($"{at}[{index}]", "is blank; it takes a line of text");
-        }
+            if (string.IsNullOrWhiteSpace(line))
+            {
+                texts.Error(place, blank);
+            }
 
-        return lines;
+            RefuseWeapons(texts, line, place, weapons);
+        }
     }
 
     /// <summary>Whether the field is there, once or more; null counts as not written.</summary>
