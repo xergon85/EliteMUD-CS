@@ -130,14 +130,20 @@ internal sealed class ClassTraining(
         return null;
     }
 
-    /// <summary>Every slug a file has, with its number; null for one whose files don't give one number.</summary>
+    /// <summary>
+    /// Every slug a file has, with its number; null for one whose files don't give one number. Files of another version,
+    /// which don't claim their slug, only count when no other file has it.
+    /// </summary>
     private static Dictionary<string, int?> Slugs(IEnumerable<ContentLoader.AbilityFileIdentity> claims) => claims
         .Where(claim => !string.IsNullOrWhiteSpace(claim.WrittenSlug))
         .GroupBy(claim => claim.WrittenSlug!, StringComparer.Ordinal)
         .ToDictionary(
             group => group.Key,
-            group => group.Select(claim => claim.Id).Distinct().ToList() is [>= 1 and var id] ? id : (int?)null,
+            group => OnlyId(group.Any(claim => claim.Slug is not null) ? group.Where(claim => claim.Slug is not null) : group),
             StringComparer.Ordinal);
+
+    private static int? OnlyId(IEnumerable<ContentLoader.AbilityFileIdentity> claims) =>
+        claims.Select(claim => claim.Id).Distinct().ToList() is [>= 1 and var id] ? id : null;
 
     /// <summary>One of the two lists, and what its rows can name.</summary>
     /// <param name="Name">The row's field for the slug: "skill" or "spell"</param>

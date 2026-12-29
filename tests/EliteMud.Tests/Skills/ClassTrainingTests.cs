@@ -159,6 +159,21 @@ public sealed class ClassTrainingTests : IDisposable
         Assert.Contains(rules.Rules.Classes["cleric"].Training, taught => taught.Ability.Equals(new SpellId(3)));
     }
 
+    /// <summary>A file of another version with kick's slug and a number of its own doesn't take kick from the classes.</summary>
+    [Fact]
+    public void AFileOfAnotherVersion_WithTheSlugOfAnAbility_TakesNoTraining()
+    {
+        var skills = SkillTree.Shipped();
+        var copy = skills.Copy(323, "old-kick.json", 9323, "Old Kick");
+        copy["slug"] = "kick";
+        copy["version"] = 99;
+
+        var rules = ServerBootstrap.BuildRules(_content.Folder(skills, zones: false));
+
+        ServerBootstrap.StopOnBrokenRules(rules);
+        Assert.Contains(rules.Rules.Classes["warrior"].Training, taught => taught.Ability.Equals(new SkillId(323)));
+    }
+
     /// <summary>A field written twice, in any case, would lose the first: the file is told, and the server doesn't start.</summary>
     [Theory]
     [InlineData("training")]
