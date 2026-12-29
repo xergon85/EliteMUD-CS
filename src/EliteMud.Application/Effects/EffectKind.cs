@@ -33,6 +33,9 @@ public abstract class EffectKind<TUse, TEffect, TResult> where TUse : IEffectUse
     /// </summary>
     public virtual bool ForSkillsOnly => false;
 
+    /// <summary>The field that names another skill by its slug; null for a kind without one.</summary>
+    protected virtual EffectField<string>? SkillField => null;
+
     /// <summary>The concrete effect for this use, with its numbers worked out at the use's level.</summary>
     protected abstract TEffect Resolve(BoundFields fields, TUse use);
 
@@ -65,18 +68,27 @@ public abstract class EffectKind<TUse, TEffect, TResult> where TUse : IEffectUse
     {
         var reader = new FieldReader(declared.Kind, owner.Name, content.Locate, formulas, stats);
         var fields = reader.Object(content.Fields, "", declared.Fields);
-        return reader.Problems.Count > 0
-            ? new EffectBinding(null, reader.Problems, TUse.Hostile, ForSkillsOnly)
-            : new EffectBinding(
-                new Bound(this, fields, owner, Affect(fields, owner), reader.Slots, handler), [], TUse.Hostile,
-                ForSkillsOnly);
+        if (reader.Problems.Count > 0)
+        {
+            return new EffectBinding(null, reader.Problems, TUse.Hostile, ForSkillsOnly);
+        }
+
+        var otherSkill = SkillField is { } field
+            ? new SkillReference(fields.Get(field), content.Locate(field.Name))
+            : null;
+        return new EffectBinding(
+            new Bound(this, fields, owner, Affect(fields, owner), otherSkill, reader.Slots, handler), [], TUse.Hostile,
+            ForSkillsOnly);
     }
 
     private sealed class Bound(
         EffectKind<TUse, TEffect, TResult> kind, BoundFields fields, EffectOwner owner, IAffectDefinition? affect,
-        IReadOnlyList<FormulaSlot> formulas, IEffectHandler<TUse, TEffect, TResult> handler) : IBoundEffect<TUse>
+        SkillReference? otherSkill, IReadOnlyList<FormulaSlot> formulas, IEffectHandler<TUse, TEffect, TResult> handler)
+        : IBoundEffect<TUse>
     {
         public IAffectDefinition? Affect => affect;
+
+        public SkillReference? OtherSkill => otherSkill;
 
         public PreparedEffect Prepare(TUse use)
         {

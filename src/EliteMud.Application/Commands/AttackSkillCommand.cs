@@ -34,7 +34,7 @@ public sealed class AttackSkillCommand(
         if (victim == null)
         {
             var word = identity.Command?.Word ?? identity.Name;
-            context.Reply($"{char.ToUpperInvariant(word[0])}{word[1..]} who?");
+            context.Reply(skill.OnNobody ?? $"{char.ToUpperInvariant(word[0])}{word[1..]} who?");
             return;
         }
 

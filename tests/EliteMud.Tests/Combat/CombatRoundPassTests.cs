@@ -14,7 +14,7 @@ namespace EliteMud.Tests.Combat;
 /// </summary>
 public sealed class CombatRoundPassTests() : MobFight(RoomFlags.PkOk, waysOut: true)
 {
-    private const int CostsNothing = 372;
+    private const int CostsNothing = 345; // one the game doesn't have yet
 
     private const string Bashed = "An elite guard sends you sprawling with a powerful bash! [10]";
     private const string GetsUp = "You regain your senses and scramble to your feet.";

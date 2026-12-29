@@ -1,5 +1,6 @@
 using EliteMud.Application.Affects;
 using EliteMud.Application.Combat;
+using EliteMud.Application.Skills;
 using EliteMud.Application.World;
 using EliteMud.Scripting;
 
@@ -17,9 +18,12 @@ public static class GameEffects
     /// <param name="melee">
     /// What a blow with a weapon does, asked for only when one is rolled; without it none can be, but content still binds
     /// </param>
+    /// <param name="skills">
+    /// The skills an effect can use, asked for only when one is; without it none can be, but content still binds
+    /// </param>
     public static EffectCatalog Catalog(
         FormulaEvaluator formulas, EffectiveStats stats, Func<CombatDamage> combat, RenewalPolicies? renewals = null,
-        Func<MeleeRoll>? melee = null) =>
+        Func<MeleeRoll>? melee = null, Func<AttackSkills>? skills = null) =>
         new EffectCatalog(formulas)
             .Add(new HealEffect(), new HealHandler(stats))
             .Add(new DamageEffect(), new DamageHandler(stats, combat))
@@ -27,5 +31,7 @@ public static class GameEffects
             .Add(new FallEffect(), new FallHandler())
             .Add(new WaitEffect(), new WaitHandler())
             .Add(new WeaponDamageEffect(melee ?? (() => throw new InvalidOperationException("There is no melee roll here."))),
-                new DamageHandler(stats, combat));
+                new DamageHandler(stats, combat))
+            .Add(new UseSkillEffect(skills ?? (() => throw new InvalidOperationException("There are no skills to use here."))),
+                new UseSkillHandler());
 }

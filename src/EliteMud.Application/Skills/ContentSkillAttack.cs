@@ -28,6 +28,8 @@ public sealed class ContentSkillAttack(
 
     public string? OnYourself => skill.OnYourself;
 
+    public string? OnNobody => skill.OnNobody;
+
     public string? WhyNot(ICombatant attacker) => skill.WhyNot(attacker);
 
     public string? WhyNotReady(ICombatant attacker) => skill.WhyNotReady(attacker);
@@ -42,15 +44,10 @@ public sealed class ContentSkillAttack(
             return SkillResult.Failed(reason);
         }
 
-        ContentSkill.Checked result;
-        ContentSkill.Told told;
-        List<PreparedEffect> effects;
+        PreparedUse use;
         try
         {
-            result = skill.Check(attack);
-            told = Draw();
-            var use = new HostileUse(attack, attacker.Level, new AffectOrigin("skill", Id.Value));
-            effects = (result.Failed is null ? told.OnHit : told.OnMiss).Select(effect => effect.Prepare(use)).ToList();
+            use = Prepare(attack);
         }
         catch (FormulaEvaluationException error)
         {
@@ -60,19 +57,36 @@ public sealed class ContentSkillAttack(
             return SkillResult.Failed(SkillResult.BrokenFormula);
         }
 
-        foreach (var check in result.Asked)
-        {
-            check.Pay(attack);
-        }
-
-        var messages = result.Failed is null ? Hit(attack, told, effects) : Miss(attack, told, effects);
-        if (result.Failed is null or { ImprovesWhenFailed: true })
-        {
-            messages.AddRange(Improve(attacker));
-        }
-
+        var messages = use.Apply();
         attacker.Wait(WaitRounds);
         return SkillResult.Succeeded([.. messages]);
+    }
+
+    /// <summary>
+    /// Asks the checks and works out the effects. Applying it pays for the checks, does what came of them, tells it, and
+    /// may make the attacker better at the skill.
+    /// </summary>
+    public PreparedUse Prepare(Attack attack)
+    {
+        var result = skill.Check(attack);
+        var told = Draw();
+        var use = new HostileUse(attack, attack.Attacker.Level, AffectOrigin.Skill(Id));
+        var effects = (result.Failed is null ? told.OnHit : told.OnMiss).Select(effect => effect.Prepare(use)).ToList();
+        return new PreparedUse(() =>
+        {
+            foreach (var check in result.Asked)
+            {
+                check.Pay(attack);
+            }
+
+            var messages = result.Failed is null ? Hit(attack, told, effects) : Miss(attack, told, effects);
+            if (result.Failed is null or { ImprovesWhenFailed: true })
+            {
+                messages.AddRange(Improve(attack.Attacker));
+            }
+
+            return messages;
+        });
     }
 
     /// <summary>Whoever doesn't know it at all doesn't learn it by trying.</summary>
@@ -90,7 +104,7 @@ public sealed class ContentSkillAttack(
         combat.StartFight(attack);
         var messages = Apply(attack, effects);
 
-        // Whatever hurts tells the hit, with how much it was; otherwise nothing has told it yet
+        // An effect that says anything has told the hit, such as one that hurts, with how much it was
         if (messages.Count == 0)
         {
             messages.AddRange(attack.Messages(told.Texts.Hit));
@@ -99,10 +113,18 @@ public sealed class ContentSkillAttack(
         return messages;
     }
 
-    /// <summary>An attack for 0 damage, which starts the fight and can still make the victim flee or bleed.</summary>
+    /// <summary>
+    /// An attack for 0 damage, which starts the fight and can still make the victim flee or bleed, unless a miss of this
+    /// skill starts none.
+    /// </summary>
     private List<SkillMessage> Miss(Attack attack, ContentSkill.Told told, List<PreparedEffect> effects)
     {
-        var messages = attack.Messages(told.Texts.Miss).Concat(combat.Apply(attack, 0).Messages).ToList();
+        var messages = attack.Messages(told.Texts.Miss).ToList();
+        if (skill.MissStartsFight)
+        {
+            messages.AddRange(combat.Apply(attack, 0).Messages);
+        }
+
         messages.AddRange(Apply(attack, effects));
         return messages;
     }

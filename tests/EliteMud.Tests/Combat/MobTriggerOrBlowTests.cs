@@ -58,9 +58,8 @@ public sealed class MobTriggerOrBlowTests : MobFight
     }
 
     /// <summary>
-    /// The real one has bite 10 and sting 70, and the bite also has the 20 that are left. It knows how to circle, but the
-    /// game doesn't have that yet, so its trigger isn't rolled. Its bite does 150 and its sting 110, and its strength
-    /// adds 7.
+    /// The real one has bite 10 and sting 70, and the bite also has the 20 that are left. It knows how to circle, but it
+    /// has no weapon here, so its trigger isn't rolled. Its bite does 150 and its sting 110, and its strength adds 7.
     /// </summary>
     [Theory]
     [InlineData(10, "The soulhunter bites you hard. [3843/4000 HP]")]

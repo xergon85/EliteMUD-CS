@@ -116,7 +116,7 @@ internal static class CommandServiceCollectionExtensions
                 provider.GetRequiredService<IWorldState>(),
                 provider.GetService<Random>() ?? Random.Shared,
                 provider.GetRequiredService<ILogger<ContentSkillAttack>>()))
-        ]));
+        ], provider.GetRequiredService<SkillMetadataRegistry>().Catalog));
 
     /// <summary>
     /// A command for each skill whose file gives it a word, also one that is turned off or planned, which then says that

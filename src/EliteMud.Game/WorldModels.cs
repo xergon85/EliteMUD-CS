@@ -122,6 +122,8 @@ public readonly record struct AffectSource(string Kind, int Id)
 {
     public static AffectSource Spell(SpellId spell) => new("spell", spell.Value);
 
+    public static AffectSource Skill(SkillId skill) => new("skill", skill.Value);
+
     public override string ToString() => $"{Kind} {Id}";
 }
 
@@ -132,6 +134,8 @@ public readonly record struct AffectSource(string Kind, int Id)
 public readonly record struct AffectOrigin(string Kind, int Id)
 {
     public static AffectOrigin Cast(SpellId spell) => new("cast", spell.Value);
+
+    public static AffectOrigin Skill(SkillId skill) => new("skill", skill.Value);
 
     public override string ToString() => $"{Kind} {Id}";
 }

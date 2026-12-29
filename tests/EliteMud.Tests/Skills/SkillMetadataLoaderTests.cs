@@ -18,12 +18,13 @@ public sealed class SkillMetadataLoaderTests
     [InlineData(328, "parry")]
     [InlineData(333, "track")]
     [InlineData(363, "unfair fight")]
+    [InlineData(372, "circle around")]
     [InlineData(377, "tail lash")]
     [InlineData(385, "pounce")]
     public void ShippedContent_MatchesLegacy(int id, string name)
     {
         var skills = ContentLoader.LoadSkills(FindContentRoot());
-        Assert.Equal(14, skills.Count);
+        Assert.Equal(15, skills.Count);
         var skill = skills[new SkillId(id)];
         Assert.Equal(name, skill.Name);
         Assert.Equal(id, skill.Id.Value);

@@ -85,7 +85,7 @@ public sealed class SkillMetadataRegistryTests
         var allSkills = registry.GetAll().ToList();
         
         // Assert
-        Assert.Equal(14, allSkills.Count);
+        Assert.Equal(15, allSkills.Count);
         Assert.Contains(allSkills, s => s.Name == "kick");
         Assert.Contains(allSkills, s => s.Name == "bash");
         Assert.Contains(allSkills, s => s.Name == "backstab");
@@ -110,7 +110,7 @@ public sealed class SkillMetadataRegistryTests
         var count = registry.Count;
         
         // Assert
-        Assert.Equal(14, count);
+        Assert.Equal(15, count);
     }
     
     [Fact]

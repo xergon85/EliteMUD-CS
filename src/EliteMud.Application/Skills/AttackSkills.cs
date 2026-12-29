@@ -6,9 +6,12 @@ namespace EliteMud.Application.Skills;
 public sealed class AttackSkills
 {
     private readonly Dictionary<SkillId, IAttackSkill> _skills = [];
+    private readonly AbilityCatalog<SkillId>? _catalog;
 
-    public AttackSkills(IEnumerable<IAttackSkill> skills)
+    /// <param name="catalog">The skills' slugs; without it none can be found by its slug</param>
+    public AttackSkills(IEnumerable<IAttackSkill> skills, AbilityCatalog<SkillId>? catalog = null)
     {
+        _catalog = catalog;
         foreach (var skill in skills)
         {
             if (!_skills.TryAdd(skill.Id, skill))
@@ -31,4 +34,11 @@ public sealed class AttackSkills
 
     /// <summary>The skill with that number, or null when nothing handles it as an attack.</summary>
     public IAttackSkill? ForAttack(SkillId id) => _skills.GetValueOrDefault(id);
+
+    /// <summary>The skill with that slug.</summary>
+    /// <exception cref="InvalidOperationException">If nothing handles one by that slug as an attack</exception>
+    public IAttackSkill Named(string slug) =>
+        _catalog is not null && _catalog.TryResolve(slug, out var id) && ForAttack(id) is { } skill
+            ? skill
+            : throw new InvalidOperationException($"No skill '{slug}' can be used as an attack.");
 }

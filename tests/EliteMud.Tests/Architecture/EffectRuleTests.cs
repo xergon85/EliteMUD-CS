@@ -119,7 +119,9 @@ public sealed class EffectRuleTests
                 ? new ApplyAffectEffect(GameEffects.Renewals())
                 : type == typeof(WeaponDamageEffect)
                     ? new WeaponDamageEffect(() => throw new InvalidOperationException("Nothing is rolled here."))
-                    : Activator.CreateInstance(type)))
+                    : type == typeof(UseSkillEffect)
+                        ? new UseSkillEffect(() => throw new InvalidOperationException("Nothing is used here."))
+                        : Activator.CreateInstance(type)))
             .ToList();
         var names = kinds
             .SelectMany(kind => FieldNames((IReadOnlyList<EffectField>)Read(kind, nameof(HealEffect.Fields))))
@@ -132,6 +134,7 @@ public sealed class EffectRuleTests
         Assert.Contains("average", names);
         Assert.Contains("damage", names);
         Assert.Contains("weapon_damage", names);
+        Assert.Contains("use_skill", names);
         Assert.Contains("test-curse", names);
 
         var readerFiles = new[] { "ContentLoader.Spells.cs", "ContentLoader.JsonFields.cs", "ContentLoader.SkillUse.cs" };

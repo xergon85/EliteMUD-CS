@@ -169,8 +169,9 @@ public class FormulaCheckerTests
     private List<FormulaSlot> AllSlots(string contentRoot)
     {
         var effects = GameEffects.Catalog(_evaluator, new EffectiveStats(RulesContent.Empty), NoCombat.Here);
+        var skillFile = ContentLoader.ReadSkills(contentRoot);
         var skills = new SkillRegistry(
-            new SkillMetadataRegistry(ContentLoader.LoadSkills(contentRoot)), _evaluator, effects);
+            new SkillMetadataRegistry(skillFile.Skills, skillFile.Catalog), _evaluator, effects);
         var spells = new SpellRegistry(new SpellMetadataRegistry(ContentLoader.LoadSpells(contentRoot)), effects);
 
         return skills.GetAllActiveSkills().Cast<object>()

@@ -38,6 +38,16 @@ public sealed class ContentSkill : ISkillHandler, IFormulaSource
     /// <summary>What whoever types it at themselves is told, if its file says.</summary>
     public string? OnYourself => _use.OnYourself;
 
+    /// <summary>What whoever types it without anyone to use it on is told, if its file says.</summary>
+    public string? OnNobody => _use.OnNobody;
+
+    /// <summary>Whether a miss is an attack for 0 damage; otherwise it is only told.</summary>
+    public bool MissStartsFight => _use.MissStartsFight;
+
+    /// <summary>The other skills its effects name, once each and not once for each set of texts.</summary>
+    public IReadOnlyList<SkillReference> OtherSkills =>
+        Texts[0].OnHit.Concat(Texts[0].OnMiss).Select(effect => effect.OtherSkill).OfType<SkillReference>().ToList();
+
     /// <summary>The sets of texts, at least one, each with the skill's effects as that set tells them.</summary>
     public IReadOnlyList<Told> Texts { get; }
 
@@ -65,15 +75,15 @@ public sealed class ContentSkill : ISkillHandler, IFormulaSource
         foreach (var set in use.Messages)
         {
             // The effects say what they do by the texts they are bound with, so each set has its own
-            var owner = new EffectOwner(new AffectSource("skill", metadata.Id.Value), metadata.Name) { Texts = set };
+            var onHit = new EffectOwner(AffectSource.Skill(metadata.Id), metadata.Name) { Texts = set };
             var setProblems = new List<ContentProblem>();
-            texts.Add(new Told(set, Bind(use.OnHit), Bind(use.OnMiss)));
+            texts.Add(new Told(set, Bind(use.OnHit, onHit), Bind(use.OnMiss, onHit with { Missed = true })));
             if (texts.Count == 1)
             {
                 found.AddRange(setProblems);
             }
 
-            List<IBoundEffect<HostileUse>> Bind(IReadOnlyList<SpellEffect> written)
+            List<IBoundEffect<HostileUse>> Bind(IReadOnlyList<SpellEffect> written, EffectOwner owner)
             {
                 var bound = new List<IBoundEffect<HostileUse>>();
                 foreach (var effect in written)

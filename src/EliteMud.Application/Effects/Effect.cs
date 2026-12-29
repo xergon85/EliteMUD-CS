@@ -64,6 +64,9 @@ public sealed record EffectOwner(AffectSource Source, string Name)
     /// </summary>
     public SkillTexts? Texts { get; init; }
 
+    /// <summary>Whether it is what a miss does, which is told as a miss before any effect.</summary>
+    public bool Missed { get; init; }
+
     /// <summary>The name as affects and stat show it: "bless" is Bless.</summary>
     public string DisplayName => CultureInfo.InvariantCulture.TextInfo.ToTitleCase(Name);
 }
@@ -76,7 +79,17 @@ public interface IBoundEffect : IFormulaSource
 {
     /// <summary>The affect it gives, bound with it, so a saved one can be restored before anyone uses it; null if none.</summary>
     IAffectDefinition? Affect { get; }
+
+    /// <summary>
+    /// The skill it names, looked up at the use; null if none. Whether there is such a skill isn't known before every
+    /// skill is bound, so whoever binds them asks then.
+    /// </summary>
+    SkillReference? OtherSkill => null;
 }
+
+/// <summary>A skill that an effect in the content names.</summary>
+/// <param name="Path">Where it is named, for problems, such as "onHit[0].skill"</param>
+public sealed record SkillReference(string Slug, string Path);
 
 /// <summary>A bound effect and the use it takes, so one that needs an attack can't be used without.</summary>
 public interface IBoundEffect<TUse> : IBoundEffect where TUse : IEffectUse

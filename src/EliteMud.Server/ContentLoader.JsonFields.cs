@@ -174,6 +174,21 @@ internal static partial class ContentLoader
             }
         }
 
+        /// <summary>True or false, or null when it isn't written.</summary>
+        public bool? Flag(string name)
+        {
+            switch (Value(name))
+            {
+                case null or { ValueKind: JsonValueKind.Null }:
+                    return null;
+                case { ValueKind: JsonValueKind.True or JsonValueKind.False } value:
+                    return value.GetBoolean();
+                case { } value:
+                    error(At(name), $"is {ContentProblem.Written(value)}; it takes true or false");
+                    return null;
+            }
+        }
+
         public JsonElement? Typed(string name, JsonValueKind kind, string takes, bool orNull = true)
         {
             switch (Value(name))
