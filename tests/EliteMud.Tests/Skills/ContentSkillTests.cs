@@ -665,6 +665,53 @@ public sealed class ContentSkillTests() : MobFight(RoomFlags.PkOk, waysOut: true
         Assert.True(rules.SkillRegistry.IsAvailable(Kick));
     }
 
+    /// <summary>
+    /// Stomp and backstab ask for one word, and circle for kick's. Circle can't do without backstab, so it asks for
+    /// nothing, and kick works.
+    /// </summary>
+    [Fact]
+    public void ASkillLeftOutByAnother_TakesNoWordFromOneThatWorks()
+    {
+        var stomp = StompSkill();
+        stomp["command"] = "backstab";
+        var skills = With(stomp);
+        skills.Skill(372)["command"] = "kick";
+        using var content = new SkillContent();
+        var root = content.Folder(skills, zones: false);
+
+        var rules = ServerBootstrap.BuildRules(root);
+
+        Assert.Equal(
+            [
+                ("rules/skills/backstab.json", "command", $"is 'backstab', which {StompFile} has too"),
+                ("rules/skills/circle-around.json", "onHit[0].skill",
+                    "is 'backstab', which is left out for a mistake in its own file"),
+                (StompFile, "command", "is 'backstab', which rules/skills/backstab.json has too")
+            ],
+            rules.SkillFindings.Select(finding => (finding.File, finding.Path, finding.Message)).Order());
+        Assert.True(rules.SkillRegistry.IsAvailable(Kick));
+        Assert.Contains(rules.SkillRegistry.Commands, skill => skill.Id == Kick);
+    }
+
+    /// <summary>Circle asking for backstab's own word is a clash as any other: both are told, and left out.</summary>
+    [Fact]
+    public void ASkillThatTakesTheWordOfTheOneItUses_LeavesBothOut()
+    {
+        var skills = SkillTree.Shipped();
+        skills.Skill(372)["command"] = "backstab";
+        using var content = new SkillContent();
+        var root = content.Folder(skills, zones: false);
+
+        var rules = ServerBootstrap.BuildRules(root);
+
+        Assert.Equal(
+            [
+                ("rules/skills/backstab.json", "command", "is 'backstab', which rules/skills/circle-around.json has too"),
+                ("rules/skills/circle-around.json", "command", "is 'backstab', which rules/skills/backstab.json has too")
+            ],
+            rules.SkillFindings.Select(finding => (finding.File, finding.Path, finding.Message)).Order());
+    }
+
     /// <summary>A file that is left out for a mistake has no claim to the word: the shipped kick keeps it, and works.</summary>
     [Fact]
     public async Task ABrokenFileThatAsksForAWord_LeavesItToTheSkillThatWorks()

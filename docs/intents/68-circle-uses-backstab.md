@@ -76,7 +76,8 @@ take is in [the schema](../content-schema.md#a-skill-made-by-its-file).
 13. A formula that fails in backstab hurts nobody, costs nothing and shows no text of circle's.
 14. Reported at its place, with the skill left out: a `use_skill` with a skill that doesn't exist, isn't active, has no
     `onHit`, uses a skill itself, or is the same skill. So is a spell with `use_skill`.
-15. When backstab is left out for a mistake in its file, circle is too, and the report says why.
+15. When backstab is left out for a mistake in its file, circle is too, and the report says why. Circle then asks for no word
+    either, so it can't take a skill that works down with it.
 16. Backstab, kick, bash, unfair fight, tail lash and pounce do and read as before.
 
 ## Tests

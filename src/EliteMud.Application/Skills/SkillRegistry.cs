@@ -116,11 +116,21 @@ public sealed class SkillRegistry
             .Where(skill => skill.Command is not null
                             && (skill.Status == AbilityStatus.Planned || usable.Contains(skill.Id)))
             .ToList();
+
+        // First among those that use no other skill: one that loses its word takes those that use it with it, and they
+        // then ask for no word either
+        var usingOthers = active.Values.OfType<ContentSkill>().Where(skill => skill.OtherSkills.Count > 0)
+            .Select(skill => skill.SkillId).ToHashSet();
+        usable.ExceptWith(WordClashes(asking.Where(skill => !usingOthers.Contains(skill.Id)).ToList())
+            .Select(clash => clash.Skill));
+        LeaveOutByOtherSkills();
+        asking.RemoveAll(skill => refused.Contains(skill.Id));
+
         var clashes = WordClashes(asking).ToList();
         findings.AddRange(clashes.Select(clash => clash.Finding));
         refused.UnionWith(clashes.Select(clash => clash.Skill));
         usable.ExceptWith(refused);
-        LeaveOutByOtherSkills(); // again, for a skill that uses one a clash has just left out
+        LeaveOutByOtherSkills(); // again, for a skill that uses one whose word another of these asked for
         _available = usable.Where(id => metadataRegistry.GetById(id)!.Status == AbilityStatus.Active).ToHashSet();
 
         Commands = asking.Where(skill => !refused.Contains(skill.Id)).ToList();
