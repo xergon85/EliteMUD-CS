@@ -277,10 +277,10 @@ public sealed class DeathAndMissTests : IDisposable
         {
             AssertColored("#y", type.Kill.Attacker);
             AssertColored("#r", type.Kill.Victim);
-            AssertPlain(type.Kill.Room);
+            AssertPlain([.. type.Kill.Room.Select(line => line.Text)]);
             AssertPlain(type.Miss.Attacker);
             AssertColored("#g", type.Miss.Victim);
-            AssertPlain(type.Miss.Room);
+            AssertPlain([.. type.Miss.Room.Select(line => line.Text)]);
         }
 
         static void AssertColored(string color, IReadOnlyList<string> lines)

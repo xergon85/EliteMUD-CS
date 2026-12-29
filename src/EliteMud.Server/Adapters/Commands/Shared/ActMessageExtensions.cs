@@ -30,7 +30,7 @@ internal static class ActMessageExtensions
     }
 
     /// <summary>
-    /// Sends equipment action messages to player and room for a single object.
+    /// Sends equipment action messages to player and room for a single object. The room's is only for those who see it.
     /// Used by wield/hold/wear/remove commands for successful equipment changes.
     /// </summary>
     public static void SendEquipMessage(
@@ -41,7 +41,7 @@ internal static class ActMessageExtensions
         ObjectDefinition obj)
     {
         act.ToChar(context.Player, playerMessage, obj: obj);
-        act.ToNotChar(context.Player, roomMessage, obj: obj);
+        act.RoomSees(context.Player, roomMessage, obj: obj);
     }
 
     /// <summary>

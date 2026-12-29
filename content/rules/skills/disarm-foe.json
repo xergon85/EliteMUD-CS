@@ -33,7 +33,7 @@
       "hit": {
         "attacker": "You send $S weapon flying.",
         "victim": "$n makes a quick manouver, disarming you.",
-        "room": "$n easily disarms $N, sending $P flying."
+        "room": { "onlySeen": "$n easily disarms $N, sending $P flying." }
       },
       "miss": {
         "attacker": "You try to disarm your opponent but fail."

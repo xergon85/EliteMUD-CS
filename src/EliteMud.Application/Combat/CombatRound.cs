@@ -1,3 +1,4 @@
+using EliteMud.Application.Characters;
 using EliteMud.Application.Skills;
 using EliteMud.Application.World;
 using EliteMud.Game;
@@ -17,6 +18,7 @@ public delegate Task ShowMessages(IEnumerable<SkillMessage> messages, ICombatant
 public sealed class CombatRound(
     IWorldState world,
     AttackRules rules,
+    Sight sight,
     TriggerOrBlow triggerOrBlow,
     Helpers helpers,
     CombatCalculator combatCalculator,
@@ -128,7 +130,7 @@ public sealed class CombatRound(
             await show(
                 [
                     new SkillMessage(SkillMessageTarget.Actor, "You regain your senses and scramble to your feet."),
-                    new SkillMessage(SkillMessageTarget.Others, "$n scrambles to $s feet!")
+                    new SkillMessage(SkillMessageTarget.Others, "$n scrambles to $s feet!", OnlySeen: true)
                 ],
                 body);
         }
@@ -136,7 +138,7 @@ public sealed class CombatRound(
 
     private async Task SwingAsync(ICombatant attacker, ICombatant victim, ShowMessages show, bool offHand)
     {
-        switch (Attack.Start(attacker, victim, rules))
+        switch (Attack.Start(attacker, victim, rules, sight))
         {
             case AttackAttempt.Allowed(var attack):
                 await show(triggerOrBlow.Take(attack, offHand).Messages, attacker);

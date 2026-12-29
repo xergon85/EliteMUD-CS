@@ -64,10 +64,10 @@ public sealed class DamageEffect : EffectKind<HostileUse, Damage, DamageResult>
     protected override IEnumerable<SkillMessage> Tell(DamageResult result, HostileUse use, EffectOwner owner) =>
         result is DamageResult.Hit(_, var outcome)
             ? Hurt(outcome, use.Attack, owner).Concat(outcome.Messages)
-            : use.Attack.Messages(
-                toAttacker: "Your magic fails to affect $N.",
-                toVictim: "$n's magic fails to affect you.",
-                toOthers: "$n's spell fails to affect $N.");
+            : use.Attack.Messages(new SeenTexts(
+                Attacker: ["Your magic fails to affect $N."],
+                Victim: ["$n's magic fails to affect you."],
+                Room: [new RoomLine("$n's spell fails to affect $N.", OnlySeen: true)]));
 
     /// <summary>
     /// By the texts of what the damage belongs to, without a number when it is 0, or else as a spell of that name.

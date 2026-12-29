@@ -78,6 +78,6 @@ public sealed class MeleeHit(
         }
 
         string HitLine(MessagePerspective perspective) => CombatMessageFormatter.FormatCombatMessage(
-            attacker.Name, victim.Name, outcome.Damage, maxHitPoints, blow, perspective);
+            outcome.Damage, maxHitPoints, blow, perspective);
     }
 }

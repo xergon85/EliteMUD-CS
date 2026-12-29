@@ -1,3 +1,4 @@
+using EliteMud.Application.Characters;
 using EliteMud.Application.Combat;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Skills;
@@ -28,17 +29,19 @@ public class MobAiService
     private readonly PathfindingService _pathfinding;
     private readonly AttackStarter _attackStarter;
     private readonly TriggerOrBlow _triggerOrBlow;
+    private readonly Visible _visible;
     private readonly Random _random;
 
     /// <param name="random">Random source; tests can pass a fixed one. Defaults to a new Random.</param>
     public MobAiService(
         IScriptEngine scriptEngine, PathfindingService pathfinding, AttackStarter attackStarter,
-        TriggerOrBlow triggerOrBlow, Random? random = null)
+        TriggerOrBlow triggerOrBlow, Visible visible, Random? random = null)
     {
         _scriptEngine = scriptEngine;
         _pathfinding = pathfinding;
         _attackStarter = attackStarter;
         _triggerOrBlow = triggerOrBlow;
+        _visible = visible;
         _random = random ?? new Random();
     }
 
@@ -100,7 +103,7 @@ public class MobAiService
 
         // 4. Aggressive behavior (attack players on sight)
         if (mob.Definition.ParsedFlags.HasFlag(MobFlags.Aggressive)
-            && await ProcessAggressiveAsync(mob, roomId, worldState, show))
+            && await ProcessAggressiveAsync(mob, roomId, show))
         {
             return; // One attack is enough, also when its victim is dead or gone by now
         }
@@ -333,24 +336,11 @@ public class MobAiService
     private async Task<bool> ProcessAggressiveAsync(
         MobInstance mob,
         int roomId,
-        IWorldState worldState,
         ShowMessages show)
     {
         // Legacy: mobact.c:218-242
-        
-        // Get players in the same room
-        var playersInRoom = worldState.Population.PlayersIn(roomId).ToList();
-
-        if (playersInRoom.Count == 0)
+        foreach (var player in _visible.InRoom(mob, roomId).Players.ToList())
         {
-            return false;
-        }
-
-        foreach (var player in playersInRoom)
-        {
-            // Skip if can't see player
-            // TODO: Implement CAN_SEE(ch, tmp_ch) visibility check
-            
             // Skip if player has NOHASSLE flag
             // TODO: Check PRF_FLAGGED(tmp_ch, PRF_NOHASSLE)
             
@@ -402,18 +392,16 @@ public class MobAiService
     {
         // Legacy: mobact.c:244-270
         
-        // Find remembered players
+        // Find remembered players. One the mob can't see is neither attacked nor tracked, and still remembered
         PlayerState? victim = null;
-        
-        foreach (var player in worldState.Population.Players)
+
+        foreach (var player in _visible.InGame(mob).Players)
         {
             // Check if this player is in mob's memory
             if (!mob.Memory.Contains(player.Id))
             {
                 continue;
             }
-
-            // TODO: Check visibility with CAN_SEE(ch, tmp_ch)
 
             victim = player;
 

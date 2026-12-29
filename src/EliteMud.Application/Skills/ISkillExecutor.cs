@@ -76,13 +76,22 @@ public enum SkillMessageTarget
 /// content, filled in after the template's choices are picked), $p (<see cref="Object"/>, such as the weapon), $P
 /// (<see cref="VictimObject"/>, such as the victim's weapon)
 /// </summary>
+/// <param name="OnlySeen">
+/// Whether it is only seen, and then whoever can't see the one it is about, the first it names, $n or $N, doesn't read it
+/// </param>
+/// <param name="SawActor">
+/// Whether its reader saw the actor when it happened, for a line that is read once their sight can have changed. Null asks
+/// when it is read
+/// </param>
 public sealed record SkillMessage(
     SkillMessageTarget Target,
     string Template,
     object? Victim = null,
     string? Text = null,
     ObjectDefinition? Object = null,
-    ObjectDefinition? VictimObject = null);
+    ObjectDefinition? VictimObject = null,
+    bool OnlySeen = false,
+    bool? SawActor = null);
 
 /// <summary>
 /// Result of skill execution.

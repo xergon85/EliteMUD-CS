@@ -31,7 +31,7 @@ public sealed class KillCommand(TargetFinder targets, AttackStarter attackStarte
         if (victim == actor)
         {
             context.Reply("You hit yourself...OUCH!");
-            context.Act.ToNotChar(actor, "$n hits $mself, and says OUCH!");
+            context.Act.RoomIsTold(actor, "$n hits $mself, and says OUCH!");
             return;
         }
 

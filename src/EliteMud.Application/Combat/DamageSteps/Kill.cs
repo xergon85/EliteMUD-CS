@@ -51,7 +51,7 @@ public sealed class Kill : IDamageStep
             }
 
             killReward = _combatExperience.Killed(killer, victim).Messages;
-            messages.Add(new SkillMessage(SkillMessageTarget.Actor, "$N is dead!  R.I.P.", victim));
+            messages.Add(new SkillMessage(SkillMessageTarget.Actor, "$N is dead!  R.I.P.", victim, OnlySeen: true));
         }
 
         foreach (var listener in _listeners)
@@ -59,7 +59,8 @@ public sealed class Kill : IDamageStep
             listener.Killed(killer, victim);
         }
 
-        messages.Add(new SkillMessage(SkillMessageTarget.Others, "$N is dead!  R.I.P.", victim)); // fight.c:967
+        messages.Add(new SkillMessage(
+            SkillMessageTarget.Others, "$N is dead!  R.I.P.", victim, OnlySeen: true)); // fight.c:967
         if (victim is PlayerState)
         {
             messages.Add(new SkillMessage(SkillMessageTarget.Victim, "You are dead!  Sorry...", victim)); // fight.c:968

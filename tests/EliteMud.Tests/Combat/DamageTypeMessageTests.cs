@@ -71,11 +71,11 @@ public sealed class DamageTypeMessageTests : IDisposable
             {
                 var hit = Line(DamageType.Hit);
                 Assert.Contains("hit", hit);
-                Assert.DoesNotContain("$", hit);
+                Assert.DoesNotContain("$", hit.Replace("$n", "").Replace("$N", "")); // the names are filled in when it is told
                 Assert.Equal(hit.Replace("hits", "slashes").Replace("hit", "slash"), Line(DamageType.Slash));
 
                 string Line(DamageType blow) => CombatMessageFormatter.FormatCombatMessage(
-                    "Thor", "the troll", damage, victimMaxHp: 1000, blow, perspective);
+                    damage, victimMaxHp: 1000, blow, perspective);
             }
         }
     }
@@ -83,8 +83,8 @@ public sealed class DamageTypeMessageTests : IDisposable
     /// <summary>Bare hands: the victim reads "as they hit you", not "as they hits you".</summary>
     [Fact]
     public void AScratch_IsInTheRightForm() =>
-        Assert.Equal("#RThor scratches you as they hit you.#N", CombatMessageFormatter.FormatCombatMessage(
-            "Thor", "the troll", 10, victimMaxHp: 1000, DamageType.Hit, MessagePerspective.ToVict));
+        Assert.Equal("#R$n scratches you as they hit you.#N", CombatMessageFormatter.FormatCombatMessage(
+            10, victimMaxHp: 1000, DamageType.Hit, MessagePerspective.ToVict));
 
     private static PlayerState Player(int id, string name, short hitPoints) =>
         new(id, name, Pit, level: 10, "warrior", "human", sex: Sex.Male)

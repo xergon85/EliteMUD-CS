@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using EliteMud.Application.Characters;
 using EliteMud.Application.Combat;
 using EliteMud.Application.Progression;
 using EliteMud.Application.Session;
@@ -264,7 +265,7 @@ public sealed class CharacterIdTests : IDisposable
         var freja = LogIn(_freja, number: _thor);
 
         _game.Act.ToChar(thor.Context.Player, "$N shine.", thor.Context.Player);
-        _game.Act.ToNotChar(thor.Context.Player, "$n shines.");
+        _game.Act.RoomIsTold(thor.Context.Player, "$n shines.");
 
         Assert.Equal(["You shine."], thor.Lines());
         Assert.Equal(["Thor shines."], freja.Lines());
@@ -316,7 +317,7 @@ public sealed class CharacterIdTests : IDisposable
 
     private void Hit(ICombatant attacker, ICombatant victim, int damage)
     {
-        var attempt = Attack.Start(attacker, victim, AttackRules.Standard(_world));
+        var attempt = Attack.Start(attacker, victim, AttackRules.Standard(_world), Sight.Standard);
         _game.Service<CombatDamage>().Apply(Assert.IsType<AttackAttempt.Allowed>(attempt).Attack, damage);
     }
 

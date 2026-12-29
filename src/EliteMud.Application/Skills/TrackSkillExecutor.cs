@@ -1,4 +1,5 @@
 using EliteMud.Application.Ai;
+using EliteMud.Application.Characters;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.World;
 using EliteMud.Game;
@@ -26,6 +27,7 @@ public sealed class TrackSkillExecutor : ISkillExecutor
     private readonly TrackSkill? _trackSkill;
     private readonly PathfindingService _pathfindingService;
     private readonly IWorldState _worldState;
+    private readonly Visible _visible;
 
     public SkillId SkillId => new SkillId(333);
     public TargetingMode Targeting => TargetingMode.None; // Takes string argument, not entity target
@@ -33,8 +35,10 @@ public sealed class TrackSkillExecutor : ISkillExecutor
     public TrackSkillExecutor(
         SkillRegistry skillRegistry,
         PathfindingService pathfindingService,
-        IWorldState worldState)
+        IWorldState worldState,
+        Visible visible)
     {
+        _visible = visible;
         _trackSkill = skillRegistry.TryGetActiveSkill(SkillId, out var skill) ? (TrackSkill)skill! : null;
         _pathfindingService = pathfindingService;
         _worldState = worldState;
@@ -66,8 +70,11 @@ public sealed class TrackSkillExecutor : ISkillExecutor
             return SkillResult.Failed(trackSkill.GetCannotUseMessage(tracker));
         }
 
-        // Find all potential targets in the world (players and mobs)
-        var targetRoomId = FindTargetRoom(targetName, tracker.RoomId);
+        // The first mob in the world by that name, room by room. Players aren't looked for yet
+        var targetRoomId = _visible.InGame(tracker).Mobs
+            .FirstOrDefault(mob =>
+                mob.Definition.ShortDescription.Contains(targetName, StringComparison.OrdinalIgnoreCase))
+            ?.RoomId;
 
         if (targetRoomId == null)
         {
@@ -132,32 +139,5 @@ public sealed class TrackSkillExecutor : ISkillExecutor
         tracker.WaitState = CombatConstants.WaitStates.Track;
 
         return new SkillResult(Success: true, Messages: messages.ToArray());
-    }
-
-    /// <summary>
-    /// Find the room ID where a target (player or mob) matching the name is located.
-    /// Searches players first, then all mobs in the world.
-    /// Returns null if no match found.
-    /// </summary>
-    private int? FindTargetRoom(string targetName, int excludeRoomId)
-    {
-        // Search for player targets first (case-insensitive partial match)
-        // Note: We don't have access to ConnectionRegistry here, so we'll search mobs only
-        // In the future, could search WorldPopulation for players too
-
-        // Search all rooms for mobs matching the name
-        foreach (var (roomId, room) in _worldState.World.Rooms)
-        {
-            var mobs = _worldState.Population.MobsIn(roomId);
-            var match = mobs.FirstOrDefault(m =>
-                m.Definition.ShortDescription.Contains(targetName, StringComparison.OrdinalIgnoreCase));
-
-            if (match != null)
-            {
-                return roomId;
-            }
-        }
-
-        return null; // No target found
     }
 }

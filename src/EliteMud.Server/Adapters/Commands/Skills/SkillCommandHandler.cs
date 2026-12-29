@@ -1,7 +1,7 @@
 using System.Reflection;
+using EliteMud.Application.Characters;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Skills;
-using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Server.Adapters.Commands.Shared;
 
@@ -29,18 +29,18 @@ namespace EliteMud.Server.Adapters.Commands.Skills;
 internal sealed class SkillCommandHandler : ICommandHandler
 {
     private readonly ISkillExecutor _executor;
-    private readonly IWorldState _worldState;
+    private readonly Visible _visible;
     private readonly SkillMessageSender _messageSender;
     private readonly SkillRegistry _skills;
 
     public SkillCommandHandler(
         ISkillExecutor executor,
-        IWorldState worldState,
+        Visible visible,
         SkillMessageSender messageSender,
         SkillRegistry skills)
     {
         _executor = executor;
-        _worldState = worldState;
+        _visible = visible;
         _messageSender = messageSender;
         _skills = skills;
     }
@@ -111,8 +111,9 @@ internal sealed class SkillCommandHandler : ICommandHandler
 
     /// <summary>Another player in the room whose name contains the given text.</summary>
     private PlayerState? OtherPlayerHere(PlayerState player, string name) =>
-        _worldState.Population.PlayersIn(player.RoomId)
-            .FirstOrDefault(other => other != player && other.Name.Contains(name, StringComparison.OrdinalIgnoreCase));
+        _visible.InRoom(player).Players
+            .FirstOrDefault(other => other != player
+                && other.Name.Contains(name, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// Resolve target for RequiredInRoom mode.
@@ -138,7 +139,7 @@ internal sealed class SkillCommandHandler : ICommandHandler
         }
 
         // Find mob target
-        var targetMob = _worldState.Population.MobsIn(player.RoomId)
+        var targetMob = _visible.InRoom(player).Mobs
             .FirstOrDefault(m =>
                 m.Definition.ShortDescription.Contains(targetName, StringComparison.OrdinalIgnoreCase));
 

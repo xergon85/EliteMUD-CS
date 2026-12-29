@@ -4,7 +4,7 @@ using EliteMud.Game;
 
 namespace EliteMud.Application.Commands.Tell;
 
-public sealed class TellHandler(ICharacterOutput output, ActMessageService act)
+public sealed class TellHandler(ICharacterOutput output)
 {
     /// <summary>The answer to a tell or a reply to someone without a connection (act.comm.c:249, :287).</summary>
     public const string Linkless = "$E's linkless at the moment.";
@@ -30,17 +30,14 @@ public sealed class TellHandler(ICharacterOutput output, ActMessageService act)
 
         if (!output.IsConnected(recipient))
         {
-            return TellResult.Failed(act.FormatMessage(Linkless, sender, victim: recipient).TrimEnd());
+            return TellResult.NotReached(recipient, Linkless);
         }
 
         var trimmedMessage = message.Trim();
         var senderMessage = $"#bYou tell {recipient.Name} '{trimmedMessage}#b'#N";
         var recipientMessage = $"#b{sender.Name} tells you '{trimmedMessage}#b'#N";
 
-        var notice = recipient.IdleHours > IdleHoursBeforeNotice
-            ? act.FormatMessage(Idle, sender, victim: recipient).TrimEnd()
-            : null;
-
-        return TellResult.Succeeded(senderMessage, recipientMessage, recipient, notice);
+        return TellResult.Succeeded(
+            senderMessage, recipientMessage, recipient, recipient.IdleHours > IdleHoursBeforeNotice ? Idle : null);
     }
 }

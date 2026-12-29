@@ -34,7 +34,7 @@ internal sealed class SleepCommandHandler : ICommandHandler
         await context.Session.SendLineAsync("You go to sleep.", cancellationToken);
 
         // Broadcast to room
-        _act.BroadcastToRoom(context.Player, $"{player.Name} lies down and falls asleep.");
+        _act.OthersSee(context.Player, "$n lies down and falls asleep.");
 
         return CommandOutcome.Continue;
     }

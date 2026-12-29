@@ -1,5 +1,5 @@
 using System.Text.RegularExpressions;
-using EliteMud.Application.World;
+using EliteMud.Application.Characters;
 using EliteMud.Game;
 
 namespace EliteMud.Application.Commands.Shared;
@@ -41,12 +41,12 @@ public enum ActTarget
 public class ActMessageService
 {
     /// <summary>
-    /// Format a message with substitution codes for a specific viewer.
-    /// Supports PlayerState and MobInstance as actors/victims.
-    /// 
+    /// Format a message with substitution codes for a specific reader.
+    /// Any character can be the actor or the victim.
+    ///
     /// Substitution codes:
-    /// - $n - actor's name (to others) or "you" (to self)
-    /// - $N - victim's name (to others) or "you" (to victim)
+    /// - $n - what the reader calls the actor
+    /// - $N - what the reader calls the victim
     /// - $e - he/she/it (actor)
     /// - $E - he/she/it (victim)
     /// - $m - him/her/it (actor)
@@ -59,35 +59,41 @@ public class ActMessageService
     /// - $P - short description of the victim's object
     /// </summary>
     /// <param name="message">Message template with substitution codes</param>
-    /// <param name="viewer">The player who will see this message</param>
-    /// <param name="actor">The character performing the action (PlayerState or MobInstance)</param>
-    /// <param name="victim">The target character (PlayerState or MobInstance, optional)</param>
+    /// <param name="eyes">The eyes of whoever reads it, which name the actor and the victim</param>
+    /// <param name="actor">The character performing the action (optional)</param>
+    /// <param name="victim">The target character (optional)</param>
     /// <param name="obj">The object involved (optional)</param>
     /// <param name="textArg">Additional text argument (optional)</param>
     /// <param name="victimObj">An object of the victim's (optional)</param>
+    /// <param name="keepFirstLetter">The line begins as it is written, also when that is with a small letter</param>
     /// <returns>Formatted message ready to send</returns>
     public string FormatMessage(
         string message,
-        PlayerState viewer,
+        Eyes eyes,
         object? actor = null,
         object? victim = null,
         ObjectDefinition? obj = null,
         string? textArg = null,
-        ObjectDefinition? victimObj = null)
+        ObjectDefinition? victimObj = null,
+        bool keepFirstLetter = false)
     {
         if (string.IsNullOrWhiteSpace(message))
             return string.Empty;
 
         var result = message;
 
-        // Determine if viewer is the actor or victim
-        bool viewerIsActor = actor != null && IsViewerEntity(viewer, actor);
-        bool viewerIsVictim = victim != null && IsViewerEntity(viewer, victim);
+        // Determine if the reader is the actor or victim
+        bool viewerIsActor = actor == eyes.Reader;
+        bool viewerIsVictim = victim == eyes.Reader;
 
         // Actor substitutions
         if (actor != null)
         {
-            result = result.Replace("$n", viewerIsActor ? "you" : GetEntityName(actor));
+            if (actor is ICombatant acting)
+            {
+                result = result.Replace("$n", eyes.Name(acting));
+            }
+
             result = result.Replace("$e", GetSubjectPronoun(actor, viewerIsActor));
             result = result.Replace("$m", GetObjectPronoun(actor, viewerIsActor));
             result = result.Replace("$s", GetPossessivePronoun(actor, viewerIsActor));
@@ -96,7 +102,11 @@ public class ActMessageService
         // Victim substitutions
         if (victim != null)
         {
-            result = result.Replace("$N", viewerIsVictim ? "you" : GetEntityName(victim));
+            if (victim is ICombatant suffering)
+            {
+                result = result.Replace("$N", eyes.Name(suffering));
+            }
+
             result = result.Replace("$E", GetSubjectPronoun(victim, viewerIsVictim));
             result = result.Replace("$M", GetObjectPronoun(victim, viewerIsVictim));
             result = result.Replace("$S", GetPossessivePronoun(victim, viewerIsVictim));
@@ -125,38 +135,13 @@ public class ActMessageService
         // Capitalize first letter, after any color codes, and add line ending
         if (!string.IsNullOrEmpty(result))
         {
-            result = TextCleaner.Capitalize(result);
+            if (!keepFirstLetter)
+                result = TextCleaner.Capitalize(result);
             if (!result.EndsWith("\r\n"))
                 result += "\r\n";
         }
 
         return result;
-    }
-
-    /// <summary>
-    /// Check if viewer is the same entity as the given actor/victim
-    /// </summary>
-    private bool IsViewerEntity(PlayerState viewer, object entity)
-    {
-        return entity switch
-        {
-            PlayerState player => viewer.Id == player.Id,
-            MobInstance => false, // Viewer is never a mob
-            _ => false
-        };
-    }
-
-    /// <summary>
-    /// Get the name/description of an entity (player or mob)
-    /// </summary>
-    private string GetEntityName(object entity)
-    {
-        return entity switch
-        {
-            PlayerState player => player.Name,
-            MobInstance mob => mob.Definition.ShortDescription,
-            _ => "someone"
-        };
     }
 
     /// <summary>The entity's sex; Neutral for what isn't a combatant.</summary>

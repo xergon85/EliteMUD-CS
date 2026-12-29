@@ -34,7 +34,7 @@ internal sealed class SitCommandHandler : ICommandHandler
         await context.Session.SendLineAsync("You sit down.", cancellationToken);
 
         // Broadcast to room
-        _act.BroadcastToRoom(context.Player, $"{player.Name} sits down.");
+        _act.OthersAreTold(context.Player, "$n sits down.");
 
         return CommandOutcome.Continue;
     }

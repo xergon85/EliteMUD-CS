@@ -1,3 +1,4 @@
+using EliteMud.Application.Characters;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.World;
 using EliteMud.Game;
@@ -44,8 +45,8 @@ public sealed class SexTests
         var player = new PlayerState(2, "Someone", 1, sex: sex);
         var mob = Mob(sex);
 
-        Assert.Equal($"Seen: {words}; {words}.\r\n", _act.FormatMessage(Text, Viewer, player, mob));
-        Assert.Equal($"Seen: {words}; {words}.\r\n", _act.FormatMessage(Text, Viewer, mob, player));
+        Assert.Equal($"Seen: {words}; {words}.\r\n", _act.FormatMessage(Text, EyesOf(Viewer), player, mob));
+        Assert.Equal($"Seen: {words}; {words}.\r\n", _act.FormatMessage(Text, EyesOf(Viewer), mob, player));
     }
 
     [Theory]
@@ -56,8 +57,11 @@ public sealed class SexTests
     {
         var reader = new PlayerState(2, "Reader", 1, sex: Sex.Find(name));
 
-        Assert.Equal("Seen: you, you, your; you, you, your.\r\n", _act.FormatMessage(Text, reader, reader, reader));
+        Assert.Equal(
+            "Seen: you, you, your; you, you, your.\r\n", _act.FormatMessage(Text, EyesOf(reader), reader, reader));
     }
+
+    private static Eyes EyesOf(PlayerState reader) => Sight.Standard.Of(reader);
 
     [Fact]
     public void WhateverHasNoSex_IsNeutral()
@@ -65,7 +69,8 @@ public sealed class SexTests
         Assert.Same(Sex.Neutral, Viewer.Sex);
         Assert.Same(Sex.Neutral, Mob(null).Sex);
         Assert.Equal(
-            "Seen: it, it, its; it, it, its.\r\n", _act.FormatMessage(Text, Viewer, new object(), new object()));
+            "Seen: it, it, its; it, it, its.\r\n",
+            _act.FormatMessage(Text, EyesOf(Viewer), new object(), new object()));
     }
 
     /// <param name="sex">Left out of the definition when null</param>

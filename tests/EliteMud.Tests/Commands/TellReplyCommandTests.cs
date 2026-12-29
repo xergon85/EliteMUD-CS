@@ -1,3 +1,4 @@
+using EliteMud.Application.Characters;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.World;
 using EliteMud.Game;
@@ -38,8 +39,9 @@ public sealed class TellReplyCommandTests : IDisposable
             new Dictionary<int, List<ObjectInstance>> { [Room] = new() },
             new List<ZoneDefinition>());
         var output = new SessionCharacterOutput(_connections);
-        _tell = new TellCommandHandler(_world, output);
-        _reply = new ReplyCommandHandler(_world, output);
+        var act = TestActMessenger.For(_world, _connections);
+        _tell = new TellCommandHandler(new Visible(_world, Sight.Standard), output, act);
+        _reply = new ReplyCommandHandler(_world, output, act);
 
         _alice = LogIn(1, "Alice");
         _bob = LogIn(2, "Bob");

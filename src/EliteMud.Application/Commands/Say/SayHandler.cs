@@ -1,11 +1,10 @@
 using EliteMud.Application.Commands.Shared;
-using EliteMud.Game;
 
 namespace EliteMud.Application.Commands.Say;
 
 public sealed class SayHandler
 {
-    public SayResult Handle(PlayerState player, string message)
+    public SayResult Handle(string message)
     {
         if (string.IsNullOrWhiteSpace(message))
         {
@@ -13,8 +12,6 @@ public sealed class SayHandler
         }
 
         var trimmed = message.Trim();
-        return SayResult.Succeeded(
-            $"You say, '{trimmed}'.",
-            $"{player.Name} says, '{trimmed}'.");
+        return SayResult.Succeeded($"You say, '{trimmed}'.", "$n says, '$t'.", trimmed);
     }
 }

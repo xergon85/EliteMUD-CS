@@ -1,4 +1,5 @@
 using System.Text;
+using EliteMud.Application.Characters;
 using EliteMud.Application.Session;
 using EliteMud.Application.Skills;
 using EliteMud.Application.World;
@@ -15,13 +16,16 @@ public sealed class ActMessenger
     private readonly ActMessageService _format;
     private readonly IWorldState _world;
     private readonly ICharacterOutput _output;
+    private readonly Sight _sight;
     private readonly Random _random;
 
-    public ActMessenger(ActMessageService format, IWorldState world, ICharacterOutput output, Random? random = null)
+    public ActMessenger(
+        ActMessageService format, IWorldState world, ICharacterOutput output, Sight sight, Random? random = null)
     {
         _format = format;
         _world = world;
         _output = output;
+        _sight = sight;
         _random = random ?? Random.Shared;
     }
 
@@ -47,7 +51,15 @@ public sealed class ActMessenger
         };
         foreach (var viewer in viewers)
         {
-            Show(viewer, message.Template, actor, message.Victim, message.Object, message.Text, message.VictimObject);
+            var eyes = _sight.Of(viewer);
+            if (message.OnlySeen && !eyes.See(FirstNamed(actor, message)))
+            {
+                continue;
+            }
+
+            _output.Send(viewer, _format.FormatMessage(
+                Choose(message.Template), message.SawActor is { } saw ? eyes.AsWhen(actor, saw) : eyes, actor,
+                message.Victim, message.Object, message.Text, message.VictimObject));
         }
     }
 
@@ -76,29 +88,37 @@ public sealed class ActMessenger
         ICombatant actor, string message, object? victim = null, ObjectDefinition? obj = null, string? textArg = null) =>
         ShowEach(ViewersOf(actor), message, actor, victim, obj, textArg);
 
-    /// <summary>To everyone in the actor's room but the actor.</summary>
-    public void ToNotChar(
-        ICombatant actor, string message, object? victim = null, ObjectDefinition? obj = null, string? textArg = null)
-    {
-        foreach (var viewer in ViewersOf(actor).Where(viewer => viewer != actor))
-        {
-            Show(viewer, message, actor, victim, obj, textArg);
-        }
-    }
+    /// <summary>To everyone in the actor's room but the actor, if they can see the actor.</summary>
+    public void RoomSees(
+        ICombatant actor, string message, object? victim = null, ObjectDefinition? obj = null, string? textArg = null) =>
+        ShowEach(ThoseWhoSee(actor, ButTheActor(ViewersOf(actor), actor)), message, actor, victim, obj, textArg);
+
+    /// <summary>To everyone in the actor's room but the actor. Whoever can't see the actor reads of "someone".</summary>
+    public void RoomIsTold(
+        ICombatant actor, string message, object? victim = null, ObjectDefinition? obj = null, string? textArg = null) =>
+        ShowEach(ButTheActor(ViewersOf(actor), actor), message, actor, victim, obj, textArg);
 
     /// <summary>To everyone in the actor's room but the actor and the victim.</summary>
     public void ToNotVict(
         ICombatant actor, string message, object? victim = null, ObjectDefinition? obj = null, string? textArg = null) =>
         ShowEach(AllBut(actor, victim, actor.RoomId), message, actor, victim, obj, textArg);
 
-    /// <summary>A line as it is, without substitutions, to everyone in the actor's room but the actor.</summary>
-    public void BroadcastToRoom(ICombatant actor, string line)
-    {
-        foreach (var viewer in ViewersOf(actor).Where(viewer => viewer != actor))
-        {
-            _output.SendLine(viewer, line);
-        }
-    }
+    /// <summary>
+    /// As <see cref="RoomSees"/>, with the actor's name spelled as they do themselves: a name with a small letter keeps it,
+    /// also first in the line.
+    /// </summary>
+    /// <param name="text">What $t stands for, shown as it is</param>
+    public void OthersSee(ICombatant actor, string message, string? text = null) =>
+        ShowAsSpelled(ThoseWhoSee(actor, ButTheActor(ViewersOf(actor), actor)), message, actor, text);
+
+    /// <summary>
+    /// As <see cref="RoomIsTold"/>, with the actor's name spelled as in <see cref="OthersSee"/>. To these players, or
+    /// everyone in the actor's room, but not the actor.
+    /// </summary>
+    /// <param name="text">What $t stands for, shown as it is, such as what a player typed</param>
+    public void OthersAreTold(
+        ICombatant actor, string message, string? text = null, IEnumerable<PlayerState>? viewers = null) =>
+        ShowAsSpelled(ButTheActor(viewers ?? ViewersOf(actor), actor), message, actor, text);
 
     /// <summary>A line as it is, to everyone in any room (legacy send_to_room).</summary>
     public void BroadcastToRoom(int roomId, string line)
@@ -113,6 +133,22 @@ public sealed class ActMessenger
     private static PlayerState[] IfPlayer(object? who) => who is PlayerState player ? [player] : [];
 
     private IReadOnlyList<PlayerState> ViewersOf(ICombatant actor) => _world.Population.PlayersIn(actor.RoomId);
+
+    private static IEnumerable<PlayerState> ButTheActor(IEnumerable<PlayerState> viewers, ICombatant actor) =>
+        viewers.Where(viewer => viewer != actor);
+
+    private IEnumerable<PlayerState> ThoseWhoSee(ICombatant who, IEnumerable<PlayerState> viewers) =>
+        viewers.Where(viewer => _sight.Of(viewer).See(who));
+
+    /// <summary>Whom a line that is only seen is about: the first it names, $n or $N, or the actor if it names nobody.</summary>
+    private static ICombatant FirstNamed(ICombatant actor, SkillMessage message)
+    {
+        var victimAt = message.Template.IndexOf("$N", StringComparison.Ordinal);
+        var actorAt = message.Template.IndexOf("$n", StringComparison.Ordinal);
+        return victimAt >= 0 && (actorAt < 0 || victimAt < actorAt) && message.Victim is ICombatant victim
+            ? victim
+            : actor;
+    }
 
     private IEnumerable<PlayerState> AllBut(ICombatant actor, object? victim, int roomId) =>
         _world.Population.PlayersIn(roomId).Where(viewer => viewer != actor && viewer != victim);
@@ -138,10 +174,20 @@ public sealed class ActMessenger
         }
     }
 
+    private void ShowAsSpelled(IEnumerable<PlayerState> viewers, string message, ICombatant actor, string? text)
+    {
+        foreach (var viewer in viewers)
+        {
+            var eyes = _sight.Of(viewer);
+            _output.Send(viewer, _format.FormatMessage(
+                Choose(message), eyes, actor, textArg: text, keepFirstLetter: eyes.See(actor)));
+        }
+    }
+
     private void Show(
-        PlayerState viewer, string message, ICombatant actor, object? victim, ObjectDefinition? obj, string? textArg,
-        ObjectDefinition? victimObj = null) =>
-        _output.Send(viewer, _format.FormatMessage(Choose(message), viewer, actor, victim, obj, textArg, victimObj));
+        PlayerState viewer, string message, ICombatant actor, object? victim, ObjectDefinition? obj, string? textArg) =>
+        _output.Send(viewer, _format.FormatMessage(
+            Choose(message), _sight.Of(viewer), actor, victim, obj, textArg));
 
     /// <summary>
     /// Legacy act()'s random choice (comm.c:1535-1638): "{utters^mumbles^recites}" becomes one of the three, picked for

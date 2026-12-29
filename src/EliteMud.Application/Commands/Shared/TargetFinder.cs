@@ -1,3 +1,4 @@
+using EliteMud.Application.Characters;
 using EliteMud.Application.World;
 using EliteMud.Game;
 
@@ -14,7 +15,7 @@ public enum Scope
 }
 
 /// <summary>Finds who or what a typed name means, by legacy's rules (handler.c, and find_door in act.movement.c).</summary>
-public sealed class TargetFinder(IWorldState worldState)
+public sealed class TargetFinder(IWorldState worldState, Visible visible)
 {
     /// <summary>
     /// The first match, trying the kinds in the order given. If there is none, the reason is that of the last kind.
@@ -42,8 +43,9 @@ public sealed class TargetFinder(IWorldState worldState)
     }
 
     /// <summary>
-    /// The character in the room by that name, e.g. "guard" or "2.guard": a whole word of their name, or the start of a
-    /// player's. It can be one of the actor's aliases. Legacy: get_char_room_vis() in handler.c:1481
+    /// The character in the room by that name whom the actor can see, e.g. "guard" or "2.guard": a whole word of their
+    /// name, or the start of a player's. It can be one of the actor's aliases. Legacy: get_char_room_vis() in
+    /// handler.c:1481
     /// </summary>
     private Target FindCharacter(ICombatant actor, string typed)
     {
@@ -55,7 +57,7 @@ public sealed class TargetFinder(IWorldState worldState)
         }
 
         // Legacy lists the players in a room before the mobs
-        var here = worldState.Population.CharactersIn(actor.RoomId).OrderBy(other => other is MobInstance).ToList();
+        var here = visible.InRoom(actor).All.OrderBy(other => other is MobInstance).ToList();
         var found = here
             .Where(other => NameRule.IsName(name, other is MobInstance mob ? mob.Definition.Name : other.Name))
             .ElementAtOrDefault(number - 1);

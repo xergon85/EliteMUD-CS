@@ -1,4 +1,6 @@
+using EliteMud.Application.Characters;
 using EliteMud.Application.Commands.Shared;
+using EliteMud.Application.Skills;
 using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Server;
@@ -100,9 +102,9 @@ public sealed class ActMessengerTests : IDisposable
     }
 
     [Fact]
-    public void ToNotChar_ReachesTheRoomButNotTheActor()
+    public void RoomIsTold_ReachesTheRoomButNotTheActor()
     {
-        _act.ToNotChar(Actor, "$n pokes $N.", Victim);
+        _act.RoomIsTold(Actor, "$n pokes $N.", Victim);
 
         Assert.Equal(new[] { "Actor pokes you." }, _victim.Lines());
         Assert.Equal(new[] { "Actor pokes Victim." }, _observer.Lines());
@@ -119,13 +121,74 @@ public sealed class ActMessengerTests : IDisposable
     }
 
     [Fact]
-    public void BroadcastToRoom_SendsTheLineAsItIs_ToTheRoomButNotTheActor()
+    public void OthersAreTold_ReachesTheRoomButNotTheActor_AndTheTextIsAsItIs()
     {
-        _act.BroadcastToRoom(Actor, "Actor sits down, $n.");
+        _act.OthersAreTold(Actor, "$n says $t.", "$n $t {a^b}");
 
-        Assert.Equal(new[] { "Actor sits down, $n." }, _victim.Lines());
-        Assert.Equal(new[] { "Actor sits down, $n." }, _observer.Lines());
+        Assert.Equal(new[] { "Actor says $n $t {a^b}." }, _victim.Lines());
+        Assert.Equal(new[] { "Actor says $n $t {a^b}." }, _observer.Lines());
         AssertNothingFor(_actor, _elsewhere);
+    }
+
+    [Fact]
+    public void OthersAreTold_WithViewers_ReachesThemWhereverTheyAre()
+    {
+        _act.OthersAreTold(Actor, "$n shouts.", viewers: [Actor, _elsewhere.Context.Player]);
+
+        Assert.Equal(new[] { "Actor shouts." }, _elsewhere.Lines());
+        AssertNothingFor(_actor, _victim, _observer);
+    }
+
+    /// <summary>The victim is blind. Both ways to say each differ only in how a name begins a line.</summary>
+    [Fact]
+    public void WhatTheRoomSees_TheBlindDontRead_AndWhatItIsTold_TheyReadOfSomeone()
+    {
+        Blind(Victim);
+
+        _act.RoomSees(Actor, "$n rests.");
+        _act.OthersSee(Actor, "$n wakes.");
+        Assert.Equal(new[] { "Actor rests.", "Actor wakes." }, _observer.Lines());
+        AssertNothingFor(_actor, _victim, _elsewhere);
+
+        _act.RoomIsTold(Actor, "$n sits.");
+        _act.OthersAreTold(Actor, "$n sings.");
+        Assert.Equal(new[] { "Actor sits.", "Actor sings." }, _observer.Lines());
+        Assert.Equal(new[] { "Someone sits.", "Someone sings." }, _victim.Lines());
+        AssertNothingFor(_actor, _elsewhere);
+    }
+
+    /// <summary>
+    /// A line that is only seen is about the first it names. The rat isn't seen by anyone, so the lines that begin with it
+    /// are left out, whoever acts. One that names nobody is about the actor.
+    /// </summary>
+    [Theory]
+    [InlineData("$N flails at $n.", false)]
+    [InlineData("$N flails.", false)]
+    [InlineData("$n claws $N.", true)]
+    [InlineData("$n grins.", true)]
+    [InlineData("Fur flies.", true)]
+    public void ALineOnlySeen_IsAboutTheFirstItNames(string line, bool read)
+    {
+        var act = new ActMessenger(
+            new ActMessageService(), _world, new SessionCharacterOutput(_connections),
+            new Sight([.. Sight.Standard.InOrder, new NobodySees(_rat)]));
+
+        act.Send(Actor, new SkillMessage(SkillMessageTarget.Others, line, _rat, OnlySeen: true));
+        Assert.Equal(read ? 1 : 0, _observer.Lines().Count);
+
+        // Told, everybody reads it
+        act.Send(Actor, new SkillMessage(SkillMessageTarget.Others, line, _rat));
+        Assert.Single(_observer.Lines());
+    }
+
+    private static void Blind(ICombatant who) => who.AddAffect(new Affect
+    {
+        Source = AffectSource.File(1), Name = "Blindness", DurationHours = 5, InvocationLevel = 10, Flag = Blindness.Flag
+    });
+
+    private sealed class NobodySees(ICombatant hidden) : ISightRule
+    {
+        public bool CanSee(ICombatant viewer, ICombatant other) => other != hidden;
     }
 
     [Fact]
@@ -180,7 +243,7 @@ public sealed class ActMessengerTests : IDisposable
     {
         var act = TestActMessenger.For(_world, _connections, new SequenceRandom(0, 1));
 
-        act.ToNotChar(Actor, "$n {waves^nods}.");
+        act.RoomIsTold(Actor, "$n {waves^nods}.");
 
         Assert.Equal(
             new[] { "Actor nods.", "Actor waves." },

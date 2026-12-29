@@ -6,7 +6,7 @@ using EliteMud.Game;
 
 namespace EliteMud.Application.Commands.Reply;
 
-public sealed class ReplyHandler(ICharacterOutput output, ActMessageService act)
+public sealed class ReplyHandler(ICharacterOutput output)
 {
     /// <summary>Answers the last player who sent a tell, if they are still playing (legacy do_reply).</summary>
     public ReplyResult Handle(PlayerState sender, WorldPopulation population, string? message)
@@ -30,7 +30,7 @@ public sealed class ReplyHandler(ICharacterOutput output, ActMessageService act)
 
         if (!output.IsConnected(recipient))
         {
-            return ReplyResult.Failed(act.FormatMessage(TellHandler.Linkless, sender, victim: recipient).TrimEnd());
+            return ReplyResult.NotReached(recipient, TellHandler.Linkless);
         }
 
         var trimmedMessage = message.Trim();

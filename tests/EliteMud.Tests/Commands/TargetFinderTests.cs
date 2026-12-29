@@ -1,3 +1,4 @@
+using EliteMud.Application.Characters;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.World;
 using EliteMud.Game;
@@ -36,7 +37,7 @@ public sealed class TargetFinderTests
             rooms.ToDictionary(room => room.Id, _ => new List<MobInstance>()),
             rooms.ToDictionary(room => room.Id, _ => new List<ObjectInstance>()),
             new List<ZoneDefinition>());
-        _targets = new TargetFinder(_world);
+        _targets = new TargetFinder(_world, new Visible(_world, Sight.Standard));
         _actor = Player("Actor");
     }
 

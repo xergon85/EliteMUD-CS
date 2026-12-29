@@ -1,3 +1,4 @@
+using EliteMud.Application.Characters;
 using EliteMud.Application.Skills;
 using EliteMud.Game;
 
@@ -18,24 +19,28 @@ public sealed class Attack
     /// <summary>What the victim wielded when it began: by the time it is told, it may be out of their hand.</summary>
     private readonly ObjectDefinition? _victimsWeapon;
 
+    /// <summary>Whether the victim saw the attacker when it began: by the time it is told, it may have blinded them.</summary>
+    private readonly bool _victimSawAttacker;
+
     private bool _noticed;
 
-    private Attack(ICombatant attacker, ICombatant victim)
+    private Attack(ICombatant attacker, ICombatant victim, Sight sight)
     {
         Attacker = attacker;
         Victim = victim;
         _weapon = attacker.Wielded()?.Definition;
         _victimsWeapon = victim.Wielded()?.Definition;
+        _victimSawAttacker = sight.Of(victim).See(attacker);
     }
 
     public ICombatant Attacker { get; }
 
     public ICombatant Victim { get; }
 
-    public static AttackAttempt Start(ICombatant attacker, ICombatant victim, AttackRules rules) =>
+    public static AttackAttempt Start(ICombatant attacker, ICombatant victim, AttackRules rules, Sight sight) =>
         rules.WhyNot(attacker, victim) is { } why
             ? new AttackAttempt.Refused(why)
-            : new AttackAttempt.Allowed(new Attack(attacker, victim));
+            : new AttackAttempt.Allowed(new Attack(attacker, victim, sight));
 
     /// <summary>
     /// Whether nobody has noticed it before, which they have from then on: it is one attack, however many things it does.
@@ -49,7 +54,7 @@ public sealed class Attack
     public SkillMessage[] Messages(string toAttacker, string toVictim, string toOthers, string? text = null) =>
     [
         new(SkillMessageTarget.Actor, toAttacker, Victim, text),
-        new(SkillMessageTarget.Victim, toVictim, Victim, text),
+        new(SkillMessageTarget.Victim, toVictim, Victim, text, SawActor: _victimSawAttacker),
         new(SkillMessageTarget.Others, toOthers, Victim, text)
     ];
 
@@ -61,15 +66,18 @@ public sealed class Attack
     public IEnumerable<SkillMessage> Messages(SeenTexts texts, int? damage = null)
     {
         var number = damage is null ? "" : $" [{damage}]";
-        return Lines(SkillMessageTarget.Actor, texts.Attacker, number)
-            .Concat(Lines(SkillMessageTarget.Victim, texts.Victim, number))
-            .Concat(Lines(SkillMessageTarget.Others, texts.Room, ""));
+        return WithNumber(texts.Attacker, number).Select(line => Line(SkillMessageTarget.Actor, line))
+            .Concat(WithNumber(texts.Victim, number)
+                .Select(line => Line(SkillMessageTarget.Victim, line) with { SawActor = _victimSawAttacker }))
+            .Concat(texts.Room.Select(line =>
+                Line(SkillMessageTarget.Others, line.Text) with { OnlySeen = line.OnlySeen }));
     }
 
-    private IEnumerable<SkillMessage> Lines(SkillMessageTarget reader, IReadOnlyList<string> lines, string afterTheLast) =>
-        lines.Select((line, index) =>
-            new SkillMessage(reader, index == lines.Count - 1 ? line + afterTheLast : line, Victim,
-                Object: _weapon, VictimObject: _victimsWeapon));
+    private static IEnumerable<string> WithNumber(IReadOnlyList<string> lines, string afterTheLast) =>
+        lines.Select((line, index) => index == lines.Count - 1 ? line + afterTheLast : line);
+
+    private SkillMessage Line(SkillMessageTarget reader, string line) =>
+        new(reader, line, Victim, Object: _weapon, VictimObject: _victimsWeapon);
 }
 
 /// <summary>What came of trying to attack. These are all the cases there are, so a command can switch on it.</summary>

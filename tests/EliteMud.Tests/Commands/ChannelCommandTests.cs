@@ -80,7 +80,7 @@ public sealed class ChannelCommandTests : IDisposable
     [Fact]
     public async Task Shout_IsHeardByTheZone()
     {
-        await Run(new ShoutCommandHandler(new SessionCharacterOutput(_connections), _world), "shout", "help");
+        await Run(new ShoutCommandHandler(Act, _world), "shout", "help");
 
         Assert.Equal(new[] { "You yell, 'help'" }, _speaker.Lines());
         Assert.Equal(new[] { "Speaker yells, 'help'" }, _roommate.Lines());
@@ -91,7 +91,7 @@ public sealed class ChannelCommandTests : IDisposable
     [Fact]
     public async Task Gossip_IsHeardByEveryone()
     {
-        await Run(new GossipCommandHandler(_world, new SessionCharacterOutput(_connections)), "gossip", "hi all");
+        await Run(new GossipCommandHandler(_world, Act), "gossip", "hi all");
 
         Assert.Equal(new[] { "You gossip, 'hi all'" }, _speaker.Lines());
         foreach (var listener in new[] { _roommate, _zonemate, _faraway })

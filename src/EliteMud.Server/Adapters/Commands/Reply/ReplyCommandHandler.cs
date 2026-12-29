@@ -11,13 +11,15 @@ internal sealed class ReplyCommandHandler : ICommandHandler
 {
     private readonly IWorldState _worldState;
     private readonly ICharacterOutput _output;
+    private readonly ActMessenger _act;
     private readonly ReplyHandler _replyHandler;
 
-    public ReplyCommandHandler(IWorldState worldState, ICharacterOutput output)
+    public ReplyCommandHandler(IWorldState worldState, ICharacterOutput output, ActMessenger act)
     {
         _worldState = worldState;
         _output = output;
-        _replyHandler = new ReplyHandler(output, new ActMessageService());
+        _act = act;
+        _replyHandler = new ReplyHandler(output);
     }
 
     public async ValueTask<CommandOutcome> HandleAsync(
@@ -28,7 +30,15 @@ internal sealed class ReplyCommandHandler : ICommandHandler
         var result = _replyHandler.Handle(context.Player, _worldState.Population, command.Argument);
 
         // Send message to sender
-        await context.Session.SendLineAsync(result.Message, cancellationToken);
+        if (result.Message != null)
+        {
+            await context.Session.SendLineAsync(result.Message, cancellationToken);
+        }
+
+        if (result.Notice != null)
+        {
+            _act.ToChar(context.Player, result.Notice, result.Recipient);
+        }
 
         if (!result.Success)
         {

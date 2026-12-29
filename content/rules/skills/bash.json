@@ -47,7 +47,7 @@
         ],
         "victim": "$n sends you sprawling with a powerful bash!",
         "room": [
-          "$n easily bashes $N.",
+          { "onlySeen": "$n easily bashes $N." },
           "$n sends $N sprawling with a powerful bash!"
         ]
       },
@@ -61,7 +61,7 @@
           "You dodge a bash from $n who loses $s balance and falls!"
         ],
         "room": [
-          "$n tries to bash $N but ends up eating dirt.",
+          { "onlySeen": "$n tries to bash $N but ends up eating dirt." },
           "$N avoids being bashed by $n who loses $s balance and falls!"
         ]
       },
@@ -72,7 +72,7 @@
         ],
         "victim": "As $n bashes at you, you give up living and die...",
         "room": [
-          "$n easily bashes $N.",
+          { "onlySeen": "$n easily bashes $N." },
           "$N dies after $n has bashed $M!"
         ]
       }

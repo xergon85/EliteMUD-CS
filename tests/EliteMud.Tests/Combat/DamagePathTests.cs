@@ -1,5 +1,6 @@
 using System.Text.Json;
 using EliteMud.Application.Ai;
+using EliteMud.Application.Characters;
 using EliteMud.Application.Combat;
 using EliteMud.Application.Combat.DamageSteps;
 using EliteMud.Application.Commands;
@@ -585,7 +586,7 @@ public class DamagePathTests
 
         public DamageOutcome Hit(ICombatant attacker, ICombatant victim, int damage)
         {
-            var attempt = Attack.Start(attacker, victim, AttackRules.Standard(World));
+            var attempt = Attack.Start(attacker, victim, AttackRules.Standard(World), Sight.Standard);
             return Damage().Apply(Assert.IsType<AttackAttempt.Allowed>(attempt).Attack, damage);
         }
 
@@ -616,7 +617,7 @@ public class DamagePathTests
                 NullLogger<TriggerOrBlow>.Instance).Take(attack));
 
         private SkillResult Run(ICombatant attacker, ICombatant victim, Func<Attack, SkillResult> skill) =>
-            Attack.Start(attacker, victim, AttackRules.Standard(World)) switch
+            Attack.Start(attacker, victim, AttackRules.Standard(World), Sight.Standard) switch
             {
                 AttackAttempt.Allowed(var attack) => skill(attack),
                 AttackAttempt.Refused(var why) => SkillResult.Failed(why),
