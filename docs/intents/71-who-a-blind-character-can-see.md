@@ -79,9 +79,8 @@ fiend that attacked me!!!', exclaims $n."
 - **`reply` never asks,** and whoever is told something reads the teller's name. `tell` finds nobody.
 - **A fight goes on.** The opponent isn't looked for, so `kick` without a name still works.
 - **A mob that is already on someone's track walks it to the end.** It sets out on none while it is blind.
-- **Two pairs of methods.** `RoomSees` and `RoomIsTold` begin every line with a capital. `OthersSee` and `OthersAreTold` keep the
-  small letter of a name such as "thor", as those lines always have. Nothing stops a player from having such a name, so one pair
-  would change what is read: "thor sits down.", but "Thor drops a sword."
+- **Every line begins with a capital,** as in legacy (comm.c:1726). A player named "thor" was "thor sits down." but "Thor drops
+  a sword." Now it is "Thor" in both.
 - **What was seen when it happened counts.** The claw that blinds her has its name, and the blow that kills her while she is
   blind hasn't, though the lines are sent when the blindness has come or gone.
 
@@ -125,7 +124,7 @@ What the earlier tests expected and no longer do:
 
 | Test | What changed, and why |
 |---|---|
-| `ActMessengerTests` | `BroadcastToRoom` with a finished text is gone: it couldn't leave out the name. `OthersAreTold` takes `$n` and what was typed apart. `ToNotChar` is `RoomSees` or `RoomIsTold` |
+| `ActMessengerTests` | `BroadcastToRoom` with a finished text is gone: it couldn't leave out the name. `RoomIsTold` and `AreTold` take `$n` and what was typed apart. `ToNotChar` is `RoomSees` or `RoomIsTold` |
 | `DamageTypeMessageTests` | The formatter gives a line with `$n` and `$N`, since the name depends on who reads it |
 | `ChannelCommandTests`, `CharacterIdTests`, `SexTests`, `TellReplyCommandTests` | Say, emote, gossip, shout and tell are given what the messages go through |
 | `AttackTests`, `CastDamageTests`, `CombatTickTests`, `ConsiderCommandTests`, `TrackSkillExecutorTests`, `DamagePathTests`, `DamageUseTests`, `DeathAndMissTests`, `IdleCharactersTests`, `KillExperienceIntegrationTests`, `LinklessTests`, `SkillTargetingTests`, `TargetFinderTests`, `WorldPopulationTests` | What they build is given a `Sight` or a `Visible`; what they expect is the same |

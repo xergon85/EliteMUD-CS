@@ -34,7 +34,7 @@ internal sealed class WakeCommandHandler : ICommandHandler
         await context.Session.SendLineAsync("You awaken and stand up.", cancellationToken);
 
         // Broadcast to room
-        _act.OthersSee(context.Player, "$n awakens.");
+        _act.RoomSees(context.Player, "$n awakens.");
 
         return CommandOutcome.Continue;
     }

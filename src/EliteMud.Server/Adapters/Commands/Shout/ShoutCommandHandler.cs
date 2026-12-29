@@ -53,7 +53,7 @@ internal sealed class ShoutCommandHandler : ICommandHandler
         // Broadcast to all players in the same zone
         var zone = _worldState.Population.Players.Where(player =>
             _worldState.World.Rooms.GetValueOrDefault(player.RoomId) is { } room && room.ZoneId == senderZoneId);
-        _act.OthersAreTold(context.Player, result.BroadcastMessage, result.Text, zone);
+        _act.AreTold(zone, context.Player, result.BroadcastMessage, result.Text);
 
         return CommandOutcome.Continue;
     }

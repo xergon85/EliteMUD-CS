@@ -42,7 +42,7 @@ internal sealed class GossipCommandHandler : ICommandHandler
         }
 
         // Broadcast to all connected players (global channel)
-        _act.OthersAreTold(context.Player, result.BroadcastMessage, result.Text, _worldState.Population.Players);
+        _act.AreTold(_worldState.Population.Players, context.Player, result.BroadcastMessage, result.Text);
 
         return CommandOutcome.Continue;
     }

@@ -72,11 +72,11 @@ internal sealed class EnterCommandHandler : ICommandHandler
         }
 
         await context.Session.SendLineAsync($"You disappear into {portalName}.", cancellationToken);
-        _act.OthersSee(context.Player, "$n disappears into $t.", portalName);
+        _act.RoomSees(context.Player, "$n disappears into $t.", textArg: portalName);
 
         _worldState.Population.Move(player, portal.Destination);
 
-        _act.OthersSee(context.Player, "$n appears from $t.", portalName);
+        _act.RoomSees(context.Player, "$n appears from $t.", textArg: portalName);
 
         // Legacy: calls do_look after arriving
         await _lookHandler.HandleAsync(new CommandRequest("look", null, null), context, cancellationToken);

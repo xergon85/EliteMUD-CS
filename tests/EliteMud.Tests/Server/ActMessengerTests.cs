@@ -121,9 +121,9 @@ public sealed class ActMessengerTests : IDisposable
     }
 
     [Fact]
-    public void OthersAreTold_ReachesTheRoomButNotTheActor_AndTheTextIsAsItIs()
+    public void RoomIsTold_WithAText_ShowsItAsItIs()
     {
-        _act.OthersAreTold(Actor, "$n says $t.", "$n $t {a^b}");
+        _act.RoomIsTold(Actor, "$n says $t.", textArg: "$n $t {a^b}");
 
         Assert.Equal(new[] { "Actor says $n $t {a^b}." }, _victim.Lines());
         Assert.Equal(new[] { "Actor says $n $t {a^b}." }, _observer.Lines());
@@ -131,29 +131,27 @@ public sealed class ActMessengerTests : IDisposable
     }
 
     [Fact]
-    public void OthersAreTold_WithViewers_ReachesThemWhereverTheyAre()
+    public void AreTold_ReachesThemWhereverTheyAre_ButNotTheActor()
     {
-        _act.OthersAreTold(Actor, "$n shouts.", viewers: [Actor, _elsewhere.Context.Player]);
+        _act.AreTold([Actor, _elsewhere.Context.Player], Actor, "$n shouts.");
 
         Assert.Equal(new[] { "Actor shouts." }, _elsewhere.Lines());
         AssertNothingFor(_actor, _victim, _observer);
     }
 
-    /// <summary>The victim is blind. Both ways to say each differ only in how a name begins a line.</summary>
+    /// <summary>The victim is blind.</summary>
     [Fact]
     public void WhatTheRoomSees_TheBlindDontRead_AndWhatItIsTold_TheyReadOfSomeone()
     {
         Blind(Victim);
 
         _act.RoomSees(Actor, "$n rests.");
-        _act.OthersSee(Actor, "$n wakes.");
-        Assert.Equal(new[] { "Actor rests.", "Actor wakes." }, _observer.Lines());
+        Assert.Equal(new[] { "Actor rests." }, _observer.Lines());
         AssertNothingFor(_actor, _victim, _elsewhere);
 
         _act.RoomIsTold(Actor, "$n sits.");
-        _act.OthersAreTold(Actor, "$n sings.");
-        Assert.Equal(new[] { "Actor sits.", "Actor sings." }, _observer.Lines());
-        Assert.Equal(new[] { "Someone sits.", "Someone sings." }, _victim.Lines());
+        Assert.Equal(new[] { "Actor sits." }, _observer.Lines());
+        Assert.Equal(new[] { "Someone sits." }, _victim.Lines());
         AssertNothingFor(_actor, _elsewhere);
     }
 

@@ -252,9 +252,9 @@ public sealed class SightTests() : MobFight(RoomFlags.PkOk, waysOut: true)
         Assert.Equal(heard, runa.Lines()[^1]);
     }
 
-    /// <summary>A name with a small letter is read as it always was, first in these lines too.</summary>
+    /// <summary>As in legacy, where a line always begins with a capital (comm.c:1726).</summary>
     [Fact]
-    public async Task ANameWithASmallLetter_KeepsIt_ForThoseWhoSee()
+    public async Task ANameWithASmallLetter_BeginsALineWithACapital()
     {
         var game = Game();
         var thor = Player(game, "thor");
@@ -266,7 +266,7 @@ public sealed class SightTests() : MobFight(RoomFlags.PkOk, waysOut: true)
         {
             await game.Type(thor, line);
 
-            Assert.StartsWith("thor ", Assert.Single(freya.Lines()));
+            Assert.StartsWith("Thor ", Assert.Single(freya.Lines()));
             Assert.StartsWith("Someone ", Assert.Single(runa.Lines()));
         }
     }

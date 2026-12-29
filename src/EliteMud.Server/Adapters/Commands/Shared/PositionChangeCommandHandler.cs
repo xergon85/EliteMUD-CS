@@ -56,11 +56,11 @@ internal sealed class PositionChangeCommandHandler : ICommandHandler
         // Broadcast to room
         if (_config.OnlySeen)
         {
-            _act.OthersSee(context.Player, _config.RoomMessage);
+            _act.RoomSees(context.Player, _config.RoomMessage);
         }
         else
         {
-            _act.OthersAreTold(context.Player, _config.RoomMessage);
+            _act.RoomIsTold(context.Player, _config.RoomMessage);
         }
 
         return CommandOutcome.Continue;

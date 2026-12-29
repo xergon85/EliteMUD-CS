@@ -34,7 +34,7 @@ internal sealed class RestCommandHandler : ICommandHandler
         await context.Session.SendLineAsync("You sit down and rest your tired bones.", cancellationToken);
 
         // Broadcast to room
-        _act.OthersSee(context.Player, "$n sits down and rests.");
+        _act.RoomSees(context.Player, "$n sits down and rests.");
 
         return CommandOutcome.Continue;
     }

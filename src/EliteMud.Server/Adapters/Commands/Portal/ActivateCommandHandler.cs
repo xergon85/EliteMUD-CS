@@ -60,7 +60,7 @@ internal sealed class ActivateCommandHandler : ICommandHandler
 
         portal.IsClosed = false;
         await context.Session.SendLineAsync($"You activate the {portalName}.", cancellationToken);
-        _act.OthersSee(context.Player, "$n activates the $t.", portalName);
+        _act.RoomSees(context.Player, "$n activates the $t.", textArg: portalName);
 
         return CommandOutcome.Continue;
     }

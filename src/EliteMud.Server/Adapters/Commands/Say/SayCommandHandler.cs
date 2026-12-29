@@ -40,7 +40,7 @@ internal sealed class SayCommandHandler : ICommandHandler
             Array.Empty<ExitDefinition>());
         
         await context.ExecuteScriptHookAsync(_scriptEngine, ScriptHook.OnSay, dummyRoom, command.Argument, cancellationToken);
-        _act.OthersAreTold(context.Player, result.BroadcastMessage, result.Text);
+        _act.RoomIsTold(context.Player, result.BroadcastMessage, textArg: result.Text);
         return CommandOutcome.Continue;
     }
 }

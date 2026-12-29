@@ -65,7 +65,6 @@ public class ActMessageService
     /// <param name="obj">The object involved (optional)</param>
     /// <param name="textArg">Additional text argument (optional)</param>
     /// <param name="victimObj">An object of the victim's (optional)</param>
-    /// <param name="keepFirstLetter">The line begins as it is written, also when that is with a small letter</param>
     /// <returns>Formatted message ready to send</returns>
     public string FormatMessage(
         string message,
@@ -74,8 +73,7 @@ public class ActMessageService
         object? victim = null,
         ObjectDefinition? obj = null,
         string? textArg = null,
-        ObjectDefinition? victimObj = null,
-        bool keepFirstLetter = false)
+        ObjectDefinition? victimObj = null)
     {
         if (string.IsNullOrWhiteSpace(message))
             return string.Empty;
@@ -135,8 +133,7 @@ public class ActMessageService
         // Capitalize first letter, after any color codes, and add line ending
         if (!string.IsNullOrEmpty(result))
         {
-            if (!keepFirstLetter)
-                result = TextCleaner.Capitalize(result);
+            result = TextCleaner.Capitalize(result);
             if (!result.EndsWith("\r\n"))
                 result += "\r\n";
         }

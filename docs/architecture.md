@@ -191,7 +191,7 @@ see them reads "someone". What a player typed goes in as `$t`, so that nothing i
 A line is only seen, or it is told, and it says which where it is written: `act.RoomSees(thor, "$n rests.")` or
 `act.RoomIsTold(thor, "$n sits down.")` in the code of a command, `OnlySeen` on a `SkillMessage`, and `onlySeen` in a skill's
 file. One that is only seen is about the first it names, `$n` or `$N`. Whoever it is about, and the victim of a skill, always
-read their own lines. `OthersSee` and `OthersAreTold` do the same, and keep a small letter that a player's name begins with.
+read their own lines. `AreTold` is for players elsewhere too, as with `gossip` and `shout`.
 
 The messages of an attack are sent after all of it has happened, and by then a claw can have blinded the victim or a death
 have taken their blindness. So `Attack.Start` keeps whether the victim saw the attacker, and `ActMessenger` puts that into

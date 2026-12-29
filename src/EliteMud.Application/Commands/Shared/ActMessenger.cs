@@ -103,22 +103,11 @@ public sealed class ActMessenger
         ICombatant actor, string message, object? victim = null, ObjectDefinition? obj = null, string? textArg = null) =>
         ShowEach(AllBut(actor, victim, actor.RoomId), message, actor, victim, obj, textArg);
 
-    /// <summary>
-    /// As <see cref="RoomSees"/>, with the actor's name spelled as they do themselves: a name with a small letter keeps it,
-    /// also first in the line.
-    /// </summary>
-    /// <param name="text">What $t stands for, shown as it is</param>
-    public void OthersSee(ICombatant actor, string message, string? text = null) =>
-        ShowAsSpelled(ThoseWhoSee(actor, ButTheActor(ViewersOf(actor), actor)), message, actor, text);
-
-    /// <summary>
-    /// As <see cref="RoomIsTold"/>, with the actor's name spelled as in <see cref="OthersSee"/>. To these players, or
-    /// everyone in the actor's room, but not the actor.
-    /// </summary>
-    /// <param name="text">What $t stands for, shown as it is, such as what a player typed</param>
-    public void OthersAreTold(
-        ICombatant actor, string message, string? text = null, IEnumerable<PlayerState>? viewers = null) =>
-        ShowAsSpelled(ButTheActor(viewers ?? ViewersOf(actor), actor), message, actor, text);
+    /// <summary>To these players, wherever they are, but not the actor. Whoever can't see the actor reads of "someone".</summary>
+    /// <param name="textArg">What $t stands for, shown as it is, such as what a player typed</param>
+    public void AreTold(
+        IEnumerable<PlayerState> viewers, ICombatant actor, string message, string? textArg = null) =>
+        ShowEach(ButTheActor(viewers, actor), message, actor, null, null, textArg);
 
     /// <summary>A line as it is, to everyone in any room (legacy send_to_room).</summary>
     public void BroadcastToRoom(int roomId, string line)
@@ -171,16 +160,6 @@ public sealed class ActMessenger
         foreach (var viewer in viewers)
         {
             Show(viewer, message, actor, victim, obj, textArg);
-        }
-    }
-
-    private void ShowAsSpelled(IEnumerable<PlayerState> viewers, string message, ICombatant actor, string? text)
-    {
-        foreach (var viewer in viewers)
-        {
-            var eyes = _sight.Of(viewer);
-            _output.Send(viewer, _format.FormatMessage(
-                Choose(message), eyes, actor, textArg: text, keepFirstLetter: eyes.See(actor)));
         }
     }
 
