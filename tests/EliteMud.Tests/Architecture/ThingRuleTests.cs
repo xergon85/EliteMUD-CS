@@ -80,6 +80,19 @@ public sealed class ThingRuleTests
         Assert.Equal(MayReadShortDescriptions.Order(StringComparer.Ordinal), readers.Order(StringComparer.Ordinal));
     }
 
+    /// <summary>Everyone else asks <see cref="Coins.In"/>. The record's own generated members read it too.</summary>
+    [Fact]
+    public void OnlyCoins_ReadsHowManyThereAreInAThing()
+    {
+        var readers = new[] { typeof(Coins).Assembly, typeof(ThingName).Assembly, typeof(CommandRouter).Assembly }
+            .SelectMany(assembly => CallersOf(assembly, $"get_{nameof(ObjectMoney.Amount)}", [typeof(ObjectMoney)]))
+            .Select(caller => caller.Type)
+            .Where(type => type != typeof(ObjectMoney).FullName)
+            .Distinct();
+
+        Assert.Equal([typeof(Coins).FullName!], readers);
+    }
+
     [Fact]
     public void TheRule_FindsACommandThatDoes()
     {

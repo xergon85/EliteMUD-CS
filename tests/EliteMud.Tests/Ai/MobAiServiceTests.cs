@@ -485,6 +485,26 @@ public class MobAiServiceTests : IDisposable
         Assert.Single(mob.Inventory);
     }
 
+    /// <summary>Corpses are "no sweep". What lies beside one is still picked up. Legacy: MOB_CAN_GET_OBJ in utils.h:387</summary>
+    [Fact]
+    public async Task Scavenger_LeavesCorpsesAlone()
+    {
+        var (service, worldState) = CreateTestEnvironment();
+        var mob = CreateMob(1, "rat", flags: new[] { "SCAVENGER" });
+        AddMobToWorld(worldState, mob, 100);
+        var corpse = worldState.CreateMobCorpse(CreateMob(2, "halfling"), 100);
+        Assert.True(corpse.Definition.Cost > 2);
+        AddObjectToRoom(worldState, CreateTestObject(1, "bread", cost: 2), 100);
+
+        for (int i = 0; i < 500; i++)
+        {
+            await service.ProcessMobTickAsync(mob, 100, worldState, Unseen);
+        }
+
+        Assert.Equal([1], mob.Inventory.Select(item => item.InstanceId));
+        Assert.Equal([corpse], worldState.GetObjectsInRoom(100));
+    }
+
     [Fact]
     public async Task Scavenger_HasRandomChance()
     {

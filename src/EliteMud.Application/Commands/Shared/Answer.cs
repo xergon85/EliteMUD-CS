@@ -9,7 +9,7 @@ namespace EliteMud.Application.Commands.Shared;
 /// <param name="Text">An act() template</param>
 /// <param name="Thing">$p in it</param>
 /// <param name="Other">$P in it, such as the bag the thing is in</param>
-/// <param name="Typed">$t in it, shown as it is</param>
+/// <param name="Typed">$t in it, shown as it is: what was typed, or another text such as an amount of coins</param>
 /// <param name="RoomSees">What those in the room who see the actor read of the same things, or null for nothing</param>
 public sealed record Answer(
     string Text, ObjectDefinition? Thing = null, ObjectDefinition? Other = null, string? Typed = null,

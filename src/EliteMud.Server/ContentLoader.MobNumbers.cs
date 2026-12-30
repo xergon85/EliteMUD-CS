@@ -17,7 +17,9 @@ internal static partial class ContentLoader
     public static MobByLevel MobsByLevel(string contentRoot) =>
         new(RulesContentLoader.Load(contentRoot).Rules.Progression.MobXpCurve);
 
-    /// <summary>What is written wins, one value at a time, a 0 too. Hit dice that can't be read count as not written.</summary>
+    /// <summary>
+    /// What is written wins, one value at a time, a 0 too. Hit dice and gold that can't be read count as not written.
+    /// </summary>
     private static MobNumbers ReadNumbers(
         MobContent mob, string source, MobByLevel byLevel, List<ContentFinding> findings)
     {
@@ -26,6 +28,7 @@ internal static partial class ContentLoader
             $"{source}, mob {mob.Id} ({mob.ShortDescription}), Resources.HitDice",
             mob.Resources?.HitDice ?? default,
             findings);
+        var gold = GoldBinder.Bind($"{source}, mob {mob.Id} ({mob.ShortDescription}), Gold", mob.Gold, findings);
         return new MobNumbers(
             hitDice ?? normal.HitDice,
             mob.Combat?.Armor ?? normal.ArmorClass,
@@ -37,7 +40,8 @@ internal static partial class ContentLoader
                 mob.Stats?.Wisdom ?? normal.Stats.Wisdom,
                 mob.Stats?.Constitution ?? normal.Stats.Constitution,
                 mob.Stats?.Charisma ?? normal.Stats.Charisma),
-            mob.Combat?.Hitroll ?? normal.Hitroll);
+            mob.Combat?.Hitroll ?? normal.Hitroll,
+            gold ?? normal.Gold);
     }
 
     /// <summary>

@@ -223,7 +223,7 @@ public sealed class CharacterIdTests : IDisposable
 
         var corpse = Assert.Single(_world.GetObjectsInRoom(Yard));
         Assert.Contains(ring, corpse.Contents);
-        Assert.Contains(corpse.Contents, item => item.Definition.ShortDescription == "500 gold coins");
+        Assert.Contains(corpse.Contents, item => item.Definition.ShortDescription == "a pile of gold coins" && Coins.In(item) == 500);
         Assert.Equal((Temple, 0), (thor.RoomId, thor.Gold));
         Assert.True(thor.Experience < 5000);
         Assert.DoesNotContain(thor, _world.Population.Players);
@@ -232,6 +232,22 @@ public sealed class CharacterIdTests : IDisposable
         var loaded = Load(_thor);
         Assert.Equal((0, thor.Experience, 1), (loaded.Gold, loaded.Experience, loaded.HitPoints));
         Assert.Null(Stored(_thor).InventoryJson);
+    }
+
+    [Fact]
+    public async Task CoinsThorTook_AreHisGoldAfterANewLogin()
+    {
+        _world.CreatePlayerCorpse(new PlayerState(99, "Runa", Yard) { Gold = 500 }, Yard);
+        var first = LogIn(_thor);
+
+        await _game.Type(first, "get coins corpse");
+        Assert.Equal(["You get 500 gold coins from the corpse of Runa."], first.Lines());
+        await QuitAsync(first);
+
+        var back = LogIn(_thor).Context.Player;
+        Assert.NotSame(first.Context.Player, back);
+        Assert.Equal(500, back.Gold);
+        Assert.Empty(back.Inventory);
     }
 
     /// <summary>Each one's connection has the number that is the other's ID.</summary>

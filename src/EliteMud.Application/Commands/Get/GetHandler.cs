@@ -7,6 +7,8 @@ namespace EliteMud.Application.Commands.Get;
 
 public sealed class GetHandler
 {
+    private const string NoMoreGold = "You can't carry any more gold.";
+
     private readonly IWorldState _worldState;
     private readonly Things _things;
     private readonly ILogger<GetHandler> _log;
@@ -59,23 +61,15 @@ public sealed class GetHandler
                 : Refused($"You don't see {Article.Before(target)} $t here.", typed: target);
         }
 
-        var taken = new List<Answer>();
-        foreach (var thing in found)
-        {
-            if (_worldState.TakeObject(player, thing.InstanceId))
-            {
-                taken.Add(new Answer("You get $p.", thing.Definition, RoomSees: "$n gets $p."));
-            }
-        }
-
-        if (taken.Count == 0)
+        var taken = MovedThings.All(found.Select(thing => Take(player, thing)).ToList());
+        if (taken.Answers.Count == 0)
         {
             return Refused(name is { Several: true }
                 ? "There doesn't seem to be anything you can get here."
                 : "You can't take that.");
         }
 
-        return new MovedThings(true, taken);
+        return taken;
     }
 
     /// <summary>
@@ -147,7 +141,7 @@ public sealed class GetHandler
     }
 
     /// <summary>Legacy: get_from_container() in act.obj1.c:649-724</summary>
-    private static MovedThings TakeFrom(PlayerState player, string itemName, ObjectInstance container)
+    private MovedThings TakeFrom(PlayerState player, string itemName, ObjectInstance container)
     {
         if (IsShut(container))
         {
@@ -171,18 +165,67 @@ public sealed class GetHandler
             };
         }
 
-        var taken = new List<Answer>();
-        foreach (var thing in found)
+        return MovedThings.All(found.Select(thing => Take(player, thing, container)).ToList());
+    }
+
+    /// <summary>One thing, or as many of a pile's coins as there is room for.</summary>
+    /// <param name="from">What it is in, or null for the floor</param>
+    private MovedThings Take(PlayerState player, ObjectInstance thing, ObjectInstance? from = null)
+    {
+        var amount = Coins.In(thing);
+        if (amount is not null && !player.HasRoomForGold)
         {
-            if (container.RemoveItem(thing))
-            {
-                player.AddToInventory(thing);
-                taken.Add(new Answer(
-                    "You get $p from $P.", thing.Definition, container.Definition, RoomSees: "$n gets $p from $P."));
-            }
+            return Refused(NoMoreGold);
         }
 
-        return new MovedThings(taken.Count > 0, taken);
+        if (!MoveToInventory(player, thing, from))
+        {
+            return new MovedThings(false, []);
+        }
+
+        var origin = from is null ? "" : " from $P";
+        return amount is { } coins
+            ? new MovedThings(true, CoinsToGold(player, thing, coins, from, origin))
+            : new MovedThings(true, [new Answer(
+                $"You get $p{origin}.", thing.Definition, from?.Definition, RoomSees: $"$n gets $p{origin}.")]);
+    }
+
+    private bool MoveToInventory(PlayerState player, ObjectInstance thing, ObjectInstance? from)
+    {
+        if (from is null)
+        {
+            return _worldState.TakeObject(player, thing.InstanceId);
+        }
+
+        if (!from.RemoveItem(thing))
+        {
+            return false;
+        }
+
+        player.AddToInventory(thing);
+        return true;
+    }
+
+    /// <summary>
+    /// Coins don't stay in the inventory: they become gold, and only now is it read how many they are. Those there is no
+    /// room for are left where they were, as a smaller pile. Legacy: get_check_money() in act.obj1.c:632
+    /// </summary>
+    private List<Answer> CoinsToGold(
+        PlayerState player, ObjectInstance pile, int amount, ObjectInstance? from, string origin)
+    {
+        player.RemoveFromInventory(pile);
+        var gained = player.GainGold(amount);
+        var answers = new List<Answer>
+        {
+            new($"You get $t{origin}.", Other: from?.Definition, Typed: Coins.Counted(gained), RoomSees: $"$n gets $t{origin}.")
+        };
+        if (gained < amount)
+        {
+            _worldState.LeaveCoins(amount - gained, player.RoomId, from);
+            answers.Add(new Answer(NoMoreGold));
+        }
+
+        return answers;
     }
 
     /// <summary>Another player's corpse (value[3]=2) goes in the log. Legacy: fight.c:672-673</summary>
