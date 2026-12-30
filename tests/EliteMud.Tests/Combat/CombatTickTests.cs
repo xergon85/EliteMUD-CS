@@ -140,10 +140,10 @@ public sealed class CombatTickTests : IDisposable
         var departures = new Departures(_world, connections, saves, gate, NullLogger<Departures>.Instance);
         var damage = new CombatDamage(
             calculator,
-            new CombatExperience(progression, experienceService, NullLogger<CombatExperience>.Instance),
+            new CombatExperience(progression, NullLogger<CombatExperience>.Instance),
             _world,
             new ICombatListener[] { new MobMemory() },
-            new FleeCommand(_world, new CombatExperience(progression, experienceService, NullLogger<CombatExperience>.Instance)),
+            new FleeCommand(_world, new CombatExperience(progression, NullLogger<CombatExperience>.Instance)),
             stats,
             departures,
             NullLogger<IgnoreCorpse>.Instance);

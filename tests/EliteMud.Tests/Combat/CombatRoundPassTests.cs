@@ -480,7 +480,7 @@ public sealed class CombatRoundPassTests() : MobFight(RoomFlags.PkOk, waysOut: t
 
     // ===== 13. Mob against mob =====
 
-    /// <summary>The one that kills gains experience for it silently, as from a player, and the player who looks on none.</summary>
+    /// <summary>Nobody gains experience for it.</summary>
     [Fact]
     public async Task TwoMobsFight_AndTheOneThatDiesLeavesItsCorpse()
     {
@@ -493,7 +493,6 @@ public sealed class CombatRoundPassTests() : MobFight(RoomFlags.PkOk, waysOut: t
         KnowsEveryAttack(goblin);
         KnowsEveryAttack(orc, offHand: false);
         goblin.HitPoints = 20;
-        goblin.Experience = 40;
         var experience = (Orc: orc.Experience, Onlooker: onlooker.Context.Player.Experience);
 
         await Round(game);
@@ -505,8 +504,7 @@ public sealed class CombatRoundPassTests() : MobFight(RoomFlags.PkOk, waysOut: t
         Assert.False(World.Population.IsInWorld(goblin));
         Assert.Null(orc.Fighting);
 
-        // Two bites of 12 at a level 10 goblin are 120. The kill is a quarter of the goblin's own: its 40, and 60 for its bite
-        Assert.Equal(experience.Orc + 120 + 25, orc.Experience);
+        Assert.Equal(experience.Orc, orc.Experience);
         Assert.Equal(experience.Onlooker, onlooker.Context.Player.Experience);
     }
 

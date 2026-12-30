@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace EliteMud.Tests.Progression;
 
 /// <summary>
-/// Experience from fighting (legacy fight.c damage() and die()), for players and mobs.
+/// Experience from fighting (legacy fight.c damage() and die()): for players, and none for mobs.
 /// </summary>
 public class CombatExperienceTests
 {
@@ -23,7 +23,7 @@ public class CombatExperienceTests
     {
         var random = new Random(1);
         _experience = new ExperienceService(Rules, new FormulaEvaluator(random), random);
-        _combat = new CombatExperience(new PlayerProgression(_experience, Rules, NullLogger<PlayerProgression>.Instance), _experience, NullLogger<CombatExperience>.Instance);
+        _combat = new CombatExperience(new PlayerProgression(_experience, Rules, NullLogger<PlayerProgression>.Instance), NullLogger<CombatExperience>.Instance);
     }
 
     [Fact]
@@ -55,16 +55,6 @@ public class CombatExperienceTests
         _combat.DamageDealt(immortal, Mob(level: 10, experience: 0), 50);
 
         Assert.Equal(0, immortal.Experience);
-    }
-
-    [Fact]
-    public void MobDamagingAPlayer_GainsExperience()
-    {
-        var mob = Mob(level: 10, experience: 100);
-
-        _combat.DamageDealt(mob, Player(level: 8), 20);
-
-        Assert.Equal(180, mob.Experience); // 100 + 8 * 20 / 2
     }
 
     [Fact]
@@ -102,41 +92,35 @@ public class CombatExperienceTests
         Assert.Equal("You receive 1 lousy experience point.", Assert.Single(result.Messages));
     }
 
+    /// <summary>The halfling in the Northern Woods: 270 in its file, and 67 for the one who kills it.</summary>
     [Fact]
-    public void AMobThatHurtPlayers_IsWorthMore()
+    public void AMobThatHurtAndKilledPlayers_IsWorthTheSame()
     {
-        var mob = Mob(level: 10, experience: 4000);
-        _combat.DamageDealt(mob, Player(level: 20), 40); // + 400
+        var mob = new MobInstance(1, RealWorld.State.MobDefinitions[544]);
+        _combat.DamageDealt(mob, Player(level: 100), 42);
+        Assert.Empty(_combat.Killed(mob, Player(level: 100)).Messages);
+        Assert.Equal(270, mob.Experience);
 
+        var player = Player(level: 100);
+        var result = _combat.Killed(player, mob);
+
+        Assert.Equal(67, player.Experience);
+        Assert.Equal("You receive 67 experience points.", Assert.Single(result.Messages));
+    }
+
+    [Fact]
+    public void EachHit_GivesExperienceAtOnce_AndTheKillItsOwn()
+    {
         var player = Player(level: 20);
-        _combat.Killed(player, mob);
+        var mob = Mob(level: 10, experience: 400);
 
-        Assert.Equal(1100, player.Experience); // 4400 / 4
-    }
+        _combat.DamageDealt(player, mob, 7);
+        Assert.Equal(35, player.Experience);
+        _combat.DamageDealt(player, mob, 9);
+        Assert.Equal(80, player.Experience);
 
-    [Fact]
-    public void MobKillingAPlayer_GainsACappedShare()
-    {
-        var mob = Mob(level: 10, experience: 0);
-        var victim = Player(level: 50);
-        victim.Experience = 4_000_000;
-
-        var result = _combat.Killed(mob, victim);
-
-        // Capped like a player's gain, on the mob XP curve (fighter) for the mob's level; no messages for mobs
-        var cap = Rules.XpCurves["fighter"].XpNeeded(10) / 10;
-        Assert.Equal(cap, mob.Experience);
-        Assert.Empty(result.Messages);
-    }
-
-    [Fact]
-    public void ImmortalMob_GainsNothingFromKills()
-    {
-        var mob = Mob(level: 115, experience: 0);
-
-        _combat.Killed(mob, Player(level: 50));
-
-        Assert.Equal(0, mob.Experience);
+        Assert.Equal("You receive 100 experience points.", Assert.Single(_combat.Killed(player, mob).Messages));
+        Assert.Equal(180, player.Experience);
     }
 
     [Fact]

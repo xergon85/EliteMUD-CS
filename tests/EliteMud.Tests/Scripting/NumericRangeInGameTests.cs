@@ -233,31 +233,27 @@ public sealed class NumericRangeInGameTests : IDisposable
     // ===== Scenario 5: no partial gain =====
 
     /// <summary>
-    /// A cap on one gain that is no number at level 10: a player's kill and a mob's kill give the killer nothing, logged
-    /// by the formula's name, and the kill is done.
+    /// A cap on one gain that is no number at level 10: a player's kill gives nothing, logged by the formula's name, and
+    /// the kill is done.
     /// </summary>
     [Fact]
-    public void ACapThatIsNoNumber_GivesNoKillerAnything()
+    public void ACapThatIsNoNumber_GivesTheKillerNothing()
     {
         var game = Game(Content("progression/rules.json", "\"maxGainFormula\": \"",
             "\"maxGainFormula\": \"if level == 10 then return 1/0 end "), new ScriptedDice());
         var player = _fixture.Player(game, "Hero", 10).Context.Player;
         player.Experience = 1000;
-        var mob = _fixture.Guard(level: 10);
         var victim = _fixture.Guard();
-        victim.Experience = 4000;
         var experience = game.Service<CombatExperience>();
         game.Log.Clear();
 
         Assert.Empty(experience.Killed(player, victim).Messages);
-        Assert.Empty(experience.Killed(mob, victim).Messages);
 
-        Assert.Equal((1000, 10, 0), (player.Experience, player.Level, mob.Experience));
-        var errors = game.Log.GetSnapshot().Where(record => record.Level == LogLevel.Error).ToList();
-        Assert.Equal(2, errors.Count);
-        Assert.All(errors, error => Assert.Equal(("progression/rules.maxGainFormula", FormulaFailure.WrongResult),
-            (((FormulaEvaluationException)error.Exception!).FormulaName,
-                ((FormulaEvaluationException)error.Exception!).Reason)));
+        Assert.Equal((1000, 10), (player.Experience, player.Level));
+        var error = Assert.Single(game.Log.GetSnapshot(), record => record.Level == LogLevel.Error);
+        var failure = (FormulaEvaluationException)error.Exception!;
+        Assert.Equal(
+            ("progression/rules.maxGainFormula", FormulaFailure.WrongResult), (failure.FormulaName, failure.Reason));
     }
 
     /// <summary>

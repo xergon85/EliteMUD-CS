@@ -93,10 +93,9 @@ public interface ICombatant
     byte Level { get; }
 
     /// <summary>
-    /// Experience points. Mobs have them too: they gain from damaging and killing, and a kill is worth a quarter
-    /// of the victim's experience (legacy fight.c).
+    /// Experience points. A kill gives a quarter of the victim's (legacy fight.c:1039). A mob's never change.
     /// </summary>
-    int Experience { get; set; }
+    int Experience { get; }
     
     /// <summary>
     /// Alignment of the combatant. Range: -1000 (pure evil) to +1000 (pure good).

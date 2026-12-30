@@ -74,6 +74,7 @@ for the off hand (fight.c:1242) and `WAIT_STATE` (utils.h:396).
 - **A mob gains experience from another mob as from a player,** confirmed by the owner while this was built: for the damage
   it deals and for the kill, silently, as in legacy (fight.c:894 and 1039-1045). An early draft said that nobody gets
   experience for it. What it means is that no player does. The experience code is unchanged.
+  **No longer so (2026-12-30):** mobs gain no experience, since it made a mob that hurt you worth more when you killed it.
 
 ## Scenarios
 

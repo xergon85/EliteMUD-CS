@@ -7,8 +7,8 @@ namespace EliteMud.Application.Combat.DamageSteps;
 /// <summary>
 /// The killer's side of a death (legacy damage() at POS_DEAD): the fight ends, alignment moves (silent,
 /// change_alignment()), kill experience comes from the victim's experience before any death penalty, then the death
-/// messages. Killing yourself earns nothing: legacy only rewards when ch != victim (fight.c:1034). A mob killer
-/// takes its share of experience; mob alignment doesn't change here.
+/// messages. Killing yourself earns nothing: legacy only rewards when ch != victim (fight.c:1034). A mob
+/// gains nothing, and its alignment doesn't change here.
 /// </summary>
 public sealed class Kill : IDamageStep
 {
