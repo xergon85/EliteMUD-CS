@@ -9,11 +9,14 @@ namespace EliteMud.Server.Adapters.Commands.Open;
 internal sealed class OpenCommandHandler : ICommandHandler
 {
     private readonly IWorldState _worldState;
+    private readonly Things _things;
 
     public OpenCommandHandler(
-        IWorldState worldState)
+        IWorldState worldState,
+        Things things)
     {
         _worldState = worldState;
+        _things = things;
     }
 
     public async ValueTask<CommandOutcome> HandleAsync(
@@ -39,7 +42,8 @@ internal sealed class OpenCommandHandler : ICommandHandler
         }
 
         // Not a door, try to find a container in inventory or room
-        var container = FindContainer(context.Player, argument);
+        var around = _things.Around(context.Player);
+        var container = ThingName.Parse(argument)?.OneIn(around.Carried, around.OnTheFloor);
         
         if (container is null)
         {
@@ -148,27 +152,5 @@ internal sealed class OpenCommandHandler : ICommandHandler
         // where $F is door name/keyword, $T is direction
         
         return CommandOutcome.Continue;
-    }
-
-    /// <summary>
-    /// Find a container in the player's inventory or room.
-    /// Supports indexed targeting (e.g., "2.bag" for second bag).
-    /// </summary>
-    private ObjectInstance? FindContainer(PlayerState player, string containerName)
-    {
-        var (index, name) = TargetParser.ParseTarget(containerName);
-        if (index == 0)
-            return null; // Invalid format
-
-        // Check inventory first
-        var inventory = player.Inventory;
-        var inventoryMatch = TargetParser.FindNthMatch(inventory, name, index);
-        if (inventoryMatch != null)
-            return inventoryMatch;
-
-        // Check room
-        var room = _worldState.World.GetRoom(player.RoomId);
-        var roomObjects = _worldState.GetObjectsInRoom(room.Id);
-        return TargetParser.FindNthMatch(roomObjects, name, index);
     }
 }

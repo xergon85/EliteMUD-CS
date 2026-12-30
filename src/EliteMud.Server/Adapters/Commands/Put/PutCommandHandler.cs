@@ -1,6 +1,5 @@
 using EliteMud.Application.Commands.Put;
 using EliteMud.Application.Commands.Shared;
-using EliteMud.Application.World;
 using EliteMud.Server.Adapters.Commands.Shared;
 
 namespace EliteMud.Server.Adapters.Commands.Put;
@@ -11,9 +10,9 @@ internal sealed class PutCommandHandler : ICommandHandler
     private readonly PutHandler _putHandler;
 
     public PutCommandHandler(
-        IWorldState worldState)
+        Things things)
     {
-        _putHandler = new PutHandler(worldState);
+        _putHandler = new PutHandler(things);
     }
 
     public async ValueTask<CommandOutcome> HandleAsync(

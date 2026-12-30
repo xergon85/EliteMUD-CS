@@ -15,15 +15,18 @@ namespace EliteMud.Server.Adapters.Commands.Portal;
 internal sealed class EnterCommandHandler : ICommandHandler
 {
     private readonly IWorldState _worldState;
+    private readonly Things _things;
     private readonly LookCommandHandler _lookHandler;
     private readonly ActMessenger _act;
 
     public EnterCommandHandler(
         IWorldState worldState,
+        Things things,
         LookCommandHandler lookHandler,
         ActMessenger act)
     {
         _worldState = worldState;
+        _things = things;
         _lookHandler = lookHandler;
         _act = act;
     }
@@ -54,7 +57,7 @@ internal sealed class EnterCommandHandler : ICommandHandler
             return CommandOutcome.Continue;
         }
 
-        var portalObject = PortalFinder.FindPortal(_worldState, player, argument);
+        var portalObject = PortalFinder.FindPortal(_things.Around(player), argument);
         if (portalObject?.Portal is not { } portal)
         {
             await context.Session.SendLineAsync(

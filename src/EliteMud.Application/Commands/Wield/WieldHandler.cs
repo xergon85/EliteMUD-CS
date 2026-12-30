@@ -9,10 +9,12 @@ public sealed record WieldResult(bool Success, string Message, ObjectDefinition?
 public sealed class WieldHandler
 {
     private readonly IWorldState _worldState;
+    private readonly Things _things;
 
-    public WieldHandler(IWorldState worldState)
+    public WieldHandler(IWorldState worldState, Things things)
     {
         _worldState = worldState;
+        _things = things;
     }
 
     public WieldResult Handle(PlayerState player, string target)
@@ -22,12 +24,8 @@ public sealed class WieldHandler
             return new WieldResult(false, "Wield what?");
         }
 
-        var inventory = player.Inventory;
+        var obj = ThingName.Parse(target)?.OneIn(_things.Around(player).Carried);
 
-        // Find matching object in inventory using indexed targeting (e.g., "2.sword")
-        // Legacy: handler.c:1020-1040 (get_obj_in_list with get_number)
-        var obj = TargetParser.FindObject(inventory, target);
-        
         if (obj == null)
         {
             return new WieldResult(false, "You don't have that.");

@@ -16,11 +16,13 @@ public sealed class LookHandler
 
     private readonly RulesContent _rules;
     private readonly IWorldState _worldState;
+    private readonly Things _things;
     private readonly ICharacterOutput _output;
 
-    public LookHandler(IWorldState worldState, RulesContent rules, ICharacterOutput output)
+    public LookHandler(IWorldState worldState, Things things, RulesContent rules, ICharacterOutput output)
     {
         _worldState = worldState;
+        _things = things;
         _rules = rules;
         _output = output;
     }
@@ -50,9 +52,8 @@ public sealed class LookHandler
             }
         }
 
-        var objects = _worldState.GetObjectsInRoom(room.Id);
         var objectLines = new List<string>();
-        foreach (var obj in objects)
+        foreach (var obj in _things.Around(player).OnTheFloor)
         {
             var line = string.IsNullOrWhiteSpace(obj.Definition.LongDescription)
                 ? obj.Definition.ShortDescription
@@ -101,19 +102,9 @@ public sealed class LookHandler
             }
         }
 
-        // Try to find object in inventory first (you can examine what you're carrying)
-        // Legacy: generic_find() checks inventory before room
-        var inventory = player.Inventory;
-        var inventoryObj = TargetParser.FindObject(inventory, target);
-        if (inventoryObj != null)
-        {
-            return FormatObjectDescription(inventoryObj);
-        }
-
-        // Try to find object in room using indexed targeting (e.g., "look 2.corpse")
-        // Legacy: handler.c:1020-1040 (get_obj_in_list with get_number)
-        var objects = _worldState.GetObjectsInRoom(room.Id);
-        var obj = TargetParser.FindObject(objects, target);
+        // Then a thing. Legacy: generic_find() checks inventory before room
+        var around = _things.Around(player);
+        var obj = ThingName.Parse(target)?.OneIn(around.Carried, around.OnTheFloor);
         if (obj != null)
         {
             return FormatObjectDescription(obj);

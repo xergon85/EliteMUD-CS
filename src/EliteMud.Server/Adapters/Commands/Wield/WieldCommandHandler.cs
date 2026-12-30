@@ -13,9 +13,10 @@ internal sealed class WieldCommandHandler : ICommandHandler
 
     public WieldCommandHandler(
         IWorldState worldState,
+        Things things,
         ActMessenger act)
     {
-        _wieldHandler = new WieldHandler(worldState);
+        _wieldHandler = new WieldHandler(worldState, things);
         _act = act;
     }
     public async ValueTask<CommandOutcome> HandleAsync(

@@ -1,5 +1,4 @@
 using EliteMud.Application.Commands.Shared;
-using EliteMud.Application.World;
 using EliteMud.Game;
 using EliteMud.Server.Adapters.Commands.Shared;
 
@@ -12,12 +11,12 @@ namespace EliteMud.Server.Adapters.Commands.Portal;
 [Command("activate")]
 internal sealed class ActivateCommandHandler : ICommandHandler
 {
-    private readonly IWorldState _worldState;
+    private readonly Things _things;
     private readonly ActMessenger _act;
 
-    public ActivateCommandHandler(IWorldState worldState, ActMessenger act)
+    public ActivateCommandHandler(Things things, ActMessenger act)
     {
-        _worldState = worldState;
+        _things = things;
         _act = act;
     }
 
@@ -35,10 +34,11 @@ internal sealed class ActivateCommandHandler : ICommandHandler
             return CommandOutcome.Continue;
         }
 
-        var portalObject = PortalFinder.FindPortal(_worldState, player, argument);
+        var around = _things.Around(player);
+        var portalObject = PortalFinder.FindPortal(around, argument);
         if (portalObject?.Portal is not { } portal)
         {
-            var message = PortalFinder.AnyObjectNamed(_worldState, player, argument)
+            var message = PortalFinder.AnyObjectNamed(around, argument)
                 ? $"You can't seem to activate the {argument}..."
                 : $"There is no {argument} here.";
             await context.Session.SendLineAsync(message, cancellationToken);
@@ -76,6 +76,6 @@ internal sealed class ActivateCommandHandler : ICommandHandler
         }
 
         return portal.HasKey
-            && player.Inventory.Any(item => item.Definition.Id == portal.KeyObjectId);
+            && _things.Around(player).Carried.Any(item => item.Definition.Id == portal.KeyObjectId);
     }
 }

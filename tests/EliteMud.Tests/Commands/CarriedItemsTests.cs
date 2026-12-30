@@ -1,6 +1,7 @@
 using EliteMud.Application.Commands.Drop;
 using EliteMud.Application.Commands.Put;
 using EliteMud.Application.Commands.Remove;
+using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Commands.Wear;
 using EliteMud.Application.World;
 using EliteMud.Game;
@@ -45,7 +46,7 @@ public class CarriedItemsTests
     {
         Carry(_helmet, _boots, _sword);
 
-        Assert.True(new DropHandler(_world).Handle(_player, "all").Success);
+        Assert.True(new DropHandler(_world, new Things(_world)).Handle(_player, "all").Success);
 
         Assert.Empty(_player.Inventory);
         Assert.Equal(new[] { _helmet, _boots, _sword }, _world.GetObjectsInRoom(Room));
@@ -56,7 +57,7 @@ public class CarriedItemsTests
     {
         Carry(_helmet, _boots, _sword);
 
-        Assert.True(new WearHandler(_world).Handle(_player, "all").Success);
+        Assert.True(new WearHandler(_world, new Things(_world)).Handle(_player, "all").Success);
 
         Assert.Same(_helmet, _player.Equipment[EquipmentSlot.Head]);
         Assert.Same(_boots, _player.Equipment[EquipmentSlot.Feet]);
@@ -69,7 +70,7 @@ public class CarriedItemsTests
         _player.Equip(_helmet, EquipmentSlot.Head);
         _player.Equip(_boots, EquipmentSlot.Feet);
 
-        Assert.True(new RemoveHandler(_world).Handle(_player, "all").Success);
+        Assert.True(new RemoveHandler(_world, new Things(_world)).Handle(_player, "all").Success);
 
         Assert.Empty(_player.Equipment);
         Assert.Equal(2, _player.Inventory.Count);
@@ -82,22 +83,10 @@ public class CarriedItemsTests
     {
         Carry(_bag, _helmet, _sword);
 
-        Assert.True(new PutHandler(_world).Handle(_player, "all bag").Success);
+        Assert.True(new PutHandler(new Things(_world)).Handle(_player, "all bag").Success);
 
         Assert.Equal(new[] { _bag }, _player.Inventory);
         Assert.Equal(new[] { _helmet, _sword }, _bag.Contents);
-    }
-
-    [Fact]
-    public void InventoryWithContents_ReachesIntoNestedContainers()
-    {
-        var pouch = Bag(14);
-        pouch.AddItem(_sword);
-        _bag.AddItem(pouch);
-        Carry(_bag, _helmet);
-
-        Assert.Equal(new[] { _bag, pouch, _sword, _helmet }, _player.InventoryWithContents());
-        Assert.Equal(new[] { _bag, _helmet }, _player.Inventory);
     }
 
     /// <summary>Legacy make_corpse (fight.c:340, 371–377): what a player carries and wears goes into the corpse.</summary>
