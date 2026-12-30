@@ -12,22 +12,17 @@ namespace EliteMud.Server.Adapters.Commands.Look;
 internal sealed class LookCommandHandler : ICommandHandler
 {
     private readonly IWorldState _worldState;
-    private readonly Things _things;
     private readonly IScriptEngine _scriptEngine;
     private readonly LookHandler _lookHandler;
-    private readonly ActMessenger _act;
 
     public LookCommandHandler(
         IWorldState worldState,
         Things things,
         IScriptEngine scriptEngine,
         RulesContent rules,
-        ICharacterOutput output,
-        ActMessenger act)
+        ICharacterOutput output)
     {
-        _act = act;
         _worldState = worldState;
-        _things = things;
         _scriptEngine = scriptEngine;
         _lookHandler = new LookHandler(worldState, things, rules, output);
     }
@@ -61,14 +56,17 @@ internal sealed class LookCommandHandler : ICommandHandler
             var parts = command.Argument.Split(new[] { ' ' }, 2, StringSplitOptions.RemoveEmptyEntries);
             if (parts.Length == 2 && parts[0].Equals("in", StringComparison.OrdinalIgnoreCase))
             {
-                // Handle "look in <container>"
-                await HandleLookInContainer(context, parts[1], cancellationToken);
+                foreach (var line in _lookHandler.LookIn(context.Player, parts[1]))
+                {
+                    await context.Session.SendLineAsync(line, cancellationToken);
+                }
+
                 return CommandOutcome.Continue;
             }
 
             // Otherwise, examine the object/mob/player (look <target>)
-            var result = _lookHandler.HandleLookAt(context.Player, command.Argument);
-            await context.SendLookAtAsync(_act, result, cancellationToken);
+            await context.Session.SendLineAsync(
+                _lookHandler.HandleLookAt(context.Player, command.Argument), cancellationToken);
             return CommandOutcome.Continue;
         }
 
@@ -115,54 +113,4 @@ internal sealed class LookCommandHandler : ICommandHandler
         
         return CommandOutcome.Continue;
     }
-
-    /// <summary>
-    /// Handle "look in <container>" command.
-    /// Legacy: act.informative.c:749-786
-    /// </summary>
-    private async ValueTask HandleLookInContainer(
-        ConnectionContext context,
-        string containerName,
-        CancellationToken cancellationToken)
-    {
-        // Find container in inventory or room
-        var around = _things.Around(context.Player);
-        var container = ThingName.Parse(containerName)?.OneIn(around.Carried, around.OnTheFloor);
-        
-        if (container is null)
-        {
-            _act.Reply(
-                context.Player,
-                new Answer($"You don't see {Article.Before(containerName)} $t here.", Typed: containerName));
-            return;
-        }
-
-        // Check if it's a container
-        if (!container.Definition.Type.Equals("container", StringComparison.OrdinalIgnoreCase))
-        {
-            await context.Session.SendLineAsync("That is not a container.", cancellationToken);
-            return;
-        }
-
-        // Legacy: act.informative.c:783
-        if (LookHandler.HidesItsContents(container))
-        {
-            await context.Session.SendLineAsync("It is closed.", cancellationToken);
-            return;
-        }
-
-        // Show container name and location
-        _act.ToChar(
-            context.Player, around.Carried.Contains(container) ? "$p (carried):" : "$p (here):", container.Definition);
-
-        foreach (var line in ListContents(container))
-        {
-            await context.Session.SendLineAsync(line, cancellationToken);
-        }
-    }
-
-    private static IReadOnlyList<string> ListContents(ObjectInstance container) =>
-        container.Contents.Count == 0
-            ? ["  (empty)"]
-            : container.Contents.Select(item => $"  {item.Definition.ShortDescription}").ToList();
 }

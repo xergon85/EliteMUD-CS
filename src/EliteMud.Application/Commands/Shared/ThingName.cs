@@ -42,6 +42,10 @@ public sealed record ThingName
             : new ThingName(keyword, Math.Max(number, 1), several: number < 0);
     }
 
+    /// <summary>The first keyword of a thing, such as "bag". Legacy: fname()</summary>
+    public static string FirstKeywordOf(ObjectInstance thing) =>
+        thing.Definition.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(string.Empty);
+
     /// <summary>
     /// What it means in the first of the places that has a match, each counted from 1; empty if none has. It is a copy, so
     /// the things can be moved while it is gone through.

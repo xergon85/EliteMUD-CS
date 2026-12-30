@@ -60,8 +60,7 @@ public sealed class SkillMessageSenderTests : IDisposable
             TestActMessenger.For(_world, connections),
             connections,
             new LookCommandHandler(
-                _world, new Things(_world), new MockScriptEngine(), RulesContent.Empty, new SessionCharacterOutput(connections),
-                TestActMessenger.For(_world, connections)));
+                _world, new Things(_world), new MockScriptEngine(), RulesContent.Empty, new SessionCharacterOutput(connections)));
     }
 
     public void Dispose()

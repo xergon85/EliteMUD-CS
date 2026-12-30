@@ -128,8 +128,8 @@ public sealed class ThingSentenceTests : IDisposable
     [InlineData("put stone bag", "You'd better open it first!")]
     [InlineData("put all bag", "You'd better open it first!")]
     [InlineData("look in bag", "It is closed.")]
-    [InlineData("look bag", "Desc", "", "A bag is closed.")]
-    [InlineData("examine bag", "Desc", "", "A bag is closed.")]
+    [InlineData("look bag", "Desc")]
+    [InlineData("examine bag", "Desc", "When you look inside, you see:", "It is closed.")]
     public async Task AClosedBag_GivesAndTakesNothing_AndDoesntShowWhatIsInIt(string typed, params string[] read)
     {
         var bag = Carry(Bag());
@@ -143,20 +143,6 @@ public sealed class ThingSentenceTests : IDisposable
         Assert.Equal([sword], bag.Contents);
         Assert.Equal(2, Thor.Inventory.Count);
         Assert.Empty(_runa.Lines());
-    }
-
-    [Theory]
-    [InlineData("examine corpse")]
-    [InlineData("look corpse")]
-    public async Task ACorpse_ShowsWhatIsInIt(string typed)
-    {
-        var freya = new PlayerState(3, "Freya", Room);
-        _world.CreatePlayerCorpse(freya, Room);
-        await Type(typed, "The corpse of Freya is lying here.", "", "The corpse of Freya is empty.");
-
-        _world.GetObjectsInRoom(Room)[0].AddItem(Item("helmet", "a bronze helmet"));
-
-        await Type(typed, "The corpse of Freya is lying here.", "", "The corpse of Freya contains:", "     a bronze helmet");
     }
 
     [Fact]
@@ -261,16 +247,36 @@ public sealed class ThingSentenceTests : IDisposable
 
     // ===== look, and what is worn =====
 
-    [Theory]
-    [InlineData("look bag")]
-    [InlineData("examine bag")]
-    public async Task Look_NamesTheBag_BeforeWhatIsInIt(string typed)
+    [Fact]
+    public async Task Examine_IsLookAt_AndThenLookIn()
     {
         var bag = Carry(Bag());
-        await Type(typed, "Desc", "", "A bag is empty.");
+        await Type("look bag", "Desc");
+        await Type("look in bag", "bag (carried) :", "      Nothing.");
+        await Type("examine bag", "Desc", "When you look inside, you see:", "bag (carried) :", "      Nothing.");
 
-        bag.AddItem(Item("sword", "a sword"));
-        await Type(typed, "Desc", "", "A bag contains:", "     a sword");
+        var sword = Item("sword", "a sword");
+        bag.AddItem(sword);
+        bag.AddItem(new ObjectInstance(++_ids, sword.Definition));
+        bag.AddItem(Item("potion", "a potion"));
+        await Type("look in bag", "bag (carried) :", "     a potion", "( 2) a sword");
+        await Type(
+            "examine bag", "Desc", "When you look inside, you see:", "bag (carried) :", "     a potion", "( 2) a sword");
+
+        Carry(Item("stone", "a stone"));
+        await Type("examine stone", "Desc");
+    }
+
+    [Fact]
+    public async Task Examine_ShowsWhatIsInACorpse()
+    {
+        const string Lies = "The corpse of Freya is lying here.";
+        _world.CreatePlayerCorpse(new PlayerState(3, "Freya", Room), Room);
+        await Type("examine corpse", Lies, "When you look inside, you see:", "corpse (here) :", "      Nothing.");
+
+        _world.GetObjectsInRoom(Room)[0].AddItem(Item("helmet", "a bronze helmet"));
+        await Type("look corpse", Lies);
+        await Type("examine corpse", Lies, "When you look inside, you see:", "corpse (here) :", "     a bronze helmet");
     }
 
     [Fact]

@@ -163,8 +163,7 @@ public class PortalCommandTests : IDisposable
 
         var things = new Things(worldState);
         var lookHandler = new LookCommandHandler(
-            worldState, things, new MockScriptEngine(), RulesContent.Empty, new SessionCharacterOutput(connectionRegistry),
-            TestActMessenger.For(worldState, connectionRegistry));
+            worldState, things, new MockScriptEngine(), RulesContent.Empty, new SessionCharacterOutput(connectionRegistry));
 
         return new TestEnvironment(
             new EnterCommandHandler(worldState, things, lookHandler, TestActMessenger.For(worldState, connectionRegistry)),

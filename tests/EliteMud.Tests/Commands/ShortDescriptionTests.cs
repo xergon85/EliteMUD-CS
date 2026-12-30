@@ -76,12 +76,12 @@ public sealed class ShortDescriptionTests : IDisposable
     }
 
     [Fact]
-    public async Task WhatIsInASack_HasACapitalForTheSack_AndNoneForItsContents()
+    public async Task WhatIsInASack_HasNoCapital()
     {
         await _game.Type(_thor, "put crown sack");
         await _game.Type(_thor, "look in sack");
 
-        Assert.Equal(["You put the crown in a sack.", "A sack (carried):", "  the crown"], _thor.Lines());
+        Assert.Equal(["You put the crown in a sack.", "sack (carried) :", "     the crown"], _thor.Lines());
     }
 
     [Fact]

@@ -156,7 +156,7 @@ public sealed class FindingThingsTests : IDisposable
         Assert.Equal([stone], bag.Contents);
         await _game.Type(_thor, $"look in {word}");
         Assert.Equal(
-            [expected == 0 ? "A red bag (carried):" : "A green bag (here):", "  a stone"], _thor.Lines());
+            [expected == 0 ? "bag (carried) :" : "bag (here) :", "     a stone"], _thor.Lines());
         await Type($"get stone {word}");
         Assert.Contains(stone, Thor.Inventory);
     }

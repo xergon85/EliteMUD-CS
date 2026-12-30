@@ -108,8 +108,9 @@ Doors say "Ok." already and are left as they are.
 
 | Before | After |
 |---|---|
-| The a bag contains: | A bag contains: |
-| The a bag is empty. The a bag is closed. | A bag is empty. A bag is closed. |
+| The a bag contains: (`look bag`) | `look` only describes the bag. `examine` also looks inside, as in legacy (act.informative.c:984) |
+| `look in bag`: "A bag (carried):", "  a sword", "  (empty)" | "bag (carried) :", "     a sword", "      Nothing.", with things that are alike on one line |
+| `examine corpse` shows nothing of what is in it | "When you look inside, you see:", and then the same as `look in corpse` |
 | `look in bag` shows what is in a closed bag | It is closed. (act.informative.c:783) |
 | The the arena entrance closes mysteriously. | The arena entrance closes mysteriously. |
 | You activate the the arena entrance. | You activate the arena entrance. |
@@ -166,5 +167,5 @@ What the earlier tests expected and no longer do:
 - What `drop`, `wear`, `wield`, `hold` and `remove` say of what isn't found.
 - Several things in one line, as legacy's "You get a sword, (2) a dagger from a bag."
 - What the room and the other side read when a door is opened, closed, locked or unlocked.
-- `examine`'s "When you look inside, you see:", and things looked into while worn.
+- Things looked into while worn, and the longer texts that things have for those who look at them.
 - The names in the content files.

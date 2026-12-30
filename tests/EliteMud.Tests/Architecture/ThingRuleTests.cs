@@ -44,7 +44,7 @@ public sealed class ThingRuleTests
 
         // Lists of things
         "EquipmentCommand.Run", "ObjectFormatter.FormatObjectList", "LookHandler.Handle",
-        "LookHandler.FormatMobDescription", "LookHandler.FormatPlayerDescription", "LookCommandHandler.ListContents",
+        "LookHandler.FormatMobDescription", "LookHandler.FormatPlayerDescription",
 
         // Staff commands
         "LoadHandler.Handle", "SearchHandler.Handle", "WorldState.SearchObjects",
