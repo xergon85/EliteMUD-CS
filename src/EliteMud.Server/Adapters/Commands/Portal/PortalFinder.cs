@@ -1,5 +1,4 @@
 using EliteMud.Application.Commands.Shared;
-using EliteMud.Application.World;
 using EliteMud.Game;
 
 namespace EliteMud.Server.Adapters.Commands.Portal;
@@ -13,24 +12,10 @@ internal static class PortalFinder
     public const int DeityLevel = 110;
     public const int ImmortalLevel = 112;
 
-    public static ObjectInstance? FindPortal(IWorldState worldState, PlayerState player, string argument)
-    {
-        var (index, name) = TargetParser.ParseTarget(argument);
-        if (index == 0)
-        {
-            return null;
-        }
+    /// <summary>Only portals are counted, so "2.circus" is the second portal called that.</summary>
+    public static ObjectInstance? FindPortal(ThingsAround around, string argument) =>
+        ThingName.Parse(argument)?.OneIn(around.OnTheFloor.Where(obj => obj.Portal is not null).ToList());
 
-        var portals = worldState.GetObjectsInRoom(player.RoomId)
-            .Where(obj => obj.Portal is not null)
-            .ToList();
-        return TargetParser.FindNthMatch(portals, name, index);
-    }
-
-    public static bool AnyObjectNamed(IWorldState worldState, PlayerState player, string argument)
-    {
-        var (index, name) = TargetParser.ParseTarget(argument);
-        return index != 0
-            && TargetParser.FindNthMatch(worldState.GetObjectsInRoom(player.RoomId), name, index) is not null;
-    }
+    public static bool AnyObjectNamed(ThingsAround around, string argument) =>
+        ThingName.Parse(argument)?.OneIn(around.OnTheFloor) is not null;
 }

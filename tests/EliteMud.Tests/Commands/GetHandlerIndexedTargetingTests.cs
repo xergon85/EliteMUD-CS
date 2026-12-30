@@ -1,4 +1,5 @@
 using EliteMud.Application.Commands.Get;
+using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.World;
 using EliteMud.Game;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -18,15 +19,14 @@ public class GetHandlerIndexedTargetingTests
         corpse1.AddItem(sword);
         
         var (worldState, player) = CreateTestWorld(new List<ObjectInstance> { corpse1, corpse2 });
-        var handler = new GetHandler(worldState, NullLogger<GetHandler>.Instance);
+        var handler = new GetHandler(worldState, new Things(worldState),NullLogger<GetHandler>.Instance);
 
         // Act - "get sword corpse" (should get from first corpse)
         var result = handler.Handle(player, "sword corpse");
 
         // Assert
         Assert.True(result.Success);
-        Assert.NotNull(result.Object);
-        Assert.Equal("sword", result.Object.Name);
+        Assert.Equal("sword", Assert.Single(result.Taken).Object.Name);
         Assert.Contains(100, player.Inventory.Select(item => item.InstanceId));
     }
 
@@ -43,15 +43,14 @@ public class GetHandlerIndexedTargetingTests
         corpse2.AddItem(sword);
         
         var (worldState, player) = CreateTestWorld(new List<ObjectInstance> { corpse1, corpse2 });
-        var handler = new GetHandler(worldState, NullLogger<GetHandler>.Instance);
+        var handler = new GetHandler(worldState, new Things(worldState),NullLogger<GetHandler>.Instance);
 
         // Act - "get sword 2.corpse" (should get from second corpse)
         var result = handler.Handle(player, "sword 2.corpse");
 
         // Assert
         Assert.True(result.Success);
-        Assert.NotNull(result.Object);
-        Assert.Equal("sword", result.Object.Name);
+        Assert.Equal("sword", Assert.Single(result.Taken).Object.Name);
         Assert.Contains(101, player.Inventory.Select(item => item.InstanceId));
         Assert.Single(corpse1.Contents); // First corpse still has its item
         Assert.Empty(corpse2.Contents);  // Second corpse is now empty
@@ -69,15 +68,14 @@ public class GetHandlerIndexedTargetingTests
         corpse3.AddItem(helmet);
         
         var (worldState, player) = CreateTestWorld(new List<ObjectInstance> { corpse1, corpse2, corpse3 });
-        var handler = new GetHandler(worldState, NullLogger<GetHandler>.Instance);
+        var handler = new GetHandler(worldState, new Things(worldState),NullLogger<GetHandler>.Instance);
 
         // Act - "get helmet 3.corpse"
         var result = handler.Handle(player, "helmet 3.corpse");
 
         // Assert
         Assert.True(result.Success);
-        Assert.NotNull(result.Object);
-        Assert.Equal("helmet", result.Object.Name);
+        Assert.Equal("helmet", Assert.Single(result.Taken).Object.Name);
         Assert.Contains(100, player.Inventory.Select(item => item.InstanceId));
     }
 
@@ -94,14 +92,14 @@ public class GetHandlerIndexedTargetingTests
         corpse2.AddItem(shield);
         
         var (worldState, player) = CreateTestWorld(new List<ObjectInstance> { corpse1, corpse2 });
-        var handler = new GetHandler(worldState, NullLogger<GetHandler>.Instance);
+        var handler = new GetHandler(worldState, new Things(worldState),NullLogger<GetHandler>.Instance);
 
         // Act - "get all 2.corpse"
         var result = handler.Handle(player, "all 2.corpse");
 
         // Assert
         Assert.True(result.Success);
-        Assert.Contains("2 items", result.Message);
+        Assert.Equal(["sword", "shield"], result.Taken.Select(taken => taken.Object.Name));
         Assert.Contains(100, player.Inventory.Select(item => item.InstanceId));
         Assert.Contains(101, player.Inventory.Select(item => item.InstanceId));
         Assert.Empty(corpse2.Contents);
@@ -114,7 +112,7 @@ public class GetHandlerIndexedTargetingTests
         var corpse = CreateCorpse(1, "corpse");
         
         var (worldState, player) = CreateTestWorld(new List<ObjectInstance> { corpse });
-        var handler = new GetHandler(worldState, NullLogger<GetHandler>.Instance);
+        var handler = new GetHandler(worldState, new Things(worldState),NullLogger<GetHandler>.Instance);
 
         // Act - "get sword 5.corpse" (only 1 corpse exists)
         var result = handler.Handle(player, "sword 5.corpse");
@@ -131,7 +129,7 @@ public class GetHandlerIndexedTargetingTests
         var corpse = CreateCorpse(1, "corpse");
         
         var (worldState, player) = CreateTestWorld(new List<ObjectInstance> { corpse });
-        var handler = new GetHandler(worldState, NullLogger<GetHandler>.Instance);
+        var handler = new GetHandler(worldState, new Things(worldState),NullLogger<GetHandler>.Instance);
 
         // Act - "get sword abc.corpse" (invalid number format)
         var result = handler.Handle(player, "sword abc.corpse");
@@ -139,19 +137,6 @@ public class GetHandlerIndexedTargetingTests
         // Assert
         Assert.False(result.Success);
     }
-
-    // TODO: Re-enable when "all.X" pattern is implemented at CommandHandler level
-    // [Fact]
-    // public void Get_AllFromAllCorpses_Success()
-    // {
-    //     ...
-    // }
-
-    // [Fact]
-    // public void Get_SpecificItemFromAllCorpses_TakesOneFromEach()
-    // {
-    //     ...
-    // }
 
     private static (WorldState worldState, PlayerState player) CreateTestWorld(List<ObjectInstance>? roomObjects = null)
     {

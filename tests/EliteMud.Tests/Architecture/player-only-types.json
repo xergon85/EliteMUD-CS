@@ -57,7 +57,6 @@
       "EliteMud.Server.Adapters.Commands.Put.PutCommandHandler",
       "EliteMud.Server.Adapters.Commands.Portal.ActivateCommandHandler",
       "EliteMud.Server.Adapters.Commands.Portal.EnterCommandHandler",
-      "EliteMud.Server.Adapters.Commands.Portal.PortalFinder",
       "EliteMud.Server.Adapters.Commands.Open.OpenCommandHandler",
       "EliteMud.Server.Adapters.Commands.NoOp.NoOpCommandHandler",
       "EliteMud.Server.Adapters.Commands.Move.MoveCommandHandler",

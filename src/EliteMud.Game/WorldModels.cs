@@ -623,27 +623,6 @@ public sealed class PlayerState : ICombatant
     /// <summary>What the player wears, wields and holds, by slot (legacy ch->equipment).</summary>
     public IReadOnlyDictionary<EquipmentSlot, ObjectInstance> Equipment => _equipment;
 
-    /// <summary>The inventory and everything inside its containers, nested ones too, for finding items by name.</summary>
-    public IReadOnlyList<ObjectInstance> InventoryWithContents()
-    {
-        var items = new List<ObjectInstance>();
-        foreach (var item in _inventory)
-        {
-            items.Add(item);
-            AddContents(item, items);
-        }
-        return items;
-    }
-
-    private static void AddContents(ObjectInstance container, List<ObjectInstance> items)
-    {
-        foreach (var item in container.Contents)
-        {
-            items.Add(item);
-            AddContents(item, items);
-        }
-    }
-
     public void AddToInventory(ObjectInstance item)
     {
         _inventory.Add(item);

@@ -9,10 +9,12 @@ public sealed record WearResult(bool Success, string Message, ObjectDefinition? 
 public sealed class WearHandler
 {
     private readonly IWorldState _worldState;
+    private readonly Things _things;
 
-    public WearHandler(IWorldState worldState)
+    public WearHandler(IWorldState worldState, Things things)
     {
         _worldState = worldState;
+        _things = things;
     }
 
     public WearResult Handle(PlayerState player, string target)
@@ -22,22 +24,21 @@ public sealed class WearHandler
             return new WearResult(false, "Wear what?");
         }
 
-        // Handle "wear all" - wear all wearable items in inventory
-        if (target.Equals("all", StringComparison.OrdinalIgnoreCase))
+        var name = ThingName.Parse(target);
+        var found = name?.In(_things.Around(player).Carried) ?? [];
+
+        // "wear all" and "wear all.ring" - wear those that can be worn
+        if (name is { Everything: true } || (name is { Several: true } && found.Count > 0))
         {
-            return WearAll(player);
+            return WearSeveral(player, name, found);
         }
 
-        var inventory = player.Inventory;
-
-        // Find matching object in inventory using indexed targeting (e.g., "2.helmet")
-        // Legacy: handler.c:1020-1040 (get_obj_in_list with get_number)
-        var obj = TargetParser.FindObject(inventory, target);
-        
-        if (obj == null)
+        if (found.Count == 0)
         {
             return new WearResult(false, "You don't have that.");
         }
+
+        var obj = found[0];
 
         // Determine which slot(s) to try wearing it in
         var slots = DetermineSlots(obj.Definition);
@@ -66,14 +67,12 @@ public sealed class WearHandler
         return new WearResult(false, $"You are already wearing something on your {GetSlotName(slots[0])}.");
     }
 
-    private WearResult WearAll(PlayerState player)
+    private WearResult WearSeveral(PlayerState player, ThingName name, IReadOnlyList<ObjectInstance> found)
     {
-        var inventory = player.Inventory;
         var wornObjects = new List<ObjectDefinition>();
         var equipment = player.Equipment;
 
-        // Try to wear each wearable item in inventory
-        foreach (var obj in inventory.ToList())
+        foreach (var obj in found)
         {
             // Determine which slot(s) to try wearing it in
             var slots = DetermineSlots(obj.Definition);
@@ -110,7 +109,9 @@ public sealed class WearHandler
 
         if (wornObjects.Count == 0)
         {
-            return new WearResult(false, "You don't have anything you can wear.");
+            return new WearResult(false, name.Everything
+                ? "You don't have anything you can wear."
+                : $"You can't wear any {name.Keyword}.");
         }
 
         // Return list of worn objects so CommandHandler can use ActMessage for each

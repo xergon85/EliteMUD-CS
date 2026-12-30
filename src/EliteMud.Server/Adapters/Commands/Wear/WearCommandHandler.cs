@@ -13,9 +13,10 @@ internal sealed class WearCommandHandler : ICommandHandler
 
     public WearCommandHandler(
         IWorldState worldState,
+        Things things,
         ActMessenger act)
     {
-        _wearHandler = new WearHandler(worldState);
+        _wearHandler = new WearHandler(worldState, things);
         _act = act;
     }
     public async ValueTask<CommandOutcome> HandleAsync(

@@ -1,5 +1,6 @@
 using EliteMud.Application.Commands.Put;
 using EliteMud.Application.Commands.Get;
+using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.World;
 using EliteMud.Game;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -14,7 +15,7 @@ public class ContainerSystemTests
     {
         // Arrange
         var (worldState, player) = CreateTestWorld();
-        var handler = new PutHandler(worldState);
+        var handler = new PutHandler(new Things(worldState));
 
         // Act
         var result = handler.Handle(player, "");
@@ -29,7 +30,7 @@ public class ContainerSystemTests
     {
         // Arrange
         var (worldState, player) = CreateTestWorld();
-        var handler = new PutHandler(worldState);
+        var handler = new PutHandler(new Things(worldState));
 
         // Act
         var result = handler.Handle(player, "sword");
@@ -46,7 +47,7 @@ public class ContainerSystemTests
         var bag = CreateContainer(1, "bag");
         var (worldState, player) = CreateTestWorld(roomObjects: new List<ObjectInstance> { bag });
         worldState.TakeObject(player, bag.InstanceId); // Move bag to player inventory
-        var handler = new PutHandler(worldState);
+        var handler = new PutHandler(new Things(worldState));
 
         // Act (try to put a sword that doesn't exist)
         var result = handler.Handle(player, "sword bag");
@@ -63,7 +64,7 @@ public class ContainerSystemTests
         var sword = CreateItem(1, "sword");
         var (worldState, player) = CreateTestWorld(roomObjects: new List<ObjectInstance> { sword });
         worldState.TakeObject(player, sword.InstanceId);
-        var handler = new PutHandler(worldState);
+        var handler = new PutHandler(new Things(worldState));
 
         // Act (try to put sword in a bag that doesn't exist)
         var result = handler.Handle(player, "sword bag");
@@ -82,7 +83,7 @@ public class ContainerSystemTests
         var (worldState, player) = CreateTestWorld(roomObjects: new List<ObjectInstance> { sword, shield });
         worldState.TakeObject(player, sword.InstanceId);
         worldState.TakeObject(player, shield.InstanceId);
-        var handler = new PutHandler(worldState);
+        var handler = new PutHandler(new Things(worldState));
 
         // Act
         var result = handler.Handle(player, "sword shield");
@@ -101,7 +102,7 @@ public class ContainerSystemTests
         var (worldState, player) = CreateTestWorld(roomObjects: new List<ObjectInstance> { sword, bag });
         worldState.TakeObject(player, sword.InstanceId);
         worldState.TakeObject(player, bag.InstanceId);
-        var handler = new PutHandler(worldState);
+        var handler = new PutHandler(new Things(worldState));
 
         // Act
         var result = handler.Handle(player, "sword bag");
@@ -120,7 +121,7 @@ public class ContainerSystemTests
         var (worldState, player) = CreateTestWorld(roomObjects: new List<ObjectInstance> { sword, bag });
         worldState.TakeObject(player, sword.InstanceId);
         worldState.TakeObject(player, bag.InstanceId);
-        var handler = new PutHandler(worldState);
+        var handler = new PutHandler(new Things(worldState));
 
         // Act
         var result = handler.Handle(player, "sword bag");
@@ -137,7 +138,7 @@ public class ContainerSystemTests
         var bag = CreateContainer(1, "bag");
         var (worldState, player) = CreateTestWorld(roomObjects: new List<ObjectInstance> { bag });
         worldState.TakeObject(player, bag.InstanceId);
-        var handler = new PutHandler(worldState);
+        var handler = new PutHandler(new Things(worldState));
 
         // Act
         var result = handler.Handle(player, "bag bag");
@@ -156,7 +157,7 @@ public class ContainerSystemTests
         var (worldState, player) = CreateTestWorld(roomObjects: new List<ObjectInstance> { sword, bag });
         worldState.TakeObject(player, sword.InstanceId);
         worldState.TakeObject(player, bag.InstanceId);
-        var handler = new PutHandler(worldState);
+        var handler = new PutHandler(new Things(worldState));
 
         // Act
         var result = handler.Handle(player, "sword bag");
@@ -177,7 +178,7 @@ public class ContainerSystemTests
         var (worldState, player) = CreateTestWorld(roomObjects: new List<ObjectInstance> { sword, chest });
         worldState.TakeObject(player, sword.InstanceId);
         // chest remains in room
-        var handler = new PutHandler(worldState);
+        var handler = new PutHandler(new Things(worldState));
 
         // Act
         var result = handler.Handle(player, "sword chest");
@@ -202,7 +203,7 @@ public class ContainerSystemTests
         player.RemoveFromInventory(sword);
         bag.AddItem(sword);
         
-        var handler = new GetHandler(worldState, NullLogger<GetHandler>.Instance);
+        var handler = new GetHandler(worldState, new Things(worldState),NullLogger<GetHandler>.Instance);
 
         // Act
         var result = handler.Handle(player, "sword bag");
@@ -226,7 +227,7 @@ public class ContainerSystemTests
         player.RemoveFromInventory(sword);
         bag.AddItem(sword);
         
-        var handler = new GetHandler(worldState, NullLogger<GetHandler>.Instance);
+        var handler = new GetHandler(worldState, new Things(worldState),NullLogger<GetHandler>.Instance);
 
         // Act
         var result = handler.Handle(player, "sword bag");
@@ -255,7 +256,7 @@ public class ContainerSystemTests
         worldState.DropObject(player, corpse.InstanceId); // Won't work since corpse not in inventory
         // Actually, corpse is still in room, never moved it
         
-        var handler = new GetHandler(worldState, NullLogger<GetHandler>.Instance);
+        var handler = new GetHandler(worldState, new Things(worldState),NullLogger<GetHandler>.Instance);
 
         // Act
         var result = handler.Handle(player, "sword corpse");

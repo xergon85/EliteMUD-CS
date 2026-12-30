@@ -4,15 +4,18 @@ using EliteMud.Game;
 
 namespace EliteMud.Application.Commands.Drop;
 
-public sealed record DropResult(bool Success, string Message, ObjectDefinition? Object = null, List<ObjectDefinition>? Objects = null);
+/// <param name="Objects">What was dropped, one or more; null when it is refused, and the message says why</param>
+public sealed record DropResult(bool Success, string Message, IReadOnlyList<ObjectDefinition>? Objects = null);
 
 public sealed class DropHandler
 {
     private readonly IWorldState _worldState;
+    private readonly Things _things;
 
-    public DropHandler(IWorldState worldState)
+    public DropHandler(IWorldState worldState, Things things)
     {
         _worldState = worldState;
+        _things = things;
     }
 
     public DropResult Handle(PlayerState player, string target)
@@ -22,83 +25,41 @@ public sealed class DropHandler
             return new DropResult(false, "Drop what?");
         }
 
-        var inventory = player.Inventory;
-
-        // Handle "drop all" - drop all items from inventory
-        if (target.Equals("all", StringComparison.OrdinalIgnoreCase))
-        {
-            if (inventory.Count == 0)
-            {
-                return new DropResult(false, "You aren't carrying anything.");
-            }
-
-            var droppedObjects = new List<ObjectDefinition>();
-            foreach (var obj in inventory.ToList())
-            {
-                if (_worldState.DropObject(player, obj.InstanceId))
-                {
-                    droppedObjects.Add(obj.Definition);
-                }
-            }
-
-            if (droppedObjects.Count == 0)
-            {
-                return new DropResult(false, "You can't seem to drop anything.");
-            }
-
-            return new DropResult(true, string.Empty, Objects: droppedObjects);
-        }
-
-        // Parse indexed targeting (e.g., "2.sword" or "all.sword")
-        var (index, name) = TargetParser.ParseTarget(target);
-
-        if (index == 0)
+        if (ThingName.Parse(target) is not { } name)
         {
             return new DropResult(false, $"Invalid target: {target}");
         }
 
-        // Handle "drop all.item" - drop all matching items
-        if (index == -1)
+        var found = name.In(_things.Around(player).Carried);
+        if (found.Count == 0)
         {
-            var matchingItems = TargetParser.FindAllMatches(inventory, name);
-            if (matchingItems.Count == 0)
+            return new DropResult(false, name switch
             {
-                return new DropResult(false, $"You don't have any {name}.");
-            }
+                { Everything: true } => "You aren't carrying anything.",
+                { Several: true } => $"You don't have any {name.Keyword}.",
+                _ => "You don't have that."
+            });
+        }
 
-            var droppedObjects = new List<ObjectDefinition>();
-            foreach (var obj in matchingItems)
+        var dropped = new List<ObjectDefinition>();
+        foreach (var thing in found)
+        {
+            if (_worldState.DropObject(player, thing.InstanceId))
             {
-                if (_worldState.DropObject(player, obj.InstanceId))
-                {
-                    droppedObjects.Add(obj.Definition);
-                }
+                dropped.Add(thing.Definition);
             }
+        }
 
-            if (droppedObjects.Count == 0)
+        if (dropped.Count == 0)
+        {
+            return new DropResult(false, name switch
             {
-                return new DropResult(false, $"You can't drop any {name}.");
-            }
-
-            return new DropResult(true, string.Empty, Objects: droppedObjects);
+                { Everything: true } => "You can't seem to drop anything.",
+                { Several: true } => $"You can't drop any {name.Keyword}.",
+                _ => "You can't drop that."
+            });
         }
 
-        // Find specific Nth matching object in inventory
-        var targetObj = TargetParser.FindNthMatch(inventory, name, index);
-        
-        if (targetObj == null)
-        {
-            return new DropResult(false, "You don't have that.");
-        }
-
-        // Try to drop the object
-        if (_worldState.DropObject(player, targetObj.InstanceId))
-        {
-            return new DropResult(true, string.Empty, targetObj.Definition);
-        }
-        else
-        {
-            return new DropResult(false, "You can't drop that.");
-        }
+        return new DropResult(true, string.Empty, dropped);
     }
 }

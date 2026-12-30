@@ -13,9 +13,10 @@ internal sealed class HoldCommandHandler : ICommandHandler
 
     public HoldCommandHandler(
         IWorldState worldState,
+        Things things,
         ActMessenger act)
     {
-        _holdHandler = new HoldHandler(worldState);
+        _holdHandler = new HoldHandler(worldState, things);
         _act = act;
     }
     public async ValueTask<CommandOutcome> HandleAsync(

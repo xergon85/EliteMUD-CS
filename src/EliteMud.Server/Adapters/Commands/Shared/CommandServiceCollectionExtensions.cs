@@ -32,6 +32,7 @@ internal static class CommandServiceCollectionExtensions
             .AddSingleton(provider => AttackRules.Standard(provider.GetRequiredService<IWorldState>()))
             .AddSingleton(Sight.Standard)
             .AddSingleton<Visible>()
+            .AddSingleton<Things>()
             .AddSingleton<MeleeHit>()
             .AddAttackSkills()
             .AddSingleton<TriggerOrBlow>()

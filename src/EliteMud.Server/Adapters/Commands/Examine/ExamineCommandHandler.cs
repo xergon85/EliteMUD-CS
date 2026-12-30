@@ -12,9 +12,9 @@ internal sealed class ExamineCommandHandler : ICommandHandler
 {
     private readonly LookHandler _lookHandler;
 
-    public ExamineCommandHandler(IWorldState worldState, RulesContent rules, ICharacterOutput output)
+    public ExamineCommandHandler(IWorldState worldState, Things things, RulesContent rules, ICharacterOutput output)
     {
-        _lookHandler = new LookHandler(worldState, rules, output);
+        _lookHandler = new LookHandler(worldState, things, rules, output);
     }
     public async ValueTask<CommandOutcome> HandleAsync(
         CommandRequest command,

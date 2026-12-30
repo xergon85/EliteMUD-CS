@@ -13,9 +13,10 @@ internal sealed class DropCommandHandler : ICommandHandler
 
     public DropCommandHandler(
         IWorldState worldState,
+        Things things,
         ActMessenger act)
     {
-        _dropHandler = new DropHandler(worldState);
+        _dropHandler = new DropHandler(worldState, things);
         _act = act;
     }
     public async ValueTask<CommandOutcome> HandleAsync(
@@ -24,29 +25,19 @@ internal sealed class DropCommandHandler : ICommandHandler
         CancellationToken cancellationToken)
     {
         var result = _dropHandler.Handle(context.Player, command.Argument ?? string.Empty);
-        
+
         if (!result.Success)
         {
             await context.Session.SendLineAsync(result.Message, cancellationToken);
             return CommandOutcome.Continue;
         }
 
-        // Handle multiple objects (drop all, drop all.item)
-        if (result.Objects != null && result.Objects.Count > 0)
+        foreach (var obj in result.Objects ?? [])
         {
-            foreach (var obj in result.Objects)
-            {
-                _act.ToChar(context.Player, "you drop $p.", obj: obj);
+            _act.ToChar(context.Player, "you drop $p.", obj: obj);
 
-                _act.RoomSees(context.Player, "$n drops $p.", obj: obj);
-            }
-            return CommandOutcome.Continue;
+            _act.RoomSees(context.Player, "$n drops $p.", obj: obj);
         }
-
-        // Handle single object
-        _act.ToChar(context.Player, "you drop $p.", obj: result.Object);
-
-        _act.RoomSees(context.Player, "$n drops $p.", obj: result.Object);
 
         return CommandOutcome.Continue;
     }

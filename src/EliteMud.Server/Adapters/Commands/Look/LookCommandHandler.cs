@@ -12,18 +12,21 @@ namespace EliteMud.Server.Adapters.Commands.Look;
 internal sealed class LookCommandHandler : ICommandHandler
 {
     private readonly IWorldState _worldState;
+    private readonly Things _things;
     private readonly IScriptEngine _scriptEngine;
     private readonly LookHandler _lookHandler;
 
     public LookCommandHandler(
         IWorldState worldState,
+        Things things,
         IScriptEngine scriptEngine,
         RulesContent rules,
         ICharacterOutput output)
     {
         _worldState = worldState;
+        _things = things;
         _scriptEngine = scriptEngine;
-        _lookHandler = new LookHandler(worldState, rules, output);
+        _lookHandler = new LookHandler(worldState, things, rules, output);
     }
     public async ValueTask<CommandOutcome> HandleAsync(
         CommandRequest command,
@@ -120,7 +123,8 @@ internal sealed class LookCommandHandler : ICommandHandler
         CancellationToken cancellationToken)
     {
         // Find container in inventory or room
-        var container = FindContainer(context.Player, containerName);
+        var around = _things.Around(context.Player);
+        var container = ThingName.Parse(containerName)?.OneIn(around.Carried, around.OnTheFloor);
         
         if (container is null)
         {
@@ -136,7 +140,7 @@ internal sealed class LookCommandHandler : ICommandHandler
         }
 
         // Show container name and location
-        var location = IsInInventory(context.Player, container) ? "(carried)" : "(here)";
+        var location = around.Carried.Contains(container) ? "(carried)" : "(here)";
         await context.Session.SendLineAsync(
             TextCleaner.Capitalize($"{container.Definition.ShortDescription} {location}:"), cancellationToken);
 
@@ -152,37 +156,6 @@ internal sealed class LookCommandHandler : ICommandHandler
                 await context.Session.SendLineAsync($"  {item.Definition.ShortDescription}", cancellationToken);
             }
         }
-    }
-
-    private ObjectInstance? FindContainer(PlayerState player, string containerName)
-    {
-        // Parse "2.corpse" style targeting
-        var (index, name) = TargetParser.ParseTarget(containerName);
-        if (index == 0)
-            return null; // Invalid format (e.g., "abc.corpse")
-        
-        // Check inventory first
-        var inventory = player.Inventory;
-        var inventoryMatch = TargetParser.FindNthMatch(inventory, name, index);
-        if (inventoryMatch != null)
-            return inventoryMatch;
-
-        // Check room
-        var room = _worldState.World.GetRoom(player.RoomId);
-        var roomObjects = _worldState.GetObjectsInRoom(room.Id);
-        return TargetParser.FindNthMatch(roomObjects, name, index);
-    }
-
-    private bool IsInInventory(PlayerState player, ObjectInstance obj)
-    {
-        return player.Inventory.Contains(obj);
-    }
-
-    private static bool MatchesTarget(ObjectDefinition obj, string target)
-    {
-        var targetLower = target.ToLowerInvariant();
-        var keywords = obj.Name?.Split(' ', StringSplitOptions.RemoveEmptyEntries) ?? Array.Empty<string>();
-        return keywords.Any(k => k.ToLowerInvariant().StartsWith(targetLower));
     }
 
     private static string GetArticle(string word)

@@ -1,5 +1,4 @@
 using EliteMud.Application.Commands.Shared;
-using EliteMud.Application.World;
 using EliteMud.Game;
 
 namespace EliteMud.Application.Commands.Put;
@@ -8,11 +7,11 @@ public sealed record PutResult(bool Success, string Message, List<ObjectDefiniti
 
 public sealed class PutHandler
 {
-    private readonly IWorldState _worldState;
+    private readonly Things _things;
 
-    public PutHandler(IWorldState worldState)
+    public PutHandler(Things things)
     {
-        _worldState = worldState;
+        _things = things;
     }
 
     /// <summary>
@@ -40,7 +39,8 @@ public sealed class PutHandler
         var containerName = parts[1];
 
         // Find the container first (needed for all patterns)
-        var container = FindContainer(player, containerName);
+        var around = _things.Around(player);
+        var container = ThingName.Parse(containerName)?.OneIn(around.Carried, around.OnTheFloor);
         if (container is null)
         {
             return new PutResult(false, $"You don't see {GetArticle(containerName)} {containerName} here.");
@@ -60,33 +60,20 @@ public sealed class PutHandler
             return new PutResult(false, $"The {container.Definition.ShortDescription} is closed.");
         }
 
-        // Handle "put all <container>" - put all items into container
-        if (itemName.Equals("all", StringComparison.OrdinalIgnoreCase))
-        {
-            return PutAllIntoContainer(player, container, null);
-        }
-
-        // Parse item targeting
-        var (index, name) = TargetParser.ParseTarget(itemName);
-        
-        if (index == 0)
+        if (ThingName.Parse(itemName) is not { } name)
         {
             return new PutResult(false, $"Invalid target: {itemName}");
         }
 
-        // Handle "put all.item <container>" - put all matching items into container
-        if (index == -1)
+        // "put all <container>" and "put all.item <container>"
+        if (name.Several)
         {
-            return PutAllIntoContainer(player, container, name);
+            return PutSeveralIntoContainer(player, container, name, name.In(around.Carried));
         }
 
-        // Find specific Nth item in inventory
-        var inventory = player.Inventory;
-        var item = TargetParser.FindNthMatch(inventory, name, index);
-        
-        if (item is null)
+        if (name.OneIn(around.Carried) is not { } item)
         {
-            return new PutResult(false, $"You don't have {GetArticle(name)} {name}.");
+            return new PutResult(false, $"You don't have {GetArticle(name.Keyword)} {name.Keyword}.");
         }
 
         // Check if putting item into itself
@@ -123,21 +110,16 @@ public sealed class PutHandler
     /// </summary>
     /// <param name="player">The player</param>
     /// <param name="container">The target container</param>
-    /// <param name="itemFilter">If specified, only put items matching this name. If null, put all items.</param>
-    private PutResult PutAllIntoContainer(PlayerState player, ObjectInstance container, string? itemFilter)
+    /// <param name="name">What was typed for the items, for the answers</param>
+    /// <param name="itemsToPut">The items it means</param>
+    private static PutResult PutSeveralIntoContainer(
+        PlayerState player, ObjectInstance container, ThingName name, IReadOnlyList<ObjectInstance> itemsToPut)
     {
-        var inventory = player.Inventory;
-        
-        // Get items to put (either all or matching filter)
-        var itemsToPut = itemFilter == null 
-            ? inventory.ToList() 
-            : TargetParser.FindAllMatches(inventory, itemFilter);
-
         if (itemsToPut.Count == 0)
         {
-            var message = itemFilter == null 
-                ? "You aren't carrying anything." 
-                : $"You don't have any {itemFilter}.";
+            var message = name.Everything
+                ? "You aren't carrying anything."
+                : $"You don't have any {name.Keyword}.";
             return new PutResult(false, message);
         }
 
@@ -171,52 +153,13 @@ public sealed class PutHandler
 
         if (putObjects.Count == 0)
         {
-            var message = itemFilter == null 
-                ? "You can't put anything in there." 
-                : $"You can't put any {itemFilter} in there.";
+            var message = name.Everything
+                ? "You can't put anything in there."
+                : $"You can't put any {name.Keyword} in there.";
             return new PutResult(false, message);
         }
 
         return new PutResult(true, string.Empty, Objects: putObjects, ContainerName: container.Definition.ShortDescription);
-    }
-
-    /// <summary>
-    /// Find an item in the player's inventory.
-    /// Supports indexed targeting (e.g., "2.sword" for second sword).
-    /// Legacy: generic_find() with FIND_OBJ_INV
-    /// </summary>
-    private ObjectInstance? FindItemInInventory(PlayerState player, string itemName)
-    {
-        var (index, name) = TargetParser.ParseTarget(itemName);
-        if (index == 0)
-            return null; // Invalid format
-
-        var inventory = player.Inventory;
-        return TargetParser.FindNthMatch(inventory, name, index);
-    }
-
-    /// <summary>
-    /// Find a container in the player's inventory or room.
-    /// Supports indexed targeting (e.g., "2.bag" for second bag).
-    /// Searches recursively including items inside containers.
-    /// Legacy: generic_find() with FIND_OBJ_INV | FIND_OBJ_ROOM
-    /// </summary>
-    private ObjectInstance? FindContainer(PlayerState player, string containerName)
-    {
-        var (index, name) = TargetParser.ParseTarget(containerName);
-        if (index == 0)
-            return null; // Invalid format
-
-        // Check inventory first (including items inside containers)
-        var allItems = player.InventoryWithContents();
-        var inventoryMatch = TargetParser.FindNthMatch(allItems, name, index);
-        if (inventoryMatch != null)
-            return inventoryMatch;
-
-        // Check room
-        var room = _worldState.World.GetRoom(player.RoomId);
-        var roomObjects = _worldState.GetObjectsInRoom(room.Id);
-        return TargetParser.FindNthMatch(roomObjects, name, index);
     }
 
     /// <summary>

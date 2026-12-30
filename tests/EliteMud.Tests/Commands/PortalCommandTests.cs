@@ -76,6 +76,34 @@ public class PortalCommandTests : IDisposable
         Assert.True(env.Portal.IsClosed);
     }
 
+    [Theory]
+    [InlineData("circus", Destination)]
+    [InlineData("1.entrance", Destination)]
+    [InlineData("entr", StartRoom)]
+    [InlineData("2.entrance", StartRoom)]
+    [InlineData("all.entrance", StartRoom)]
+    [InlineData("x.entrance", StartRoom)]
+    public async Task Enter_TakesAWholeKeyword(string typed, int room)
+    {
+        var env = await CreateEnvironment(portalFlags: 0);
+
+        await env.Enter.HandleAsync(new CommandRequest("enter", typed, null), env.Context, CancellationToken.None);
+
+        Assert.Equal(room, env.Context.Player.RoomId);
+    }
+
+    [Theory]
+    [InlineData("circus", false)]
+    [InlineData("circ", true)]
+    public async Task Activate_TakesAWholeKeyword(string typed, bool closed)
+    {
+        var env = await CreateEnvironment(portalFlags: PortalState.ClosedFlag, carryTicket: true);
+
+        await env.Activate.HandleAsync(new CommandRequest("activate", typed, null), env.Context, CancellationToken.None);
+
+        Assert.Equal(closed, env.Portal.IsClosed);
+    }
+
     private sealed record TestEnvironment(
         EnterCommandHandler Enter,
         ActivateCommandHandler Activate,
@@ -133,12 +161,13 @@ public class PortalCommandTests : IDisposable
         connectionRegistry.Add(context);
         worldState.Population.Enter(player, player.RoomId);
 
+        var things = new Things(worldState);
         var lookHandler = new LookCommandHandler(
-            worldState, new MockScriptEngine(), RulesContent.Empty, new SessionCharacterOutput(connectionRegistry));
+            worldState, things, new MockScriptEngine(), RulesContent.Empty, new SessionCharacterOutput(connectionRegistry));
 
         return new TestEnvironment(
-            new EnterCommandHandler(worldState, lookHandler, TestActMessenger.For(worldState, connectionRegistry)),
-            new ActivateCommandHandler(worldState, TestActMessenger.For(worldState, connectionRegistry)),
+            new EnterCommandHandler(worldState, things, lookHandler, TestActMessenger.For(worldState, connectionRegistry)),
+            new ActivateCommandHandler(things, TestActMessenger.For(worldState, connectionRegistry)),
             context,
             worldState,
             portal.Portal!);

@@ -9,10 +9,12 @@ public sealed record HoldResult(bool Success, string Message, ObjectDefinition? 
 public sealed class HoldHandler
 {
     private readonly IWorldState _worldState;
+    private readonly Things _things;
 
-    public HoldHandler(IWorldState worldState)
+    public HoldHandler(IWorldState worldState, Things things)
     {
         _worldState = worldState;
+        _things = things;
     }
 
     public HoldResult Handle(PlayerState player, string target)
@@ -22,12 +24,8 @@ public sealed class HoldHandler
             return new HoldResult(false, "Hold what?");
         }
 
-        var inventory = player.Inventory;
+        var obj = ThingName.Parse(target)?.OneIn(_things.Around(player).Carried);
 
-        // Find matching object in inventory using indexed targeting (e.g., "2.torch")
-        // Legacy: handler.c:1020-1040 (get_obj_in_list with get_number)
-        var obj = TargetParser.FindObject(inventory, target);
-        
         if (obj == null)
         {
             return new HoldResult(false, "You don't have that.");

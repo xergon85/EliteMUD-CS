@@ -9,11 +9,14 @@ namespace EliteMud.Server.Adapters.Commands.Unlock;
 internal sealed class UnlockCommandHandler : ICommandHandler
 {
     private readonly IWorldState _worldState;
+    private readonly Things _things;
 
     public UnlockCommandHandler(
-        IWorldState worldState)
+        IWorldState worldState,
+        Things things)
     {
         _worldState = worldState;
+        _things = things;
     }
 
     public async ValueTask<CommandOutcome> HandleAsync(
@@ -38,7 +41,8 @@ internal sealed class UnlockCommandHandler : ICommandHandler
         }
 
         // Not a door, try to find a container in inventory or room
-        var container = FindContainer(context.Player, argument);
+        var around = _things.Around(context.Player);
+        var container = ThingName.Parse(argument)?.OneIn(around.Carried, around.OnTheFloor);
         
         if (container is null)
         {
@@ -161,29 +165,6 @@ internal sealed class UnlockCommandHandler : ICommandHandler
     {
         if (keyId < 0) return false;
         
-        var inventory = player.Inventory;
-        return inventory.Any(obj => obj.Definition.Id == keyId);
-    }
-
-    /// <summary>
-    /// Find a container in the player's inventory or room.
-    /// Supports indexed targeting (e.g., "2.bag" for second bag).
-    /// </summary>
-    private ObjectInstance? FindContainer(PlayerState player, string containerName)
-    {
-        var (index, name) = TargetParser.ParseTarget(containerName);
-        if (index == 0)
-            return null; // Invalid format
-
-        // Check inventory first
-        var inventory = player.Inventory;
-        var inventoryMatch = TargetParser.FindNthMatch(inventory, name, index);
-        if (inventoryMatch != null)
-            return inventoryMatch;
-
-        // Check room
-        var room = _worldState.World.GetRoom(player.RoomId);
-        var roomObjects = _worldState.GetObjectsInRoom(room.Id);
-        return TargetParser.FindNthMatch(roomObjects, name, index);
+        return _things.Around(player).Carried.Any(obj => obj.Definition.Id == keyId);
     }
 }

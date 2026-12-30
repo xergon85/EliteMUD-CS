@@ -80,6 +80,7 @@ perform the same action without typing a command?
 | Did the connection receive a complete line, and when can it run? | The Telnet session and input queue in Server. |
 | Does `guard` mean a character or a door? | `BashCommand` chooses the search order. [`TargetFinder`](intents/05-finding-a-target.md) handles matching. |
 | Who is there that this character can see? | [`Visible`](#two-helpers-ask-who-sees-whom), in the room or in the whole game. |
+| Which things are around this character, and which does `2.bag` mean? | [`Things` and `ThingName`](#one-place-finds-things). The command names the places, in its order. |
 | What does a reader call someone, and do they read the line at all? | [`ActMessenger`](#two-helpers-ask-who-sees-whom), with the reader's `Eyes`. |
 | Does the attacker have the required shield? | Bash's file says so (`requires`), and `ContentSkill` checks it for every caller. |
 | May these characters attack each other here? | `Attack.Start` runs the shared rules in `AttackRules`. |
@@ -113,6 +114,7 @@ action. A caller should get the reason for refusal without repeating the rule.
 | Another [mob class](intents/54-mob-skills.md), or a change to one | A file under `content/mob-classes/` with its skills | The mobs, both loaders, the store and the fight |
 | Another rule for every attack | An `IAttackRule` and its place in the ordered list | Individual skills, spells and mob callers |
 | Another [reason not to see someone](intents/71-who-a-blind-character-can-see.md) | An `ISightRule` and its place in `Sight.Standard` | `Eyes`, `ActMessenger` and `Visible`, and so names in messages, every line that is only seen, `TargetFinder`, `who`, `tell`, `consider`, `track` and mobs |
+| Another command that [takes a thing](intents/72-one-place-finds-things.md) | The places it looks in, in order, whether it takes several, and its own refusals | `Things`, `ThingName` and the other commands |
 | Another content type in its own folder | Its folder and a reader for its documents | `ContentDiscovery` and the other readers |
 
 Try the change through the same interface a real author would use. [Meadow Mend](intents/20-meadow-mend.md)
@@ -196,6 +198,23 @@ read their own lines. `AreTold` is for players elsewhere too, as with `gossip` a
 The messages of an attack are sent after all of it has happened, and by then a claw can have blinded the victim or a death
 have taken their blindness. So `Attack.Start` keeps whether the victim saw the attacker, and `ActMessenger` puts that into
 the eyes it hands over for the victim's lines (`Eyes.AsWhen`).
+
+### One place finds things
+
+What a player names is found in two parts ([one place finds things](intents/72-one-place-finds-things.md)). `Things` knows where
+things are: `things.Around(thor)` has what he carries, what he wears and what is on the floor, and knows no names. `ThingName`
+knows what was typed, `sword`, `2.sword`, `all.sword` or `all`, and looks through any lists it is given, also a bag's contents.
+
+```csharp
+var around = things.Around(thor);
+var bag = ThingName.Parse("2.bag")?.OneIn(around.Carried, around.OnTheFloor);
+```
+
+The first place that has a match answers, and each counts from 1. A thing is found by a whole keyword (`NameRule`), and never by
+the text players see. The command chooses the places and says what is refused. Characters are found by `TargetFinder`.
+
+`ThingRuleTests` has the lists of who may read a thing's keywords, what someone carries or wears, and the floor: a new command
+that looks for a name by itself fails it.
 
 ### An attack skill is a file
 
