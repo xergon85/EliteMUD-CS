@@ -226,7 +226,7 @@ public sealed class MobInstance : ICombatant
     /// </summary>
     public void AddToInventory(ObjectInstance item)
     {
-        _inventory.Add(item);
+        _inventory.PutWithTheSame(item);
     }
     
     /// <summary>

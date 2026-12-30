@@ -71,7 +71,8 @@ things have keywords.
 | a wet towel (dripping) | `towel wet` | `towel`, `wet` | `dripping` |
 | a glass | `Beer` | `beer` | `glass` |
 
-Thor carries a long sword, a bag and a short sword. A dagger lies on the floor, and a sword.
+The first is the first in the list he reads. He got a short sword, a bag and a long sword, in that order, so `inventory` shows
+the long sword first. A dagger lies on the floor, and a sword.
 
 | Typed | Means | In what he carries | On the floor |
 |---|---|---|---|

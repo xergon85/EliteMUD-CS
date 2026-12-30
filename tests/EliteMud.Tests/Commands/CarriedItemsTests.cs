@@ -98,7 +98,7 @@ public class CarriedItemsTests
 
         var corpse = _world.CreatePlayerCorpse(_player, Room);
 
-        Assert.Equal(new[] { _sword, _helmet }, corpse.Contents);
+        Assert.Equal(new[] { _helmet, _sword }, corpse.Contents);
         Assert.Empty(_player.Inventory);
         Assert.Empty(_player.Equipment);
     }

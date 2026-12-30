@@ -99,7 +99,7 @@ public class GetHandlerIndexedTargetingTests
 
         // Assert
         Assert.True(result.Success);
-        Assert.Equal(["sword", "shield"], result.Answers.Select(taken => taken.Thing!.Name));
+        Assert.Equal(["shield", "sword"], result.Answers.Select(taken => taken.Thing!.Name));
         Assert.Contains(100, player.Inventory.Select(item => item.InstanceId));
         Assert.Contains(101, player.Inventory.Select(item => item.InstanceId));
         Assert.Empty(corpse2.Contents);

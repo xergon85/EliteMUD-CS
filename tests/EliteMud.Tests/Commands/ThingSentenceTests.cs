@@ -117,7 +117,7 @@ public sealed class ThingSentenceTests : IDisposable
         await Type(typed, read);
 
         Assert.Empty(_runa.Lines());
-        Assert.Equal([stone, bag, anvil], Thor.Inventory);
+        Assert.Equal([anvil, bag, stone], Thor.Inventory);
         Assert.Empty(bag.Contents);
         Assert.Equal([mirror], _world.GetObjectsInRoom(Room));
     }
@@ -160,9 +160,9 @@ public sealed class ThingSentenceTests : IDisposable
 
         await Type(
             "get all.potion all.bag",
-            "You get a potion from a red bag.", "A blue bag is closed.", "You can't find any potions in a green bag.");
+            "A blue bag is closed.", "You get a potion from a red bag.", "You can't find any potions in a green bag.");
 
-        Assert.Equal([open, closed, potion], Thor.Inventory);
+        Assert.Equal([potion, closed, open], Thor.Inventory);
         Assert.Equal([coin], open.Contents);
         Assert.Single(closed.Contents);
         Assert.Empty(empty.Contents);
@@ -181,11 +181,11 @@ public sealed class ThingSentenceTests : IDisposable
 
         await Type(
             "put all bag",
-            "You put a stone in a bag.", "An anvil won't fit in a bag.", "You put a coin in a bag.");
+            "You put a coin in a bag.", "An anvil won't fit in a bag.", "You put a stone in a bag.");
 
         Assert.Equal([stone, coin], bag.Contents);
-        Assert.Equal([bag, anvil], Thor.Inventory);
-        Assert.Equal(["Thor puts a stone in a bag.", "Thor puts a coin in a bag."], _runa.Lines());
+        Assert.Equal([anvil, bag], Thor.Inventory);
+        Assert.Equal(["Thor puts a coin in a bag.", "Thor puts a stone in a bag."], _runa.Lines());
     }
 
     // ===== open, close, lock and unlock =====

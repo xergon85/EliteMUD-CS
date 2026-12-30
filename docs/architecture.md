@@ -215,6 +215,10 @@ var bag = ThingName.Parse("2.bag")?.OneIn(around.Carried, around.OnTheFloor);
 The first place that has a match answers, and each counts from 1. A thing is found by a whole keyword (`NameRule`), and never by
 the text players see. The command chooses the places and says what is refused. Characters are found by `TargetFinder`.
 
+`2.sword` is the second sword in the list players see, since both go by the order the things lie in. `ThingOrder` decides it when
+a thing is put somewhere, as in legacy: in hands and on the floor a new kind goes first and the same things stay together, and
+in a bag or a corpse the newest is first. Whoever lists things shows them as they lie, and never turns them around.
+
 `ThingRuleTests` has the lists of who may read a thing's keywords, what someone carries or wears, and the floor: a new command
 that looks for a name by itself fails it.
 

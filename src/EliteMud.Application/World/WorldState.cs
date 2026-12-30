@@ -182,7 +182,7 @@ public sealed class WorldState : IWorldState
             _roomObjects[roomId] = roomObjects;
         }
 
-        roomObjects.Add(obj);
+        roomObjects.PutWithTheSame(obj);
     }
 
     public bool TakeObjectForMob(MobInstance mob, int objectInstanceId, int roomId)
@@ -618,7 +618,7 @@ public sealed class WorldState : IWorldState
                 return false;
             }
 
-            list.Add(portal);
+            list.PutWithTheSame(portal);
         }
 
         portal.Portal!.Destination = reset.PortalDestination.Value;
@@ -767,27 +767,8 @@ public sealed class WorldState : IWorldState
         // Create corpse instance
         var corpse = new ObjectInstance(_nextObjectInstanceId++, corpseDefinition);
 
-        // Transfer inventory items to corpse (fight.c:340)
-        foreach (var obj in player.Inventory)
-        {
-            corpse.AddItem(obj);
-        }
-
-        // Transfer equipment to corpse (fight.c:371-373)
-        foreach (var slot in player.Equipment.Keys.ToList())
-        {
-            if (player.Unequip(slot) is { } obj)
-            {
-                corpse.AddItem(obj);
-            }
-        }
-
-        // Transfer gold as money object (fight.c:341-347)
-        if (player.Gold > 0)
-        {
-            corpse.AddItem(PileOfCoins(player.Gold));
-            player.Gold = 0;
-        }
+        MoveInto(corpse, player, player.Gold);
+        player.Gold = 0;
 
         // Clear player inventory (fight.c:375-377)
         while (player.Inventory.Count > 0)
@@ -840,32 +821,37 @@ public sealed class WorldState : IWorldState
         // Create corpse instance
         var corpse = new ObjectInstance(_nextObjectInstanceId++, corpseDefinition);
 
-        // Transfer mob equipment to corpse (fight.c:371-373)
-        foreach (var slot in mob.Equipment.Keys.ToList())
-        {
-            var obj = mob.Unequip(slot);
-            if (obj is not null)
-            {
-                corpse.AddItem(obj);
-            }
-        }
-
-        // Transfer mob inventory to corpse (loot from scavenged items)
-        foreach (var obj in mob.Inventory)
-        {
-            corpse.AddItem(obj);
-        }
-
-        // Transfer mob gold as money object (fight.c:341-347)
-        if (mob.Gold > 0)
-        {
-            corpse.AddItem(PileOfCoins(mob.Gold));
-        }
+        MoveInto(corpse, mob, mob.Gold);
 
         // Place corpse in room (fight.c:392)
         PutOnFloor(corpse, roomId);
 
         return corpse;
+    }
+
+    /// <summary>
+    /// What they carried, their gold, and what they wore, slot by slot. The last is first in the corpse. Legacy:
+    /// make_corpse() in fight.c:340-373
+    /// </summary>
+    private void MoveInto(ObjectInstance corpse, ICombatant who, int gold)
+    {
+        foreach (var thing in who.Inventory.Reverse())
+        {
+            corpse.AddItem(thing); // from the last, so they keep their order
+        }
+
+        if (gold > 0)
+        {
+            corpse.AddItem(PileOfCoins(gold));
+        }
+
+        foreach (var slot in who.Equipment.Keys.Order().ToList())
+        {
+            if (who.Unequip(slot) is { } worn)
+            {
+                corpse.AddItem(worn);
+            }
+        }
     }
 
     private ObjectInstance PileOfCoins(int amount) => new(_nextObjectInstanceId++, Coins.Pile(amount, _random));

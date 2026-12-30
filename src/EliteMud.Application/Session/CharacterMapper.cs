@@ -105,8 +105,9 @@ public static class CharacterMapper
             }
         }
 
-        foreach (var itemDto in
-                 saved.Read<List<InventoryItemDto>>(character.InventoryJson, nameof(character.InventoryJson)) ?? [])
+        // From the last, since each is put before those that are there: then they lie as they did when they were saved
+        var carried = saved.Read<List<InventoryItemDto>>(character.InventoryJson, nameof(character.InventoryJson)) ?? [];
+        foreach (var itemDto in carried.AsEnumerable().Reverse())
         {
             var objectInstance = LoadInventoryItemRecursive(itemDto, worldState);
             if (objectInstance != null)
@@ -294,8 +295,8 @@ public static class CharacterMapper
             objectInstance.IsLocked = itemDto.State.IsLocked;
         }
         
-        // Recursively load contents
-        foreach (var contentDto in itemDto.Contents)
+        // Recursively load contents, from the last (see above)
+        foreach (var contentDto in itemDto.Contents.AsEnumerable().Reverse())
         {
             var contentInstance = LoadInventoryItemRecursive(contentDto, worldState);
             if (contentInstance != null)

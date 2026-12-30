@@ -1,75 +1,33 @@
-using EliteMud.Application.World;
 using EliteMud.Game;
 
 namespace EliteMud.Application.Commands.Shared;
 
-/// <summary>
-/// Utility for formatting object lists with stacking and proper ordering.
-/// Legacy-compatible formatting matching EliteMUD's list_obj_to_char.
-/// </summary>
+/// <summary>Lists things the way legacy does. Legacy: list_obj_to_char() in act.informative.c:222</summary>
 public static class ObjectFormatter
 {
     /// <summary>
-    /// Formats a list of objects with stacking (showing count for duplicates).
-    /// Items are sorted with newest first (reverse chronological).
-    /// Legacy format: "( 3) item name" or "     item name"
+    /// One row for each thing, in the order they lie, so "2.sword" is the second sword in the list. The same things next to
+    /// each other share a row: "( 3) a torch", and "     a torch" for one.
     /// </summary>
-    /// <param name="objects">List of objects to format</param>
-    /// <param name="indent">Base indentation (default empty, inventory adds its own spacing)</param>
-    /// <returns>List of formatted strings, one per unique item</returns>
-    public static IReadOnlyList<string> FormatObjectList(IReadOnlyList<ObjectInstance> objects, string indent = "")
+    public static IReadOnlyList<string> FormatObjectList(IReadOnlyList<ObjectInstance> objects)
     {
-        if (objects.Count == 0)
+        var rows = new List<string>();
+        for (var i = 0; i < objects.Count; i++)
         {
-            return Array.Empty<string>();
+            var count = 1;
+            while (i + 1 < objects.Count && objects[i].IsTheSameAs(objects[i + 1]))
+            {
+                count++;
+                i++;
+            }
+
+            var shown = objects[i].Definition.ShortDescription?.Trim();
+            if (!string.IsNullOrEmpty(shown))
+            {
+                rows.Add(count > 1 ? $"({count,2}) {shown}" : $"     {shown}");
+            }
         }
 
-        var result = new List<string>();
-        
-        // Reverse the list so newest items appear first (legacy behavior)
-        var reversedObjects = objects.Reverse().ToList();
-        
-        // Group by object definition ID to stack identical items
-        var processedIndices = new HashSet<int>();
-        
-        for (int i = 0; i < reversedObjects.Count; i++)
-        {
-            if (processedIndices.Contains(i))
-                continue;
-                
-            var obj = reversedObjects[i];
-            var description = obj.Definition.ShortDescription?.Trim() ?? "";
-            
-            if (string.IsNullOrWhiteSpace(description))
-                continue;
-            
-            // Count identical items (same object definition ID and short description)
-            int count = 1;
-            processedIndices.Add(i);
-            
-            for (int j = i + 1; j < reversedObjects.Count; j++)
-            {
-                if (processedIndices.Contains(j))
-                    continue;
-                    
-                // Legacy matching: same item number and short description
-                if (reversedObjects[j].Definition.Id == obj.Definition.Id &&
-                    reversedObjects[j].Definition.ShortDescription == obj.Definition.ShortDescription)
-                {
-                    count++;
-                    processedIndices.Add(j);
-                }
-            }
-            
-            // Format: "( count) description" or "     description"
-            // Legacy uses sprintf(buf, "(%2d) ", count) with right-aligned count
-            string formatted = count > 1 
-                ? $"{indent}({count,2}) {description}"
-                : $"{indent}     {description}";
-                
-            result.Add(formatted);
-        }
-        
-        return result;
+        return rows;
     }
 }

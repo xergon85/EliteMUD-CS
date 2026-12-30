@@ -62,7 +62,7 @@ public sealed class ObjectInstance
     /// </summary>
     public void AddItem(ObjectInstance item)
     {
-        _contents.Add(item);
+        _contents.PutFirst(item);
     }
 
     /// <summary>
