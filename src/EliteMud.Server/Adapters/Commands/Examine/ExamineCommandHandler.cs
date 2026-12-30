@@ -11,9 +11,12 @@ namespace EliteMud.Server.Adapters.Commands.Examine;
 internal sealed class ExamineCommandHandler : ICommandHandler
 {
     private readonly LookHandler _lookHandler;
+    private readonly ActMessenger _act;
 
-    public ExamineCommandHandler(IWorldState worldState, Things things, RulesContent rules, ICharacterOutput output)
+    public ExamineCommandHandler(
+        IWorldState worldState, Things things, RulesContent rules, ICharacterOutput output, ActMessenger act)
     {
+        _act = act;
         _lookHandler = new LookHandler(worldState, things, rules, output);
     }
     public async ValueTask<CommandOutcome> HandleAsync(
@@ -29,7 +32,7 @@ internal sealed class ExamineCommandHandler : ICommandHandler
 
         // Examine is just an alias for "look <target>"
         var result = _lookHandler.HandleLookAt(context.Player, command.Argument ?? string.Empty);
-        await context.Session.SendLineAsync(result.Message, cancellationToken);
+        await context.SendLookAtAsync(_act, result, cancellationToken);
         return CommandOutcome.Continue;
     }
 }

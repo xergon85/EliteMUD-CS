@@ -15,14 +15,17 @@ internal sealed class LookCommandHandler : ICommandHandler
     private readonly Things _things;
     private readonly IScriptEngine _scriptEngine;
     private readonly LookHandler _lookHandler;
+    private readonly ActMessenger _act;
 
     public LookCommandHandler(
         IWorldState worldState,
         Things things,
         IScriptEngine scriptEngine,
         RulesContent rules,
-        ICharacterOutput output)
+        ICharacterOutput output,
+        ActMessenger act)
     {
+        _act = act;
         _worldState = worldState;
         _things = things;
         _scriptEngine = scriptEngine;
@@ -65,7 +68,7 @@ internal sealed class LookCommandHandler : ICommandHandler
 
             // Otherwise, examine the object/mob/player (look <target>)
             var result = _lookHandler.HandleLookAt(context.Player, command.Argument);
-            await context.Session.SendLineAsync(result.Message, cancellationToken);
+            await context.SendLookAtAsync(_act, result, cancellationToken);
             return CommandOutcome.Continue;
         }
 
@@ -128,7 +131,9 @@ internal sealed class LookCommandHandler : ICommandHandler
         
         if (container is null)
         {
-            await context.Session.SendLineAsync($"You don't see {GetArticle(containerName)} {containerName} here.", cancellationToken);
+            _act.Reply(
+                context.Player,
+                new Answer($"You don't see {Article.Before(containerName)} $t here.", Typed: containerName));
             return;
         }
 
@@ -139,29 +144,25 @@ internal sealed class LookCommandHandler : ICommandHandler
             return;
         }
 
+        // Legacy: act.informative.c:783
+        if (LookHandler.HidesItsContents(container))
+        {
+            await context.Session.SendLineAsync("It is closed.", cancellationToken);
+            return;
+        }
+
         // Show container name and location
-        var location = around.Carried.Contains(container) ? "(carried)" : "(here)";
-        await context.Session.SendLineAsync(
-            TextCleaner.Capitalize($"{container.Definition.ShortDescription} {location}:"), cancellationToken);
+        _act.ToChar(
+            context.Player, around.Carried.Contains(container) ? "$p (carried):" : "$p (here):", container.Definition);
 
-        // List contents
-        if (container.Contents.Count == 0)
+        foreach (var line in ListContents(container))
         {
-            await context.Session.SendLineAsync("  (empty)", cancellationToken);
-        }
-        else
-        {
-            foreach (var item in container.Contents)
-            {
-                await context.Session.SendLineAsync($"  {item.Definition.ShortDescription}", cancellationToken);
-            }
+            await context.Session.SendLineAsync(line, cancellationToken);
         }
     }
 
-    private static string GetArticle(string word)
-    {
-        if (string.IsNullOrEmpty(word)) return "a";
-        char first = char.ToLower(word[0]);
-        return (first == 'a' || first == 'e' || first == 'i' || first == 'o' || first == 'u') ? "an" : "a";
-    }
+    private static IReadOnlyList<string> ListContents(ObjectInstance container) =>
+        container.Contents.Count == 0
+            ? ["  (empty)"]
+            : container.Contents.Select(item => $"  {item.Definition.ShortDescription}").ToList();
 }

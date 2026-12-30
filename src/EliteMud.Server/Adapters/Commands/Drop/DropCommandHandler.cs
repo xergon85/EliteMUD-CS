@@ -34,9 +34,9 @@ internal sealed class DropCommandHandler : ICommandHandler
 
         foreach (var obj in result.Objects ?? [])
         {
-            _act.ToChar(context.Player, "you drop $p.", obj: obj);
+            _act.ToChar(context.Player, "you drop $p.", obj);
 
-            _act.RoomSees(context.Player, "$n drops $p.", obj: obj);
+            _act.RoomSees(context.Player, "$n drops $p.", obj);
         }
 
         return CommandOutcome.Continue;

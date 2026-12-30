@@ -1,3 +1,4 @@
+using EliteMud.Application.Commands.Look;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Game;
 using EliteMud.Scripting;
@@ -40,8 +41,29 @@ internal static class ActMessageExtensions
         string roomMessage,
         ObjectDefinition obj)
     {
-        act.ToChar(context.Player, playerMessage, obj: obj);
-        act.RoomSees(context.Player, roomMessage, obj: obj);
+        act.ToChar(context.Player, playerMessage, obj);
+        act.RoomSees(context.Player, roomMessage, obj);
+    }
+
+    /// <summary>Sends what someone sees when they look at one thing, player or mob, a container's contents included.</summary>
+    public static async ValueTask SendLookAtAsync(
+        this ConnectionContext context,
+        ActMessenger act,
+        LookAtResult seen,
+        CancellationToken cancellationToken = default)
+    {
+        await context.Session.SendLineAsync(seen.Description, cancellationToken);
+        if (seen.Inside is null)
+        {
+            return;
+        }
+
+        await context.Session.SendLineAsync(string.Empty, cancellationToken);
+        act.Reply(context.Player, seen.Inside);
+        foreach (var line in seen.Contents)
+        {
+            await context.Session.SendLineAsync(line, cancellationToken);
+        }
     }
 
     /// <summary>

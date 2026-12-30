@@ -26,7 +26,7 @@ public class GetHandlerIndexedTargetingTests
 
         // Assert
         Assert.True(result.Success);
-        Assert.Equal("sword", Assert.Single(result.Taken).Object.Name);
+        Assert.Equal("sword", Assert.Single(result.Answers).Thing!.Name);
         Assert.Contains(100, player.Inventory.Select(item => item.InstanceId));
     }
 
@@ -50,7 +50,7 @@ public class GetHandlerIndexedTargetingTests
 
         // Assert
         Assert.True(result.Success);
-        Assert.Equal("sword", Assert.Single(result.Taken).Object.Name);
+        Assert.Equal("sword", Assert.Single(result.Answers).Thing!.Name);
         Assert.Contains(101, player.Inventory.Select(item => item.InstanceId));
         Assert.Single(corpse1.Contents); // First corpse still has its item
         Assert.Empty(corpse2.Contents);  // Second corpse is now empty
@@ -75,7 +75,7 @@ public class GetHandlerIndexedTargetingTests
 
         // Assert
         Assert.True(result.Success);
-        Assert.Equal("helmet", Assert.Single(result.Taken).Object.Name);
+        Assert.Equal("helmet", Assert.Single(result.Answers).Thing!.Name);
         Assert.Contains(100, player.Inventory.Select(item => item.InstanceId));
     }
 
@@ -99,7 +99,7 @@ public class GetHandlerIndexedTargetingTests
 
         // Assert
         Assert.True(result.Success);
-        Assert.Equal(["sword", "shield"], result.Taken.Select(taken => taken.Object.Name));
+        Assert.Equal(["sword", "shield"], result.Answers.Select(taken => taken.Thing!.Name));
         Assert.Contains(100, player.Inventory.Select(item => item.InstanceId));
         Assert.Contains(101, player.Inventory.Select(item => item.InstanceId));
         Assert.Empty(corpse2.Contents);
@@ -119,7 +119,7 @@ public class GetHandlerIndexedTargetingTests
 
         // Assert
         Assert.False(result.Success);
-        Assert.Contains("don't have", result.Message);
+        Assert.Contains("don't have", Assert.Single(result.Answers).Text);
     }
 
     [Fact]

@@ -60,7 +60,7 @@ public sealed class FindingThingsTests : IDisposable
         Assert.Equal([first, second], Thor.Inventory);
         Assert.Equal([dagger], OnTheFloor);
 
-        await Type("get all.sword", "You don't see an all.sword here.");
+        await Type("get all.sword", "You don't see any swords here.");
     }
 
     [Fact]
@@ -97,17 +97,17 @@ public sealed class FindingThingsTests : IDisposable
         await Type("put all.sword bag", "You put a long sword in a bag.");
         Assert.Equal([second, first], bag.Contents);
 
-        await Type("get 2.sword bag", "You get a long sword from the a bag.");
+        await Type("get 2.sword bag", "You get a long sword from a bag.");
         Assert.Equal([bag, first], Thor.Inventory);
 
         await Type("put sword bag", "You put a long sword in a bag.");
         await Type(
-            "get all.sword bag", "You get a short sword from the a bag.", "You get a long sword from the a bag.");
+            "get all.sword bag", "You get a short sword from a bag.", "You get a long sword from a bag.");
         Assert.Empty(bag.Contents);
 
-        await Type("get all bag", "The a bag is empty.");
-        await Type("get sword bag", "There doesn't seem to be a 1.sword in the a bag.");
-        await Type("get all.sword bag", "There doesn't seem to be any sword in the a bag.");
+        await Type("get all bag", "A bag doesn't contain anything you can get.");
+        await Type("get sword bag", "There doesn't seem to be a sword in a bag.");
+        await Type("get all.sword bag", "You can't find any swords in a bag.");
     }
 
     [Fact]
@@ -187,10 +187,11 @@ public sealed class FindingThingsTests : IDisposable
     // ===== 6 and 7. Every bag, and corpses =====
 
     [Theory]
-    [InlineData("all.potion", new[] { "red", "green", "blue" })]
-    [InlineData("potion", new[] { "red", "blue" })]
-    [InlineData("2.potion", new[] { "green" })]
-    public async Task Get_FromEveryBag_TakesWhatIsNamedInEach_CarriedFirst(string typed, string[] colours)
+    [InlineData("all.potion", 3, "You get a red potion from a bag.", "You get a green potion from a bag.",
+        "You get a blue potion from a sack.")]
+    [InlineData("potion", 2, "You get a red potion from a bag.", "You get a blue potion from a sack.")]
+    [InlineData("2.potion", 1, "You get a green potion from a bag.", "There doesn't seem to be a 2.potion in a sack.")]
+    public async Task Get_FromEveryBag_TakesWhatIsNamedInEach_CarriedFirst(string typed, int taken, params string[] read)
     {
         var onFloor = OnFloor(Bag("a sack"));
         onFloor.AddItem(Item("potion", "a blue potion"));
@@ -203,16 +204,14 @@ public sealed class FindingThingsTests : IDisposable
         carried.AddItem(Item("coin", "a coin"));
         carried.AddItem(Item("potion", "a green potion"));
 
-        await Type(
-            $"get {typed} all.bag",
-            colours.Select(colour => $"You get a {colour} potion from the a {(colour == "blue" ? "sack" : "bag")}.").ToArray());
+        await Type($"get {typed} all.bag", ["A closed bag is closed.", .. read]);
 
         Assert.Equal(2, closed.Contents.Count);
-        Assert.Equal(2 + colours.Length, Thor.Inventory.Count);
+        Assert.Equal(2 + taken, Thor.Inventory.Count);
     }
 
     [Theory]
-    [InlineData("get sword all.bag", "You can't find any sword in the bags.")]
+    [InlineData("get sword all.bag", "There doesn't seem to be a sword in a bag.")]
     [InlineData("get x.potion all.bag", "You can't find any x.potion in the bags.")]
     [InlineData("get potion all.sack", "You can't seem to find any sacks here.")]
     [InlineData("get potion all", "You don't have an all.")]
@@ -237,7 +236,7 @@ public sealed class FindingThingsTests : IDisposable
         runa.AddToInventory(coin);
         _world.CreatePlayerCorpse(runa, Room);
 
-        await Type(typed, "You get a coin from the the corpse of Runa.");
+        await Type(typed, "You get a coin from the corpse of Runa.");
 
         Assert.Equal([coin], Thor.Inventory);
         string[] expected = logged ? ["[LOOT] Thor looting the corpse of Runa."] : [];

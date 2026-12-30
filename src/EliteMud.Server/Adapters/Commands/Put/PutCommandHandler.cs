@@ -8,42 +8,24 @@ namespace EliteMud.Server.Adapters.Commands.Put;
 internal sealed class PutCommandHandler : ICommandHandler
 {
     private readonly PutHandler _putHandler;
+    private readonly ActMessenger _act;
 
-    public PutCommandHandler(
-        Things things)
+    public PutCommandHandler(Things things, ActMessenger act)
     {
         _putHandler = new PutHandler(things);
+        _act = act;
     }
 
-    public async ValueTask<CommandOutcome> HandleAsync(
+    public ValueTask<CommandOutcome> HandleAsync(
         CommandRequest command,
         ConnectionContext context,
         CancellationToken cancellationToken)
     {
-        var argument = command.Argument ?? string.Empty;
-        var result = _putHandler.Handle(context.Player, argument);
-
-        if (!result.Success)
+        foreach (var answer in _putHandler.Handle(context.Player, command.Argument ?? string.Empty).Answers)
         {
-            await context.Session.SendLineAsync(result.Message, cancellationToken);
-            return CommandOutcome.Continue;
+            _act.Reply(context.Player, answer);
         }
 
-        // Handle multiple objects (put all, put all.item)
-        if (result.Objects != null && result.Objects.Count > 0 && result.ContainerName != null)
-        {
-            foreach (var obj in result.Objects)
-            {
-                await context.Session.SendLineAsync(
-                    $"You put {obj.ShortDescription} in {result.ContainerName}.", 
-                    cancellationToken);
-            }
-            return CommandOutcome.Continue;
-        }
-
-        // Handle single object - send message
-        await context.Session.SendLineAsync(result.Message, cancellationToken);
-        
-        return CommandOutcome.Continue;
+        return ValueTask.FromResult(CommandOutcome.Continue);
     }
 }

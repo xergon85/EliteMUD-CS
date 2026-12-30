@@ -22,7 +22,7 @@ public class ContainerSystemTests
 
         // Assert
         Assert.False(result.Success);
-        Assert.Equal("Put what in what?", result.Message);
+        Assert.Equal("Put what in what?", Assert.Single(result.Answers).Text);
     }
 
     [Fact]
@@ -37,7 +37,7 @@ public class ContainerSystemTests
 
         // Assert
         Assert.False(result.Success);
-        Assert.Equal("Put what in what?", result.Message);
+        Assert.Equal("Put what in what?", Assert.Single(result.Answers).Text);
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public class ContainerSystemTests
 
         // Assert
         Assert.False(result.Success);
-        Assert.Contains("You don't have", result.Message);
+        Assert.Contains("You aren't carrying", Assert.Single(result.Answers).Text);
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public class ContainerSystemTests
 
         // Assert
         Assert.False(result.Success);
-        Assert.Contains("You don't see", result.Message);
+        Assert.Contains("You don't see", Assert.Single(result.Answers).Text);
     }
 
     [Fact]
@@ -90,7 +90,7 @@ public class ContainerSystemTests
 
         // Assert
         Assert.False(result.Success);
-        Assert.Contains("is not a container", result.Message);
+        Assert.Contains("is not a container", Assert.Single(result.Answers).Text);
     }
 
     [Fact]
@@ -109,7 +109,7 @@ public class ContainerSystemTests
 
         // Assert
         Assert.False(result.Success);
-        Assert.Contains("is closed", result.Message);
+        Assert.Contains("open it first", Assert.Single(result.Answers).Text);
     }
 
     [Fact]
@@ -128,7 +128,7 @@ public class ContainerSystemTests
 
         // Assert
         Assert.False(result.Success);
-        Assert.Contains("is full", result.Message);
+        Assert.Contains("won't fit", Assert.Single(result.Answers).Text);
     }
 
     [Fact]
@@ -145,7 +145,7 @@ public class ContainerSystemTests
 
         // Assert
         Assert.False(result.Success);
-        Assert.Contains("can't put something inside of itself", result.Message);
+        Assert.Contains("fold it into itself", Assert.Single(result.Answers).Text);
     }
 
     [Fact]
@@ -164,7 +164,7 @@ public class ContainerSystemTests
 
         // Assert
         Assert.True(result.Success);
-        Assert.Contains("You put", result.Message);
+        Assert.Contains("You put", Assert.Single(result.Answers).Text);
         Assert.DoesNotContain(sword, player.Inventory);
         Assert.Contains(sword, bag.Contents);
     }
@@ -210,7 +210,7 @@ public class ContainerSystemTests
 
         // Assert
         Assert.False(result.Success);
-        Assert.Contains("is closed", result.Message);
+        Assert.Contains("is closed", Assert.Single(result.Answers).Text);
     }
 
     [Fact]

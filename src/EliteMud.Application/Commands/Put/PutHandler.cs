@@ -3,8 +3,6 @@ using EliteMud.Game;
 
 namespace EliteMud.Application.Commands.Put;
 
-public sealed record PutResult(bool Success, string Message, List<ObjectDefinition>? Objects = null, string? ContainerName = null);
-
 public sealed class PutHandler
 {
     private readonly Things _things;
@@ -20,19 +18,13 @@ public sealed class PutHandler
     /// Supports: put all <container>, put all.item <container>
     /// Legacy: do_put() in act.obj1.c:844-925
     /// </summary>
-    public PutResult Handle(PlayerState player, string input)
+    public MovedThings Handle(PlayerState player, string input)
     {
-        if (string.IsNullOrWhiteSpace(input))
-        {
-            return new PutResult(false, "Put what in what?");
-        }
-
         // Parse arguments: "put <item> <container>"
-        var parts = input.Split(new[] { ' ' }, 2, StringSplitOptions.RemoveEmptyEntries);
-        
+        var parts = (input ?? string.Empty).Split(new[] { ' ' }, 2, StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length < 2)
         {
-            return new PutResult(false, "Put what in what?");
+            return Refused("Put what in what?");
         }
 
         var itemName = parts[0];
@@ -43,123 +35,68 @@ public sealed class PutHandler
         var container = ThingName.Parse(containerName)?.OneIn(around.Carried, around.OnTheFloor);
         if (container is null)
         {
-            return new PutResult(false, $"You don't see {GetArticle(containerName)} {containerName} here.");
+            return Refused($"You don't see {Article.Before(containerName)} $t here.", typed: containerName);
         }
 
         // Check if it's actually a container
-        if (container.Definition.Details?.Container is null)
+        if (container.Definition.Details?.Container is not { } details)
         {
-            return new PutResult(false, $"The {container.Definition.ShortDescription} is not a container.");
+            return Refused("$p is not a container.", container);
         }
 
-        var containerDetails = container.Definition.Details.Container;
-
         // Check if container is closeable and closed
-        if (containerDetails.Flags.Contains("Closeable", StringComparer.OrdinalIgnoreCase) && container.IsClosed)
+        if (details.Flags.Contains("Closeable", StringComparer.OrdinalIgnoreCase) && container.IsClosed)
         {
-            return new PutResult(false, $"The {container.Definition.ShortDescription} is closed.");
+            return Refused("You'd better open it first!");
         }
 
         if (ThingName.Parse(itemName) is not { } name)
         {
-            return new PutResult(false, $"Invalid target: {itemName}");
+            return Refused("Invalid target: $t", typed: itemName);
         }
 
-        // "put all <container>" and "put all.item <container>"
+        // "put all <container>" and "put all.item <container>": one at a time, and never the container itself
         if (name.Several)
         {
-            return PutSeveralIntoContainer(player, container, name, name.In(around.Carried));
+            var several = name.In(around.Carried).Where(item => item != container).ToList();
+            if (several.Count == 0)
+            {
+                return name.Everything
+                    ? Refused("You don't seem to have anything to put in it.")
+                    : Refused("You don't seem to have any $t.", typed: $"{name.Keyword}s");
+            }
+
+            return MovedThings.All(several.Select(item => PutOne(player, item, container, details.Capacity)).ToList());
         }
 
-        if (name.OneIn(around.Carried) is not { } item)
+        if (name.OneIn(around.Carried) is not { } one)
         {
-            return new PutResult(false, $"You don't have {GetArticle(name.Keyword)} {name.Keyword}.");
+            return Refused($"You aren't carrying {Article.Before(itemName)} $t.", typed: itemName);
         }
 
-        // Check if putting item into itself
-        if (item.InstanceId == container.InstanceId)
-        {
-            return new PutResult(false, "You can't put something inside of itself.");
-        }
+        return one == container
+            ? Refused("You attempt to fold it into itself, but fail.")
+            : PutOne(player, one, container, details.Capacity);
+    }
 
+    /// <summary>Legacy: perform_put() in act.obj1.c:159</summary>
+    private static MovedThings PutOne(PlayerState player, ObjectInstance item, ObjectInstance container, int capacity)
+    {
         // Check container capacity (weight limit)
-        int containerCurrentWeight = CalculateWeight(container);
-        int itemWeight = item.Definition.Weight;
-        int capacity = containerDetails.Capacity;
-
-        if (capacity > 0 && (containerCurrentWeight + itemWeight) > capacity)
+        if (capacity > 0 && CalculateWeight(container) + item.Definition.Weight > capacity)
         {
-            return new PutResult(false, $"The {container.Definition.ShortDescription} is full.");
+            return MovedThings.Refused(new Answer("$p won't fit in $P.", item.Definition, container.Definition));
         }
 
-        // Remove from player inventory and add to container
         if (!player.RemoveFromInventory(item))
         {
-            return new PutResult(false, "You can't put that away.");
+            return Refused("You can't put that away.");
         }
 
         container.AddItem(item);
-        
-        return new PutResult(
-            true, 
-            $"You put {item.Definition.ShortDescription} in {container.Definition.ShortDescription}.");
-    }
-
-    /// <summary>
-    /// Put all items (or all matching items) into a container.
-    /// </summary>
-    /// <param name="player">The player</param>
-    /// <param name="container">The target container</param>
-    /// <param name="name">What was typed for the items, for the answers</param>
-    /// <param name="itemsToPut">The items it means</param>
-    private static PutResult PutSeveralIntoContainer(
-        PlayerState player, ObjectInstance container, ThingName name, IReadOnlyList<ObjectInstance> itemsToPut)
-    {
-        if (itemsToPut.Count == 0)
-        {
-            var message = name.Everything
-                ? "You aren't carrying anything."
-                : $"You don't have any {name.Keyword}.";
-            return new PutResult(false, message);
-        }
-
-        var containerDetails = container.Definition.Details!.Container!;
-        var putObjects = new List<ObjectDefinition>();
-
-        foreach (var item in itemsToPut)
-        {
-            // Skip putting container into itself
-            if (item.InstanceId == container.InstanceId)
-                continue;
-
-            // Check capacity for each item
-            int containerCurrentWeight = CalculateWeight(container);
-            int itemWeight = item.Definition.Weight;
-            int capacity = containerDetails.Capacity;
-
-            if (capacity > 0 && (containerCurrentWeight + itemWeight) > capacity)
-            {
-                // Container is full, stop adding more
-                break;
-            }
-
-            // Try to put the item
-            if (player.RemoveFromInventory(item))
-            {
-                container.AddItem(item);
-                putObjects.Add(item.Definition);
-            }
-        }
-
-        if (putObjects.Count == 0)
-        {
-            var message = name.Everything
-                ? "You can't put anything in there."
-                : $"You can't put any {name.Keyword} in there.";
-            return new PutResult(false, message);
-        }
-
-        return new PutResult(true, string.Empty, Objects: putObjects, ContainerName: container.Definition.ShortDescription);
+        return new MovedThings(
+            true,
+            [new Answer("You put $p in $P.", item.Definition, container.Definition, RoomSees: "$n puts $p in $P.")]);
     }
 
     /// <summary>
@@ -169,19 +106,17 @@ public sealed class PutHandler
     private static int CalculateWeight(ObjectInstance obj)
     {
         int totalWeight = obj.Definition.Weight;
-        
+
         foreach (var item in obj.Contents)
         {
             totalWeight += CalculateWeight(item);
         }
-        
+
         return totalWeight;
     }
 
-    private static string GetArticle(string word)
-    {
-        if (string.IsNullOrEmpty(word)) return "a";
-        char first = char.ToLower(word[0]);
-        return (first == 'a' || first == 'e' || first == 'i' || first == 'o' || first == 'u') ? "an" : "a";
-    }
+    /// <param name="thing">$p in the text</param>
+    /// <param name="typed">$t in the text</param>
+    private static MovedThings Refused(string text, ObjectInstance? thing = null, string? typed = null) =>
+        MovedThings.Refused(new Answer(text, thing?.Definition, Typed: typed));
 }

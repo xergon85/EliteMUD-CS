@@ -38,7 +38,7 @@ public enum ActTarget
 /// 
 /// Based on legacy comm.c perform_act() function for message formatting.
 /// </summary>
-public class ActMessageService
+public partial class ActMessageService
 {
     /// <summary>
     /// Format a message with substitution codes for a specific reader.
@@ -56,7 +56,8 @@ public class ActMessageService
     /// - $o - object name
     /// - $p - object short description
     /// - $a - a/an for object
-    /// - $P - short description of the victim's object
+    /// - $P - short description of the other object
+    /// - $t - the text, as it is
     /// </summary>
     /// <param name="message">Message template with substitution codes</param>
     /// <param name="eyes">The eyes of whoever reads it, which name the actor and the victim</param>
@@ -64,7 +65,7 @@ public class ActMessageService
     /// <param name="victim">The target character (optional)</param>
     /// <param name="obj">The object involved (optional)</param>
     /// <param name="textArg">Additional text argument (optional)</param>
-    /// <param name="victimObj">An object of the victim's (optional)</param>
+    /// <param name="otherObj">The other object in the sentence, such as a bag or the victim's weapon (optional)</param>
     /// <returns>Formatted message ready to send</returns>
     public string FormatMessage(
         string message,
@@ -73,62 +74,33 @@ public class ActMessageService
         object? victim = null,
         ObjectDefinition? obj = null,
         string? textArg = null,
-        ObjectDefinition? victimObj = null)
+        ObjectDefinition? otherObj = null)
     {
         if (string.IsNullOrWhiteSpace(message))
             return string.Empty;
-
-        var result = message;
 
         // Determine if the reader is the actor or victim
         bool viewerIsActor = actor == eyes.Reader;
         bool viewerIsVictim = victim == eyes.Reader;
 
-        // Actor substitutions
-        if (actor != null)
+        // In one pass, so a "$n" or a "$T" in what is filled in stays as it is. So does a code with nothing to fill in
+        var result = Code().Replace(message, code => code.Value[1] switch
         {
-            if (actor is ICombatant acting)
-            {
-                result = result.Replace("$n", eyes.Name(acting));
-            }
-
-            result = result.Replace("$e", GetSubjectPronoun(actor, viewerIsActor));
-            result = result.Replace("$m", GetObjectPronoun(actor, viewerIsActor));
-            result = result.Replace("$s", GetPossessivePronoun(actor, viewerIsActor));
-        }
-
-        // Victim substitutions
-        if (victim != null)
-        {
-            if (victim is ICombatant suffering)
-            {
-                result = result.Replace("$N", eyes.Name(suffering));
-            }
-
-            result = result.Replace("$E", GetSubjectPronoun(victim, viewerIsVictim));
-            result = result.Replace("$M", GetObjectPronoun(victim, viewerIsVictim));
-            result = result.Replace("$S", GetPossessivePronoun(victim, viewerIsVictim));
-        }
-
-        // Object substitutions
-        if (obj != null)
-        {
-            result = result.Replace("$o", obj.Name ?? string.Empty);
-            result = result.Replace("$p", obj.ShortDescription ?? string.Empty);
-            result = result.Replace("$a", GetArticle(obj.Name ?? string.Empty));
-        }
-
-        if (victimObj != null)
-        {
-            result = result.Replace("$P", victimObj.ShortDescription ?? string.Empty);
-        }
-
-        // Text argument substitution
-        if (textArg != null)
-        {
-            // In one pass, so a "$T" in the text itself stays as it is
-            result = Regex.Replace(result, @"\$[tT]", _ => textArg);
-        }
+            'n' when actor is ICombatant acting => eyes.Name(acting),
+            'e' when actor != null => GetSubjectPronoun(actor, viewerIsActor),
+            'm' when actor != null => GetObjectPronoun(actor, viewerIsActor),
+            's' when actor != null => GetPossessivePronoun(actor, viewerIsActor),
+            'N' when victim is ICombatant suffering => eyes.Name(suffering),
+            'E' when victim != null => GetSubjectPronoun(victim, viewerIsVictim),
+            'M' when victim != null => GetObjectPronoun(victim, viewerIsVictim),
+            'S' when victim != null => GetPossessivePronoun(victim, viewerIsVictim),
+            'o' when obj != null => obj.Name,
+            'p' when obj != null => obj.ShortDescription,
+            'a' when obj != null => Article.Before(obj.Name),
+            'P' when otherObj != null => otherObj.ShortDescription,
+            't' or 'T' when textArg != null => textArg,
+            _ => code.Value
+        });
 
         // Capitalize first letter, after any color codes, and add line ending
         if (!string.IsNullOrEmpty(result))
@@ -162,16 +134,6 @@ public class ActMessageService
     /// </summary>
     private static string GetPossessivePronoun(object entity, bool toSelf) => toSelf ? "your" : SexOf(entity).Possessive;
 
-    /// <summary>
-    /// Get indefinite article (a/an) for a word.
-    /// Legacy: SANA macro
-    /// </summary>
-    private string GetArticle(string word)
-    {
-        if (string.IsNullOrEmpty(word))
-            return "a";
-
-        var firstChar = char.ToLower(word[0]);
-        return "aeiou".Contains(firstChar) ? "an" : "a";
-    }
+    [GeneratedRegex(@"\$[nNeEmMsSopPatT]")]
+    private static partial Regex Code();
 }

@@ -5,13 +5,6 @@ using Microsoft.Extensions.Logging;
 
 namespace EliteMud.Application.Commands.Get;
 
-/// <param name="ContainerName">What it was taken from, or null for the floor</param>
-public sealed record TakenThing(ObjectDefinition Object, string? ContainerName = null);
-
-/// <param name="Message">Why it is refused; empty when something was taken</param>
-/// <param name="Taken">What was taken, in order</param>
-public sealed record GetResult(bool Success, string Message, IReadOnlyList<TakenThing> Taken);
-
 public sealed class GetHandler
 {
     private readonly IWorldState _worldState;
@@ -29,7 +22,7 @@ public sealed class GetHandler
     /// Handle get command - supports both "get <item>" and "get <item> <container>"
     /// Legacy: do_get() and get_from_container() in act.obj1.c:761-842, 649-724
     /// </summary>
-    public GetResult Handle(PlayerState player, string input)
+    public MovedThings Handle(PlayerState player, string input)
     {
         if (string.IsNullOrWhiteSpace(input))
         {
@@ -55,21 +48,23 @@ public sealed class GetHandler
     /// Get from the floor of the room.
     /// Legacy: get_from_room() in act.obj1.c:727-757
     /// </summary>
-    private GetResult GetFromRoom(PlayerState player, string target)
+    private MovedThings GetFromRoom(PlayerState player, string target)
     {
         var name = ThingName.Parse(target);
         var found = name?.In(_things.Around(player).OnTheFloor) ?? [];
         if (found.Count == 0 && name is not { Everything: true })
         {
-            return Refused($"You don't see {GetArticle(target)} {target} here.");
+            return name is { Several: true }
+                ? Refused("You don't see any $t here.", typed: $"{name.Keyword}s")
+                : Refused($"You don't see {Article.Before(target)} $t here.", typed: target);
         }
 
-        var taken = new List<TakenThing>();
+        var taken = new List<Answer>();
         foreach (var thing in found)
         {
             if (_worldState.TakeObject(player, thing.InstanceId))
             {
-                taken.Add(new TakenThing(thing.Definition));
+                taken.Add(new Answer("You get $p.", thing.Definition, RoomSees: "$n gets $p."));
             }
         }
 
@@ -80,18 +75,18 @@ public sealed class GetHandler
                 : "You can't take that.");
         }
 
-        return Got(taken);
+        return new MovedThings(true, taken);
     }
 
     /// <summary>
     /// Get from a container (corpse, bag, etc.), or from every one of that name.
-    /// Legacy: get_from_container() in act.obj1.c:649-724
+    /// Legacy: do_get() in act.obj1.c:761-842
     /// </summary>
-    private GetResult GetFromContainer(PlayerState player, string itemName, string containerName)
+    private MovedThings GetFromContainer(PlayerState player, string itemName, string containerName)
     {
         if (ThingName.Parse(containerName) is not { } bagName)
         {
-            return Refused($"Invalid container target: {containerName}");
+            return Refused("Invalid container target: $t", typed: containerName);
         }
 
         if (bagName is { Several: true, Everything: false })
@@ -102,87 +97,92 @@ public sealed class GetHandler
         var around = _things.Around(player);
         if (bagName.OneIn(around.Carried, around.OnTheFloor) is not { } container)
         {
-            return Refused($"You don't have {GetArticle(containerName)} {containerName}.");
+            return Refused($"You don't have {Article.Before(containerName)} $t.", typed: containerName);
         }
 
-        var containerText = container.Definition.ShortDescription;
         if (!IsContainer(container))
         {
-            return Refused($"The {containerText} is not a container.");
+            return Refused("$p is not a container.", container);
         }
 
-        if (IsShut(container))
-        {
-            return Refused($"The {containerText} is closed.");
-        }
-
-        if (ThingName.Parse(itemName) is not { } name)
-        {
-            return Refused($"Invalid target: {itemName}");
-        }
-
-        var found = name.In(container.Contents);
-        if (found.Count == 0)
-        {
-            return Refused(name switch
-            {
-                { Everything: true } => $"The {containerText} is empty.",
-                { Several: true } => $"There doesn't seem to be any {name.Keyword} in the {containerText}.",
-                _ => $"There doesn't seem to be {GetArticle(name.Keyword)} {name.Number}.{name.Keyword} in the {containerText}."
-            });
-        }
-
-        var taken = Take(player, found, container);
-        if (name.Everything)
+        var result = TakeFrom(player, itemName, container);
+        if (result.Success && ThingName.Parse(itemName) is { Everything: true })
         {
             LogLooting(player, container);
         }
 
-        return Got(taken);
+        return result;
     }
 
     /// <summary>
-    /// Get from every container of that name, those carried first, e.g. "get all.potion all.bag". Closed ones are passed
-    /// over. Legacy: the FIND_ALLDOT case of do_get(), act.obj1.c:803-824
+    /// Get from every container of that name, those carried first, e.g. "get all.potion all.bag". Each answers for itself.
+    /// Legacy: the FIND_ALLDOT case of do_get(), act.obj1.c:803-824
     /// </summary>
-    private GetResult GetFromAllContainers(PlayerState player, string itemName, ThingName bagName)
+    private MovedThings GetFromAllContainers(PlayerState player, string itemName, ThingName bagName)
     {
         var around = _things.Around(player);
         var containers = bagName.In(around.Carried).Concat(bagName.In(around.OnTheFloor)).Where(IsContainer).ToList();
         if (containers.Count == 0)
         {
-            return Refused($"You can't seem to find any {bagName.Keyword}s here.");
+            return Refused("You can't seem to find any $t here.", typed: $"{bagName.Keyword}s");
         }
 
-        var name = ThingName.Parse(itemName);
-        var taken = new List<TakenThing>();
-        foreach (var container in containers.Where(container => !IsShut(container)))
+        if (ThingName.Parse(itemName) is null)
         {
-            var found = name?.In(container.Contents) ?? [];
-            if (found.Count > 0)
+            return Refused("You can't find any $t.", typed: $"{itemName} in the {bagName.Keyword}s");
+        }
+
+        var results = new List<MovedThings>();
+        foreach (var container in containers)
+        {
+            var result = TakeFrom(player, itemName, container);
+            results.Add(result);
+            if (result.Success)
             {
-                taken.AddRange(Take(player, found, container));
                 LogLooting(player, container);
             }
         }
 
-        return taken.Count > 0 ? Got(taken) : Refused($"You can't find any {itemName} in the {bagName.Keyword}s.");
+        return MovedThings.All(results);
     }
 
-    private static List<TakenThing> Take(
-        PlayerState player, IReadOnlyList<ObjectInstance> found, ObjectInstance container)
+    /// <summary>Legacy: get_from_container() in act.obj1.c:649-724</summary>
+    private static MovedThings TakeFrom(PlayerState player, string itemName, ObjectInstance container)
     {
-        var taken = new List<TakenThing>();
+        if (IsShut(container))
+        {
+            return Refused("$p is closed.", container);
+        }
+
+        if (ThingName.Parse(itemName) is not { } name)
+        {
+            return Refused("Invalid target: $t", typed: itemName);
+        }
+
+        var found = name.In(container.Contents);
+        if (found.Count == 0)
+        {
+            return name switch
+            {
+                { Everything: true } => Refused("$p doesn't contain anything you can get.", container),
+                { Several: true } => Refused("You can't find any $t in $p.", container, $"{name.Keyword}s"),
+                _ => Refused(
+                    $"There doesn't seem to be {Article.Before(itemName)} $t in $p.", container, itemName)
+            };
+        }
+
+        var taken = new List<Answer>();
         foreach (var thing in found)
         {
             if (container.RemoveItem(thing))
             {
                 player.AddToInventory(thing);
-                taken.Add(new TakenThing(thing.Definition, container.Definition.ShortDescription));
+                taken.Add(new Answer(
+                    "You get $p from $P.", thing.Definition, container.Definition, RoomSees: "$n gets $p from $P."));
             }
         }
 
-        return taken;
+        return new MovedThings(taken.Count > 0, taken);
     }
 
     /// <summary>Another player's corpse (value[3]=2) goes in the log. Legacy: fight.c:672-673</summary>
@@ -208,14 +208,8 @@ public sealed class GetHandler
             && details.Flags.Contains("Closeable", StringComparer.OrdinalIgnoreCase);
     }
 
-    private static GetResult Refused(string message) => new(false, message, []);
-
-    private static GetResult Got(IReadOnlyList<TakenThing> taken) => new(true, string.Empty, taken);
-
-    private static string GetArticle(string word)
-    {
-        if (string.IsNullOrEmpty(word)) return "a";
-        char first = char.ToLower(word[0]);
-        return (first == 'a' || first == 'e' || first == 'i' || first == 'o' || first == 'u') ? "an" : "a";
-    }
+    /// <param name="thing">$p in the text</param>
+    /// <param name="typed">$t in the text</param>
+    private static MovedThings Refused(string text, ObjectInstance? thing = null, string? typed = null) =>
+        MovedThings.Refused(new Answer(text, thing?.Definition, Typed: typed));
 }

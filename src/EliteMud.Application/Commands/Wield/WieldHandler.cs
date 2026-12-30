@@ -4,7 +4,8 @@ using EliteMud.Game;
 
 namespace EliteMud.Application.Commands.Wield;
 
-public sealed record WieldResult(bool Success, string Message, ObjectDefinition? Object = null, ObjectDefinition? AlreadyEquipped = null);
+/// <param name="Refusal">Why it is refused; null when it is wielded</param>
+public sealed record WieldResult(bool Success, Answer? Refusal, ObjectDefinition? Object = null);
 
 public sealed class WieldHandler
 {
@@ -21,14 +22,14 @@ public sealed class WieldHandler
     {
         if (string.IsNullOrWhiteSpace(target))
         {
-            return new WieldResult(false, "Wield what?");
+            return new WieldResult(false, new Answer("Wield what?"));
         }
 
         var obj = ThingName.Parse(target)?.OneIn(_things.Around(player).Carried);
 
         if (obj == null)
         {
-            return new WieldResult(false, "You don't have that.");
+            return new WieldResult(false, new Answer("You don't have that."));
         }
 
         // Check if object can be wielded
@@ -36,7 +37,7 @@ public sealed class WieldHandler
             !obj.Definition.WearSlots.Contains("WieldTwoHanded") &&
             !obj.Definition.WearSlots.Contains("BothHands"))
         {
-            return new WieldResult(false, TextCleaner.Capitalize($"{obj.Definition.ShortDescription} cannot be wielded."));
+            return new WieldResult(false, new Answer("$p cannot be wielded.", obj.Definition));
         }
 
         // Determine wield slot (prefer Wield over two-handed)
@@ -49,17 +50,17 @@ public sealed class WieldHandler
         var equipment = player.Equipment;
         if (equipment.TryGetValue(slot, out var alreadyEquipped))
         {
-            return new WieldResult(false, string.Empty, AlreadyEquipped: alreadyEquipped.Definition);
+            return new WieldResult(false, new Answer("You're already wielding $p.", alreadyEquipped.Definition));
         }
 
         // Try to equip the object
         if (_worldState.EquipObject(player, obj.InstanceId, slot))
         {
-            return new WieldResult(true, string.Empty, obj.Definition);
+            return new WieldResult(true, null, obj.Definition);
         }
         else
         {
-            return new WieldResult(false, "You can't wield that right now.");
+            return new WieldResult(false, new Answer("You can't wield that right now."));
         }
     }
 }

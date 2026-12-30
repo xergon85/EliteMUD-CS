@@ -6,6 +6,14 @@ using EliteMud.Game;
 
 namespace EliteMud.Application.Commands.Look;
 
+/// <param name="Description">Text as it is, or why there is nothing to look at</param>
+/// <param name="Inside">For a container, what is said of its inside, after an empty line; or null</param>
+/// <param name="Contents">A line for each thing in it that can be seen</param>
+public sealed record LookAtResult(string Description, Answer? Inside, IReadOnlyList<string> Contents)
+{
+    public static LookAtResult Of(string description) => new(description, null, []);
+}
+
 public sealed class LookHandler
 {
     /// <summary>After the name and title of a player without a connection (act.informative.c:417-418).</summary>
@@ -83,11 +91,11 @@ public sealed class LookHandler
         return new RoomView(room.Name, room.Description, mobLines, objectLines, playerLines, BuildExitLine(room, player.RoomId));
     }
 
-    public CommandResult HandleLookAt(PlayerState player, string target)
+    public LookAtResult HandleLookAt(PlayerState player, string target)
     {
         if (string.IsNullOrWhiteSpace(target))
         {
-            return CommandResult.Fail("Look at what?");
+            return LookAtResult.Of("Look at what?");
         }
 
         var room = _worldState.World.GetRoom(player.RoomId);
@@ -119,7 +127,7 @@ public sealed class LookHandler
             return FormatMobDescription(mob);
         }
 
-        return CommandResult.Fail("You don't see that here.");
+        return LookAtResult.Of("You don't see that here.");
     }
 
     private static bool MatchesTarget(PlayerState player, string target)
@@ -130,53 +138,33 @@ public sealed class LookHandler
         return player.Name.ToLowerInvariant().StartsWith(targetLower);
     }
 
-    private static CommandResult FormatObjectDescription(ObjectInstance obj)
+    /// <summary>Whether what is in it can't be seen. A corpse always shows its contents.</summary>
+    public static bool HidesItsContents(ObjectInstance container) =>
+        container.IsClosed && container.Definition.Details?.Container is not { CorpseType: > 0 };
+
+    private static LookAtResult FormatObjectDescription(ObjectInstance obj)
     {
-        var result = new System.Text.StringBuilder();
-        var description = obj.Definition.Description;
-        result.Append(description.Trim());
+        var description = obj.Definition.Description.Trim();
 
         // Show container contents if this is a container
-        var containerDetails = obj.Definition.Details?.Container;
-        if (containerDetails != null)
+        if (obj.Definition.Details?.Container is null)
         {
-            // Check if container is open or if it's a corpse (corpses always show contents)
-            bool isCorpse = containerDetails.CorpseType > 0;
-            bool canSeeContents = isCorpse || !obj.IsClosed;
-
-            if (canSeeContents && obj.Contents.Count > 0)
-            {
-                result.AppendLine();
-                result.AppendLine();
-                result.Append($"The {obj.Definition.ShortDescription} contains:");
-                
-                // Use ObjectFormatter for stacking and proper ordering (newest first)
-                var formattedItems = ObjectFormatter.FormatObjectList(obj.Contents, "");
-                foreach (var item in formattedItems)
-                {
-                    result.AppendLine();
-                    result.Append(item);
-                }
-            }
-            else if (canSeeContents && obj.Contents.Count == 0)
-            {
-                result.AppendLine();
-                result.AppendLine();
-                result.Append($"The {obj.Definition.ShortDescription} is empty.");
-            }
-            else if (!canSeeContents)
-            {
-                // Container is closed
-                result.AppendLine();
-                result.AppendLine();
-                result.Append($"The {obj.Definition.ShortDescription} is closed.");
-            }
+            return LookAtResult.Of(description);
         }
 
-        return CommandResult.Ok(result.ToString());
+        if (HidesItsContents(obj))
+        {
+            return new LookAtResult(description, new Answer("$p is closed.", obj.Definition), []);
+        }
+
+        // Use ObjectFormatter for stacking and proper ordering (newest first)
+        return obj.Contents.Count == 0
+            ? new LookAtResult(description, new Answer("$p is empty.", obj.Definition), [])
+            : new LookAtResult(
+                description, new Answer("$p contains:", obj.Definition), ObjectFormatter.FormatObjectList(obj.Contents));
     }
 
-    private static CommandResult FormatMobDescription(MobInstance mob)
+    private static LookAtResult FormatMobDescription(MobInstance mob)
     {
         var description = mob.Definition.Description;
         var result = description.Trim();
@@ -191,10 +179,10 @@ public sealed class LookHandler
             }
         }
 
-        return CommandResult.Ok(result);
+        return LookAtResult.Of(result);
     }
 
-    private CommandResult FormatPlayerDescription(PlayerState player)
+    private LookAtResult FormatPlayerDescription(PlayerState player)
     {
         var result = new System.Text.StringBuilder();
 
@@ -234,7 +222,7 @@ public sealed class LookHandler
             }
         }
 
-        return CommandResult.Ok(result.ToString());
+        return LookAtResult.Of(result.ToString());
     }
 
     private static string GetHealthCondition(PlayerState player)

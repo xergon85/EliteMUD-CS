@@ -21,37 +21,17 @@ internal sealed class GetCommandHandler : ICommandHandler
         _getHandler = new GetHandler(worldState, things, getLog);
         _act = act;
     }
-    public async ValueTask<CommandOutcome> HandleAsync(
+
+    public ValueTask<CommandOutcome> HandleAsync(
         CommandRequest command,
         ConnectionContext context,
         CancellationToken cancellationToken)
     {
-        var result = _getHandler.Handle(context.Player, command.Argument ?? string.Empty);
-
-        if (!result.Success)
+        foreach (var answer in _getHandler.Handle(context.Player, command.Argument ?? string.Empty).Answers)
         {
-            await context.Session.SendLineAsync(result.Message, cancellationToken);
-            return CommandOutcome.Continue;
+            _act.Reply(context.Player, answer);
         }
 
-        foreach (var (obj, containerName) in result.Taken)
-        {
-            if (containerName is not null)
-            {
-                // Getting from container: "You get $p from the corpse."
-                _act.ToChar(context.Player, "You get $p from the $t.", obj: obj, textArg: containerName);
-
-                _act.RoomSees(context.Player, "$n gets $p from the $t.", obj: obj, textArg: containerName);
-            }
-            else
-            {
-                // Getting from room: "You get $p."
-                _act.ToChar(context.Player, "You get $p.", obj: obj);
-
-                _act.RoomSees(context.Player, "$n gets $p.", obj: obj);
-            }
-        }
-
-        return CommandOutcome.Continue;
+        return ValueTask.FromResult(CommandOutcome.Continue);
     }
 }

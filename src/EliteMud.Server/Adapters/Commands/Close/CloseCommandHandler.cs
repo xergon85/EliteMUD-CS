@@ -10,11 +10,14 @@ internal sealed class CloseCommandHandler : ICommandHandler
 {
     private readonly IWorldState _worldState;
     private readonly Things _things;
+    private readonly ActMessenger _act;
 
     public CloseCommandHandler(
         IWorldState worldState,
-        Things things)
+        Things things,
+        ActMessenger act)
     {
+        _act = act;
         _worldState = worldState;
         _things = things;
     }
@@ -67,29 +70,25 @@ internal sealed class CloseCommandHandler : ICommandHandler
 
         var containerDetails = container.Definition.Details.Container;
 
-        // Check if container is closeable
-        if (!containerDetails.Flags.Contains("Closeable", StringComparer.OrdinalIgnoreCase))
-        {
-            await context.Session.SendLineAsync($"You can't close that.", cancellationToken);
-            return CommandOutcome.Continue;
-        }
-
         // Check if already closed
         if (container.IsClosed)
         {
-            await context.Session.SendLineAsync($"It's already closed.", cancellationToken);
+            await context.Session.SendLineAsync("But it's already closed!", cancellationToken);
+            return CommandOutcome.Continue;
+        }
+
+        // Check if container is closeable
+        if (!containerDetails.Flags.Contains("Closeable", StringComparer.OrdinalIgnoreCase))
+        {
+            await context.Session.SendLineAsync("That's impossible.", cancellationToken);
             return CommandOutcome.Continue;
         }
 
         // Close the container
         container.IsClosed = true;
 
-        await context.Session.SendLineAsync(
-            $"You close the {container.Definition.ShortDescription}.", 
-            cancellationToken);
-
-        // TODO: Notify room when act() system is fully implemented
-        // Legacy: act("$n closes $p.", FALSE, ch, obj, 0, TO_ROOM);
+        await context.Session.SendLineAsync("Ok.", cancellationToken);
+        _act.RoomIsTold(context.Player, "$n closes $p.", container.Definition);
 
         return CommandOutcome.Continue;
     }

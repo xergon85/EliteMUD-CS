@@ -38,14 +38,14 @@ internal sealed class ActivateCommandHandler : ICommandHandler
         var portalObject = PortalFinder.FindPortal(around, argument);
         if (portalObject?.Portal is not { } portal)
         {
-            var message = PortalFinder.AnyObjectNamed(around, argument)
-                ? $"You can't seem to activate the {argument}..."
-                : $"There is no {argument} here.";
-            await context.Session.SendLineAsync(message, cancellationToken);
+            _act.Reply(player, new Answer(
+                PortalFinder.AnyObjectNamed(around, argument)
+                    ? "You can't seem to activate the $t..."
+                    : "There is no $t here.",
+                Typed: argument));
             return CommandOutcome.Continue;
         }
 
-        var portalName = portalObject.Definition.ShortDescription;
         if (!portal.IsClosed)
         {
             await context.Session.SendLineAsync("It is already active.", cancellationToken);
@@ -59,8 +59,8 @@ internal sealed class ActivateCommandHandler : ICommandHandler
         }
 
         portal.IsClosed = false;
-        await context.Session.SendLineAsync($"You activate the {portalName}.", cancellationToken);
-        _act.RoomSees(context.Player, "$n activates the $t.", textArg: portalName);
+        _act.ToChar(player, "You activate $p.", portalObject.Definition);
+        _act.RoomSees(player, "$n activates $p.", portalObject.Definition);
 
         return CommandOutcome.Continue;
     }

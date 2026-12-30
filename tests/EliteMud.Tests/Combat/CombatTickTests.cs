@@ -135,7 +135,8 @@ public sealed class CombatTickTests : IDisposable
         var gate = new GameStateGate();
         var stats = new EffectiveStats(rules);
         var look = new LookCommandHandler(
-            _world, new Things(_world), new MockScriptEngine(), RulesContent.Empty, new SessionCharacterOutput(connections));
+            _world, new Things(_world), new MockScriptEngine(), RulesContent.Empty, new SessionCharacterOutput(connections),
+            TestActMessenger.For(_world, connections));
         var saves = new CharacterSaveQueue(services, gate, NullLogger<CharacterSaveQueue>.Instance);
         var departures = new Departures(_world, connections, saves, gate, NullLogger<Departures>.Instance);
         var damage = new CombatDamage(
@@ -166,7 +167,6 @@ public sealed class CombatTickTests : IDisposable
             skillRegistry,
             _combatLog);
         _tick = new GameTickService(
-            new SessionCharacterOutput(connections),
             TestActMessenger.For(_world, connections),
             services,
             _world,
