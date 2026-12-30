@@ -56,7 +56,7 @@ public sealed class FindingThingsTests : IDisposable
         Assert.Equal([second], Thor.Inventory);
 
         await Type("drop sword", "You drop a short sword.");
-        await Type("get all.sword", "You get a long sword.", "You get a short sword.");
+        await Type("get all.sword", "You get a short sword.", "You get a long sword.");
         Assert.Equal([first, second], Thor.Inventory);
         Assert.Equal([dagger], OnTheFloor);
 
@@ -71,13 +71,13 @@ public sealed class FindingThingsTests : IDisposable
         var second = Carry(Item("sword", "a short sword"));
 
         await Type("drop 3.sword", "You don't have that.");
-        await Type("drop 2.sword", "You drop a short sword.");
-        Assert.Equal([first, stone], Thor.Inventory);
+        await Type("drop 2.sword", "You drop a long sword.");
+        Assert.Equal([second, stone], Thor.Inventory);
 
-        await Type("get sword", "You get a short sword.");
+        await Type("get sword", "You get a long sword.");
         await Type("drop all.sword", "You drop a long sword.", "You drop a short sword.");
         Assert.Equal([stone], Thor.Inventory);
-        Assert.Equal([first, second], OnTheFloor);
+        Assert.Equal([second, first], OnTheFloor);
 
         await Type("drop all.sword", "You don't have any sword.");
         await Type("drop all", "You drop a stone.");
@@ -91,18 +91,18 @@ public sealed class FindingThingsTests : IDisposable
         var first = Carry(Item("sword", "a long sword"));
         var second = Carry(Item("sword", "a short sword"));
 
-        await Type("put 2.sword bag", "You put a short sword in a bag.");
-        Assert.Equal([second], bag.Contents);
+        await Type("put 2.sword bag", "You put a long sword in a bag.");
+        Assert.Equal([first], bag.Contents);
 
-        await Type("put all.sword bag", "You put a long sword in a bag.");
+        await Type("put all.sword bag", "You put a short sword in a bag.");
         Assert.Equal([second, first], bag.Contents);
 
         await Type("get 2.sword bag", "You get a long sword from a bag.");
-        Assert.Equal([bag, first], Thor.Inventory);
+        Assert.Equal([first, bag], Thor.Inventory);
 
         await Type("put sword bag", "You put a long sword in a bag.");
         await Type(
-            "get all.sword bag", "You get a short sword from a bag.", "You get a long sword from a bag.");
+            "get all.sword bag", "You get a long sword from a bag.", "You get a short sword from a bag.");
         Assert.Empty(bag.Contents);
 
         await Type("get all bag", "A bag doesn't contain anything you can get.");
@@ -195,14 +195,14 @@ public sealed class FindingThingsTests : IDisposable
     {
         var onFloor = OnFloor(Bag("a sack"));
         onFloor.AddItem(Item("potion", "a blue potion"));
+        var carried = Carry(Bag("a bag"));
+        carried.AddItem(Item("potion", "a green potion"));
+        carried.AddItem(Item("coin", "a coin"));
+        carried.AddItem(Item("potion", "a red potion"));
         var closed = Carry(Bag("a closed bag"));
         closed.AddItem(Item("potion", "a black potion"));
         closed.AddItem(Item("potion", "a white potion"));
         closed.IsClosed = true;
-        var carried = Carry(Bag("a bag"));
-        carried.AddItem(Item("potion", "a red potion"));
-        carried.AddItem(Item("coin", "a coin"));
-        carried.AddItem(Item("potion", "a green potion"));
 
         await Type($"get {typed} all.bag", ["A closed bag is closed.", .. read]);
 
@@ -258,8 +258,8 @@ public sealed class FindingThingsTests : IDisposable
 
         await Type("wear all.ring");
 
-        Assert.Equal(rings.Take(2), Thor.Equipment.Values);
-        Assert.Equal([helmet, rings[2]], Thor.Inventory);
+        Assert.Equal([rings[2], rings[1]], Thor.Equipment.Values);
+        Assert.Equal([rings[0], helmet], Thor.Inventory);
 
         await Type("wear all.ring", "You can't wear any ring.");
     }
@@ -319,7 +319,7 @@ public sealed class FindingThingsTests : IDisposable
             await _game.Type(_thor, typed);
 
             Assert.Single(_thor.Lines());
-            Assert.Equal([carried, bag], Thor.Inventory);
+            Assert.Equal([bag, carried], Thor.Inventory);
             Assert.Equal([inside], bag.Contents);
             Assert.Equal([worn], Thor.Equipment.Values);
             Assert.Equal([floor], OnTheFloor);

@@ -61,7 +61,7 @@ public sealed class GetCoinsTests : IDisposable
         _world.Population.Enter(halfling, Room);
         Kill(halfling);
 
-        await Type("look in corpse", "corpse (here) :", "     a small pile of gold coins", "     a bronze helmet");
+        await Type("look in corpse", "corpse (here) :", "     a bronze helmet", "     a small pile of gold coins");
         await Type(
             "get all corpse",
             "You get a bronze helmet from the corpse of the halfling.",
@@ -143,8 +143,8 @@ public sealed class GetCoinsTests : IDisposable
         _world.CreateMobCorpse(halfling, Room);
         await Type(
             "get all corpse",
-            "You get 500 gold coins from the corpse of the halfling.",
-            "You get 55 gold coins from the corpse of the halfling.");
+            "You get 55 gold coins from the corpse of the halfling.",
+            "You get 500 gold coins from the corpse of the halfling.");
 
         Assert.Equal(555, Thor.Gold);
     }
@@ -245,8 +245,8 @@ public sealed class GetCoinsTests : IDisposable
         var chest = OnFloor(Chest());
         if (inChest)
         {
-            chest.AddItem(Pile(55));
             chest.AddItem(Item("ring", "a ring"));
+            chest.AddItem(Pile(55));
         }
         else
         {

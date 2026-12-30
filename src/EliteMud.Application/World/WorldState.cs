@@ -182,7 +182,7 @@ public sealed class WorldState : IWorldState
             _roomObjects[roomId] = roomObjects;
         }
 
-        roomObjects.Add(obj);
+        roomObjects.PutWithTheSame(obj);
     }
 
     public bool TakeObjectForMob(MobInstance mob, int objectInstanceId, int roomId)
@@ -409,6 +409,7 @@ public sealed class WorldState : IWorldState
     private void ApplyZoneResets(ZoneDefinition zone)
     {
         MobInstance? lastMob = null;
+        ObjectInstance? lastPortal = null;
         var random = _random;
 
         // Legacy: reset_zone() in db.c:2020 tracks last_cmd. A command with the if-flag set only
@@ -447,11 +448,12 @@ public sealed class WorldState : IWorldState
                     break;
 
                 case "LoadPortal":
-                    lastCommandSucceeded = ExecuteLoadPortal(reset);
+                    lastPortal = ExecuteLoadPortal(reset);
+                    lastCommandSucceeded = lastPortal is not null;
                     break;
 
                 case "ActivatePortal":
-                    lastCommandSucceeded = ExecuteActivatePortal(reset);
+                    lastCommandSucceeded = ExecuteActivatePortal(reset, lastPortal);
                     break;
 
                 case "DoorState":
@@ -590,17 +592,17 @@ public sealed class WorldState : IWorldState
     /// Load a portal into a room, or reuse the one already there, and set its destination.
     /// Legacy: 'L' in reset_zone(), db.c:2185
     /// </summary>
-    private bool ExecuteLoadPortal(ZoneResetDefinition reset)
+    private ObjectInstance? ExecuteLoadPortal(ZoneResetDefinition reset)
     {
         if (!reset.RoomId.HasValue || !reset.ObjectId.HasValue || !reset.PortalDestination.HasValue
             || reset.RoomId.Value < 0 || reset.ObjectId.Value <= 0 || reset.PortalDestination.Value < 0)
         {
-            return false;
+            return null;
         }
 
         if (!_objectDefinitions.TryGetValue(reset.ObjectId.Value, out var objectDefinition))
         {
-            return false;
+            return null;
         }
 
         if (!_roomObjects.TryGetValue(reset.RoomId.Value, out var list))
@@ -615,28 +617,28 @@ public sealed class WorldState : IWorldState
             portal = new ObjectInstance(_nextObjectInstanceId++, objectDefinition);
             if (portal.Portal is null)
             {
-                return false;
+                return null;
             }
 
-            list.Add(portal);
+            list.PutWithTheSame(portal);
         }
 
         portal.Portal!.Destination = reset.PortalDestination.Value;
-        return true;
+        return portal;
     }
 
     /// <summary>
-    /// Set the state flags and key of the first portal in a room.
-    /// Legacy: 'A' in reset_zone(), db.c:2209
+    /// Set the state flags and key of the portal the reset just loaded or found in that room, or else of the first one there.
+    /// Legacy: 'A' in reset_zone(), db.c:2209, always takes the first, which with two portals in a room is the wrong one.
     /// </summary>
-    private bool ExecuteActivatePortal(ZoneResetDefinition reset)
+    private bool ExecuteActivatePortal(ZoneResetDefinition reset, ObjectInstance? lastPortal)
     {
         if (!reset.RoomId.HasValue || !_roomObjects.TryGetValue(reset.RoomId.Value, out var list))
         {
             return false;
         }
 
-        var portal = list.FirstOrDefault(obj => obj.Portal is not null)?.Portal;
+        var portal = (list.Find(obj => obj == lastPortal) ?? list.Find(obj => obj.Portal is not null))?.Portal;
         if (portal is null)
         {
             return false;
@@ -767,27 +769,8 @@ public sealed class WorldState : IWorldState
         // Create corpse instance
         var corpse = new ObjectInstance(_nextObjectInstanceId++, corpseDefinition);
 
-        // Transfer inventory items to corpse (fight.c:340)
-        foreach (var obj in player.Inventory)
-        {
-            corpse.AddItem(obj);
-        }
-
-        // Transfer equipment to corpse (fight.c:371-373)
-        foreach (var slot in player.Equipment.Keys.ToList())
-        {
-            if (player.Unequip(slot) is { } obj)
-            {
-                corpse.AddItem(obj);
-            }
-        }
-
-        // Transfer gold as money object (fight.c:341-347)
-        if (player.Gold > 0)
-        {
-            corpse.AddItem(PileOfCoins(player.Gold));
-            player.Gold = 0;
-        }
+        MoveInto(corpse, player, player.Gold);
+        player.Gold = 0;
 
         // Clear player inventory (fight.c:375-377)
         while (player.Inventory.Count > 0)
@@ -840,32 +823,37 @@ public sealed class WorldState : IWorldState
         // Create corpse instance
         var corpse = new ObjectInstance(_nextObjectInstanceId++, corpseDefinition);
 
-        // Transfer mob equipment to corpse (fight.c:371-373)
-        foreach (var slot in mob.Equipment.Keys.ToList())
-        {
-            var obj = mob.Unequip(slot);
-            if (obj is not null)
-            {
-                corpse.AddItem(obj);
-            }
-        }
-
-        // Transfer mob inventory to corpse (loot from scavenged items)
-        foreach (var obj in mob.Inventory)
-        {
-            corpse.AddItem(obj);
-        }
-
-        // Transfer mob gold as money object (fight.c:341-347)
-        if (mob.Gold > 0)
-        {
-            corpse.AddItem(PileOfCoins(mob.Gold));
-        }
+        MoveInto(corpse, mob, mob.Gold);
 
         // Place corpse in room (fight.c:392)
         PutOnFloor(corpse, roomId);
 
         return corpse;
+    }
+
+    /// <summary>
+    /// What they carried, their gold, and what they wore, slot by slot. The last is first in the corpse. Legacy:
+    /// make_corpse() in fight.c:340-373
+    /// </summary>
+    private void MoveInto(ObjectInstance corpse, ICombatant who, int gold)
+    {
+        foreach (var thing in who.Inventory.Reverse())
+        {
+            corpse.AddItem(thing); // from the last, so they keep their order
+        }
+
+        if (gold > 0)
+        {
+            corpse.AddItem(PileOfCoins(gold));
+        }
+
+        foreach (var slot in who.Equipment.Keys.Order().ToList())
+        {
+            if (who.Unequip(slot) is { } worn)
+            {
+                corpse.AddItem(worn);
+            }
+        }
     }
 
     private ObjectInstance PileOfCoins(int amount) => new(_nextObjectInstanceId++, Coins.Pile(amount, _random));

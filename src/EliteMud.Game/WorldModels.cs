@@ -633,7 +633,10 @@ public sealed class PlayerState : ICombatant
 
     // ===== Inventory & Equipment =====
 
-    /// <summary>What the player carries (legacy ch->carrying). Container contents stay inside their container.</summary>
+    /// <summary>
+    /// What the player carries, in the order it is shown and counted (<see cref="ThingOrder"/>; legacy ch->carrying). Container
+    /// contents stay inside their container.
+    /// </summary>
     public IReadOnlyList<ObjectInstance> Inventory => _inventory;
 
     /// <summary>What the player wears, wields and holds, by slot (legacy ch->equipment).</summary>
@@ -641,7 +644,7 @@ public sealed class PlayerState : ICombatant
 
     public void AddToInventory(ObjectInstance item)
     {
-        _inventory.Add(item);
+        _inventory.PutWithTheSame(item);
     }
 
     public bool RemoveFromInventory(ObjectInstance item)

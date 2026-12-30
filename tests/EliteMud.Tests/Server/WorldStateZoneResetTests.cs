@@ -140,8 +140,8 @@ public class WorldStateZoneResetTests
 
         world.ResetZone(1);
 
-        Assert.Equal(new[] { _bread.Id, _sword.Id }, world.GetObjectsInRoom(Third).Select(obj => obj.Definition.Id));
-        Assert.Same(existing, world.GetObjectsInRoom(Third)[0]);
+        Assert.Equal(new[] { _sword.Id, _bread.Id }, world.GetObjectsInRoom(Third).Select(obj => obj.Definition.Id));
+        Assert.Same(existing, world.GetObjectsInRoom(Third)[1]);
     }
 
     [Fact]

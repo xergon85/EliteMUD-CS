@@ -4,7 +4,7 @@ using EliteMud.Game;
 
 namespace EliteMud.Application.Commands;
 
-/// <summary>Shows what the character is carrying, newest first and identical items stacked.</summary>
+/// <summary>Shows what the character is carrying, the same things on one row.</summary>
 [Command("inventory", Aliases = ["inv", "i"], DuringWait = true)]
 public sealed class InventoryCommand : ICommand
 {
@@ -20,7 +20,6 @@ public sealed class InventoryCommand : ICommand
 
         context.Reply("You are carrying:");
         
-        // Use ObjectFormatter for stacking and proper ordering (newest first)
         foreach (var line in ObjectFormatter.FormatObjectList(inventory))
         {
             context.Reply(line);
