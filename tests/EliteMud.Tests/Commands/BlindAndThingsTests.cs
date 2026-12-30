@@ -266,6 +266,57 @@ public sealed class BlindAndThingsTests : IDisposable
         Assert.DoesNotContain(_runa.Lines(), line => line.Contains("lies here"));
     }
 
+    /// <summary>What one can't see on someone else isn't mentioned, where one's own reads "Something." As in legacy.</summary>
+    [Theory]
+    [InlineData("look")]
+    [InlineData("examine")]
+    public async Task LookingAtSomeone_LeavesOutWhatIsntSeen(string command)
+    {
+        var mob = new MobInstance(++_ids, RealWorld.State.MobDefinitions[544]);
+        var world = new WorldState(
+            new WorldDefinition(new Dictionary<int, RoomDefinition>
+            {
+                [Room] = new(Room, "Room", "Desc", new List<ExitDefinition>())
+            }),
+            new Dictionary<int, MobDefinition>(),
+            new Dictionary<int, ObjectDefinition>(),
+            new Dictionary<int, List<MobInstance>> { [Room] = [mob] },
+            new Dictionary<int, List<ObjectInstance>> { [Room] = new() },
+            new List<ZoneDefinition>());
+        _game = Track(new TestGame(world, configure: services =>
+            services.AddSingleton(new Sight([.. Sight.Standard.InOrder, new NobodySeesTheCloak()]))));
+        var freya = Track(_game.Connect(new PlayerState(3, "Freya", Room, level: 10, "warrior", "human", sex: Sex.Female)));
+        var odin = Track(_game.Connect(new PlayerState(4, "Odin", Room, level: 10, "warrior", "human", sex: Sex.Male)));
+        foreach (var (name, who) in new (string, ICombatant)[] { ("halfling", mob), ("odin", odin.Context.Player) })
+        {
+            Equip(who, Item("cloak", "a cloak"), EquipmentSlot.About);
+            await _game.Type(freya, $"{command} {name}");
+            Assert.DoesNotContain(freya.Lines(), line => line.Contains("is using:") || line.Contains("cloak"));
+
+            Equip(who, Item("sword", "a sword"), EquipmentSlot.Wield);
+            Equip(who, Item("helmet", "a helmet"), EquipmentSlot.Head);
+            await _game.Type(freya, $"{command} {name}");
+            Assert.Equal(
+                ["a helmet", "a sword"], freya.Lines().Where(line => line.StartsWith("  <")).Select(line => line[(line.IndexOf('>') + 2)..]));
+        }
+    }
+
+    [Fact]
+    public async Task BlindAndAsleep_SheReadsNothingOfWhatThorWears()
+    {
+        var odin = Track(_game.Connect(new PlayerState(5, "Odin", Room, level: 10, "warrior", "human", sex: Sex.Male)));
+        odin.Context.Player.Equip(Item("helmet", "a helmet"), EquipmentSlot.Head);
+        Blind();
+        Runa.Position = Position.Sleeping;
+
+        await _game.Type(_runa, "examine odin");
+
+        Assert.DoesNotContain(_runa.Lines(), line => line.Contains("helmet") || line.Contains("is using:"));
+    }
+
+    private static void Equip(ICombatant who, ObjectInstance thing, EquipmentSlot slot) =>
+        Assert.True(who is MobInstance mob ? mob.Equip(thing, slot) : ((PlayerState)who).Equip(thing, slot));
+
     private sealed class NobodySeesTheCloak : ISightRule
     {
         public bool CanSee(ICombatant viewer, ICombatant other) => true;

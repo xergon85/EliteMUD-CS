@@ -32,19 +32,18 @@ public sealed class ThingRuleTests
     /// <summary>To find things, to list or count them all, and to ask what is in a slot or which slot something is in.</summary>
     private static readonly System.Type[] MayReadWhatIsWorn =
     [
-        typeof(ThingsAround), typeof(EquipmentCommand), typeof(ScoreCommand), typeof(LookHandler),
+        typeof(ThingsAround), typeof(Things), typeof(EquipmentCommand), typeof(ScoreCommand),
         typeof(WearHandler), typeof(WieldHandler), typeof(HoldHandler), typeof(RemoveHandler)
     ];
 
     /// <summary>What players see of a thing. A sentence takes it as $p or $P instead (<see cref="Answer"/>).</summary>
     private static readonly string[] MayReadShortDescriptions =
     [
-        // Names it for one reader, for $p and $P, and in a row of the equipment
+        // Names it for one reader, for $p and $P, and in a row of what someone wears
         "Eyes.Name",
 
         // Lists of things
         "ObjectFormatter.FormatObjectList", "LookHandler.Handle",
-        "LookHandler.FormatMobDescription", "LookHandler.FormatPlayerDescription",
 
         // Staff commands
         "LoadHandler.Handle", "SearchHandler.Handle", "WorldState.SearchObjects",
@@ -87,7 +86,7 @@ public sealed class ThingRuleTests
     public void NoCommand_PutsAThingsNameIntoASentenceByItself()
     {
         AssertCalledBy(MayReadShortDescriptions, "get_ShortDescription", typeof(ObjectDefinition));
-        AssertCalledBy(["EquipmentCommand.Run"], nameof(Things.NameFor), typeof(Things));
+        AssertCalledBy(["EquipmentCommand.Run", "LookHandler.WornRows"], nameof(Things.NameFor), typeof(Things));
     }
 
     /// <summary>docs/intents/75-something-in-your-hands.md. A new command that takes a name and isn't here can't forget it.</summary>

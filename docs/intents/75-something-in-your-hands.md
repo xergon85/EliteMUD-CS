@@ -63,6 +63,8 @@ finds. Neither the skill nor what it requires asks about sight, and it holds for
   empty one would read differently.
 - **`equipment` says that something is there, slot by slot.** `inventory` says "Nothing." also when she carries a lot.
 - **A mob that collects things picks up only what it sees** (`MOB_CAN_GET_OBJ`, utils.h:387).
+- **What someone else wears is left out when she can't see it,** in `look thor` and `examine thor`, where her own `equipment` says
+  "Something." As in legacy (act.informative.c:518-541). The rows go slot by slot, for a mob too.
 - **`activate` notices the name first,** as in legacy (act.movement.c:791), so it can tell a name that is there from one that
   isn't.
 
@@ -106,6 +108,7 @@ Runa is blind. She carries a long sword and a helmet, and wears a ring. Another 
 - `ThingsTests`: `SeenBy` in the three places, for a player and a mob, blind and seeing; the order of what is left; what a victim
   wields.
 - `BlindAndThingsTests`: scenarios 1 to 8 and 11 to 13 with real commands, a row for each command that takes a name.
+- `BlindAndThingsTests` also has what is read of what someone else wears.
 - `DisarmCommandTests` and `MobAiServiceTests`: scenarios 9 and 10.
 - `ActMessengerTests`: `$p`, `$P` and `$o` for a reader who is blind and one who sees.
 - `SightRuleTests`: `Things` is on the list of who uses `Sight`.

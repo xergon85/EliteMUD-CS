@@ -22,6 +22,14 @@ public sealed class Things(IWorldState world, Sight sight)
     /// </summary>
     public ThingsAround Meant(ICombatant who, ThingName name) => name.Everything ? Around(who) : SeenBy(who);
 
+    /// <summary>What someone wears that the viewer can see, slot by slot. Legacy: look_at_char, act.informative.c:518-541</summary>
+    public IReadOnlyList<(EquipmentSlot Slot, ObjectInstance Thing)> WornBy(ICombatant who, ICombatant viewer)
+    {
+        var eyes = sight.Of(viewer);
+        return who.Equipment.Where(worn => eyes.See(worn.Value.Definition)).OrderBy(worn => worn.Key)
+            .Select(worn => (worn.Key, worn.Value)).ToList();
+    }
+
     /// <summary>What someone wields, in one hand or both, if the viewer can see it; otherwise null.</summary>
     public ObjectInstance? WieldedBy(ICombatant who, ICombatant viewer) =>
         who.Wielded() is { } wielded && sight.Of(viewer).See(wielded.Definition) ? wielded : null;
