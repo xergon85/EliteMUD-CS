@@ -168,8 +168,9 @@ public class MobAiService
 
         foreach (var obj in objectsInRoom)
         {
-            // TODO: Add MOB_CAN_GET_OBJ check (item flags, weight limits, etc.)
-            if (obj.Definition.Cost > maxCost)
+            // Not a corpse, nor anything else that is "no sweep". Legacy: MOB_CAN_GET_OBJ in utils.h:387
+            // TODO: it also asks if the mob can carry it and see it
+            if (obj.Definition.Cost > maxCost && !obj.Definition.Flags.Contains("NoSweep", StringComparer.OrdinalIgnoreCase))
             {
                 bestObject = obj;
                 maxCost = obj.Definition.Cost;
