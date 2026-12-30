@@ -267,6 +267,20 @@ public sealed class ThingSentenceTests : IDisposable
         await Type("examine stone", "Desc");
     }
 
+    /// <summary>A player's name is enough by its beginning, and goes before a thing.</summary>
+    [Fact]
+    public async Task ExaminingAPlayer_DoesntLookInsideAThingWithThatKeyword()
+    {
+        Carry(new ObjectInstance(++_ids, Bag().Definition with { Name = "run" })).AddItem(Item("sword", "a sword"));
+
+        await _game.Type(_thor, "look run");
+        var looked = _thor.Lines();
+        await _game.Type(_thor, "examine run");
+
+        Assert.NotEqual(["Desc"], looked);
+        Assert.Equal(looked, _thor.Lines());
+    }
+
     [Fact]
     public async Task Examine_ShowsWhatIsInACorpse()
     {

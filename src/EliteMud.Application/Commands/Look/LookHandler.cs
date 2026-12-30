@@ -92,14 +92,9 @@ public sealed class LookHandler
 
         var room = _worldState.World.GetRoom(player.RoomId);
 
-        // Try to find another player in room first
-        // Note: Players don't use indexed targeting in legacy (can't do "look 2.player")
-        foreach (var otherPlayer in OthersInRoom(player))
+        if (FindPlayer(player, target) is { } otherPlayer)
         {
-            if (MatchesTarget(otherPlayer, target))
-            {
-                return FormatPlayerDescription(otherPlayer);
-            }
+            return FormatPlayerDescription(otherPlayer);
         }
 
         // Then a thing
@@ -149,10 +144,14 @@ public sealed class LookHandler
     public IReadOnlyList<string> Examine(PlayerState player, string target)
     {
         var seen = HandleLookAt(player, target);
-        return FindThing(player, target) is { } thing && IsContainer(thing)
+        return FindPlayer(player, target) is null && FindThing(player, target) is { } thing && IsContainer(thing)
             ? [seen, "When you look inside, you see:", .. Inside(player, thing)]
             : [seen];
     }
+
+    /// <summary>Another player in the room. Legacy has no "2.player" for players</summary>
+    private PlayerState? FindPlayer(PlayerState player, string target) =>
+        string.IsNullOrWhiteSpace(target) ? null : OthersInRoom(player).FirstOrDefault(other => MatchesTarget(other, target));
 
     /// <summary>Carried before the floor. Legacy: generic_find() checks inventory before room</summary>
     private ObjectInstance? FindThing(PlayerState player, string target)
