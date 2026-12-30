@@ -5,8 +5,10 @@ using Microsoft.Extensions.Logging;
 namespace EliteMud.Application.Progression;
 
 /// <summary>
-/// Experience from fighting, for players and mobs alike (legacy fight.c damage() and die()). Every damage source
-/// (melee, skills, spells) calls the same methods, so the rules can't drift apart.
+/// Experience from fighting, for players (legacy fight.c damage() and die()): some for each hit, at once, and some for
+/// the kill. Every damage source (melee, skills, spells) calls the same methods, so the rules can't drift apart.
+/// A mob gains none. In legacy it does, and since a kill gives a quarter of what the mob has, one that hurt you was
+/// worth more.
 /// </summary>
 public sealed class CombatExperience
 {
@@ -15,13 +17,11 @@ public sealed class CombatExperience
     private static readonly ProgressionResult Nothing = new(Array.Empty<string>(), false);
 
     private readonly PlayerProgression _progression;
-    private readonly ExperienceService _experience;
     private readonly ILogger<CombatExperience> _log;
 
-    public CombatExperience(PlayerProgression progression, ExperienceService experience, ILogger<CombatExperience> log)
+    public CombatExperience(PlayerProgression progression, ILogger<CombatExperience> log)
     {
         _progression = progression;
-        _experience = experience;
         _log = log;
     }
 
@@ -32,42 +32,37 @@ public sealed class CombatExperience
     /// </summary>
     public void DamageDealt(ICombatant attacker, ICombatant victim, int damage)
     {
-        if (ReferenceEquals(attacker, victim)
-            || damage <= 0
-            || attacker.Level >= ImmortalLevel
-            || (attacker is PlayerState && victim is PlayerState))
+        if (attacker is not PlayerState player || victim is PlayerState || damage <= 0 || player.Level >= ImmortalLevel)
         {
             return;
         }
 
-        attacker.Experience += victim.Level * damage / 2;
+        player.Experience += victim.Level * damage / 2;
     }
 
     /// <summary>
-    /// Experience for a kill: a quarter of the victim's experience, at least 1. Players gain through the normal
-    /// rules (cap, messages, level-up); mobs gain capped on the content's mob XP curve, silently.
+    /// Experience for a kill: a quarter of the victim's experience, at least 1, through the normal rules (cap, messages,
+    /// level-up). A mob is worth the same however the fight went.
     /// Call before <see cref="Died"/>, so the killer's share comes from the victim's experience before the penalty.
     /// A progression formula that fails gives the killer nothing for this kill, and the kill goes on.
     /// </summary>
     public ProgressionResult Killed(ICombatant killer, ICombatant victim)
     {
-        var amount = Math.Max(1, victim.Experience / 4);
+        if (killer is not PlayerState player)
+        {
+            return Nothing;
+        }
+
         try
         {
-            if (killer is PlayerState player)
-            {
-                return _progression.GainExperience(player, amount);
-            }
-
-            killer.Experience += _experience.MobGain(killer.Level, amount);
+            return _progression.GainExperience(player, Math.Max(1, victim.Experience / 4));
         }
         catch (FormulaEvaluationException error)
         {
             _log.LogError(error, "[Progression] {Killer} killed {Victim} and gains nothing: a progression formula failed",
                 killer.Name, victim.Name);
+            return Nothing;
         }
-
-        return Nothing;
     }
 
     /// <summary>

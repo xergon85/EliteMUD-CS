@@ -20,9 +20,6 @@ public sealed class MobInstance : ICombatant
         HitPoints = MaxHitPoints;
         Abilities.Load(definition.Skills);
 
-        // Starts at the content value and grows as the mob damages and kills (legacy GET_EXP on an NPC)
-        Experience = definition.Experience;
-        
         // Initialize hometown to current spawn location (will be set by zone reset)
         Hometown = null;
     }
@@ -145,7 +142,7 @@ public sealed class MobInstance : ICombatant
 
     public short ArmorClass => (short)Math.Clamp(Definition.ArmorClass, short.MinValue, short.MaxValue);
     public byte Level => (byte)Math.Min(Definition.Level, byte.MaxValue);
-    public int Experience { get; set; }
+    public int Experience => Definition.Experience;
     public int Alignment => Definition.Alignment;
     
     /// <summary>

@@ -255,7 +255,7 @@ public class DamagePathTests
     /// the player dies as to any other killer. What the killer reads goes to the mob, where nobody reads it.
     /// </summary>
     [Fact]
-    public void AMobKillingAPlayer_TakesItsShare_LeavesACorpse_AndTakesThemOutOfTheGame()
+    public void AMobKillingAPlayer_LeavesACorpse_AndTakesThemOutOfTheGame()
     {
         var fixture = new Fixture();
         var mob = fixture.Mob;
@@ -268,7 +268,7 @@ public class DamagePathTests
         Assert.DoesNotContain(victim, fixture.World.Population.Players);
         Assert.Equal((Temple, 1), (victim.RoomId, victim.HitPoints));
         Assert.Equal(5000 - 3333, victim.Experience);
-        Assert.True(mob.Experience > 400 + 125); // damage experience (5 × 50 / 2), then a kill share capped by level
+        Assert.Equal(400, mob.Experience);
         Assert.Null(mob.Fighting);
         Assert.Null(victim.Fighting);
         Assert.Equal(
@@ -516,7 +516,7 @@ public class DamagePathTests
                 new DodgeSkill(metadata, formulas), new ParrySkill(metadata, formulas), combatRandom);
             var experienceService = new ExperienceService(rules, formulas, new Random(1));
             _progression = new PlayerProgression(experienceService, rules, NullLogger<PlayerProgression>.Instance);
-            _experience = new CombatExperience(_progression, experienceService, NullLogger<CombatExperience>.Instance);
+            _experience = new CombatExperience(_progression, NullLogger<CombatExperience>.Instance);
 
             // Alignment -1000 moves a neutral killer 62 towards good; 400 XP gives a 100 kill share
             var mobDefinition = new MobDefinition(

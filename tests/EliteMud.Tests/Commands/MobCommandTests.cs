@@ -57,7 +57,6 @@ public sealed class MobCommandTests : IDisposable
     {
         Fight();
         Fighter.HitPoints = (short)(Fighter.MaxHitPoints - 5);
-        _rat.Experience = 5000;
 
         var told = _game.Run<FleeCommand>(_rat);
 
@@ -67,7 +66,6 @@ public sealed class MobCommandTests : IDisposable
         Assert.DoesNotContain(_rat, _world.Population.MobsIn(Arena));
         Assert.Null(_rat.Fighting);
         Assert.Null(Fighter.Fighting);
-        Assert.Equal(5000, _rat.Experience);
         Assert.Equal(new[] { "A rat panics, and attempts to flee." }, _fighter.Lines());
         Assert.Equal(new[] { "A rat panics, and attempts to flee." }, _onlooker.Lines());
     }

@@ -38,7 +38,7 @@ public class FleeExperienceTests
             new List<ZoneDefinition>());
         var experience = new ExperienceService(rules, formulas);
         _flee = new FleeCommand(
-            _world, new CombatExperience(new PlayerProgression(experience, rules, NullLogger<PlayerProgression>.Instance), experience, NullLogger<CombatExperience>.Instance));
+            _world, new CombatExperience(new PlayerProgression(experience, rules, NullLogger<PlayerProgression>.Instance), NullLogger<CombatExperience>.Instance));
     }
 
     /// <summary>
