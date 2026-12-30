@@ -124,6 +124,9 @@ internal sealed class TestGame : IDisposable
         tick.ProcessRegeneration();
     }
 
+    /// <summary>A game hour passes for the portals that are open, and for nothing else.</summary>
+    public void PassPortalHour() => _services.GetRequiredService<GameTickService>().ProcessPortalTimeouts();
+
     /// <summary>What the game's act messages go through.</summary>
     public ActMessenger Act => _services.GetRequiredService<ActMessenger>();
 

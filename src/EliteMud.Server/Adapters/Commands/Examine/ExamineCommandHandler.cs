@@ -12,7 +12,8 @@ internal sealed class ExamineCommandHandler : ICommandHandler
 {
     private readonly LookHandler _lookHandler;
 
-    public ExamineCommandHandler(IWorldState worldState, Things things, RulesContent rules, ICharacterOutput output)
+    public ExamineCommandHandler(
+        IWorldState worldState, Things things, RulesContent rules, ICharacterOutput output)
     {
         _lookHandler = new LookHandler(worldState, things, rules, output);
     }
@@ -27,9 +28,11 @@ internal sealed class ExamineCommandHandler : ICommandHandler
             return CommandOutcome.Continue;
         }
 
-        // Examine is just an alias for "look <target>"
-        var result = _lookHandler.HandleLookAt(context.Player, command.Argument ?? string.Empty);
-        await context.Session.SendLineAsync(result.Message, cancellationToken);
+        foreach (var line in _lookHandler.Examine(context.Player, command.Argument ?? string.Empty))
+        {
+            await context.Session.SendLineAsync(line, cancellationToken);
+        }
+
         return CommandOutcome.Continue;
     }
 }

@@ -2,7 +2,6 @@ using EliteMud.Application.Ai;
 using EliteMud.Application.Characters;
 using EliteMud.Application.Combat;
 using EliteMud.Application.Commands.Shared;
-using EliteMud.Application.Session;
 using EliteMud.Application.Stats;
 using EliteMud.Application.World;
 using EliteMud.Data;
@@ -22,7 +21,6 @@ namespace EliteMud.Server;
 /// </summary>
 internal sealed class GameTickService
 {
-    private readonly ICharacterOutput _output;
     private readonly ActMessenger _act;
     private readonly IServiceProvider _serviceProvider;
     private readonly IWorldState _worldState;
@@ -48,7 +46,6 @@ internal sealed class GameTickService
     private readonly GameStateGate _gate;
 
     public GameTickService(
-        ICharacterOutput output,
         ActMessenger act,
         IServiceProvider serviceProvider,
         IWorldState worldState,
@@ -67,7 +64,6 @@ internal sealed class GameTickService
         _idle = idle;
         _gate = gate;
         _log = log;
-        _output = output;
         _act = act;
         _serviceProvider = serviceProvider;
         _worldState = worldState;
@@ -264,21 +260,11 @@ internal sealed class GameTickService
     /// Close activated portals whose open time has run out.
     /// Legacy: portal timeout code in point_update(), limits.c:631
     /// </summary>
-    private void ProcessPortalTimeouts()
+    internal void ProcessPortalTimeouts()
     {
-        var closedPortals = _worldState.TickPortals();
-        if (closedPortals.Count == 0)
+        foreach (var (roomId, portal) in _worldState.TickPortals())
         {
-            return;
-        }
-
-        foreach (var (roomId, portal) in closedPortals)
-        {
-            var message = $"The {portal.Definition.ShortDescription} closes mysteriously.";
-            foreach (var player in _worldState.Population.PlayersIn(roomId))
-            {
-                _output.SendLine(player, message);
-            }
+            _act.EveryoneIsTold(roomId, "$p closes mysteriously.", portal.Definition);
         }
     }
 

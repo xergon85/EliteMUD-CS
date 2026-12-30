@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using EliteMud.Application.Commands;
 using EliteMud.Application.Commands.Hold;
 using EliteMud.Application.Commands.Look;
@@ -14,7 +15,8 @@ namespace EliteMud.Tests.Architecture;
 
 /// <summary>
 /// One place finds the things a player names (docs/intents/72-one-place-finds-things.md): <see cref="ThingsAround"/> says
-/// where they are and <see cref="ThingName"/> which are meant, so no command looks for a name by itself.
+/// where they are and <see cref="ThingName"/> which are meant, so no command looks for a name by itself. And one place puts
+/// a thing's name into a sentence (docs/intents/73-things-keep-their-own-article.md).
 /// </summary>
 public sealed class ThingRuleTests
 {
@@ -34,6 +36,23 @@ public sealed class ThingRuleTests
         typeof(WearHandler), typeof(WieldHandler), typeof(HoldHandler), typeof(RemoveHandler)
     ];
 
+    /// <summary>What players see of a thing. A sentence takes it as $p or $P instead (<see cref="Answer"/>).</summary>
+    private static readonly string[] MayReadShortDescriptions =
+    [
+        // Fills in $p and $P
+        "ActMessageService.FormatMessage",
+
+        // Lists of things
+        "EquipmentCommand.Run", "ObjectFormatter.FormatObjectList", "LookHandler.Handle",
+        "LookHandler.FormatMobDescription", "LookHandler.FormatPlayerDescription",
+
+        // Staff commands
+        "LoadHandler.Handle", "SearchHandler.Handle", "WorldState.SearchObjects",
+
+        // The log
+        "GetHandler.LogLooting"
+    ];
+
     private static readonly System.Type[] Characters = [typeof(ICombatant), typeof(PlayerState), typeof(MobInstance)];
 
     private static readonly System.Type[] Worlds = [typeof(IWorldState), typeof(WorldState)];
@@ -48,6 +67,19 @@ public sealed class ThingRuleTests
         AssertReadBy(MayReadWhatIsWorn, "get_Equipment", Characters);
     }
 
+    /// <summary>In the whole of the two assemblies, method by method, since a class that lists things also has sentences.</summary>
+    [Fact]
+    public void NoCommand_PutsAThingsNameIntoASentenceByItself()
+    {
+        var readers = new[] { typeof(ThingName).Assembly, typeof(CommandRouter).Assembly }
+            .SelectMany(assembly => CallersOf(assembly, "get_ShortDescription", [typeof(ObjectDefinition)]))
+            .Select(caller => $"{caller.Type.Split('.')[^1]}.{caller.Method}")
+            .Distinct();
+
+        // All of them, so the rule is known to see each place it allows
+        Assert.Equal(MayReadShortDescriptions.Order(StringComparer.Ordinal), readers.Order(StringComparer.Ordinal));
+    }
+
     [Fact]
     public void TheRule_FindsACommandThatDoes()
     {
@@ -57,6 +89,11 @@ public sealed class ThingRuleTests
         Assert.Contains(nameof(LooksByItself.OnTheFloor), Callers(tests, nameof(IWorldState.GetObjectsInRoom), Worlds));
         Assert.Contains(nameof(LooksByItself.InABag), Callers(tests, "get_Inventory", Characters));
         Assert.Contains(nameof(LooksByItself.OnABody), Callers(tests, "get_Equipment", Characters));
+
+        var namers = Callers(tests, "get_ShortDescription", typeof(ObjectDefinition)).ToList();
+        Assert.Contains(nameof(LooksByItself.InASentence), namers);
+        Assert.Contains(nameof(LooksByItself.InALambda), namers);
+        Assert.Contains(nameof(LooksByItself.InAnAsyncMethod), namers);
 
         static IEnumerable<string> Callers(System.Reflection.Assembly assembly, string member, params System.Type[] of) =>
             CallersOf(assembly, member, of)
@@ -88,8 +125,24 @@ public sealed class ThingRuleTests
             .Where(method => method.HasBody && method.Body.Instructions.Any(instruction =>
                 instruction.Operand is MethodReference called
                 && called.Name == member && declaring.Contains(called.DeclaringType.FullName)))
-            .Select(method => (Outermost(method.DeclaringType).FullName, method.Name))
+            .Select(method => (Outermost(method.DeclaringType).FullName, WrittenIn(method)))
             .ToList();
+    }
+
+    /// <summary>
+    /// The method as it is in the code. The compiler puts a lambda, an async body and an iterator somewhere else, under a
+    /// name that begins with the method's between angle brackets.
+    /// </summary>
+    private static string WrittenIn(MethodDefinition method)
+    {
+        var names = new List<string> { method.Name };
+        for (var type = method.DeclaringType; type is not null; type = type.DeclaringType)
+        {
+            names.Add(type.Name);
+        }
+
+        return names.Select(name => Regex.Match(name, @"^<(\w+)>")).FirstOrDefault(match => match.Success)?.Groups[1].Value
+            ?? method.Name;
     }
 
     private static TypeDefinition Outermost(TypeDefinition type) =>
@@ -105,5 +158,16 @@ public sealed class ThingRuleTests
         public static int InABag(PlayerState player) => player.Inventory.Count;
 
         public static int OnABody(ICombatant who) => who.Equipment.Count;
+
+        public static string InASentence(ObjectInstance bag) => $"The {bag.Definition.ShortDescription} is closed.";
+
+        public static IEnumerable<string> InALambda(IEnumerable<ObjectInstance> bags) =>
+            bags.Select(bag => $"The {bag.Definition.ShortDescription} is closed.");
+
+        public static async Task<string> InAnAsyncMethod(ObjectInstance bag)
+        {
+            await Task.Yield();
+            return $"The {bag.Definition.ShortDescription} is closed.";
+        }
     }
 }

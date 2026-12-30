@@ -81,6 +81,7 @@ perform the same action without typing a command?
 | Does `guard` mean a character or a door? | `BashCommand` chooses the search order. [`TargetFinder`](intents/05-finding-a-target.md) handles matching. |
 | Who is there that this character can see? | [`Visible`](#two-helpers-ask-who-sees-whom), in the room or in the whole game. |
 | Which things are around this character, and which does `2.bag` mean? | [`Things` and `ThingName`](#one-place-finds-things). The command names the places, in its order. |
+| What is a thing called in a sentence? | [`ActMessenger`](#a-sentence-and-its-things), from an `Answer` or a line with `$p` and `$P`. |
 | What does a reader call someone, and do they read the line at all? | [`ActMessenger`](#two-helpers-ask-who-sees-whom), with the reader's `Eyes`. |
 | Does the attacker have the required shield? | Bash's file says so (`requires`), and `ContentSkill` checks it for every caller. |
 | May these characters attack each other here? | `Attack.Start` runs the shared rules in `AttackRules`. |
@@ -114,7 +115,7 @@ action. A caller should get the reason for refusal without repeating the rule.
 | Another [mob class](intents/54-mob-skills.md), or a change to one | A file under `content/mob-classes/` with its skills | The mobs, both loaders, the store and the fight |
 | Another rule for every attack | An `IAttackRule` and its place in the ordered list | Individual skills, spells and mob callers |
 | Another [reason not to see someone](intents/71-who-a-blind-character-can-see.md) | An `ISightRule` and its place in `Sight.Standard` | `Eyes`, `ActMessenger` and `Visible`, and so names in messages, every line that is only seen, `TargetFinder`, `who`, `tell`, `consider`, `track` and mobs |
-| Another command that [takes a thing](intents/72-one-place-finds-things.md) | The places it looks in, in order, whether it takes several, and its own refusals | `Things`, `ThingName` and the other commands |
+| Another command that [takes a thing](intents/72-one-place-finds-things.md) | The places it looks in, in order, whether it takes several, and its own refusals, each an [`Answer`](intents/73-things-keep-their-own-article.md) | `Things`, `ThingName`, `ActMessenger` and the other commands |
 | Another content type in its own folder | Its folder and a reader for its documents | `ContentDiscovery` and the other readers |
 
 Try the change through the same interface a real author would use. [Meadow Mend](intents/20-meadow-mend.md)
@@ -215,6 +216,24 @@ the text players see. The command chooses the places and says what is refused. C
 
 `ThingRuleTests` has the lists of who may read a thing's keywords, what someone carries or wears, and the floor: a new command
 that looks for a name by itself fails it.
+
+### A sentence and its things
+
+A command says which sentence, and which things it is about, and only `ActMessageService` puts their names in
+([things keep their own article](intents/73-things-keep-their-own-article.md)). `$p` is the thing and `$P` the other one, such
+as the bag it is in or the victim's weapon. A thing's text brings its own "a" or "the", so a sentence never has one before it.
+
+```csharp
+return MovedThings.Refused(new Answer("$p won't fit in $P.", sword, bag));   // a handler
+act.Reply(thor, answer);                                                     // whoever runs it
+act.RoomIsTold(thor, "$n opens $p.", bag);                                   // a line of its own for the room
+```
+
+An `Answer` can also have what the room sees of the same things (`RoomSees`), and what was typed goes in as `Typed`, which is
+`$t`. All codes are filled in at once, so a "$n" in a name or in what was typed stays as it is. What nobody did, such as a
+portal that closes, is told with `act.EveryoneIsTold`.
+
+`ThingRuleTests` has the list of the methods that may read a short description: lists of things, staff commands and the log.
 
 ### An attack skill is a file
 

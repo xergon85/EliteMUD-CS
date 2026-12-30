@@ -63,15 +63,26 @@ public sealed class ActMessenger
         }
     }
 
-    /// <summary>To the actor.</summary>
-    public void ToChar(
-        ICombatant actor, string message, object? victim = null, ObjectDefinition? obj = null, string? textArg = null)
+    /// <summary>What a command answers: to the actor, and to those in the room who see them if it has a line for those.</summary>
+    public void Reply(ICombatant actor, Answer answer)
     {
-        if (actor is PlayerState player)
+        ShowEach(IfPlayer(actor), answer.Text, actor, null, answer.Thing, answer.Typed, answer.Other);
+        if (answer.RoomSees is { } seen)
         {
-            Show(player, message, actor, victim, obj, textArg);
+            ShowEach(
+                ThoseWhoSee(actor, ButTheActor(ViewersOf(actor), actor)), seen, actor, null, answer.Thing, answer.Typed,
+                answer.Other);
         }
     }
+
+    /// <summary>To the actor.</summary>
+    public void ToChar(ICombatant actor, string message, object? victim = null, string? textArg = null) =>
+        ShowEach(IfPlayer(actor), message, actor, victim, null, textArg);
+
+    /// <summary>To the actor, about a thing ($p), and maybe another ($P).</summary>
+    public void ToChar(
+        ICombatant actor, string message, ObjectDefinition thing, ObjectDefinition? other = null, string? textArg = null) =>
+        ShowEach(IfPlayer(actor), message, actor, null, thing, textArg, other);
 
     /// <summary>To the victim.</summary>
     public void ToVict(
@@ -89,14 +100,27 @@ public sealed class ActMessenger
         ShowEach(ViewersOf(actor), message, actor, victim, obj, textArg);
 
     /// <summary>To everyone in the actor's room but the actor, if they can see the actor.</summary>
+    public void RoomSees(ICombatant actor, string message, object? victim = null, string? textArg = null) =>
+        ShowEach(ThoseWhoSee(actor, ButTheActor(ViewersOf(actor), actor)), message, actor, victim, null, textArg);
+
+    /// <summary>The same, about a thing ($p), and maybe another ($P).</summary>
     public void RoomSees(
-        ICombatant actor, string message, object? victim = null, ObjectDefinition? obj = null, string? textArg = null) =>
-        ShowEach(ThoseWhoSee(actor, ButTheActor(ViewersOf(actor), actor)), message, actor, victim, obj, textArg);
+        ICombatant actor, string message, ObjectDefinition thing, ObjectDefinition? other = null, string? textArg = null) =>
+        ShowEach(
+            ThoseWhoSee(actor, ButTheActor(ViewersOf(actor), actor)), message, actor, null, thing, textArg, other);
 
     /// <summary>To everyone in the actor's room but the actor. Whoever can't see the actor reads of "someone".</summary>
+    public void RoomIsTold(ICombatant actor, string message, object? victim = null, string? textArg = null) =>
+        ShowEach(ButTheActor(ViewersOf(actor), actor), message, actor, victim, null, textArg);
+
+    /// <summary>The same, about a thing ($p), and maybe another ($P).</summary>
     public void RoomIsTold(
-        ICombatant actor, string message, object? victim = null, ObjectDefinition? obj = null, string? textArg = null) =>
-        ShowEach(ButTheActor(ViewersOf(actor), actor), message, actor, victim, obj, textArg);
+        ICombatant actor, string message, ObjectDefinition thing, ObjectDefinition? other = null, string? textArg = null) =>
+        ShowEach(ButTheActor(ViewersOf(actor), actor), message, actor, null, thing, textArg, other);
+
+    /// <summary>To everyone in a room, about a thing ($p) that nobody did anything to.</summary>
+    public void EveryoneIsTold(int roomId, string message, ObjectDefinition thing) =>
+        ShowEach(_world.Population.PlayersIn(roomId), message, null, null, thing, null);
 
     /// <summary>To everyone in the actor's room but the actor and the victim.</summary>
     public void ToNotVict(
@@ -154,19 +178,20 @@ public sealed class ActMessenger
             : [];
 
     private void ShowEach(
-        IEnumerable<PlayerState> viewers, string message, ICombatant actor, object? victim, ObjectDefinition? obj,
-        string? textArg)
+        IEnumerable<PlayerState> viewers, string message, ICombatant? actor, object? victim, ObjectDefinition? obj,
+        string? textArg, ObjectDefinition? other = null)
     {
         foreach (var viewer in viewers)
         {
-            Show(viewer, message, actor, victim, obj, textArg);
+            Show(viewer, message, actor, victim, obj, textArg, other);
         }
     }
 
     private void Show(
-        PlayerState viewer, string message, ICombatant actor, object? victim, ObjectDefinition? obj, string? textArg) =>
+        PlayerState viewer, string message, ICombatant? actor, object? victim, ObjectDefinition? obj, string? textArg,
+        ObjectDefinition? other = null) =>
         _output.Send(viewer, _format.FormatMessage(
-            Choose(message), _sight.Of(viewer), actor, victim, obj, textArg));
+            Choose(message), _sight.Of(viewer), actor, victim, obj, textArg, other));
 
     /// <summary>
     /// Legacy act()'s random choice (comm.c:1535-1638): "{utters^mumbles^recites}" becomes one of the three, picked for

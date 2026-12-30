@@ -40,8 +40,8 @@ internal static class ActMessageExtensions
         string roomMessage,
         ObjectDefinition obj)
     {
-        act.ToChar(context.Player, playerMessage, obj: obj);
-        act.RoomSees(context.Player, roomMessage, obj: obj);
+        act.ToChar(context.Player, playerMessage, obj);
+        act.RoomSees(context.Player, roomMessage, obj);
     }
 
     /// <summary>

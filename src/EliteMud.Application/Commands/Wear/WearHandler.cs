@@ -4,7 +4,9 @@ using EliteMud.Game;
 
 namespace EliteMud.Application.Commands.Wear;
 
-public sealed record WearResult(bool Success, string Message, ObjectDefinition? Object = null, List<ObjectDefinition>? Objects = null);
+/// <param name="Refusal">Why it is refused; null when something is worn</param>
+public sealed record WearResult(
+    bool Success, Answer? Refusal, ObjectDefinition? Object = null, List<ObjectDefinition>? Objects = null);
 
 public sealed class WearHandler
 {
@@ -21,7 +23,7 @@ public sealed class WearHandler
     {
         if (string.IsNullOrWhiteSpace(target))
         {
-            return new WearResult(false, "Wear what?");
+            return new WearResult(false, new Answer("Wear what?"));
         }
 
         var name = ThingName.Parse(target);
@@ -35,7 +37,7 @@ public sealed class WearHandler
 
         if (found.Count == 0)
         {
-            return new WearResult(false, "You don't have that.");
+            return new WearResult(false, new Answer("You don't have that."));
         }
 
         var obj = found[0];
@@ -44,7 +46,7 @@ public sealed class WearHandler
         var slots = DetermineSlots(obj.Definition);
         if (slots.Count == 0)
         {
-            return new WearResult(false, TextCleaner.Capitalize($"{obj.Definition.ShortDescription} cannot be worn."));
+            return new WearResult(false, new Answer("$p cannot be worn.", obj.Definition));
         }
 
         // Try each potential slot until we find one that works
@@ -58,13 +60,14 @@ public sealed class WearHandler
                 if (_worldState.EquipObject(player, obj.InstanceId, slot))
                 {
                     // Return object so CommandHandler can use ActMessage
-                    return new WearResult(true, string.Empty, obj.Definition);
+                    return new WearResult(true, null, obj.Definition);
                 }
             }
         }
 
         // All slots occupied
-        return new WearResult(false, $"You are already wearing something on your {GetSlotName(slots[0])}.");
+        return new WearResult(
+            false, new Answer($"You are already wearing something on your {GetSlotName(slots[0])}."));
     }
 
     private WearResult WearSeveral(PlayerState player, ThingName name, IReadOnlyList<ObjectInstance> found)
@@ -110,12 +113,12 @@ public sealed class WearHandler
         if (wornObjects.Count == 0)
         {
             return new WearResult(false, name.Everything
-                ? "You don't have anything you can wear."
-                : $"You can't wear any {name.Keyword}.");
+                ? new Answer("You don't have anything you can wear.")
+                : new Answer("You can't wear any $t.", Typed: name.Keyword));
         }
 
         // Return list of worn objects so CommandHandler can use ActMessage for each
-        return new WearResult(true, string.Empty, Objects: wornObjects);
+        return new WearResult(true, null, Objects: wornObjects);
     }
 
     /// <summary>

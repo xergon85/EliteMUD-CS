@@ -83,31 +83,24 @@ public sealed class LookHandler
         return new RoomView(room.Name, room.Description, mobLines, objectLines, playerLines, BuildExitLine(room, player.RoomId));
     }
 
-    public CommandResult HandleLookAt(PlayerState player, string target)
+    public string HandleLookAt(PlayerState player, string target)
     {
         if (string.IsNullOrWhiteSpace(target))
         {
-            return CommandResult.Fail("Look at what?");
+            return "Look at what?";
         }
 
         var room = _worldState.World.GetRoom(player.RoomId);
 
-        // Try to find another player in room first
-        // Note: Players don't use indexed targeting in legacy (can't do "look 2.player")
-        foreach (var otherPlayer in OthersInRoom(player))
+        if (FindPlayer(player, target) is { } otherPlayer)
         {
-            if (MatchesTarget(otherPlayer, target))
-            {
-                return FormatPlayerDescription(otherPlayer);
-            }
+            return FormatPlayerDescription(otherPlayer);
         }
 
-        // Then a thing. Legacy: generic_find() checks inventory before room
-        var around = _things.Around(player);
-        var obj = ThingName.Parse(target)?.OneIn(around.Carried, around.OnTheFloor);
-        if (obj != null)
+        // Then a thing
+        if (FindThing(player, target) is { } thing)
         {
-            return FormatObjectDescription(obj);
+            return thing.Definition.Description.Trim();
         }
 
         // Try to find mob in room using indexed targeting (e.g., "look 2.guard")
@@ -119,7 +112,7 @@ public sealed class LookHandler
             return FormatMobDescription(mob);
         }
 
-        return CommandResult.Fail("You don't see that here.");
+        return "You don't see that here.";
     }
 
     private static bool MatchesTarget(PlayerState player, string target)
@@ -130,53 +123,62 @@ public sealed class LookHandler
         return player.Name.ToLowerInvariant().StartsWith(targetLower);
     }
 
-    private static CommandResult FormatObjectDescription(ObjectInstance obj)
+    /// <summary>
+    /// What someone reads when they look inside a container, a line each.
+    /// Legacy: act.informative.c:749-786
+    /// </summary>
+    public IReadOnlyList<string> LookIn(PlayerState player, string target)
     {
-        var result = new System.Text.StringBuilder();
-        var description = obj.Definition.Description;
-        result.Append(description.Trim());
-
-        // Show container contents if this is a container
-        var containerDetails = obj.Definition.Details?.Container;
-        if (containerDetails != null)
+        if (FindThing(player, target) is not { } thing)
         {
-            // Check if container is open or if it's a corpse (corpses always show contents)
-            bool isCorpse = containerDetails.CorpseType > 0;
-            bool canSeeContents = isCorpse || !obj.IsClosed;
-
-            if (canSeeContents && obj.Contents.Count > 0)
-            {
-                result.AppendLine();
-                result.AppendLine();
-                result.Append($"The {obj.Definition.ShortDescription} contains:");
-                
-                // Use ObjectFormatter for stacking and proper ordering (newest first)
-                var formattedItems = ObjectFormatter.FormatObjectList(obj.Contents, "");
-                foreach (var item in formattedItems)
-                {
-                    result.AppendLine();
-                    result.Append(item);
-                }
-            }
-            else if (canSeeContents && obj.Contents.Count == 0)
-            {
-                result.AppendLine();
-                result.AppendLine();
-                result.Append($"The {obj.Definition.ShortDescription} is empty.");
-            }
-            else if (!canSeeContents)
-            {
-                // Container is closed
-                result.AppendLine();
-                result.AppendLine();
-                result.Append($"The {obj.Definition.ShortDescription} is closed.");
-            }
+            return [$"You don't see {Article.Before(target)} {target} here."];
         }
 
-        return CommandResult.Ok(result.ToString());
+        return IsContainer(thing) ? Inside(player, thing) : ["That is not a container."];
     }
 
-    private static CommandResult FormatMobDescription(MobInstance mob)
+    /// <summary>
+    /// Looking at something, and inside it if it is a container.
+    /// Legacy: do_examine() in act.informative.c:984-1013
+    /// </summary>
+    public IReadOnlyList<string> Examine(PlayerState player, string target)
+    {
+        var seen = HandleLookAt(player, target);
+        return FindPlayer(player, target) is null && FindThing(player, target) is { } thing && IsContainer(thing)
+            ? [seen, "When you look inside, you see:", .. Inside(player, thing)]
+            : [seen];
+    }
+
+    /// <summary>Another player in the room. Legacy has no "2.player" for players</summary>
+    private PlayerState? FindPlayer(PlayerState player, string target) =>
+        string.IsNullOrWhiteSpace(target) ? null : OthersInRoom(player).FirstOrDefault(other => MatchesTarget(other, target));
+
+    /// <summary>Carried before the floor. Legacy: generic_find() checks inventory before room</summary>
+    private ObjectInstance? FindThing(PlayerState player, string target)
+    {
+        var around = _things.Around(player);
+        return ThingName.Parse(target)?.OneIn(around.Carried, around.OnTheFloor);
+    }
+
+    private static bool IsContainer(ObjectInstance thing) =>
+        thing.Definition.Type.Equals("container", StringComparison.OrdinalIgnoreCase);
+
+    private IReadOnlyList<string> Inside(PlayerState player, ObjectInstance container)
+    {
+        // A corpse always shows its contents
+        if (container.IsClosed && container.Definition.Details?.Container is not { CorpseType: > 0 })
+        {
+            return ["It is closed."];
+        }
+
+        var where = _things.Around(player).Carried.Contains(container) ? "carried" : "here";
+        IReadOnlyList<string> contents = container.Contents.Count == 0
+            ? ["      Nothing."]
+            : ObjectFormatter.FormatObjectList(container.Contents);
+        return [$"{ThingName.FirstKeywordOf(container)} ({where}) :", .. contents];
+    }
+
+    private static string FormatMobDescription(MobInstance mob)
     {
         var description = mob.Definition.Description;
         var result = description.Trim();
@@ -191,10 +193,10 @@ public sealed class LookHandler
             }
         }
 
-        return CommandResult.Ok(result);
+        return result;
     }
 
-    private CommandResult FormatPlayerDescription(PlayerState player)
+    private string FormatPlayerDescription(PlayerState player)
     {
         var result = new System.Text.StringBuilder();
 
@@ -234,7 +236,7 @@ public sealed class LookHandler
             }
         }
 
-        return CommandResult.Ok(result.ToString());
+        return result.ToString();
     }
 
     private static string GetHealthCondition(PlayerState player)

@@ -10,11 +10,14 @@ internal sealed class LockCommandHandler : ICommandHandler
 {
     private readonly IWorldState _worldState;
     private readonly Things _things;
+    private readonly ActMessenger _act;
 
     public LockCommandHandler(
         IWorldState worldState,
-        Things things)
+        Things things,
+        ActMessenger act)
     {
+        _act = act;
         _worldState = worldState;
         _things = things;
     }
@@ -100,8 +103,7 @@ internal sealed class LockCommandHandler : ICommandHandler
 
         await context.Session.SendLineAsync("*Cluck*", cancellationToken);
 
-        // TODO: Notify room when act() system is fully implemented
-        // Legacy: act("$n locks $p - 'cluck', it says.", FALSE, ch, obj, 0, TO_ROOM);
+        _act.RoomIsTold(context.Player, "$n locks $p - 'cluck', it says.", container.Definition);
 
         return CommandOutcome.Continue;
     }

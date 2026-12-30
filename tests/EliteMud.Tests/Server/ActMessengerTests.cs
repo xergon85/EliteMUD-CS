@@ -130,6 +130,27 @@ public sealed class ActMessengerTests : IDisposable
         AssertNothingFor(_actor, _elsewhere);
     }
 
+    /// <summary>The victim is blind.</summary>
+    [Fact]
+    public void AnAnswer_ReachesTheActor_AndThoseWhoSeeThem_WithBothThings()
+    {
+        Blind(Victim);
+
+        _act.Reply(Actor, new Answer("You put $p in $P.", Thing("a sword"), Thing("a bag"), RoomSees: "$n puts $p in $P."));
+
+        Assert.Equal(new[] { "You put a sword in a bag." }, _actor.Lines());
+        Assert.Equal(new[] { "Actor puts a sword in a bag." }, _observer.Lines());
+        AssertNothingFor(_victim, _elsewhere);
+
+        _act.Reply(Actor, new Answer("$p won't fit in $P, $t.", Thing("a sword"), Thing("a bag"), "$p $P"));
+
+        Assert.Equal(new[] { "A sword won't fit in a bag, $p $P." }, _actor.Lines());
+        AssertNothingFor(_victim, _observer, _elsewhere);
+    }
+
+    private static ObjectDefinition Thing(string shortDescription) => new(
+        1, "thing", shortDescription, "A thing is here.", "Desc", "Other", [], [], null, [], 1, 1, []);
+
     [Fact]
     public void AreTold_ReachesThemWhereverTheyAre_ButNotTheActor()
     {

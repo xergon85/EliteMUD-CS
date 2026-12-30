@@ -71,8 +71,31 @@ public sealed class ContentInActMessagesTests : IDisposable
 
         await game.Type(taker, "get coin box");
 
-        Assert.Equal(new[] { "You get a coin from the a box^of tricks." }, taker.Lines());
-        Assert.Equal(new[] { "Taker gets a coin from the a box^of tricks." }, onlooker.Lines());
+        Assert.Equal(new[] { "You get a coin from a box^of tricks." }, taker.Lines());
+        Assert.Equal(new[] { "Taker gets a coin from a box^of tricks." }, onlooker.Lines());
+    }
+
+    /// <summary>Codes in a thing's name aren't filled in, whichever comes first, and its colors are colors.</summary>
+    [Fact]
+    public async Task ThingsWithCodesInTheirNames_AreShownAsTheyAre()
+    {
+        var box = Object(1, "box", "a $n {a^b} #rred#N box", "container", new ObjectDetails
+        {
+            Container = new ObjectContainer(100, Array.Empty<string>(), 0, 0, 0, 0)
+        });
+        box.AddItem(Object(2, "coin", "a $P $t $a coin", "treasure", null));
+        _yardObjects.Add(box);
+        var game = Game();
+        var taker = Player(game, "Taker");
+        var onlooker = Player(game, "Onlooker");
+
+        await game.Type(taker, "get coin box");
+        await game.Type(taker, "get coin box");
+
+        Assert.Equal(
+            ["You get a $P $t $a coin from a $n {a^b} red box.", "There doesn't seem to be a coin in a $n {a^b} red box."],
+            taker.Lines());
+        Assert.Equal(["Taker gets a $P $t $a coin from a $n {a^b} red box."], onlooker.Lines());
     }
 
     /// <summary>Text filled in is copied as it is: a "$T" typed in it is not filled in again.</summary>

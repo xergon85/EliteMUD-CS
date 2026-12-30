@@ -19,7 +19,7 @@ internal sealed class WearCommandHandler : ICommandHandler
         _wearHandler = new WearHandler(worldState, things);
         _act = act;
     }
-    public async ValueTask<CommandOutcome> HandleAsync(
+    public ValueTask<CommandOutcome> HandleAsync(
         CommandRequest command,
         ConnectionContext context,
         CancellationToken cancellationToken)
@@ -33,22 +33,18 @@ internal sealed class WearCommandHandler : ICommandHandler
             {
                 context.SendEquipMessage(_act, "You wear $p.", "$n wears $p.", obj);
             }
-            return CommandOutcome.Continue;
         }
-        
         // If there's a single object, use ActMessage
-        if (result.Object is not null)
+        else if (result.Object is not null)
         {
             context.SendEquipMessage(_act, "You wear $p.", "$n wears $p.", result.Object);
-            return CommandOutcome.Continue;
         }
-        
-        // Otherwise send the error message
-        if (!string.IsNullOrEmpty(result.Message))
+        // Otherwise say why not
+        else if (result.Refusal is not null)
         {
-            await context.Session.SendLineAsync(result.Message, cancellationToken);
+            _act.Reply(context.Player, result.Refusal);
         }
-        
-        return CommandOutcome.Continue;
+
+        return ValueTask.FromResult(CommandOutcome.Continue);
     }
 }

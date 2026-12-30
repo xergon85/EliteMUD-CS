@@ -10,11 +10,14 @@ internal sealed class UnlockCommandHandler : ICommandHandler
 {
     private readonly IWorldState _worldState;
     private readonly Things _things;
+    private readonly ActMessenger _act;
 
     public UnlockCommandHandler(
         IWorldState worldState,
-        Things things)
+        Things things,
+        ActMessenger act)
     {
+        _act = act;
         _worldState = worldState;
         _things = things;
     }
@@ -67,10 +70,17 @@ internal sealed class UnlockCommandHandler : ICommandHandler
 
         var containerDetails = container.Definition.Details.Container;
 
+        // Check if container is closed at all
+        if (!container.IsClosed)
+        {
+            await context.Session.SendLineAsync("Silly - it ain't even closed!", cancellationToken);
+            return CommandOutcome.Continue;
+        }
+
         // Check if container can be unlocked (has a key)
         if (containerDetails.KeyId < 0)
         {
-            await context.Session.SendLineAsync($"That thing can't be unlocked.", cancellationToken);
+            await context.Session.SendLineAsync("Odd - you can't seem to find a keyhole.", cancellationToken);
             return CommandOutcome.Continue;
         }
 
@@ -84,7 +94,7 @@ internal sealed class UnlockCommandHandler : ICommandHandler
         // Check if already unlocked
         if (!container.IsLocked)
         {
-            await context.Session.SendLineAsync($"It is unlocked already.", cancellationToken);
+            await context.Session.SendLineAsync("Oh.. it wasn't locked, after all.", cancellationToken);
             return CommandOutcome.Continue;
         }
 
@@ -93,8 +103,7 @@ internal sealed class UnlockCommandHandler : ICommandHandler
 
         await context.Session.SendLineAsync("*Click*", cancellationToken);
 
-        // TODO: Notify room when act() system is fully implemented
-        // Legacy: act("$n unlocks $p - 'click', it says.", FALSE, ch, obj, 0, TO_ROOM);
+        _act.RoomIsTold(context.Player, "$n unlocks $p.", container.Definition);
 
         return CommandOutcome.Continue;
     }

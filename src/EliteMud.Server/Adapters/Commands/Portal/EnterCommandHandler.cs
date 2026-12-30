@@ -60,26 +60,22 @@ internal sealed class EnterCommandHandler : ICommandHandler
         var portalObject = PortalFinder.FindPortal(_things.Around(player), argument);
         if (portalObject?.Portal is not { } portal)
         {
-            await context.Session.SendLineAsync(
-                $"There is no {argument} here that you can enter.",
-                cancellationToken);
+            _act.Reply(player, new Answer("There is no $t here that you can enter.", Typed: argument));
             return CommandOutcome.Continue;
         }
 
-        var portalName = portalObject.Definition.ShortDescription;
-        var denial = GetDenialMessage(player, portal, portalName);
-        if (denial is not null)
+        if (WhyNot(player, portal) is { } denial)
         {
-            await context.Session.SendLineAsync(denial, cancellationToken);
+            _act.ToChar(player, denial, portalObject.Definition);
             return CommandOutcome.Continue;
         }
 
-        await context.Session.SendLineAsync($"You disappear into {portalName}.", cancellationToken);
-        _act.RoomSees(context.Player, "$n disappears into $t.", textArg: portalName);
+        _act.ToChar(player, "You disappear into $p.", portalObject.Definition);
+        _act.RoomSees(player, "$n disappears into $p.", portalObject.Definition);
 
         _worldState.Population.Move(player, portal.Destination);
 
-        _act.RoomSees(context.Player, "$n appears from $t.", textArg: portalName);
+        _act.RoomSees(player, "$n appears from $p.", portalObject.Definition);
 
         // Legacy: calls do_look after arriving
         await _lookHandler.HandleAsync(new CommandRequest("look", null, null), context, cancellationToken);
@@ -87,27 +83,28 @@ internal sealed class EnterCommandHandler : ICommandHandler
         return CommandOutcome.Continue;
     }
 
-    private string? GetDenialMessage(PlayerState player, PortalState portal, string portalName)
+    /// <summary>Why they can't enter, an act() template where $p is the portal, or null if they can.</summary>
+    private string? WhyNot(PlayerState player, PortalState portal)
     {
         if (portal.IsClosed)
         {
-            return $"The {portalName} appears to be closed.";
+            return "$p appears to be closed.";
         }
 
         if (portal.IsLocked)
         {
-            return $"The {portalName} appears to be locked.";
+            return "$p appears to be locked.";
         }
 
         // Legacy: level limits apply up to and including LEVEL_IMMORT
         if (player.Level <= PortalFinder.ImmortalLevel && portal.IsTooLowLevel(player.Level))
         {
-            return $"You are too weak to enter the {portalName}.";
+            return "You are too weak to enter $p.";
         }
 
         if (player.Level <= PortalFinder.ImmortalLevel && portal.IsTooHighLevel(player.Level))
         {
-            return $"You are too powerful to enter the {portalName}.";
+            return "You are too powerful to enter $p.";
         }
 
         if (!_worldState.World.Rooms.TryGetValue(portal.Destination, out var destination))
@@ -118,7 +115,7 @@ internal sealed class EnterCommandHandler : ICommandHandler
         if ((destination.Flags.HasFlag(RoomFlags.GodRoom) && player.Level < PortalFinder.DeityLevel)
             || destination.Flags.HasFlag(RoomFlags.Private))
         {
-            return $"The {portalName} repels your entry.";
+            return "$p repels your entry.";
         }
 
         return null;

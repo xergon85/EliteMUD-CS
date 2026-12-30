@@ -10,11 +10,14 @@ internal sealed class OpenCommandHandler : ICommandHandler
 {
     private readonly IWorldState _worldState;
     private readonly Things _things;
+    private readonly ActMessenger _act;
 
     public OpenCommandHandler(
         IWorldState worldState,
-        Things things)
+        Things things,
+        ActMessenger act)
     {
+        _act = act;
         _worldState = worldState;
         _things = things;
     }
@@ -68,17 +71,17 @@ internal sealed class OpenCommandHandler : ICommandHandler
 
         var containerDetails = container.Definition.Details.Container;
 
-        // Check if container is closeable
-        if (!containerDetails.Flags.Contains("Closeable", StringComparer.OrdinalIgnoreCase))
-        {
-            await context.Session.SendLineAsync($"You can't open that.", cancellationToken);
-            return CommandOutcome.Continue;
-        }
-
         // Check if already open
         if (!container.IsClosed)
         {
-            await context.Session.SendLineAsync($"It's already open.", cancellationToken);
+            await context.Session.SendLineAsync("But it's already open!", cancellationToken);
+            return CommandOutcome.Continue;
+        }
+
+        // Check if container is closeable
+        if (!containerDetails.Flags.Contains("Closeable", StringComparer.OrdinalIgnoreCase))
+        {
+            await context.Session.SendLineAsync("You can't do that.", cancellationToken);
             return CommandOutcome.Continue;
         }
 
@@ -92,12 +95,8 @@ internal sealed class OpenCommandHandler : ICommandHandler
         // Open the container
         container.IsClosed = false;
 
-        await context.Session.SendLineAsync(
-            $"You open the {container.Definition.ShortDescription}.", 
-            cancellationToken);
-
-        // TODO: Notify room when act() system is fully implemented
-        // Legacy: act("$n opens $p.", FALSE, ch, obj, 0, TO_ROOM);
+        await context.Session.SendLineAsync("Ok.", cancellationToken);
+        _act.RoomIsTold(context.Player, "$n opens $p.", container.Definition);
 
         return CommandOutcome.Continue;
     }
