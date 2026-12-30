@@ -235,17 +235,55 @@ public sealed class GetCoinsTests : IDisposable
         Assert.Empty(_runa.Lines());
     }
 
+    /// <summary>On the floor and in a chest, with room for 10 of the 55.</summary>
     [Theory]
-    [InlineData(int.MaxValue)]
-    [InlineData(int.MaxValue - 10)]
-    public async Task WhoHasTheMostGoldThereIs_KeepsIt(int before)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CoinsThatDontFit_AreLeftAsASmallerPile(bool inChest)
     {
-        Thor.Gold = before;
+        Thor.Gold = int.MaxValue - 10;
+        var chest = OnFloor(Chest());
+        if (inChest)
+        {
+            chest.AddItem(Pile(55));
+            chest.AddItem(Item("ring", "a ring"));
+        }
+        else
+        {
+            OnFloor(Pile(55));
+            OnFloor(Item("ring", "a ring"));
+        }
+
+        var (what, from) = inChest ? ("all chest", " from a chest") : ("all.coins", "");
+        string[] ring = inChest ? ["You get a ring from a chest."] : [];
+        await Type($"get {what}", [$"You get 10 gold coins{from}.", "You can't carry any more gold.", .. ring]);
+        Assert.Equal(int.MaxValue, Thor.Gold);
+        Assert.DoesNotContain(Thor.Inventory, thing => Coins.In(thing) is not null);
+        Assert.Contains($"Thor gets 10 gold coins{from}.", _runa.Lines());
+
+        var left = Assert.Single(inChest ? chest.Contents : _floor, thing => Coins.In(thing) is not null);
+        Assert.Equal(45, Coins.In(left));
+
+        // Without any room the pile isn't touched
+        await Type(inChest ? "get coins chest" : "get coins", "You can't carry any more gold.");
+        Assert.Same(left, Assert.Single(inChest ? chest.Contents : _floor, thing => Coins.In(thing) is not null));
+        Assert.Empty(_runa.Lines());
+
+        Thor.Gold = 0;
+        await Type(inChest ? "get coins chest" : "get coins", $"You get 45 gold coins{from}.");
+        Assert.Equal(45, Thor.Gold);
+    }
+
+    [Fact]
+    public async Task APileThatJustFits_IsTakenWhole()
+    {
+        Thor.Gold = int.MaxValue - 55;
         OnFloor(Pile(55));
 
         await Type("get coins", "You get 55 gold coins.");
 
         Assert.Equal(int.MaxValue, Thor.Gold);
+        Assert.Empty(_floor);
     }
 
     // ===== Helpers =====

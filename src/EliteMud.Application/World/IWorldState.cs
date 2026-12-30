@@ -277,6 +277,9 @@ public interface IWorldState
 
     bool TakeObject(PlayerState player, int objectInstanceId);
 
+    /// <summary>Makes a pile of coins, in the container or on the floor of the room.</summary>
+    void LeaveCoins(int amount, int roomId, ObjectInstance? container);
+
     bool DropObject(PlayerState player, int objectInstanceId);
 
     /// <summary>

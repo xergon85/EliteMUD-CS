@@ -145,6 +145,19 @@ public sealed class WorldState : IWorldState
         return true;
     }
 
+    public void LeaveCoins(int amount, int roomId, ObjectInstance? container)
+    {
+        var pile = PileOfCoins(amount);
+        if (container is null)
+        {
+            PutOnFloor(pile, roomId);
+        }
+        else
+        {
+            container.AddItem(pile);
+        }
+    }
+
     public bool DropObject(PlayerState player, int objectInstanceId)
     {
         // Check if player has the object

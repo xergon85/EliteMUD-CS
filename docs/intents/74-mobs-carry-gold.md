@@ -82,7 +82,8 @@ The keywords are "coins" and "gold", or "coin" and "gold" for a single one. Coin
   legacy. A thing of that type without an amount stays a thing.
 - **A mob that picks up coins keeps them as a thing,** as in legacy, and it is in its corpse with the rest.
 - **What a mob has can't change yet.** Nothing gives to a mob or steals from it. The one who builds that makes it changeable.
-- **Gold stops at the most a number can hold,** 2,147,483,647. What is taken above that is lost, and nobody ends up with less.
+- **Gold stops at the most a number can hold,** 2,147,483,647. Whoever takes a pile gets what there is room
+  for, and the rest is left where it was as a smaller pile. The owner chose this.
 
 ## Scenarios
 
@@ -97,7 +98,8 @@ The keywords are "coins" and "gold", or "coin" and "gold" for a single one. Coin
 7. Coins from a zone file, on the floor and in a chest, give what their file says.
 8. The room sees how much Thor takes. A blind Runa reads nothing.
 9. Each row in the two tables of piles, at both its ends.
-10. Someone who already has the most gold a number can hold doesn't end up with less.
+10. Someone who already has the most gold a number can hold takes as
+    many as there is room for, and leaves the rest. With no room at all the pile isn't touched.
 11. Every mob in the zone files that says how much it has, has that when it is made. A number that is no amount, such as -5, is
     reported by `--validate`.
 

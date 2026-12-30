@@ -539,9 +539,18 @@ public sealed class PlayerState : ICombatant
     public int Gold { get; set; }
     public int BankGold { get; set; }
 
-    /// <summary>Adds gold, up to the most a number can hold. What is above that is lost.</summary>
+    /// <summary>False at the most a number can hold.</summary>
+    public bool HasRoomForGold => Gold < int.MaxValue;
+
+    /// <summary>Adds as much of the gold as there is room for.</summary>
     /// <param name="amount">0 or more</param>
-    public void GainGold(int amount) => Gold = (int)Math.Min((long)Gold + amount, int.MaxValue);
+    /// <returns>How much was added</returns>
+    public int GainGold(int amount)
+    {
+        var gained = (int)Math.Min(amount, (long)int.MaxValue - Gold);
+        Gold += gained;
+        return gained;
+    }
 
     // ===== Combat State =====
     /// <summary>
