@@ -409,6 +409,7 @@ public sealed class WorldState : IWorldState
     private void ApplyZoneResets(ZoneDefinition zone)
     {
         MobInstance? lastMob = null;
+        ObjectInstance? lastPortal = null;
         var random = _random;
 
         // Legacy: reset_zone() in db.c:2020 tracks last_cmd. A command with the if-flag set only
@@ -447,11 +448,12 @@ public sealed class WorldState : IWorldState
                     break;
 
                 case "LoadPortal":
-                    lastCommandSucceeded = ExecuteLoadPortal(reset);
+                    lastPortal = ExecuteLoadPortal(reset);
+                    lastCommandSucceeded = lastPortal is not null;
                     break;
 
                 case "ActivatePortal":
-                    lastCommandSucceeded = ExecuteActivatePortal(reset);
+                    lastCommandSucceeded = ExecuteActivatePortal(reset, lastPortal);
                     break;
 
                 case "DoorState":
@@ -590,17 +592,17 @@ public sealed class WorldState : IWorldState
     /// Load a portal into a room, or reuse the one already there, and set its destination.
     /// Legacy: 'L' in reset_zone(), db.c:2185
     /// </summary>
-    private bool ExecuteLoadPortal(ZoneResetDefinition reset)
+    private ObjectInstance? ExecuteLoadPortal(ZoneResetDefinition reset)
     {
         if (!reset.RoomId.HasValue || !reset.ObjectId.HasValue || !reset.PortalDestination.HasValue
             || reset.RoomId.Value < 0 || reset.ObjectId.Value <= 0 || reset.PortalDestination.Value < 0)
         {
-            return false;
+            return null;
         }
 
         if (!_objectDefinitions.TryGetValue(reset.ObjectId.Value, out var objectDefinition))
         {
-            return false;
+            return null;
         }
 
         if (!_roomObjects.TryGetValue(reset.RoomId.Value, out var list))
@@ -615,28 +617,28 @@ public sealed class WorldState : IWorldState
             portal = new ObjectInstance(_nextObjectInstanceId++, objectDefinition);
             if (portal.Portal is null)
             {
-                return false;
+                return null;
             }
 
             list.PutWithTheSame(portal);
         }
 
         portal.Portal!.Destination = reset.PortalDestination.Value;
-        return true;
+        return portal;
     }
 
     /// <summary>
-    /// Set the state flags and key of the first portal in a room.
-    /// Legacy: 'A' in reset_zone(), db.c:2209
+    /// Set the state flags and key of the portal the reset just loaded or found in that room, or else of the first one there.
+    /// Legacy: 'A' in reset_zone(), db.c:2209, always takes the first, which with two portals in a room is the wrong one.
     /// </summary>
-    private bool ExecuteActivatePortal(ZoneResetDefinition reset)
+    private bool ExecuteActivatePortal(ZoneResetDefinition reset, ObjectInstance? lastPortal)
     {
         if (!reset.RoomId.HasValue || !_roomObjects.TryGetValue(reset.RoomId.Value, out var list))
         {
             return false;
         }
 
-        var portal = list.FirstOrDefault(obj => obj.Portal is not null)?.Portal;
+        var portal = (list.Find(obj => obj == lastPortal) ?? list.Find(obj => obj.Portal is not null))?.Portal;
         if (portal is null)
         {
             return false;
