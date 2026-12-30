@@ -53,7 +53,7 @@ public sealed class GetHandler
     private MovedThings GetFromRoom(PlayerState player, string target)
     {
         var name = ThingName.Parse(target);
-        var found = name?.In(_things.Around(player).OnTheFloor) ?? [];
+        var found = name?.In(_things.SeenBy(player).OnTheFloor) ?? [];
         if (found.Count == 0 && name is not { Everything: true })
         {
             return name is { Several: true }
@@ -88,7 +88,7 @@ public sealed class GetHandler
             return GetFromAllContainers(player, itemName, bagName);
         }
 
-        var around = _things.Around(player);
+        var around = _things.SeenBy(player);
         if (bagName.OneIn(around.Carried, around.OnTheFloor) is not { } container)
         {
             return Refused($"You don't have {Article.Before(containerName)} $t.", typed: containerName);
@@ -114,7 +114,7 @@ public sealed class GetHandler
     /// </summary>
     private MovedThings GetFromAllContainers(PlayerState player, string itemName, ThingName bagName)
     {
-        var around = _things.Around(player);
+        var around = _things.SeenBy(player);
         var containers = bagName.In(around.Carried).Concat(bagName.In(around.OnTheFloor)).Where(IsContainer).ToList();
         if (containers.Count == 0)
         {

@@ -89,7 +89,8 @@ public abstract record UseRequirement(string Message)
     public virtual bool MetByUser(ICombatant user) => true;
 
     /// <summary>Whether what it takes of the victim is so; true when it takes nothing of them.</summary>
-    public virtual bool MetByVictim(ICombatant victim) => true;
+    /// <param name="wielded">What the user sees the victim wield; null for nothing</param>
+    public virtual bool MetByVictim(ICombatant victim, ObjectInstance? wielded) => true;
 }
 
 /// <summary>Something must be worn there.</summary>
@@ -108,13 +109,13 @@ public sealed record WieldedRequirement(DamageType Type, string Message) : UseRe
 /// <summary>The victim must not be in a fight.</summary>
 public sealed record VictimNotFightingRequirement(string Message) : UseRequirement(Message)
 {
-    public override bool MetByVictim(ICombatant victim) => victim.Fighting is null;
+    public override bool MetByVictim(ICombatant victim, ObjectInstance? wielded) => victim.Fighting is null;
 }
 
-/// <summary>The victim must wield something, in one hand or both. It needn't be a weapon.</summary>
+/// <summary>The user must see the victim wield something, in one hand or both. It needn't be a weapon.</summary>
 public sealed record VictimWieldingRequirement(string Message) : UseRequirement(Message)
 {
-    public override bool MetByVictim(ICombatant victim) => victim.Wielded() is not null;
+    public override bool MetByVictim(ICombatant victim, ObjectInstance? wielded) => wielded is not null;
 }
 
 /// <summary>What is read of one use of a skill, by what came of it.</summary>

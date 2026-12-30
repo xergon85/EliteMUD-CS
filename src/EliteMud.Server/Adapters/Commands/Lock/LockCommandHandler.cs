@@ -44,7 +44,7 @@ internal sealed class LockCommandHandler : ICommandHandler
         }
 
         // Not a door, try to find a container in inventory or room
-        var around = _things.Around(context.Player);
+        var around = _things.SeenBy(context.Player);
         var container = ThingName.Parse(argument)?.OneIn(around.Carried, around.OnTheFloor);
         
         if (container is null)
@@ -181,7 +181,7 @@ internal sealed class LockCommandHandler : ICommandHandler
     }
     
     /// <summary>
-    /// Check if player has a key with the specified object ID in their inventory.
+    /// Check if player has a key with the specified object ID in their inventory, seen or not.
     /// Legacy: has_key() function
     /// </summary>
     private bool HasKey(PlayerState player, int keyId)

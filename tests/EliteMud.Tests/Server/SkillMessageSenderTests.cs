@@ -1,3 +1,4 @@
+using EliteMud.Application.Characters;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Skills;
 using EliteMud.Application.World;
@@ -60,7 +61,8 @@ public sealed class SkillMessageSenderTests : IDisposable
             TestActMessenger.For(_world, connections),
             connections,
             new LookCommandHandler(
-                _world, new Things(_world), new MockScriptEngine(), RulesContent.Empty, new SessionCharacterOutput(connections)));
+                _world, new Things(_world, Sight.Standard), new MockScriptEngine(), RulesContent.Empty,
+                new SessionCharacterOutput(connections)));
     }
 
     public void Dispose()

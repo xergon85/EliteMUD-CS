@@ -697,6 +697,8 @@ public sealed class SightTests() : MobFight(RoomFlags.PkOk, waysOut: true)
     private sealed class NobodySees(string name) : ISightRule
     {
         public bool CanSee(ICombatant viewer, ICombatant other) => other.Name != name;
+
+        public bool CanSee(ICombatant viewer, ObjectDefinition thing) => true;
     }
 
     // ===== Helpers =====

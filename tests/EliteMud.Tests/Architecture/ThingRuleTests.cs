@@ -25,9 +25,9 @@ public sealed class ThingRuleTests
 
     private static readonly System.Type[] MayReadTheFloor = [typeof(ThingsAround)];
 
-    /// <summary>To find things, and to list or count them all.</summary>
+    /// <summary>To find things, and to count them all.</summary>
     private static readonly System.Type[] MayReadWhatIsCarried =
-        [typeof(ThingsAround), typeof(InventoryCommand), typeof(ScoreCommand)];
+        [typeof(ThingsAround), typeof(ScoreCommand)];
 
     /// <summary>To find things, to list or count them all, and to ask what is in a slot or which slot something is in.</summary>
     private static readonly System.Type[] MayReadWhatIsWorn =
@@ -39,11 +39,11 @@ public sealed class ThingRuleTests
     /// <summary>What players see of a thing. A sentence takes it as $p or $P instead (<see cref="Answer"/>).</summary>
     private static readonly string[] MayReadShortDescriptions =
     [
-        // Fills in $p and $P
-        "ActMessageService.FormatMessage",
+        // Names it for one reader, for $p and $P, and in a row of the equipment
+        "Eyes.Name",
 
         // Lists of things
-        "EquipmentCommand.Run", "ObjectFormatter.FormatObjectList", "LookHandler.Handle",
+        "ObjectFormatter.FormatObjectList", "LookHandler.Handle",
         "LookHandler.FormatMobDescription", "LookHandler.FormatPlayerDescription",
 
         // Staff commands
@@ -52,6 +52,21 @@ public sealed class ThingRuleTests
         // The log
         "GetHandler.LogLooting"
     ];
+
+    /// <summary>
+    /// Who looks through all there is (<see cref="Things.Around"/>), and why. Everyone else asks <see cref="Things.SeenBy"/>,
+    /// or a blind character finds what they can't see.
+    /// </summary>
+    private static readonly Dictionary<string, string> MayLookThroughAllThereIs = new()
+    {
+        ["Things.Meant"] = "drop all, wear all and remove all take what isn't seen too",
+        ["WieldHandler.Handle"] = "do_wield asks nothing about sight",
+        ["HoldHandler.Handle"] = "do_grab asks nothing about sight",
+        ["LockCommandHandler.HasKey"] = "a key in their hands is enough",
+        ["UnlockCommandHandler.HasKey"] = "a key in their hands is enough",
+        ["ActivateCommandHandler.CanActivate"] = "a key in their hands is enough",
+        ["ActivateCommandHandler.HandleAsync"] = "the refusal tells a name that is there from one that isn't"
+    };
 
     private static readonly System.Type[] Characters = [typeof(ICombatant), typeof(PlayerState), typeof(MobInstance)];
 
@@ -71,13 +86,28 @@ public sealed class ThingRuleTests
     [Fact]
     public void NoCommand_PutsAThingsNameIntoASentenceByItself()
     {
-        var readers = new[] { typeof(ThingName).Assembly, typeof(CommandRouter).Assembly }
-            .SelectMany(assembly => CallersOf(assembly, "get_ShortDescription", [typeof(ObjectDefinition)]))
+        AssertCalledBy(MayReadShortDescriptions, "get_ShortDescription", typeof(ObjectDefinition));
+        AssertCalledBy(["EquipmentCommand.Run"], nameof(Things.NameFor), typeof(Things));
+    }
+
+    /// <summary>docs/intents/75-something-in-your-hands.md. A new command that takes a name and isn't here can't forget it.</summary>
+    [Fact]
+    public void OnlyThese_LookThroughWhatIsntSeen()
+    {
+        AssertCalledBy(MayLookThroughAllThereIs.Keys, nameof(Things.Around), typeof(Things));
+        AssertCalledBy(
+            ["DropHandler.Handle", "WearHandler.Handle", "RemoveHandler.Handle"], nameof(Things.Meant), typeof(Things));
+    }
+
+    /// <summary>All of them, so the rule is known to see each place it allows.</summary>
+    private static void AssertCalledBy(IEnumerable<string> allowed, string member, System.Type of)
+    {
+        var callers = new[] { typeof(ThingName).Assembly, typeof(CommandRouter).Assembly }
+            .SelectMany(assembly => CallersOf(assembly, member, [of]))
             .Select(caller => $"{caller.Type.Split('.')[^1]}.{caller.Method}")
             .Distinct();
 
-        // All of them, so the rule is known to see each place it allows
-        Assert.Equal(MayReadShortDescriptions.Order(StringComparer.Ordinal), readers.Order(StringComparer.Ordinal));
+        Assert.Equal(allowed.Order(StringComparer.Ordinal), callers.Order(StringComparer.Ordinal));
     }
 
     /// <summary>Everyone else asks <see cref="Coins.In"/>. The record's own generated members read it too.</summary>

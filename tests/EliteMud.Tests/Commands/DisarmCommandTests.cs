@@ -207,6 +207,53 @@ public sealed class DisarmCommandTests() : MobFight(RoomFlags.PkOk)
         Assert.Equal((0, 0), (player.WaitState, Dice100.Rolls(1, 101)));
     }
 
+    // ===== Blind (docs/intents/75-something-in-your-hands.md) =====
+
+    [Fact]
+    public async Task WhatHeCantSee_HeCantKnockAway_UntilHeSees()
+    {
+        var game = Game();
+        var orc = TheOrc();
+        var sword = Wield(orc);
+        var thor = Thor(game, orc);
+        Blind(thor.Context.Player);
+
+        await game.Type(thor, "disarm");
+
+        Assert.Equal(["Someone isn't wielding anything."], thor.Lines());
+        Assert.Same(sword, orc.Wielded());
+        Assert.Equal((0, 0), (thor.Context.Player.WaitState, Dice100.Rolls(1, 101)));
+
+        thor.Context.Player.RemoveAffect(AffectSource.File(1));
+        await game.Type(thor, "disarm");
+
+        Assert.Equal([SentFlying], thor.Lines());
+        Assert.Null(orc.Wielded());
+    }
+
+    /// <summary>It would disarm in every round. Blind it bites instead, and nothing is rolled for the skill.</summary>
+    [Fact]
+    public async Task ABlindMob_DisarmsNobody_UntilItSees()
+    {
+        var game = Game();
+        var guard = Guard(new Trigger(DisarmFoe, 100));
+        var runa = Runa(game, guard, hitPoints: 1000);
+        var sword = Wield(runa.Context.Player);
+        Blind(guard);
+
+        await Round(game);
+
+        Assert.Same(sword, runa.Context.Player.Wielded());
+        Assert.True(runa.Context.Player.HitPoints < 1000);
+        Assert.Equal(0, Dice100.Rolls(1, 101));
+
+        guard.RemoveAffect(AffectSource.File(1));
+        await Round(game);
+
+        Assert.Null(runa.Context.Player.Wielded());
+        Assert.Same(sword, Assert.Single(World.GetObjectsInRoom(Yard)));
+    }
+
     // ===== Which weapon =====
 
     /// <summary>What it is doesn't matter, only where it is: a lamp can be knocked away too.</summary>
@@ -286,6 +333,11 @@ public sealed class DisarmCommandTests() : MobFight(RoomFlags.PkOk)
         await game.Type(runa, "disarm");
         return runa;
     }
+
+    private static void Blind(ICombatant who) => who.AddAffect(new Affect
+    {
+        Source = AffectSource.File(1), Name = "Blindness", DurationHours = 5, InvocationLevel = 10, Flag = Blindness.Flag
+    });
 
     private static void Fight(ICombatant one, ICombatant other)
     {

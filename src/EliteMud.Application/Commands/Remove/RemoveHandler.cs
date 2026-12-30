@@ -30,7 +30,7 @@ public sealed class RemoveHandler
             return new RemoveResult(false, $"Invalid target: {target}");
         }
 
-        var found = name.In(_things.Around(player).Worn);
+        var found = name.In(_things.Meant(player, name).Worn);
         if (found.Count == 0)
         {
             return new RemoveResult(false, name switch

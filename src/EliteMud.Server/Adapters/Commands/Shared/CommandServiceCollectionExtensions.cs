@@ -118,6 +118,7 @@ internal static class CommandServiceCollectionExtensions
                 skill,
                 provider.GetRequiredService<CombatDamage>(),
                 provider.GetRequiredService<IWorldState>(),
+                provider.GetRequiredService<Things>(),
                 provider.GetService<Random>() ?? Random.Shared,
                 provider.GetRequiredService<ILogger<ContentSkillAttack>>()))
         ], provider.GetRequiredService<SkillMetadataRegistry>().Catalog));

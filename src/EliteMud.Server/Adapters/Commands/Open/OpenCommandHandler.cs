@@ -45,7 +45,7 @@ internal sealed class OpenCommandHandler : ICommandHandler
         }
 
         // Not a door, try to find a container in inventory or room
-        var around = _things.Around(context.Player);
+        var around = _things.SeenBy(context.Player);
         var container = ThingName.Parse(argument)?.OneIn(around.Carried, around.OnTheFloor);
         
         if (container is null)

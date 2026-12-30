@@ -53,7 +53,7 @@ public sealed class LookHandler
         }
 
         var objectLines = new List<string>();
-        foreach (var obj in _things.Around(player).OnTheFloor)
+        foreach (var obj in _things.SeenBy(player).OnTheFloor)
         {
             var line = string.IsNullOrWhiteSpace(obj.Definition.LongDescription)
                 ? obj.Definition.ShortDescription
@@ -156,7 +156,7 @@ public sealed class LookHandler
     /// <summary>Carried before the floor. Legacy: generic_find() checks inventory before room</summary>
     private ObjectInstance? FindThing(PlayerState player, string target)
     {
-        var around = _things.Around(player);
+        var around = _things.SeenBy(player);
         return ThingName.Parse(target)?.OneIn(around.Carried, around.OnTheFloor);
     }
 
@@ -171,7 +171,7 @@ public sealed class LookHandler
             return ["It is closed."];
         }
 
-        var where = _things.Around(player).Carried.Contains(container) ? "carried" : "here";
+        var where = _things.SeenBy(player).Carried.Contains(container) ? "carried" : "here";
         IReadOnlyList<string> contents = container.Contents.Count == 0
             ? ["      Nothing."]
             : ObjectFormatter.FormatObjectList(container.Contents);

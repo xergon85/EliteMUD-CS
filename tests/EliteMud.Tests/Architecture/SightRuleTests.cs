@@ -12,8 +12,8 @@ using Type = System.Type;
 namespace EliteMud.Tests.Architecture;
 
 /// <summary>
-/// Two helpers ask who sees whom, so that nobody else has to remember to
-/// (docs/intents/71-who-a-blind-character-can-see.md).
+/// Three helpers ask who sees whom and what, so that nobody else has to remember to
+/// (docs/intents/71-who-a-blind-character-can-see.md, docs/intents/75-something-in-your-hands.md).
 /// </summary>
 public sealed class SightRuleTests
 {
@@ -21,8 +21,8 @@ public sealed class SightRuleTests
     [
         typeof(Sight),
 
-        // The two helpers
-        typeof(ActMessenger), typeof(Visible),
+        // The three helpers
+        typeof(ActMessenger), typeof(Visible), typeof(Things),
 
         // An attack remembers whether the victim saw the attacker when it began, and these start one. They go with a later job
         typeof(Attack), typeof(AttackStarter), typeof(CombatRound),
@@ -38,12 +38,13 @@ public sealed class SightRuleTests
         .Build();
 
     [Fact]
-    public void OnlyTheTwoHelpers_AskSight()
+    public void OnlyTheThreeHelpers_AskSight()
     {
         IArchRule rule = Types().That().ResideInNamespaceMatching(@"^EliteMud\.(Application|Server|Game)(\.|$)")
             .And().AreNot(MayUseSight)
             .Should().NotDependOnAny(typeof(Sight))
-            .Because("two helpers ask who sees whom: send a line through ActMessenger, and look for someone with Visible");
+            .Because("three helpers ask who sees whom and what: send a line through ActMessenger, look for someone with "
+                     + "Visible, and for a thing with Things");
 
         rule.Check(Code);
     }

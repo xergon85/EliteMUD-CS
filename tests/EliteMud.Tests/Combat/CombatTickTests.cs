@@ -134,8 +134,9 @@ public sealed class CombatTickTests : IDisposable
         var services = new ServiceCollection().BuildServiceProvider();
         var gate = new GameStateGate();
         var stats = new EffectiveStats(rules);
+        var things = new Things(_world, Sight.Standard);
         var look = new LookCommandHandler(
-            _world, new Things(_world), new MockScriptEngine(), RulesContent.Empty, new SessionCharacterOutput(connections));
+            _world, things, new MockScriptEngine(), RulesContent.Empty, new SessionCharacterOutput(connections));
         var saves = new CharacterSaveQueue(services, gate, NullLogger<CharacterSaveQueue>.Instance);
         var departures = new Departures(_world, connections, saves, gate, NullLogger<Departures>.Instance);
         var damage = new CombatDamage(
@@ -155,6 +156,7 @@ public sealed class CombatTickTests : IDisposable
             formulas,
             damage,
             _world,
+            things,
             NullLogger<TriggerOrBlow>.Instance);
         _round = new CombatRound(
             _world,
@@ -176,7 +178,7 @@ public sealed class CombatTickTests : IDisposable
             saves,
             new MobAiService(
                 new MockScriptEngine(), new PathfindingService(), attackStarter, triggerOrBlow,
-                new Visible(_world, Sight.Standard)),
+                new Visible(_world, Sight.Standard), things),
             departures,
             new IdleCharacters(
                 _world, TestActMessenger.For(_world, connections), new SessionCharacterOutput(connections),

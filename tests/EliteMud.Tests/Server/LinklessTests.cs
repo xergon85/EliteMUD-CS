@@ -157,7 +157,8 @@ public sealed class LinklessTests : IDisposable
         Thor.Title = "the Mighty";
         _game.LoseLink(_thor);
 
-        var look = new LookHandler(_world, new Things(_world), _game.Service<RulesContent>(), _game.Service<ICharacterOutput>());
+        var look = new LookHandler(
+            _world, _game.Service<Things>(), _game.Service<RulesContent>(), _game.Service<ICharacterOutput>());
 
         Assert.Equal(
             "#CThor#N the Mighty (#Rlinkless#N) is standing here.", Assert.Single(look.Handle(Freja).PlayerLines));

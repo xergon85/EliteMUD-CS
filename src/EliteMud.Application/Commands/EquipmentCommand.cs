@@ -3,22 +3,27 @@ using EliteMud.Game;
 
 namespace EliteMud.Application.Commands;
 
-/// <summary>Shows what the character is wearing and wielding, in slot order.</summary>
+/// <summary>
+/// Shows what the character is wearing and wielding, in slot order. A slot with something they can't see has a row too, which
+/// only says that something is there. Legacy: do_equipment, act.informative.c:2023
+/// </summary>
 [Command("equipment", Aliases = ["eq"], DuringWait = true)]
-public sealed class EquipmentCommand : ICommand
+public sealed class EquipmentCommand(Things things) : ICommand
 {
     public void Run(CommandContext context)
     {
         var equipment = context.Actor.Equipment;
-        
+
+        context.Reply("You are using:");
+
         if (equipment.Count == 0)
         {
-            context.Reply("You are not wearing or wielding anything.");
+            context.Reply(" Nothing.");
             return;
         }
 
-        context.Reply("You are using:");
-        
+        var seen = things.SeenBy(context.Actor).Worn;
+
         // Display equipment in slot order
         var slots = new[]
         {
@@ -48,10 +53,11 @@ public sealed class EquipmentCommand : ICommand
         {
             if (equipment.TryGetValue(slot, out var obj))
             {
-                var description = obj.Definition.ShortDescription?.Trim() ?? "";
-                if (!string.IsNullOrWhiteSpace(description))
+                var name = things.NameFor(context.Actor, obj);
+                var shown = seen.Contains(obj) ? name : $"{TextCleaner.Capitalize(name)}.";
+                if (!string.IsNullOrWhiteSpace(shown))
                 {
-                    context.Reply($"  <{slotName,-15}> {description}");
+                    context.Reply($"  <{slotName,-15}> {shown}");
                 }
             }
         }

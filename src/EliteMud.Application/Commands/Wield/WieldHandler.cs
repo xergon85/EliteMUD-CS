@@ -25,6 +25,7 @@ public sealed class WieldHandler
             return new WieldResult(false, new Answer("Wield what?"));
         }
 
+        // Seen or not. Legacy: do_wield, act.obj2.c:879
         var obj = ThingName.Parse(target)?.OneIn(_things.Around(player).Carried);
 
         if (obj == null)

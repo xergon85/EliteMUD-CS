@@ -57,7 +57,7 @@ internal sealed class EnterCommandHandler : ICommandHandler
             return CommandOutcome.Continue;
         }
 
-        var portalObject = PortalFinder.FindPortal(_things.Around(player), argument);
+        var portalObject = PortalFinder.FindPortal(_things.SeenBy(player), argument);
         if (portalObject?.Portal is not { } portal)
         {
             _act.Reply(player, new Answer("There is no $t here that you can enter.", Typed: argument));

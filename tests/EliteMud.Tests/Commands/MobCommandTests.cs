@@ -87,8 +87,8 @@ public sealed class MobCommandTests : IDisposable
     [Fact]
     public void Inventory_AndEquipment_ListWhatTheMobHas()
     {
-        Assert.Equal("You are not carrying anything.\n", _game.Run<InventoryCommand>(_rat));
-        Assert.Equal("You are not wearing or wielding anything.\n", _game.Run<EquipmentCommand>(_rat));
+        Assert.Equal("You are carrying:\n      Nothing.\n", _game.Run<InventoryCommand>(_rat));
+        Assert.Equal("You are using:\n Nothing.\n", _game.Run<EquipmentCommand>(_rat));
 
         _rat.AddToInventory(Item(1, "a crumb"));
         Assert.True(_rat.Equip(Item(2, "a tin hat"), EquipmentSlot.Head));
