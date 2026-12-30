@@ -145,6 +145,20 @@ public sealed class ThingSentenceTests : IDisposable
         Assert.Empty(_runa.Lines());
     }
 
+    [Theory]
+    [InlineData("examine corpse")]
+    [InlineData("look corpse")]
+    public async Task ACorpse_ShowsWhatIsInIt(string typed)
+    {
+        var freya = new PlayerState(3, "Freya", Room);
+        _world.CreatePlayerCorpse(freya, Room);
+        await Type(typed, "The corpse of Freya is lying here.", "", "The corpse of Freya is empty.");
+
+        _world.GetObjectsInRoom(Room)[0].AddItem(Item("helmet", "a bronze helmet"));
+
+        await Type(typed, "The corpse of Freya is lying here.", "", "The corpse of Freya contains:", "     a bronze helmet");
+    }
+
     [Fact]
     public async Task GetAllPotionAllBag_AnswersBagByBag_CarriedFirst()
     {

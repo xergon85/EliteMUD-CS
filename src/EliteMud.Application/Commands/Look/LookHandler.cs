@@ -147,7 +147,7 @@ public sealed class LookHandler
         var description = obj.Definition.Description.Trim();
 
         // Show container contents if this is a container
-        if (obj.Definition.Details?.Container is null)
+        if (!obj.Definition.Type.Equals("container", StringComparison.OrdinalIgnoreCase))
         {
             return LookAtResult.Of(description);
         }
