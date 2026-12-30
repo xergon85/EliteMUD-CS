@@ -148,6 +148,18 @@ public sealed class ActMessengerTests : IDisposable
         AssertNothingFor(_victim, _observer, _elsewhere);
     }
 
+    /// <summary>$o is the thing's keywords. The victim is blind.</summary>
+    [Fact]
+    public void ALineAboutThings_ReadsSomething_ForWhoeverCantSeeThem()
+    {
+        Blind(Victim);
+
+        _act.RoomIsTold(Actor, "$n puts $p in $P: $o.", Thing("a sword"), Thing("a bag"));
+
+        Assert.Equal(new[] { "Actor puts a sword in a bag: thing." }, _observer.Lines());
+        Assert.Equal(new[] { "Someone puts something in something: something." }, _victim.Lines());
+    }
+
     private static ObjectDefinition Thing(string shortDescription) => new(
         1, "thing", shortDescription, "A thing is here.", "Desc", "Other", [], [], null, [], 1, 1, []);
 
@@ -208,6 +220,8 @@ public sealed class ActMessengerTests : IDisposable
     private sealed class NobodySees(ICombatant hidden) : ISightRule
     {
         public bool CanSee(ICombatant viewer, ICombatant other) => other != hidden;
+
+        public bool CanSee(ICombatant viewer, ObjectDefinition thing) => true;
     }
 
     [Fact]

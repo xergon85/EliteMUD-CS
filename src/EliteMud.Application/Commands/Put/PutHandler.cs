@@ -31,7 +31,7 @@ public sealed class PutHandler
         var containerName = parts[1];
 
         // Find the container first (needed for all patterns)
-        var around = _things.Around(player);
+        var around = _things.SeenBy(player);
         var container = ThingName.Parse(containerName)?.OneIn(around.Carried, around.OnTheFloor);
         if (container is null)
         {

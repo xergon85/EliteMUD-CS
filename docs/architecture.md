@@ -79,11 +79,12 @@ perform the same action without typing a command?
 | --- | --- |
 | Did the connection receive a complete line, and when can it run? | The Telnet session and input queue in Server. |
 | Does `guard` mean a character or a door? | `BashCommand` chooses the search order. [`TargetFinder`](intents/05-finding-a-target.md) handles matching. |
-| Who is there that this character can see? | [`Visible`](#two-helpers-ask-who-sees-whom), in the room or in the whole game. |
+| Who is there that this character can see? | [`Visible`](#three-helpers-ask-who-sees-what), in the room or in the whole game. |
 | Which things are around this character, and which does `2.bag` mean? | [`Things` and `ThingName`](#one-place-finds-things). The command names the places, in its order. |
+| Can this character see the thing? | [`Things.SeenBy`](#one-place-finds-things), which leaves out what they can't see. |
 | What is a thing called in a sentence? | [`ActMessenger`](#a-sentence-and-its-things), from an `Answer` or a line with `$p` and `$P`. |
 | Is this thing money, how much, and how does a pile of it look? | [`Coins`](intents/74-mobs-carry-gold.md). A command that gives a player coins adds them with `GainGold`, and doesn't leave the thing with them. |
-| What does a reader call someone, and do they read the line at all? | [`ActMessenger`](#two-helpers-ask-who-sees-whom), with the reader's `Eyes`. |
+| What does a reader call someone, and do they read the line at all? | [`ActMessenger`](#three-helpers-ask-who-sees-what), with the reader's `Eyes`. |
 | Does the attacker have the required shield? | Bash's file says so (`requires`), and `ContentSkill` checks it for every caller. |
 | May these characters attack each other here? | `Attack.Start` runs the shared rules in `AttackRules`. |
 
@@ -115,8 +116,8 @@ action. A caller should get the reason for refusal without repeating the rule.
 | Another [skill used as an attack](intents/56-triggers.md) that effects can't express | A class that is an `IAttackSkill`: its number, what it costs in waiting, why someone can't use it, and what it does; and its line among the services, `AddSingleton<IAttackSkill, ItsClass>()` in `CommandServiceCollectionExtensions` | `TriggerOrBlow`, `CombatRound` and the loaders; a player's command can use the same class |
 | Another [mob class](intents/54-mob-skills.md), or a change to one | A file under `content/mob-classes/` with its skills | The mobs, both loaders, the store and the fight |
 | Another rule for every attack | An `IAttackRule` and its place in the ordered list | Individual skills, spells and mob callers |
-| Another [reason not to see someone](intents/71-who-a-blind-character-can-see.md) | An `ISightRule` and its place in `Sight.Standard` | `Eyes`, `ActMessenger` and `Visible`, and so names in messages, every line that is only seen, `TargetFinder`, `who`, `tell`, `consider`, `track` and mobs |
-| Another command that [takes a thing](intents/72-one-place-finds-things.md) | The places it looks in, in order, whether it takes several, and its own refusals, each an [`Answer`](intents/73-things-keep-their-own-article.md) | `Things`, `ThingName`, `ActMessenger` and the other commands |
+| Another reason not to see [someone](intents/71-who-a-blind-character-can-see.md) or [something](intents/75-something-in-your-hands.md) | An `ISightRule`, which answers for characters and for things, and its place in `Sight.Standard` | `Eyes`, `ActMessenger`, `Visible` and `Things`, and so names in messages, every line that is only seen, `TargetFinder`, `who`, `tell`, `consider`, `track`, mobs and every command that takes a thing |
+| Another command that [takes a thing](intents/72-one-place-finds-things.md) | The places it looks in, in order, through `SeenBy`, whether it takes several, and its own refusals, each an [`Answer`](intents/73-things-keep-their-own-article.md) | `Things`, `ThingName`, `ActMessenger` and the other commands |
 | Another content type in its own folder | Its folder and a reader for its documents | `ContentDiscovery` and the other readers |
 
 Try the change through the same interface a real author would use. [Meadow Mend](intents/20-meadow-mend.md)
@@ -161,7 +162,7 @@ has one thing to take away. An affect that only one spell gives, such as bless, 
 `AffectCatalog` binds the files before the effects are bound, so that `afflict` can look up the one it names. `Blindness.Is`
 answers whether someone is blind, for any body, and nobody else reads the flag.
 
-### Two helpers ask who sees whom
+### Three helpers ask who sees what
 
 ```mermaid
 flowchart LR
@@ -169,23 +170,27 @@ flowchart LR
     fights[Fights and effects] -->|a SkillMessage| act
     finders[TargetFinder, consider, track, who, tell, rescue] -->|who is there?| visible[Visible]
     mobs[Mob AI] -->|who is there?| visible
+    takers[Commands that take a thing, disarm, mob AI] -->|which things?| things[Things]
     act --> sight[Sight]
     visible --> sight
+    things --> sight
     sight --> eyes[One reader's Eyes]
     act -->|the eyes| format[ActMessageService]
 ```
 
 Nobody else asks, so nobody else has to remember to. `ActMessenger` sends every line about someone, and `Visible` gives whoever
 looks for someone only those they can see: `visible.InRoom(actor).Mobs`, `visible.InGame(actor).Players`. It says only who is
-there. How a name is matched, in which order, who is preferred and what is answered belong to the one who asks.
+there. How a name is matched, in which order, who is preferred and what is answered belong to the one who asks. `Things` does the
+same for [things](#one-place-finds-things).
 
 `Attack`, with `AttackStarter` and `CombatRound` that start one, still takes a `Sight`, to remember what the victim saw.
-`SightRuleTests` has the list: a new class that takes a `Sight` fails it, and should use one of the two helpers.
+`SightRuleTests` has the list: a new class that takes a `Sight` fails it, and should use one of the three helpers.
 
 `Sight` keeps the list of `ISightRule`s, as `AttackRules` keeps its own, and `Sight.Of(reader)` gives one reader's `Eyes`,
 a player's or a mob's ([who a blind character can see](intents/71-who-a-blind-character-can-see.md)). They answer two
 questions: `See(other)`, yes or no and never why, and `Name(other)`, "you", the name or "someone". Being blind is the only
-reason yet, and everyone sees themselves. Only `Eyes` has the word "someone".
+reason yet, and everyone sees themselves. They answer the same two about a thing: `See(sword)`, and `Name(sword)`, its name or
+"something". Only `Eyes` has the words "someone" and "something".
 
 `ActMessageService` fills in a text. It is given the reader's eyes, and asks them only for names.
 
@@ -204,13 +209,18 @@ the eyes it hands over for the victim's lines (`Eyes.AsWhen`).
 ### One place finds things
 
 What a player names is found in two parts ([one place finds things](intents/72-one-place-finds-things.md)). `Things` knows where
-things are: `things.Around(thor)` has what he carries, what he wears and what is on the floor, and knows no names. `ThingName`
+things are: `things.SeenBy(thor)` has what he carries, what he wears and what is on the floor, and knows no names. `ThingName`
 knows what was typed, `sword`, `2.sword`, `all.sword` or `all`, and looks through any lists it is given, also a bag's contents.
 
 ```csharp
-var around = things.Around(thor);
-var bag = ThingName.Parse("2.bag")?.OneIn(around.Carried, around.OnTheFloor);
+var seen = things.SeenBy(thor);
+var bag = ThingName.Parse("2.bag")?.OneIn(seen.Carried, seen.OnTheFloor);
 ```
+
+`SeenBy` leaves out what they can't see, so a command never asks whether anyone is blind
+([something in your hands](intents/75-something-in-your-hands.md)). `things.Around(thor)` has the same places with all there is.
+It is for the few that work without seeing, as in legacy: `wield`, `hold`, having a key, and "all" in `drop`, `wear` and `remove`,
+which share that choice in `Things.Meant`.
 
 The first place that has a match answers, and each counts from 1. A thing is found by a whole keyword (`NameRule`), and never by
 the text players see. The command chooses the places and says what is refused. Characters are found by `TargetFinder`.
@@ -220,13 +230,14 @@ a thing is put somewhere, as in legacy: in hands and on the floor a new kind goe
 in a bag or a corpse the newest is first. Whoever lists things shows them as they lie, and never turns them around.
 
 `ThingRuleTests` has the lists of who may read a thing's keywords, what someone carries or wears, and the floor: a new command
-that looks for a name by itself fails it.
+that looks for a name by itself fails it. So does one that uses `Around` and isn't on its list, which has the reason for each.
 
 ### A sentence and its things
 
 A command says which sentence, and which things it is about, and only `ActMessageService` puts their names in
 ([things keep their own article](intents/73-things-keep-their-own-article.md)). `$p` is the thing and `$P` the other one, such
 as the bag it is in or the victim's weapon. A thing's text brings its own "a" or "the", so a sentence never has one before it.
+Whoever can't see the thing reads "something". A row in a list has no sentence, and asks `things.NameFor`.
 
 ```csharp
 return MovedThings.Refused(new Answer("$p won't fit in $P.", sword, bag));   // a handler
@@ -238,7 +249,7 @@ An `Answer` can also have what the room sees of the same things (`RoomSees`), an
 `$t`. All codes are filled in at once, so a "$n" in a name or in what was typed stays as it is. What nobody did, such as a
 portal that closes, is told with `act.EveryoneIsTold`.
 
-`ThingRuleTests` has the list of the methods that may read a short description: lists of things, staff commands and the log.
+`ThingRuleTests` has the list of the methods that may read a short description: `Eyes`, lists of things, staff commands and the log.
 
 ### An attack skill is a file
 
@@ -252,6 +263,9 @@ happens, and nothing is paid. A check that fails makes a miss: the fight starts,
 in order, and the first that fails decides ([backstab from a file](intents/65-backstab-from-a-file.md)). A check only answers;
 what it costs is paid once the whole use is worked out, and it says itself whether its user can still learn from the miss, so
 `ContentSkill` knows no kind of check.
+
+A requirement never asks who sees what. Whoever asks a skill `WhyNotOn`, the runner or `TriggerOrBlow`, hands it what the user
+sees the victim wield (`Things.WieldedBy`), so someone blind disarms nobody, whether they typed it or a trigger did it.
 
 Using a skill has the two steps an effect has. `Prepare` asks the checks and works out the effects, and gives a
 `PreparedUse`; applying that pays, starts the fight, hurts and tells. So a skill can be an effect of another: `use_skill`

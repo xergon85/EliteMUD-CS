@@ -53,14 +53,14 @@ public partial class ActMessageService
     /// - $M - him/her/it (victim)
     /// - $s - his/her/its (actor)
     /// - $S - his/her/its (victim)
-    /// - $o - object name
-    /// - $p - object short description
+    /// - $o - object name, or "something" if the reader can't see it
+    /// - $p - what the reader calls the object
     /// - $a - a/an for object
-    /// - $P - short description of the other object
+    /// - $P - what the reader calls the other object
     /// - $t - the text, as it is
     /// </summary>
     /// <param name="message">Message template with substitution codes</param>
-    /// <param name="eyes">The eyes of whoever reads it, which name the actor and the victim</param>
+    /// <param name="eyes">The eyes of whoever reads it, which name the actor, the victim and the objects</param>
     /// <param name="actor">The character performing the action (optional)</param>
     /// <param name="victim">The target character (optional)</param>
     /// <param name="obj">The object involved (optional)</param>
@@ -94,10 +94,10 @@ public partial class ActMessageService
             'E' when victim != null => GetSubjectPronoun(victim, viewerIsVictim),
             'M' when victim != null => GetObjectPronoun(victim, viewerIsVictim),
             'S' when victim != null => GetPossessivePronoun(victim, viewerIsVictim),
-            'o' when obj != null => obj.Name,
-            'p' when obj != null => obj.ShortDescription,
+            'o' when obj != null => eyes.See(obj) ? obj.Name : eyes.Name(obj),
+            'p' when obj != null => eyes.Name(obj),
             'a' when obj != null => Article.Before(obj.Name),
-            'P' when otherObj != null => otherObj.ShortDescription,
+            'P' when otherObj != null => eyes.Name(otherObj),
             't' or 'T' when textArg != null => textArg,
             _ => code.Value
         });

@@ -207,7 +207,7 @@ content/
     gives a blow from `attacks`.
   - One is passed over, without a roll, unless the mob knows the skill (see
     [What a mob knows](#what-a-mob-knows-skills)) and can use it right now: bash takes a shield, `circle-around` a stabbing
-    weapon, and `disarm-foe` a victim who wields something. So is one whose skill the game can't use as an attack, such as
+    weapon, and `disarm-foe` a victim it can see wield something. So is one whose skill the game can't use as an attack, such as
     `taunt`, which is planned. It can be written all the same.
   - A skill that costs waiting (`waitStateRounds` in its file) can't trigger while the mob waits. After a bash in round 1
     it can bash again in round 3. It gives its blows meanwhile.
@@ -645,7 +645,7 @@ These fields go with it, and are errors without it:
   |---|---|
   | `wearing` | something worn there, such as `Shield` or `Wield` |
   | `wielding` | a wielded weapon with this damage type, in one hand or both, by the type's name (see [A weapon's damage type](#a-weapons-damage-type-detailsweapondamagetype)) |
-  | `victim` | `notFighting`: the victim is in no fight. `wielding`: the victim wields something, in one hand or both, whatever it is |
+  | `victim` | `notFighting`: the victim is in no fight. `wielding`: the user can see that the victim wields something, in one hand or both, whatever it is ([something in your hands](intents/75-something-in-your-hands.md)) |
 
   The `message` of a `victim` entry can name the victim, with `$N` as in `messages`: "$N isn't wielding anything."
 
@@ -683,7 +683,7 @@ These fields go with it, and are errors without it:
   victim to be `wielding`. Both are errors in `onYourself`, `onNobody` and the `message` of what a skill requires, where no
   weapon's name is filled in. The damage is added after the attacker's and the victim's last line, as in `[5]`, unless it is 0.
 
-  A blind reader reads "someone" for `$n` and `$N`. A line for the `room` that tells of something only seen is an object with
+  A blind reader reads "someone" for `$n` and `$N`, and "something" for `$p` and `$P`. A line for the `room` that tells of something only seen is an object with
   the field `onlySeen`, and then whoever can't see the first one it names, `$n` or `$N`, doesn't read it at all. One that names
   neither is about the attacker ([who a blind character can see](intents/71-who-a-blind-character-can-see.md)). Only the `room` takes it: the attacker and
   the victim read all of theirs. It stands for one line, alone or in a list:
@@ -856,7 +856,8 @@ one spell gives stays in that spell's file, with `apply_affect`.
 - `slug` - Required. What `afflict` names it by. No two affects can share one.
 - `name` - Required. What `affects` shows, as "Blindness".
 - `blinds` - Optional, `false` without it. Whoever has it is blind: `look` and `examine` show nothing, `score` says so, and
-  they can't see anyone else ([who a blind character can see](intents/71-who-a-blind-character-can-see.md)).
+  they can't see anyone else ([who a blind character can see](intents/71-who-a-blind-character-can-see.md)), nor any thing
+  ([something in your hands](intents/75-something-in-your-hands.md)).
 - `modifiers` - What it changes, as in `apply_affect` (see [Spells](#spells)). Required unless it blinds.
 - `wearOff` - Optional. What the one it was on reads when it ends.
 

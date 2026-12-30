@@ -133,8 +133,9 @@ public sealed class ContentSkill : ISkillHandler, IFormulaSource
     /// <summary>
     /// Why it can't be used on this victim right now, as an act() template where $N is the victim, or null if it can.
     /// </summary>
-    public string? WhyNotOn(ICombatant victim) =>
-        _use.Requires.FirstOrDefault(required => !required.MetByVictim(victim))?.Message;
+    /// <param name="wielded">What the user sees the victim wield; null for nothing</param>
+    public string? WhyNotOn(ICombatant victim, ObjectInstance? wielded) =>
+        _use.Requires.FirstOrDefault(required => !required.MetByVictim(victim, wielded))?.Message;
 
     /// <summary>
     /// Asks the checks in order, up to the first that fails. They alone say whether it hits: whoever doesn't know the skill

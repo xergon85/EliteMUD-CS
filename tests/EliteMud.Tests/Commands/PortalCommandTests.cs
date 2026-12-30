@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
+using EliteMud.Application.Characters;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.World;
 using EliteMud.Game;
@@ -161,7 +162,7 @@ public class PortalCommandTests : IDisposable
         connectionRegistry.Add(context);
         worldState.Population.Enter(player, player.RoomId);
 
-        var things = new Things(worldState);
+        var things = new Things(worldState, Sight.Standard);
         var lookHandler = new LookCommandHandler(
             worldState, things, new MockScriptEngine(), RulesContent.Empty, new SessionCharacterOutput(connectionRegistry));
 

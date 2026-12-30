@@ -129,7 +129,7 @@ public sealed class InformationCommandTests : IDisposable
     }
 
     [Fact]
-    public Task Inventory_Empty() => Shows("inventory", "You are not carrying anything.\n");
+    public Task Inventory_Empty() => Shows("inventory", "You are carrying:\n      Nothing.\n");
 
     [Theory]
     [InlineData("equipment")]
@@ -147,7 +147,7 @@ public sealed class InformationCommandTests : IDisposable
     }
 
     [Fact]
-    public Task Equipment_Empty() => Shows("equipment", "You are not wearing or wielding anything.\n");
+    public Task Equipment_Empty() => Shows("equipment", "You are using:\n Nothing.\n");
 
     [Theory]
     [InlineData("affects")]

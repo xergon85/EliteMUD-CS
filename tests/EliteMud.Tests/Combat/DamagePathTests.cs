@@ -4,6 +4,7 @@ using EliteMud.Application.Characters;
 using EliteMud.Application.Combat;
 using EliteMud.Application.Combat.DamageSteps;
 using EliteMud.Application.Commands;
+using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Effects;
 using EliteMud.Application.Progression;
 using EliteMud.Application.Skills;
@@ -598,8 +599,8 @@ public class DamagePathTests
 
         /// <summary>A skill that is made by its file, told by the first of its sets of texts.</summary>
         private ContentSkillAttack Made(SkillId id) => new(
-            _skills.ContentSkills.Single(skill => skill.SkillId == id), Damage(), World, new FixedRandom(1),
-            NullLogger<ContentSkillAttack>.Instance);
+            _skills.ContentSkills.Single(skill => skill.SkillId == id), Damage(), World, new Things(World, Sight.Standard),
+            new FixedRandom(1), NullLogger<ContentSkillAttack>.Instance);
 
         public SkillResult Backstab(ICombatant attacker, ICombatant victim) =>
             Run(attacker, victim, Made(new SkillId(315)).Use);
@@ -614,6 +615,7 @@ public class DamagePathTests
                 new FormulaEvaluator(new Random(1)),
                 Damage(),
                 World,
+                new Things(World, Sight.Standard),
                 NullLogger<TriggerOrBlow>.Instance).Take(attack));
 
         private SkillResult Run(ICombatant attacker, ICombatant victim, Func<Attack, SkillResult> skill) =>

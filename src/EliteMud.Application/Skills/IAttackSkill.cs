@@ -34,7 +34,10 @@ public interface IAttackSkill
     /// Why it can't be used on this victim right now, or null if it can. It is an act() template, where $N is the victim.
     /// Nothing happens by asking.
     /// </summary>
-    string? WhyNotOn(ICombatant victim) => null;
+    /// <param name="wielded">
+    /// What the user sees the victim wield, from <see cref="Commands.Shared.Things.WieldedBy"/>; null for nothing
+    /// </param>
+    string? WhyNotOn(ICombatant victim, ObjectInstance? wielded) => null;
 
     /// <summary>
     /// Whether typing it uses it on the one the user fights, whatever comes after the word; otherwise it can be used on

@@ -4,7 +4,10 @@ using EliteMud.Tests.Combat;
 
 namespace EliteMud.Tests.Characters;
 
-/// <summary>What one reader sees and calls others (docs/intents/71-who-a-blind-character-can-see.md).</summary>
+/// <summary>
+/// What one reader sees and calls others (docs/intents/71-who-a-blind-character-can-see.md), and things
+/// (docs/intents/75-something-in-your-hands.md).
+/// </summary>
 public sealed class EyesTests : MobFight
 {
     private readonly PlayerState _runa = new(501, "Runa", Yard);
@@ -90,6 +93,32 @@ public sealed class EyesTests : MobFight
         Assert.Equal((false, "someone"), (after.See(_thor), after.Name(_thor)));
     }
 
+    [Fact]
+    public void AThing_HasItsName_UntilTheReaderIsBlind()
+    {
+        var thing = Item("Armor").Definition;
+        foreach (var reader in new ICombatant[] { _runa, Orc(Bite) })
+        {
+            var eyes = Sight.Standard.Of(reader);
+            Assert.Equal((true, "a thing"), (eyes.See(thing), eyes.Name(thing)));
+
+            Blind(reader);
+
+            Assert.Equal((false, "something"), (eyes.See(thing), eyes.Name(thing)));
+        }
+    }
+
+    [Fact]
+    public void AReasonOfTheThingsOwn_HidesOnlyThatThing()
+    {
+        var cloak = Item("Armor").Definition with { ShortDescription = "a cloak" };
+        var eyes = new Sight([.. Sight.Standard.InOrder, new NobodySeesTheCloak()]).Of(_runa);
+
+        Assert.Equal((false, "something"), (eyes.See(cloak), eyes.Name(cloak)));
+        Assert.True(eyes.See(Item("Armor").Definition));
+        Assert.True(eyes.See(_thor));
+    }
+
     private static void AssertSees(Sight sight, ICombatant reader, ICombatant other, string name)
     {
         var eyes = sight.Of(reader);
@@ -113,5 +142,14 @@ public sealed class EyesTests : MobFight
     private sealed class NobodySeesThor : ISightRule
     {
         public bool CanSee(ICombatant viewer, ICombatant other) => other.Name != "thor";
+
+        public bool CanSee(ICombatant viewer, ObjectDefinition thing) => true;
+    }
+
+    private sealed class NobodySeesTheCloak : ISightRule
+    {
+        public bool CanSee(ICombatant viewer, ICombatant other) => true;
+
+        public bool CanSee(ICombatant viewer, ObjectDefinition thing) => thing.ShortDescription != "a cloak";
     }
 }

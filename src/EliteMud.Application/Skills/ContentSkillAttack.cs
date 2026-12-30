@@ -1,4 +1,5 @@
 using EliteMud.Application.Combat;
+using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Effects;
 using EliteMud.Application.World;
 using EliteMud.Game;
@@ -14,7 +15,8 @@ namespace EliteMud.Application.Skills;
 /// </summary>
 /// <param name="random">Which set of texts a use is told by, for a skill with several</param>
 public sealed class ContentSkillAttack(
-    ContentSkill skill, CombatDamage combat, IWorldState world, Random random, ILogger<ContentSkillAttack> log)
+    ContentSkill skill, CombatDamage combat, IWorldState world, Things things, Random random,
+    ILogger<ContentSkillAttack> log)
     : IAttackSkill
 {
     private readonly StillHere _stillHere = new(world);
@@ -34,14 +36,14 @@ public sealed class ContentSkillAttack(
 
     public string? WhyNotReady(ICombatant attacker) => skill.WhyNotReady(attacker);
 
-    public string? WhyNotOn(ICombatant victim) => skill.WhyNotOn(victim);
+    public string? WhyNotOn(ICombatant victim, ObjectInstance? wielded) => skill.WhyNotOn(victim, wielded);
 
     public bool OnlyOpponent => skill.OnlyOpponent;
 
     public SkillResult Use(Attack attack)
     {
         var attacker = attack.Attacker;
-        if ((WhyNot(attacker) ?? WhyNotOn(attack.Victim)) is { } reason)
+        if ((WhyNot(attacker) ?? WhyNotOn(attack.Victim, things.WieldedBy(attack.Victim, attacker))) is { } reason)
         {
             return SkillResult.Failed(new SkillMessage(SkillMessageTarget.Actor, reason, attack.Victim));
         }

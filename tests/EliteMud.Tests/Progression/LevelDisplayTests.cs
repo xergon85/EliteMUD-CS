@@ -1,3 +1,4 @@
+using EliteMud.Application.Characters;
 using EliteMud.Application.Commands;
 using EliteMud.Application.Commands.Look;
 using EliteMud.Application.Commands.Shared;
@@ -89,7 +90,7 @@ public class LevelDisplayTests
         _world.Population.Enter(other, other.RoomId);
         _world.Population.Enter(player, player.RoomId);
 
-        var view = new LookHandler(_world, new Things(_world), Rules, TestCommand.EveryoneConnected).Handle(player);
+        var view = new LookHandler(_world, new Things(_world, Sight.Standard), Rules, TestCommand.EveryoneConnected).Handle(player);
 
         Assert.Equal("#CXergon#N the #wHuman#N Recruit is standing here.", Assert.Single(view.PlayerLines));
     }

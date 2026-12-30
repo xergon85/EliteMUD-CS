@@ -30,7 +30,7 @@ public sealed class DropHandler
             return new DropResult(false, $"Invalid target: {target}");
         }
 
-        var found = name.In(_things.Around(player).Carried);
+        var found = name.In(_things.Meant(player, name).Carried);
         if (found.Count == 0)
         {
             return new DropResult(false, name switch

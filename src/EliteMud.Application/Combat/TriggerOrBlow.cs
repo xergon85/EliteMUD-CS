@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Formulas;
 using EliteMud.Application.Skills;
 using EliteMud.Application.World;
@@ -16,7 +17,7 @@ namespace EliteMud.Application.Combat;
 /// </summary>
 public sealed class TriggerOrBlow(
     CombatCalculator combatCalculator, AttackSkills skills, MeleeHit meleeHit, FormulaEvaluator formulas,
-    CombatDamage combat, IWorldState world, ILogger<TriggerOrBlow> log)
+    CombatDamage combat, IWorldState world, Things things, ILogger<TriggerOrBlow> log)
 {
     private readonly StillHere _stillHere = new(world);
 
@@ -76,7 +77,7 @@ public sealed class TriggerOrBlow(
         && (skill.WaitRounds <= 0 || attack.Attacker.CanAct())
         && (!skill.OnlyOpponent || attack.Attacker.Fighting == attack.Victim)
         && skill.WhyNot(attack.Attacker) is null
-        && skill.WhyNotOn(attack.Victim) is null
+        && skill.WhyNotOn(attack.Victim, things.WieldedBy(attack.Victim, attack.Attacker)) is null
             ? skill
             : null;
 

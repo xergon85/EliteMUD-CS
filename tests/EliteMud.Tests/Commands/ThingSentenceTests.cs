@@ -191,9 +191,9 @@ public sealed class ThingSentenceTests : IDisposable
     // ===== open, close, lock and unlock =====
 
     [Theory]
-    [InlineData(false, "Thor")]
-    [InlineData(true, "Someone")]
-    public async Task WhatIsDoneToTheLid_IsToldToTheRoom(bool blind, string who)
+    [InlineData(false, "Thor", "a bag")]
+    [InlineData(true, "Someone", "something")]
+    public async Task WhatIsDoneToTheLid_IsToldToTheRoom(bool blind, string who, string what)
     {
         Carry(Bag());
         Carry(Item("key", "a key", id: KeyId));
@@ -209,8 +209,8 @@ public sealed class ThingSentenceTests : IDisposable
 
         Assert.Equal(
             [
-                $"{who} closes a bag.", $"{who} locks a bag - 'cluck', it says.", $"{who} unlocks a bag.",
-                $"{who} opens a bag."
+                $"{who} closes {what}.", $"{who} locks {what} - 'cluck', it says.", $"{who} unlocks {what}.",
+                $"{who} opens {what}."
             ],
             _runa.Lines());
     }
@@ -353,7 +353,7 @@ public sealed class ThingSentenceTests : IDisposable
 
         Assert.True(portal.Portal!.IsClosed);
         Assert.Equal(["The arena entrance closes mysteriously."], _thor.Lines());
-        Assert.Equal(["The arena entrance closes mysteriously."], _runa.Lines());
+        Assert.Equal(["Something closes mysteriously."], _runa.Lines());
         Assert.Empty(freya.Lines());
     }
 

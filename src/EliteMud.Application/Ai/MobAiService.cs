@@ -30,18 +30,20 @@ public class MobAiService
     private readonly AttackStarter _attackStarter;
     private readonly TriggerOrBlow _triggerOrBlow;
     private readonly Visible _visible;
+    private readonly Things _things;
     private readonly Random _random;
 
     /// <param name="random">Random source; tests can pass a fixed one. Defaults to a new Random.</param>
     public MobAiService(
         IScriptEngine scriptEngine, PathfindingService pathfinding, AttackStarter attackStarter,
-        TriggerOrBlow triggerOrBlow, Visible visible, Random? random = null)
+        TriggerOrBlow triggerOrBlow, Visible visible, Things things, Random? random = null)
     {
         _scriptEngine = scriptEngine;
         _pathfinding = pathfinding;
         _attackStarter = attackStarter;
         _triggerOrBlow = triggerOrBlow;
         _visible = visible;
+        _things = things;
         _random = random ?? new Random();
     }
 
@@ -156,7 +158,8 @@ public class MobAiService
             return;
         }
 
-        var objectsInRoom = worldState.GetObjectsInRoom(roomId);
+        // Only what it sees. Legacy: MOB_CAN_GET_OBJ in utils.h:387
+        var objectsInRoom = _things.SeenBy(mob).OnTheFloor;
         if (objectsInRoom.Count == 0)
         {
             return;
@@ -169,7 +172,7 @@ public class MobAiService
         foreach (var obj in objectsInRoom)
         {
             // Not a corpse, nor anything else that is "no sweep". Legacy: MOB_CAN_GET_OBJ in utils.h:387
-            // TODO: it also asks if the mob can carry it and see it
+            // TODO: it also asks if the mob can carry it
             if (obj.Definition.Cost > maxCost && !obj.Definition.Flags.Contains("NoSweep", StringComparer.OrdinalIgnoreCase))
             {
                 bestObject = obj;

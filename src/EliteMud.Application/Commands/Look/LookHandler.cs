@@ -53,7 +53,7 @@ public sealed class LookHandler
         }
 
         var objectLines = new List<string>();
-        foreach (var obj in _things.Around(player).OnTheFloor)
+        foreach (var obj in _things.SeenBy(player).OnTheFloor)
         {
             var line = string.IsNullOrWhiteSpace(obj.Definition.LongDescription)
                 ? obj.Definition.ShortDescription
@@ -94,7 +94,7 @@ public sealed class LookHandler
 
         if (FindPlayer(player, target) is { } otherPlayer)
         {
-            return FormatPlayerDescription(otherPlayer);
+            return FormatPlayerDescription(otherPlayer, player);
         }
 
         // Then a thing
@@ -109,7 +109,7 @@ public sealed class LookHandler
         var mob = TargetParser.FindMob(mobs, target);
         if (mob != null)
         {
-            return FormatMobDescription(mob);
+            return FormatMobDescription(mob, player);
         }
 
         return "You don't see that here.";
@@ -156,7 +156,7 @@ public sealed class LookHandler
     /// <summary>Carried before the floor. Legacy: generic_find() checks inventory before room</summary>
     private ObjectInstance? FindThing(PlayerState player, string target)
     {
-        var around = _things.Around(player);
+        var around = _things.SeenBy(player);
         return ThingName.Parse(target)?.OneIn(around.Carried, around.OnTheFloor);
     }
 
@@ -171,32 +171,37 @@ public sealed class LookHandler
             return ["It is closed."];
         }
 
-        var where = _things.Around(player).Carried.Contains(container) ? "carried" : "here";
+        var where = _things.SeenBy(player).Carried.Contains(container) ? "carried" : "here";
         IReadOnlyList<string> contents = container.Contents.Count == 0
             ? ["      Nothing."]
             : ObjectFormatter.FormatObjectList(container.Contents);
         return [$"{ThingName.FirstKeywordOf(container)} ({where}) :", .. contents];
     }
 
-    private static string FormatMobDescription(MobInstance mob)
+    private string FormatMobDescription(MobInstance mob, PlayerState viewer)
     {
         var description = mob.Definition.Description;
         var result = description.Trim();
 
-        // Show equipped items
-        if (mob.Equipment.Count > 0)
+        // Show the equipped items the viewer sees
+        var worn = WornRows(mob, viewer);
+        if (worn.Count > 0)
         {
             result += "\n\n" + TextCleaner.Capitalize($"{mob.Definition.ShortDescription} is using:");
-            foreach (var (slot, item) in mob.Equipment)
+            foreach (var row in worn)
             {
-                result += $"\n  <{FormatSlot(slot)}> {item.Definition.ShortDescription}";
+                result += $"\n{row}";
             }
         }
 
         return result;
     }
 
-    private string FormatPlayerDescription(PlayerState player)
+    /// <summary>A row for each thing they wear that the viewer sees. The others aren't mentioned.</summary>
+    private List<string> WornRows(ICombatant who, PlayerState viewer) => _things.WornBy(who, viewer)
+        .Select(worn => $"  <{FormatSlot(worn.Slot)}> {_things.NameFor(viewer, worn.Thing)}").ToList();
+
+    private string FormatPlayerDescription(PlayerState player, PlayerState viewer)
     {
         var result = new System.Text.StringBuilder();
 
@@ -218,21 +223,19 @@ public sealed class LookHandler
         result.Append(_rules.RaceName(player.Race));
         result.Append(healthCondition);
 
-        // Show equipped items if any
-        if (player.Equipment.Count > 0)
+        // Show the equipped items the viewer sees, if any
+        var worn = WornRows(player, viewer);
+        if (worn.Count > 0)
         {
             result.AppendLine();
             result.AppendLine();
             result.Append(player.Name);
             result.Append(" is using:");
 
-            foreach (var (slot, obj) in player.Equipment.OrderBy(x => x.Key))
+            foreach (var row in worn)
             {
                 result.AppendLine();
-                result.Append("  <");
-                result.Append(FormatSlot(slot));
-                result.Append("> ");
-                result.Append(obj.Definition.ShortDescription);
+                result.Append(row);
             }
         }
 

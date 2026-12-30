@@ -1,3 +1,4 @@
+using EliteMud.Application.Characters;
 using EliteMud.Application.Commands.Drop;
 using EliteMud.Application.Commands.Put;
 using EliteMud.Application.Commands.Remove;
@@ -46,7 +47,7 @@ public class CarriedItemsTests
     {
         Carry(_helmet, _boots, _sword);
 
-        Assert.True(new DropHandler(_world, new Things(_world)).Handle(_player, "all").Success);
+        Assert.True(new DropHandler(_world, new Things(_world, Sight.Standard)).Handle(_player, "all").Success);
 
         Assert.Empty(_player.Inventory);
         Assert.Equal(new[] { _helmet, _boots, _sword }, _world.GetObjectsInRoom(Room));
@@ -57,7 +58,7 @@ public class CarriedItemsTests
     {
         Carry(_helmet, _boots, _sword);
 
-        Assert.True(new WearHandler(_world, new Things(_world)).Handle(_player, "all").Success);
+        Assert.True(new WearHandler(_world, new Things(_world, Sight.Standard)).Handle(_player, "all").Success);
 
         Assert.Same(_helmet, _player.Equipment[EquipmentSlot.Head]);
         Assert.Same(_boots, _player.Equipment[EquipmentSlot.Feet]);
@@ -70,7 +71,7 @@ public class CarriedItemsTests
         _player.Equip(_helmet, EquipmentSlot.Head);
         _player.Equip(_boots, EquipmentSlot.Feet);
 
-        Assert.True(new RemoveHandler(_world, new Things(_world)).Handle(_player, "all").Success);
+        Assert.True(new RemoveHandler(_world, new Things(_world, Sight.Standard)).Handle(_player, "all").Success);
 
         Assert.Empty(_player.Equipment);
         Assert.Equal(2, _player.Inventory.Count);
@@ -83,7 +84,7 @@ public class CarriedItemsTests
     {
         Carry(_bag, _helmet, _sword);
 
-        Assert.True(new PutHandler(new Things(_world)).Handle(_player, "all bag").Success);
+        Assert.True(new PutHandler(new Things(_world, Sight.Standard)).Handle(_player, "all bag").Success);
 
         Assert.Equal(new[] { _bag }, _player.Inventory);
         Assert.Equal(new[] { _helmet, _sword }, _bag.Contents);

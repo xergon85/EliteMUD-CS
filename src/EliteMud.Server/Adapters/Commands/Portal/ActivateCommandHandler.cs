@@ -34,12 +34,12 @@ internal sealed class ActivateCommandHandler : ICommandHandler
             return CommandOutcome.Continue;
         }
 
-        var around = _things.Around(player);
-        var portalObject = PortalFinder.FindPortal(around, argument);
+        var portalObject = PortalFinder.FindPortal(_things.SeenBy(player), argument);
         if (portalObject?.Portal is not { } portal)
         {
+            // Whatever has the name counts here, seen or not. Legacy: act.movement.c:791
             _act.Reply(player, new Answer(
-                PortalFinder.AnyObjectNamed(around, argument)
+                PortalFinder.AnyObjectNamed(_things.Around(player), argument)
                     ? "You can't seem to activate the $t..."
                     : "There is no $t here.",
                 Typed: argument));

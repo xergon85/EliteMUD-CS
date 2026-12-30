@@ -25,6 +25,7 @@ public sealed class HoldHandler
             return new HoldResult(false, new Answer("Hold what?"));
         }
 
+        // Seen or not. Legacy: do_grab, act.obj2.c:879-926
         var obj = ThingName.Parse(target)?.OneIn(_things.Around(player).Carried);
 
         if (obj == null)

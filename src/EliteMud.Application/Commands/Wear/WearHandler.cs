@@ -27,7 +27,7 @@ public sealed class WearHandler
         }
 
         var name = ThingName.Parse(target);
-        var found = name?.In(_things.Around(player).Carried) ?? [];
+        var found = name?.In(_things.Meant(player, name).Carried) ?? [];
 
         // "wear all" and "wear all.ring" - wear those that can be worn
         if (name is { Everything: true } || (name is { Several: true } && found.Count > 0))

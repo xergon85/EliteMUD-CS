@@ -1,25 +1,25 @@
 using EliteMud.Application.Commands.Shared;
-using EliteMud.Application.World;
-using EliteMud.Game;
 
 namespace EliteMud.Application.Commands;
 
-/// <summary>Shows what the character is carrying, the same things on one row.</summary>
+/// <summary>
+/// Shows what the character can see of what they are carrying, the same things on one row. A full bag that they can't see
+/// reads as an empty one. Legacy: do_inventory, act.informative.c:2006
+/// </summary>
 [Command("inventory", Aliases = ["inv", "i"], DuringWait = true)]
-public sealed class InventoryCommand : ICommand
+public sealed class InventoryCommand(Things things) : ICommand
 {
     public void Run(CommandContext context)
     {
-        var inventory = context.Actor.Inventory;
-        
+        context.Reply("You are carrying:");
+
+        var inventory = things.SeenBy(context.Actor).Carried;
         if (inventory.Count == 0)
         {
-            context.Reply("You are not carrying anything.");
+            context.Reply("      Nothing.");
             return;
         }
 
-        context.Reply("You are carrying:");
-        
         foreach (var line in ObjectFormatter.FormatObjectList(inventory))
         {
             context.Reply(line);

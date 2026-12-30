@@ -2,6 +2,7 @@ using EliteMud.Application.Characters;
 using EliteMud.Application.Combat.DamageSteps;
 using EliteMud.Application.Combat;
 using EliteMud.Application.Commands;
+using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Effects;
 using EliteMud.Application.Progression;
 using EliteMud.Application.Skills;
@@ -69,8 +70,8 @@ public class KillExperienceIntegrationTests
         var registry = new SkillRegistry(
             metadata, formulas, GameEffects.Catalog(formulas, new EffectiveStats(rules), () => damage));
         var executor = new ContentSkillAttack(
-            registry.ContentSkills.Single(skill => skill.SkillId == kickId), damage, world, new Random(1),
-            NullLogger<ContentSkillAttack>.Instance);
+            registry.ContentSkills.Single(skill => skill.SkillId == kickId), damage, world,
+            new Things(world, Sight.Standard), new Random(1), NullLogger<ContentSkillAttack>.Instance);
 
         var player = new PlayerState(1, "Tester", 3001, level: 1, "warrior", "human", sex: Sex.Male)
         {

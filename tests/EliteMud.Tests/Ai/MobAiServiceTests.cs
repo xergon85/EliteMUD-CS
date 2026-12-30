@@ -505,6 +505,38 @@ public class MobAiServiceTests : IDisposable
         Assert.Equal([corpse], worldState.GetObjectsInRoom(100));
     }
 
+    /// <summary>With 500 tries it would have taken it. Legacy: MOB_CAN_GET_OBJ in utils.h:387</summary>
+    [Fact]
+    public async Task Scavenger_LeavesWhatItCantSee_UntilItSees()
+    {
+        var (service, worldState) = CreateTestEnvironment();
+        var mob = CreateMob(1, "rat", flags: new[] { "SCAVENGER" });
+        AddMobToWorld(worldState, mob, 100);
+        var ring = CreateTestObject(1, "ring", cost: 100);
+        AddObjectToRoom(worldState, ring, 100);
+        mob.AddAffect(new Affect
+        {
+            Source = AffectSource.File(1), Name = "Blindness", DurationHours = 5, InvocationLevel = 10,
+            Flag = Blindness.Flag
+        });
+
+        for (int i = 0; i < 500; i++)
+        {
+            await service.ProcessMobTickAsync(mob, 100, worldState, Unseen);
+        }
+
+        Assert.Empty(mob.Inventory);
+        Assert.Equal([ring], worldState.GetObjectsInRoom(100));
+
+        mob.RemoveAffect(AffectSource.File(1));
+        for (int i = 0; i < 500; i++)
+        {
+            await service.ProcessMobTickAsync(mob, 100, worldState, Unseen);
+        }
+
+        Assert.Equal([ring], mob.Inventory);
+    }
+
     [Fact]
     public async Task Scavenger_HasRandomChance()
     {

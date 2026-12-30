@@ -116,5 +116,7 @@ public sealed class VisibleTests : MobFight
     private sealed class NobodySees(ICombatant hidden) : ISightRule
     {
         public bool CanSee(ICombatant viewer, ICombatant other) => other != hidden;
+
+        public bool CanSee(ICombatant viewer, ObjectDefinition thing) => true;
     }
 }
