@@ -172,6 +172,7 @@ content/
   | `resources.hitDice` | `1d<level>`, + level × 15 + 25 | 41 | 176-185 | 476-505 | 1661-1769 |
   | `combat.armor` | 100 - 10 × level / 1.8, decimals cut off | 94 | 44 | -66 | -505 |
   | `experience` | a tenth of what `mobXpCurve` needs at the level | 266 | 2,133 | 100,000 | 4,000,000 |
+  | `gold` | level × level | 1 | 100 | 900 | 11,881 |
   | `stats.strength` | 9 + level / 10 | 9 | 10 | 12 | 19 |
   | `stats.intelligence`, `stats.wisdom` | 9 + level / 12 | 9 | 9 | 11 | 18 |
   | `stats.dexterity`, `stats.constitution` | 9 + level / 8 | 9 | 10 | 12 | 22 |
@@ -217,6 +218,9 @@ content/
   (`5000` or `"5000"`), for a mob that always has the same. Each mob rolls its own hit points when it enters the world,
   at least 1. Anything else, such as an empty text, `null`, `-5`, `5.5` or `1e3`, is an error at the field, and the mob
   gets its level's hit dice.
+- `gold` is the coins the mob has, and leaves in its corpse ([mobs carry gold](intents/74-mobs-carry-gold.md)): a whole
+  number from 0, without quotes. `0` is none. Anything else, such as `-5`, `5.5`, `"55"` or `null`, is an error at the field
+  (`Malformed gold`), and the mob gets its level's gold.
 - `sex` is `Male`, `Female` or `Neutral`, in upper or lower case, and says whether texts call the mob "he", "she" or "it"
   ("spilling his blood and life"). Left out, it is `Neutral`. Anything else is an error at the field (`Unknown sex`), such as
   `zones/zone_030_Test.json, mob 3098 (a troll), Sex`, with the closest name when one is near. The mob is then `Neutral`,
@@ -325,6 +329,8 @@ For `hold`, an object of type `Light` with the `Take` wear flag uses the light s
 ### Notes
 - `extraFlags` maps to legacy `extra_flags` bits.
 - `wearFlags` maps to legacy `wear_flags` bits.
+- An object of type `Money` is coins: `details.money.amount`, or the first of `values` without it. A player who gets it has
+  that much more gold, and no thing. Without an amount above 0 it is a thing like any other.
 
 ### A weapon's damage type (`details.weapon.damageType`)
 What kind of blow the weapon gives, by name (upper and lower case are the same). It chooses the word everyone reads,

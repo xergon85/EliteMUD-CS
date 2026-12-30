@@ -40,6 +40,14 @@ public sealed class MobByLevelContentTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 1)]
+    [InlineData(10, 100)]
+    [InlineData(109, 11_881)]
+    public void ALevel_GivesGold(int level, int gold) =>
+        Assert.All(LoadBothWays(Mob("", level)), mob => Assert.Equal(gold, new MobInstance(1, mob).Gold));
+
     /// <summary>Each value on its own, the abilities too; a written 0 is 0.</summary>
     [Fact]
     public void WhatIsWritten_Wins_OneValueAtATime()
@@ -54,6 +62,8 @@ public sealed class MobByLevelContentTests : IDisposable
             ("\"Combat\": { \"Hitroll\": 0 }", normal with { Hitroll = 0 }),
             ("\"Attacks\": [{ \"Type\": \"bite\", \"Chance\": 100, \"DamageDice\": \"1d2\" }]", normal),
             ("\"Experience\": 0", normal with { Experience = 0 }),
+            ("\"Gold\": 55", normal with { Gold = 55 }),
+            ("\"Gold\": 0", normal with { Gold = 0 }),
             ("\"Stats\": { \"Strength\": 0 }", normal with { Stats = normal.Stats with { Strength = 0 } }),
             ("\"Stats\": { \"Dexterity\": 3 }", normal with { Stats = normal.Stats with { Dexterity = 3 } }),
             ("\"Stats\": { \"Intelligence\": 3 }", normal with { Stats = normal.Stats with { Intelligence = 3 } }),
@@ -67,7 +77,7 @@ public sealed class MobByLevelContentTests : IDisposable
             foreach (var mob in LoadBothWays(Mob(written, level: 80)))
             {
                 Assert.Equal(expected, new MobNumbers(
-                    mob.HitDice, mob.ArmorClass, mob.Experience, mob.Stats, mob.Combat!.Hitroll));
+                    mob.HitDice, mob.ArmorClass, mob.Experience, mob.Stats, mob.Combat!.Hitroll, mob.Gold));
             }
         }
     }
@@ -111,6 +121,38 @@ public sealed class MobByLevelContentTests : IDisposable
                 Assert.Single(findings));
             var loaded = mobs.Single(mob => mob.Id == 3098);
             Assert.Equal((new HitDice(1, 10, 175), 7), (loaded.HitDice, loaded.Experience));
+            Assert.Contains(mobs, mob => mob.Id == 3099);
+        }
+
+        Assert.Equal(1, ContentValidationReport.CountErrors(_zones.Validate()));
+    }
+
+    /// <summary>One error at its field. The mob has its level's gold and the rest as written, and the other mobs load.</summary>
+    [Theory]
+    [InlineData("-5", "-5")]
+    [InlineData("5.5", "5.5")]
+    [InlineData("99999999999", "99999999999")]
+    [InlineData("\"55\"", "'55'")]
+    [InlineData("null", "null")]
+    public void GoldThatIsNoAmount_IsAnErrorAtItsField_AndTheLevelsIsUsed(string written, string shown)
+    {
+        var troll = Mob($"\"Gold\": {written}, \"Experience\": 7", level: 10);
+        _zones.With([], [troll, Rat], []);
+        var zones = ContentLoader.LoadFromZoneFiles(_zones.Zones, byLevel: ByLevel);
+
+        foreach (var (file, mobs, findings) in new[]
+                 {
+                     (ZoneFolder.File, zones.Mobs, zones.Findings),
+                     Standalone(troll, Rat)
+                 })
+        {
+            Assert.Equal(
+                new ContentFinding(ContentSeverity.Error, GoldBinder.MalformedGold,
+                    $"{file}, mob 3098 (a troll), Gold",
+                    $"{shown} is not an amount of gold, a whole number from 0 to 2147483647"),
+                Assert.Single(findings));
+            var loaded = mobs.Single(mob => mob.Id == 3098);
+            Assert.Equal((100, 7), (loaded.Gold, loaded.Experience));
             Assert.Contains(mobs, mob => mob.Id == 3099);
         }
 
@@ -197,6 +239,42 @@ public sealed class MobByLevelContentTests : IDisposable
     }
 
     /// <summary>
+    /// Every mob in the files, those of inactive zones too, and each on its own though two files may share a number: what
+    /// is written, a 0 too, and level × level for the others.
+    /// </summary>
+    [Fact]
+    public void EveryMobInTheFiles_HasTheGoldItsFileSays()
+    {
+        var written = new List<string>();
+        var expected = new List<(int Id, int Gold)>();
+        foreach (var file in Directory.GetFiles(Path.Combine(RealWorld.RepositoryRoot, "zones"), "zone_*.json"))
+        {
+            using var document = JsonDocument.Parse(File.ReadAllText(file));
+            if (!document.RootElement.TryGetProperty("Mobs", out var mobs) || mobs.ValueKind != JsonValueKind.Array)
+            {
+                continue;
+            }
+
+            foreach (var mob in mobs.EnumerateArray())
+            {
+                var level = mob.TryGetProperty("Level", out var value) ? value.GetInt32() : 0;
+                written.Add(mob.GetRawText());
+                expected.Add((
+                    mob.GetProperty("Id").GetInt32(),
+                    mob.TryGetProperty("Gold", out var gold) ? gold.GetInt32() : level * level));
+            }
+        }
+
+        var (_, loaded, findings) = Standalone([.. written]);
+
+        Assert.NotEmpty(expected);
+        Assert.Equal(expected, loaded.Select(mob => (mob.Id, new MobInstance(1, mob).Gold)));
+        Assert.DoesNotContain(findings, finding => finding.Category == GoldBinder.MalformedGold);
+        Assert.Contains((544, 55), expected);
+        Assert.Contains((3061, 1), expected);
+    }
+
+    /// <summary>
     /// The import writes what the legacy file says: only level and sex for type A, all but the abilities for type S,
     /// and the abilities too for the old type. The game gives the rest when it loads the file.
     /// </summary>
@@ -271,6 +349,7 @@ public sealed class MobByLevelContentTests : IDisposable
                 (mobs[0].HitDice, mobs[0].ArmorClass, mobs[0].Experience, mobs[0].Stats));
             Assert.Equal((new HitDice(6, 6, 500), -50, 145000, ByLevel.For(25).Stats),
                 (mobs[1].HitDice, mobs[1].ArmorClass, mobs[1].Experience, mobs[1].Stats));
+            Assert.Equal((900, 425), (mobs[0].Gold, mobs[1].Gold));
             Assert.Equal((40, 300, new StatBlock(10, 13, 11, 12, 14, 15)),
                 (mobs[2].ArmorClass, mobs[2].Experience, mobs[2].Stats));
         }

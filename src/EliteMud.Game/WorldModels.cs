@@ -265,6 +265,9 @@ public sealed record MobDefinition(
     /// <summary>Whether texts call it "he", "she" or, when Neutral, "it".</summary>
     public Sex Sex { get; init; } = Sex.Neutral;
 
+    /// <summary>The gold coins each mob of it has.</summary>
+    public int Gold { get; init; }
+
     // Clean string properties on construction
     public string Name { get; init; } = TextCleaner.Clean(Name);
     public string ShortDescription { get; init; } = TextCleaner.CleanShortDescription(ShortDescription);
@@ -535,6 +538,10 @@ public sealed class PlayerState : ICombatant
     // ===== Resources =====
     public int Gold { get; set; }
     public int BankGold { get; set; }
+
+    /// <summary>Adds gold, up to the most a number can hold. What is above that is lost.</summary>
+    /// <param name="amount">0 or more</param>
+    public void GainGold(int amount) => Gold = (int)Math.Min((long)Gold + amount, int.MaxValue);
 
     // ===== Combat State =====
     /// <summary>

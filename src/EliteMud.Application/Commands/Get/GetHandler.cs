@@ -64,7 +64,7 @@ public sealed class GetHandler
         {
             if (_worldState.TakeObject(player, thing.InstanceId))
             {
-                taken.Add(new Answer("You get $p.", thing.Definition, RoomSees: "$n gets $p."));
+                taken.Add(Taken(player, thing));
             }
         }
 
@@ -177,12 +177,30 @@ public sealed class GetHandler
             if (container.RemoveItem(thing))
             {
                 player.AddToInventory(thing);
-                taken.Add(new Answer(
-                    "You get $p from $P.", thing.Definition, container.Definition, RoomSees: "$n gets $p from $P."));
+                taken.Add(Taken(player, thing, container));
             }
         }
 
         return new MovedThings(taken.Count > 0, taken);
+    }
+
+    /// <summary>
+    /// What is read of a thing that has just come into the inventory. Coins don't stay there: they become the player's gold,
+    /// and only now is it read how many they are. Legacy: get_check_money() in act.obj1.c:632
+    /// </summary>
+    /// <param name="from">What it was in, or null for the floor</param>
+    private static Answer Taken(PlayerState player, ObjectInstance thing, ObjectInstance? from = null)
+    {
+        var origin = from is null ? "" : " from $P";
+        if (Coins.In(thing) is not { } amount)
+        {
+            return new Answer($"You get $p{origin}.", thing.Definition, from?.Definition, RoomSees: $"$n gets $p{origin}.");
+        }
+
+        player.RemoveFromInventory(thing);
+        player.GainGold(amount);
+        return new Answer(
+            $"You get $t{origin}.", Other: from?.Definition, Typed: Coins.Counted(amount), RoomSees: $"$n gets $t{origin}.");
     }
 
     /// <summary>Another player's corpse (value[3]=2) goes in the log. Legacy: fight.c:672-673</summary>

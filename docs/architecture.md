@@ -82,6 +82,7 @@ perform the same action without typing a command?
 | Who is there that this character can see? | [`Visible`](#two-helpers-ask-who-sees-whom), in the room or in the whole game. |
 | Which things are around this character, and which does `2.bag` mean? | [`Things` and `ThingName`](#one-place-finds-things). The command names the places, in its order. |
 | What is a thing called in a sentence? | [`ActMessenger`](#a-sentence-and-its-things), from an `Answer` or a line with `$p` and `$P`. |
+| Is this thing money, how much, and how does a pile of it look? | [`Coins`](intents/74-mobs-carry-gold.md). A command that gives a player coins adds them with `GainGold`, and doesn't leave the thing with them. |
 | What does a reader call someone, and do they read the line at all? | [`ActMessenger`](#two-helpers-ask-who-sees-whom), with the reader's `Eyes`. |
 | Does the attacker have the required shield? | Bash's file says so (`requires`), and `ContentSkill` checks it for every caller. |
 | May these characters attack each other here? | `Attack.Start` runs the shared rules in `AttackRules`. |

@@ -1,10 +1,11 @@
 namespace EliteMud.Game;
 
 /// <summary>
-/// The numbers that say what a mob is: how much it can take, how hard it is to hit, what it is worth and how well it
-/// aims.
+/// The numbers that say what a mob is: how much it can take, how hard it is to hit, what it is worth, how well it aims
+/// and the gold it has.
 /// </summary>
-public sealed record MobNumbers(HitDice HitDice, int ArmorClass, int Experience, StatBlock Stats, int Hitroll);
+public sealed record MobNumbers(
+    HitDice HitDice, int ArmorClass, int Experience, StatBlock Stats, int Hitroll, int Gold);
 
 /// <summary>
 /// The one place that knows what is normal for a mob of a level, and for its blow, of a race. What a mob's own file says
@@ -59,6 +60,7 @@ public sealed class MobByLevel(XpCurveDefinition xpCurve)
                 Wisdom: 9 + level / 12,
                 Constitution: 9 + level / 8,
                 Charisma: 9 + level / 16),
-            (int)(level / 1.9)); // with decimals and then cut off, as the armor class
+            (int)(level / 1.9), // with decimals and then cut off, as the armor class
+            level * level); // db.c:1345
     }
 }

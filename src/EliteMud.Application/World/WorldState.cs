@@ -772,8 +772,7 @@ public sealed class WorldState : IWorldState
         // Transfer gold as money object (fight.c:341-347)
         if (player.Gold > 0)
         {
-            var money = CreateMoneyObject(player.Gold);
-            corpse.AddItem(money);
+            corpse.AddItem(PileOfCoins(player.Gold));
             player.Gold = 0;
         }
 
@@ -790,7 +789,7 @@ public sealed class WorldState : IWorldState
     }
 
     /// <summary>
-    /// Create a mob corpse with all equipment transferred.
+    /// Create a mob corpse with all equipment, inventory and gold transferred.
     /// Legacy: make_corpse() in fight.c:310-393 for NPCs
     /// </summary>
     public ObjectInstance CreateMobCorpse(MobInstance mob, int roomId)
@@ -845,8 +844,10 @@ public sealed class WorldState : IWorldState
         }
 
         // Transfer mob gold as money object (fight.c:341-347)
-        // Mobs don't have a Gold property in current implementation, but we can add it later
-        // For now, skip gold transfer for mobs
+        if (mob.Gold > 0)
+        {
+            corpse.AddItem(PileOfCoins(mob.Gold));
+        }
 
         // Place corpse in room (fight.c:392)
         PutOnFloor(corpse, roomId);
@@ -854,31 +855,7 @@ public sealed class WorldState : IWorldState
         return corpse;
     }
 
-    /// <summary>
-    /// Create a money object with the specified amount of gold.
-    /// Legacy: create_money() in fight.c:318
-    /// </summary>
-    private ObjectInstance CreateMoneyObject(int amount)
-    {
-        var moneyDefinition = new ObjectDefinition(
-            Id: -2, // Special dynamic object for money
-            Name: $"gold coin{(amount == 1 ? "" : "s")}",
-            ShortDescription: $"{amount} gold coin{(amount == 1 ? "" : "s")}",
-            LongDescription: $"{amount} gold coin{(amount == 1 ? "" : "s")} is here.",
-            Description: "A pile of gold coins.",
-            Type: "money",
-            WearSlots: new List<string> { "take" },
-            Flags: new List<string>(),
-            Details: null,
-            Values: new List<int> { amount, 0, 0, 0 }, // value[0] = gold amount
-            Weight: Math.Max(1, amount / 10), // 10 coins = 1 weight unit
-            Cost: amount,
-            Modifiers: new List<IStatModifier>()
-        );
-
-        var money = new ObjectInstance(_nextObjectInstanceId++, moneyDefinition);
-        return money;
-    }
+    private ObjectInstance PileOfCoins(int amount) => new(_nextObjectInstanceId++, Coins.Pile(amount, _random));
 
     // ===== Door State Management =====
     

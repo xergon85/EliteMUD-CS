@@ -144,7 +144,10 @@ public sealed class MobInstance : ICombatant
     public byte Level => (byte)Math.Min(Definition.Level, byte.MaxValue);
     public int Experience => Definition.Experience;
     public int Alignment => Definition.Alignment;
-    
+
+    /// <summary>The gold coins it has, besides any it carries as things.</summary>
+    public int Gold => Definition.Gold;
+
     /// <summary>
     /// This mob's own, filled from its definition when it was made, so a change here reaches no other mob. The spells
     /// aren't in it: ask <see cref="GetProficiency"/>.
@@ -314,14 +317,14 @@ public interface IWorldState
 
     /// <summary>
     /// Create a corpse from a dead player and place it in the specified room.
-    /// Transfers all inventory and equipment to the corpse.
+    /// Transfers all inventory, equipment and gold to the corpse.
     /// Legacy: make_corpse() in fight.c:310-393
     /// </summary>
     ObjectInstance CreatePlayerCorpse(PlayerState player, int roomId);
 
     /// <summary>
     /// Create a corpse from a dead mob and place it in the specified room.
-    /// Transfers all equipment to the corpse.
+    /// Transfers all equipment, inventory and gold to the corpse.
     /// Legacy: make_corpse() in fight.c:310-393
     /// </summary>
     ObjectInstance CreateMobCorpse(MobInstance mob, int roomId);
