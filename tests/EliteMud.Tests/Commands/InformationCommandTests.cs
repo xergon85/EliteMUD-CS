@@ -33,7 +33,7 @@ public sealed class InformationCommandTests : IDisposable
         _hero = _game.Connect(new PlayerState(1, "Hero", Temple, level: 10, "warrior", "human", sex: Sex.Male)
         {
             Experience = 5000,
-            Gold = 42,
+            Purse = new Purse(42),
             HitPoints = 80,
             MaxHitPoints = 100,
             Mana = 50,

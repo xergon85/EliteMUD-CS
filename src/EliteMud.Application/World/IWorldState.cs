@@ -18,6 +18,7 @@ public sealed class MobInstance : ICombatant
         Definition = definition;
         MaxHitPoints = (short)Math.Min(definition.HitDice.Roll(random ?? Random.Shared), short.MaxValue);
         HitPoints = MaxHitPoints;
+        Purse = new Purse(definition.Gold);
         Abilities.Load(definition.Skills);
 
         // Initialize hometown to current spawn location (will be set by zone reset)
@@ -145,8 +146,8 @@ public sealed class MobInstance : ICombatant
     public int Experience => Definition.Experience;
     public int Alignment => Definition.Alignment;
 
-    /// <summary>The gold coins it has, besides any it carries as things.</summary>
-    public int Gold => Definition.Gold;
+    /// <summary>This mob's own, which starts with what its definition says.</summary>
+    public Purse Purse { get; }
 
     /// <summary>
     /// This mob's own, filled from its definition when it was made, so a change here reaches no other mob. The spells

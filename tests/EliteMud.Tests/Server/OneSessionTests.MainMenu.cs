@@ -58,7 +58,7 @@ public sealed partial class OneSessionTests
 
         var a = await EnterAsync("owner", "Thor");
         var first = await PlayerAsync("Thor");
-        Assert.Equal(100, first.Gold);
+        Assert.Equal(100, first.Purse.Coins);
         Assert.Single(first.Inventory);
         await a.SendAsync("drop sword");
         await a.WaitForAsync("drop a sword");
@@ -66,14 +66,14 @@ public sealed partial class OneSessionTests
         var before = first;
         foreach (var gold in new[] { 150, 200 })
         {
-            await InGameAsync(() => before.Gold += 50);
+            await InGameAsync(() => before.Purse.Add(50));
             await QuitToMenuAsync(a);
             await a.SendAsync("1");
             await a.WaitForAsync(EntryHall);
 
             var now = await PlayerAsync("Thor");
             Assert.NotSame(before, now);
-            Assert.Equal(gold, now.Gold);
+            Assert.Equal(gold, now.Purse.Coins);
             Assert.Empty(now.Inventory);
             await InGameAsync(() => Assert.Equal(Sword, Assert.Single(_world.GetObjectsInRoom(1)).Definition.Id));
             before = now;
@@ -182,7 +182,7 @@ public sealed partial class OneSessionTests
         Assert.Equal(!savedByTheTick, seen.Contains(Reconnecting));
         var back = await PlayerAsync("Thor");
         Assert.Equal(!savedByTheTick, ReferenceEquals(thor, back));
-        Assert.Equal(500, back.Gold);
+        Assert.Equal(500, back.Purse.Coins);
         _storage.SavingFails = false; // so that the shutdown after the test needn't try again
     }
 

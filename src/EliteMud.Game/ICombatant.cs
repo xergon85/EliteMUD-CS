@@ -75,6 +75,9 @@ public interface ICombatant
     /// <summary>What the combatant carries (legacy ch->carrying). Container contents stay inside their container.</summary>
     IReadOnlyList<ObjectInstance> Inventory { get; }
 
+    /// <summary>The combatant's gold coins, besides any that are things they carry (legacy GET_GOLD).</summary>
+    Purse Purse { get; }
+
     /// <summary>What the combatant wears, wields and holds, by slot (legacy ch->equipment).</summary>
     IReadOnlyDictionary<EquipmentSlot, ObjectInstance> Equipment { get; }
 

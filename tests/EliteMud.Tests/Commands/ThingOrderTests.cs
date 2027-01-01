@@ -109,7 +109,7 @@ public sealed class ThingOrderTests : IDisposable
         Carry(LongSword, Helmet, ShortSword);
         Thor.Equip(_world.CreateObjectInstance(ShortSword)!, EquipmentSlot.Wield);
         Thor.Equip(_world.CreateObjectInstance(Helmet)!, EquipmentSlot.Head);
-        Thor.Gold = 55;
+        Thor.Purse.Hold(55);
 
         _world.CreatePlayerCorpse(Thor, Room);
 
