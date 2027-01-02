@@ -85,6 +85,8 @@ perform the same action without typing a command?
 | What is a thing called in a sentence? | [`ActMessenger`](#a-sentence-and-its-things), from an `Answer` or a line with `$p` and `$P`. |
 | Is this thing money, how much, and how does a pile of it look? | [`Coins`](intents/74-mobs-carry-gold.md). A command that takes such a thing puts the coins in the purse, and doesn't leave the thing with them. |
 | How many coins does someone have, and how many more is there room for? | [`who.Purse`](intents/76-everyone-has-a-purse.md), a player's and a mob's alike. Only its `Add`, `TryTake` and `Empty` change it, so a command says where the coins come from and where they go: `TryTake` here and `Add` there, or `WorldState.LeaveCoins` for the floor. What `Add` had no room for stays with whoever had it. |
+| Is there room for one more thing with this character? | [`CarryLimits`](intents/77-how-much-you-can-carry.md), for a player and a mob alike: `HandsAreFull` and `IsTooHeavy`. It gives no reason back, since each command has its own words for it. Nothing that gives someone back what was theirs asks it, such as loading a save. |
+| What does a thing weigh, and can it be picked up? | `thing.Weight`, which has what is in it too, and `thing.Definition.CanBeTaken`. Nobody else adds up weights or reads "Take". |
 | What does a reader call someone, and do they read the line at all? | [`ActMessenger`](#three-helpers-ask-who-sees-what), with the reader's `Eyes`. |
 | Does the attacker have the required shield? | Bash's file says so (`requires`), and `ContentSkill` checks it for every caller. |
 | May these characters attack each other here? | `Attack.Start` runs the shared rules in `AttackRules`. |

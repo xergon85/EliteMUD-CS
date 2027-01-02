@@ -368,6 +368,9 @@ public sealed record ObjectDefinition(
     public string LongDescription { get; init; } = TextCleaner.Clean(LongDescription);
     public string Description { get; init; } = TextCleaner.CleanMultiline(Description);
     public string Type { get; init; } = TextCleaner.Clean(Type);
+
+    /// <summary>Whether it can be picked up, which most statues and bulletin boards can't. Legacy: ITEM_WEAR_TAKE</summary>
+    public bool CanBeTaken => WearSlots.Contains("Take", StringComparer.OrdinalIgnoreCase);
 }
 
 public sealed record RoomRange(int Min, int Max);

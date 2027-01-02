@@ -178,7 +178,8 @@ public sealed class CombatTickTests : IDisposable
             saves,
             new MobAiService(
                 new MockScriptEngine(), new PathfindingService(), attackStarter, triggerOrBlow,
-                new Visible(_world, Sight.Standard), things),
+                new Visible(_world, Sight.Standard), things, new CarryLimits(stats),
+                TestActMessenger.For(_world, connections)),
             departures,
             new IdleCharacters(
                 _world, TestActMessenger.For(_world, connections), new SessionCharacterOutput(connections),

@@ -35,7 +35,7 @@ Based on work through [damage in spell content](intents/28-content-driven-damage
 | Getting started | Connect over Telnet, create a character, use aliases and chain commands. Input waits while a character recovers. | In-game `help` and `commands` so a new player can find their way. |
 | Characters | Earn XP, gain levels, improve abilities and receive titles. | Class training at guildmasters, starting equipment and more race-specific choices. |
 | Exploration | Travel between rooms, use doors and portals, fight mobs and recover gear from corpses. | Zone resets that give mobs their loot and fill containers. |
-| Equipment | Wear gear, use nested containers and inspect the bonuses contributing to a stat. | Carry limits, item restrictions and consumables. |
+| Equipment | Wear gear, use nested containers and inspect the bonuses contributing to a stat. Strength, dexterity and level [limit what you can carry](intents/77-how-much-you-can-carry.md). | Item restrictions and consumables. |
 | Combat | Fight over multiple rounds, use skills, flee, die and return to play. | More legacy skills, group combat and shared rewards. |
 | Magic | Cast attacks, cures and timed buffs. Characters can resist magic, hear magic words and lose buffs as time passes. | More ways to combine effects, harmful spells that last, area spells and utility magic. |
 | Mobs | Wander, pursue enemies, help allies and scavenge. Shared character actions work for mobs. | AI that chooses and uses learned skills and spells. |

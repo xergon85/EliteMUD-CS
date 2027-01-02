@@ -1,3 +1,4 @@
+using EliteMud.Application.Characters;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Progression;
 using EliteMud.Application.Stats;
@@ -9,7 +10,7 @@ namespace EliteMud.Application.Commands;
 
 /// <summary>Shows the player how they are doing: points, experience, gold and belongings (legacy do_score).</summary>
 [Command("score", Aliases = ["sc"], DuringWait = true)]
-public sealed class ScoreCommand(RulesContent rules, EffectiveStats stats) : ICommand
+public sealed class ScoreCommand(RulesContent rules, EffectiveStats stats, CarryLimits limits) : ICommand
 {
     public void Run(CommandContext context)
     {
@@ -71,9 +72,8 @@ public sealed class ScoreCommand(RulesContent rules, EffectiveStats stats) : ICo
         //   output.AppendLine($"You have #m{player.QuestPoints}#N quest points.");
         
         // Line 8: Carrying weight
-        // TODO: Calculate actual weight from inventory objects (requires WorldState access)
         var itemCount = player.Inventory.Count;
-        var totalWeight = 0; // Placeholder
+        var totalWeight = limits.WeightCarried(player);
         if (itemCount > 0)
         {
             var itemPlural = itemCount > 1 ? "s" : "";

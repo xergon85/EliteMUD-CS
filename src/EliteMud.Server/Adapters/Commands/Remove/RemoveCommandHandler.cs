@@ -1,3 +1,4 @@
+using EliteMud.Application.Characters;
 using EliteMud.Application.Commands.Remove;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.World;
@@ -14,30 +15,23 @@ internal sealed class RemoveCommandHandler : ICommandHandler
     public RemoveCommandHandler(
         IWorldState worldState,
         Things things,
+        CarryLimits limits,
         ActMessenger act)
     {
-        _removeHandler = new RemoveHandler(worldState, things);
+        _removeHandler = new RemoveHandler(worldState, things, limits);
         _act = act;
     }
 
-    public async ValueTask<CommandOutcome> HandleAsync(
+    public ValueTask<CommandOutcome> HandleAsync(
         CommandRequest command,
         ConnectionContext context,
         CancellationToken cancellationToken)
     {
-        var result = _removeHandler.Handle(context.Player, command.Argument ?? string.Empty);
-
-        if (!result.Success)
+        foreach (var answer in _removeHandler.Handle(context.Player, command.Argument ?? string.Empty).Answers)
         {
-            await context.Session.SendLineAsync(result.Message, cancellationToken);
-            return CommandOutcome.Continue;
+            _act.Reply(context.Player, answer);
         }
 
-        foreach (var obj in result.Objects ?? [])
-        {
-            context.SendEquipMessage(_act, "You stop using $p.", "$n stops using $p.", obj);
-        }
-
-        return CommandOutcome.Continue;
+        return ValueTask.FromResult(CommandOutcome.Continue);
     }
 }

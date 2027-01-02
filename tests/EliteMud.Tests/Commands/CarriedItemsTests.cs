@@ -71,7 +71,8 @@ public class CarriedItemsTests
         _player.Equip(_helmet, EquipmentSlot.Head);
         _player.Equip(_boots, EquipmentSlot.Feet);
 
-        Assert.True(new RemoveHandler(_world, new Things(_world, Sight.Standard)).Handle(_player, "all").Success);
+        var limits = new CarryLimits(new EffectiveStats(RulesContent.Empty));
+        Assert.True(new RemoveHandler(_world, new Things(_world, Sight.Standard), limits).Handle(_player, "all").Success);
 
         Assert.Empty(_player.Equipment);
         Assert.Equal(2, _player.Inventory.Count);

@@ -1190,6 +1190,24 @@ public class CharacterMapperPersistenceTests : IDisposable
         }
     }
 
+    /// <summary>At level 1, and far more than anyone carries then.</summary>
+    [Fact]
+    public void Load_GivesBackMoreThanTheyCanCarry()
+    {
+        var character = CreateCharacter("Thor", accountId: 1);
+        var before = CharacterMapper.ToPlayerState(character, _worldState, TestAffects.Definitions, NullLogger.Instance);
+        for (var swords = 0; swords < 50; swords++)
+        {
+            before.AddToInventory(_worldState.CreateObjectInstance(3)!);
+        }
+
+        CharacterMapper.UpdateCharacterFromPlayerState(character, before);
+        var loaded = CharacterMapper.ToPlayerState(character, _worldState, TestAffects.Definitions, NullLogger.Instance);
+
+        Assert.Equal(50, loaded.Inventory.Count);
+        Assert.Equal(500, loaded.Inventory.Sum(thing => thing.Weight));
+    }
+
     // Helper methods
 
     /// <summary>The only character in the database, with the rows of what they know.</summary>

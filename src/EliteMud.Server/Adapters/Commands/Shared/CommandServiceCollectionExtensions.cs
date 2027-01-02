@@ -33,6 +33,7 @@ internal static class CommandServiceCollectionExtensions
             .AddSingleton(Sight.Standard)
             .AddSingleton<Visible>()
             .AddSingleton<Things>()
+            .AddSingleton<CarryLimits>()
             .AddSingleton<MeleeHit>()
             .AddAttackSkills()
             .AddSingleton<TriggerOrBlow>()

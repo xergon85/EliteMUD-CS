@@ -31,12 +31,15 @@ public class MobAiService
     private readonly TriggerOrBlow _triggerOrBlow;
     private readonly Visible _visible;
     private readonly Things _things;
+    private readonly CarryLimits _limits;
+    private readonly ActMessenger _act;
     private readonly Random _random;
 
     /// <param name="random">Random source; tests can pass a fixed one. Defaults to a new Random.</param>
     public MobAiService(
         IScriptEngine scriptEngine, PathfindingService pathfinding, AttackStarter attackStarter,
-        TriggerOrBlow triggerOrBlow, Visible visible, Things things, Random? random = null)
+        TriggerOrBlow triggerOrBlow, Visible visible, Things things, CarryLimits limits, ActMessenger act,
+        Random? random = null)
     {
         _scriptEngine = scriptEngine;
         _pathfinding = pathfinding;
@@ -44,6 +47,8 @@ public class MobAiService
         _triggerOrBlow = triggerOrBlow;
         _visible = visible;
         _things = things;
+        _limits = limits;
+        _act = act;
         _random = random ?? new Random();
     }
 
@@ -171,24 +176,28 @@ public class MobAiService
 
         foreach (var obj in objectsInRoom)
         {
-            // Not a corpse, nor anything else that is "no sweep". Legacy: MOB_CAN_GET_OBJ in utils.h:387
-            // TODO: it also asks if the mob can carry it
-            if (obj.Definition.Cost > maxCost && !obj.Definition.Flags.Contains("NoSweep", StringComparer.OrdinalIgnoreCase))
+            if (obj.Definition.Cost > maxCost && CanCollect(mob, obj))
             {
                 bestObject = obj;
                 maxCost = obj.Definition.Cost;
             }
         }
 
-        if (bestObject != null)
+        if (bestObject != null && worldState.TakeObjectForMob(mob, bestObject.InstanceId, roomId))
         {
-            // Transfer object from room to mob inventory
-            worldState.TakeObjectForMob(mob, bestObject.InstanceId, roomId);
-            
-            // TODO: Send act() message: "$n gets $p."
-            // Will need ActMessage service injection in constructor
+            _act.RoomIsTold(mob, "$n gets $p.", bestObject.Definition);
         }
     }
+
+    /// <summary>
+    /// What can be taken and the mob has room for, and no corpse, nor anything else that is "no sweep". Legacy:
+    /// MOB_CAN_GET_OBJ in utils.h:387
+    /// </summary>
+    private bool CanCollect(MobInstance mob, ObjectInstance thing) =>
+        thing.Definition.CanBeTaken
+        && !thing.Definition.Flags.Contains("NoSweep", StringComparer.OrdinalIgnoreCase)
+        && !_limits.HandsAreFull(mob)
+        && !_limits.IsTooHeavy(mob, thing);
 
     private void ProcessTracking(MobInstance mob, int roomId, IWorldState worldState)
     {

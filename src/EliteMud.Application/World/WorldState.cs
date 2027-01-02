@@ -21,6 +21,9 @@ public sealed class DoorState
 
 public sealed class WorldState : IWorldState
 {
+    /// <summary>A corpse's own, without what is in it (<see cref="ObjectInstance.Weight"/>).</summary>
+    private const int BodyWeight = 100;
+
     private readonly Dictionary<int, MobDefinition> _mobDefinitions;
     private readonly Dictionary<int, ObjectDefinition> _objectDefinitions;
     private readonly Dictionary<int, List<ObjectInstance>> _roomObjects;
@@ -738,17 +741,6 @@ public sealed class WorldState : IWorldState
         else
             description = "The remains of something or someone is lying here.";
 
-        // Calculate total weight (player weight + items)
-        int totalWeight = 100; // Base player weight
-        foreach (var obj in player.Inventory)
-        {
-            totalWeight += obj.Definition.Weight;
-        }
-        foreach (var obj in player.Equipment.Values)
-        {
-            totalWeight += obj.Definition.Weight;
-        }
-
         // Create corpse object definition
         var corpseDefinition = new ObjectDefinition(
             Id: -1, // Dynamic object (not from content files)
@@ -761,7 +753,7 @@ public sealed class WorldState : IWorldState
             Flags: new List<string> { "nodonate", "nosweep" },
             Details: null,
             Values: new List<int> { 0, 0, 0, 2 }, // value[3]=2 for player corpse identifier
-            Weight: totalWeight,
+            Weight: BodyWeight,
             Cost: player.Level * 50,
             Modifiers: new List<IStatModifier>()
         );
@@ -795,13 +787,6 @@ public sealed class WorldState : IWorldState
         // Create corpse description
         string description = $"The corpse of {mobShortDesc} is lying here.";
 
-        // Calculate total weight (mob weight + equipment)
-        int totalWeight = 100; // Base mob weight
-        foreach (var obj in mob.Equipment.Values)
-        {
-            totalWeight += obj.Definition.Weight;
-        }
-
         // Create corpse object definition
         var corpseDefinition = new ObjectDefinition(
             Id: -1, // Dynamic object
@@ -814,7 +799,7 @@ public sealed class WorldState : IWorldState
             Flags: new List<string> { "nodonate", "nosweep" },
             Details: null,
             Values: new List<int> { 0, 0, 0, 1 }, // value[3]=1 for NPC corpse identifier
-            Weight: totalWeight,
+            Weight: BodyWeight,
             Cost: mob.Definition.Level * 50,
             Modifiers: new List<IStatModifier>()
         );
