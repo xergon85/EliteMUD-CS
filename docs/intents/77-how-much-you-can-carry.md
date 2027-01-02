@@ -47,7 +47,7 @@ if (limits.HandsAreFull(runa)) return "$N seems to have $S hands full.";
 
 - Only what is carried counts, and not what is worn or wielded.
 - A bag is one thing, however much is in it. What is in it counts towards the weight.
-- Gold in the purse is neither a thing nor a weight. A pile of coins weighs nothing, whatever its file says.
+- Gold in the purse is neither a thing nor a weight. A pile that someone dropped or left weighs nothing. Money in the zone files weighs what its file says.
 - Mobs have the same limits.
 
 | Strength | 0 | 1-2 | 3 | 4 | 5 | 6 | 7 | 8-9 | 10-11 | 12-13 | 14-15 | 16 | 17 | 18 |
@@ -90,7 +90,7 @@ Legacy: `can_take_obj` act.obj1.c:598, `do_get` :761, the line for a bag you car
 - **What is in a bag you carry is no heavier in your hands.** Taking it out only asks how many things you have, as in legacy.
 - **Coins count as a thing until you have them.** With full hands you can't pick up coins either, as in legacy.
 - **Someone who has too much already keeps it.** That can happen when a spell ends, when a ring comes off or to those who have it
-  in their save. They just can't take more, except coins.
+  in their save. They just can't take more, not even coins.
 - **A thing's weight is asked for in one place.** A full bag that was put in another weighed as if it were empty, and a corpse's
   weight already had what was in it. So a corpse's own weight is the body, 100, and what is in it is added as for any other thing.
 - **Whether a thing can be taken is in this job,** since legacy asks it in the same breath. 231 things can't, most of them
@@ -112,8 +112,8 @@ Legacy: `can_take_obj` act.obj1.c:598, `do_get` :761, the line for a bag you car
 9. A corpse weighs 100 and what is in it. When all is taken it weighs 100.
 10. A mob that collects things leaves what it can't carry, and what can't be taken. It takes the most valuable of the rest.
 11. When a mob collects something, the room reads "A goblin gets a dagger." A blind Runa reads "Someone gets something."
-12. With full hands, `get coins` is refused and the coins stay. With room, coins never fail because of their weight.
-13. `get all corpse` that is refused in part is still logged as looting when it is another player's.
+12. With full hands, `get coins` is refused and the coins stay. They are as heavy as any other thing, which for most is nothing.
+13. `get all corpse` that is refused in part is still logged as looting when it is another player's. Thorin's corpse isn't Thor's.
 14. Logging in with more than the limit gives back everything that was saved.
 
 ## Tests
@@ -126,7 +126,7 @@ Legacy: `can_take_obj` act.obj1.c:598, `do_get` :761, the line for a bag you car
 ## Not this time
 
 - `give sword runa`. It is the next job.
-- "This item surpasses your might." and things that belong to a clan. The first comes with `give`, for both commands.
+- "This item surpasses your might." and things that belong to a clan. The first is a job of its own, for every command that asks for the level.
 - Things too heavy to wield, which is the next column in legacy's table.
 - Shops, stealing and quests, which ask the same in legacy. We don't have them.
 - `load`, which staff can use whatever they carry, as before.

@@ -156,7 +156,7 @@ public sealed class CarryingTests : IDisposable
         Assert.Empty(_runa.Lines());
     }
 
-    /// <summary>When it comes off he has more than he can carry. He keeps it, and can only take coins.</summary>
+    /// <summary>When it comes off he has more than he can carry. He keeps it, and can take nothing more.</summary>
     [Fact]
     public async Task ARingThatGivesStrength_LetsHimCarryMore_WhileHeWearsIt()
     {
@@ -173,7 +173,7 @@ public sealed class CarryingTests : IDisposable
         Assert.Equal([ring, anvil, stone], Thor.Inventory);
 
         await Type("get dagger", "A dagger: You can't carry that much weight.");
-        await Type("get coins", "You get 55 gold coins.");
+        await Type("get coins", "A small pile of gold coins: You can't carry that much weight.");
         Assert.Equal([ring, anvil, stone], Thor.Inventory);
     }
 
@@ -361,6 +361,20 @@ public sealed class CarryingTests : IDisposable
         Assert.Equal(["[LOOT] Thor looting the corpse of Freya."], Looted());
     }
 
+    /// <summary>A name that his own is a part of is somebody else's.</summary>
+    [Theory]
+    [InlineData("Thorin", "[LOOT] Thor looting the corpse of Thorin.")]
+    [InlineData("Mathor", "[LOOT] Thor looting the corpse of Mathor.")]
+    [InlineData("Thor")]
+    public async Task OnlyHisOwnCorpse_IsNoLooting(string name, params string[] logged)
+    {
+        CorpseOf(name, Item("dagger"));
+
+        await Type("get all corpse", $"You get a dagger from the corpse of {name}.");
+
+        Assert.Equal(logged, Looted());
+    }
+
     // ===== Coins =====
 
     [Fact]
@@ -410,15 +424,17 @@ public sealed class CarryingTests : IDisposable
     private IEnumerable<string> Looted() =>
         _game.Log.GetSnapshot().Select(record => record.Message).Where(message => message.StartsWith("[LOOT]"));
 
-    private ObjectInstance CorpseOfFreya(params ObjectInstance[] carried)
+    private ObjectInstance CorpseOfFreya(params ObjectInstance[] carried) => CorpseOf("Freya", carried);
+
+    private ObjectInstance CorpseOf(string name, params ObjectInstance[] carried)
     {
-        var freya = new PlayerState(3, "Freya", Room);
+        var dead = new PlayerState(3, name, Room);
         foreach (var thing in carried)
         {
-            freya.AddToInventory(thing);
+            dead.AddToInventory(thing);
         }
 
-        return _world.CreatePlayerCorpse(freya, Room);
+        return _world.CreatePlayerCorpse(dead, Room);
     }
 
     /// <summary>They weigh nothing.</summary>

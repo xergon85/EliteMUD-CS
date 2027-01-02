@@ -278,11 +278,14 @@ public sealed class GetHandler
         return answers;
     }
 
-    /// <summary>Another player's corpse (value[3]=2) goes in the log. Legacy: fight.c:672-673</summary>
+    /// <summary>
+    /// Another player's corpse (value[3]=2) goes in the log. It is their own if their name is a word in it. Legacy:
+    /// get_from_container() in act.obj1.c:649
+    /// </summary>
     private void LogLooting(PlayerState player, ObjectInstance container)
     {
         bool isPlayerCorpse = container.Definition.Values.Count > 3 && container.Definition.Values[3] == 2;
-        if (isPlayerCorpse && !container.Definition.ShortDescription.Contains(player.Name, StringComparison.OrdinalIgnoreCase))
+        if (isPlayerCorpse && !NameRule.IsName(player.Name, container.Definition.ShortDescription))
         {
             _log.LogInformation(
                 "[LOOT] {Player} looting {Container}.", player.Name, container.Definition.ShortDescription);

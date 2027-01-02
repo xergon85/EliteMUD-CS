@@ -15,10 +15,9 @@ public sealed class CarryLimits(EffectiveStats stats)
     public bool HandsAreFull(ICombatant who) =>
         who.Inventory.Count >= 5 + stats.Read<Dexterity>(who).Value / 2 + who.Level / 2;
 
-    /// <summary>Whether the thing would be too much, with what they carry already. Coins never are.</summary>
+    /// <summary>Whether the thing would be too much, with what they carry already.</summary>
     public bool IsTooHeavy(ICombatant who, ObjectInstance thing) =>
-        Coins.In(thing) is null
-        && WeightCarried(who) + thing.Weight
+        WeightCarried(who) + thing.Weight
             > StrengthApply.Carry(stats.Read<Strength>(who).Value, stats.StrengthAdd(who));
 
     /// <summary>What they carry weighs, in pounds, with what is in it.</summary>

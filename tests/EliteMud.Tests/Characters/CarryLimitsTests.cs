@@ -128,18 +128,22 @@ public sealed class CarryLimitsTests
         Assert.Equal(15, bag.Weight);
     }
 
-    /// <summary>The money in the zone files has a weight of 1.</summary>
+    /// <summary>A pile that someone dropped weighs nothing. Money in the zone files weighs what its file says.</summary>
     [Fact]
-    public void Coins_WeighNothing_AndAreNeverTooHeavy()
+    public void Coins_AreAsHeavyAsAnyOtherThing()
     {
-        var pile = new ObjectInstance(++_ids, Coins.Pile(500, Random.Shared) with { Weight = 1 });
+        var pile = new ObjectInstance(++_ids, Coins.Pile(500, Random.Shared));
+        var pouch = new ObjectInstance(++_ids, pile.Definition with { Weight = 100 });
         Assert.Equal(0, pile.Weight);
+        Assert.Equal(100, pouch.Weight);
 
         var thor = Human(level: 1);
-        thor.AddToInventory(Thing(1000));
-
+        thor.AddToInventory(Thing(195));
         Assert.False(_limits.IsTooHeavy(thor, pile));
-        Assert.True(_limits.IsTooHeavy(thor, Thing(0)));
+        Assert.True(_limits.IsTooHeavy(thor, pouch));
+
+        thor.AddToInventory(Thing(1));
+        Assert.True(_limits.IsTooHeavy(thor, pile));
     }
 
     [Theory]
