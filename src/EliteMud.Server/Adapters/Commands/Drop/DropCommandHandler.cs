@@ -32,6 +32,12 @@ internal sealed class DropCommandHandler : ICommandHandler
             return CommandOutcome.Continue;
         }
 
+        if (result.RoomIsTold is { } told)
+        {
+            _act.ToChar(context.Player, result.Message);
+            _act.RoomIsTold(context.Player, told);
+        }
+
         foreach (var obj in result.Objects ?? [])
         {
             _act.ToChar(context.Player, "you drop $p.", obj);

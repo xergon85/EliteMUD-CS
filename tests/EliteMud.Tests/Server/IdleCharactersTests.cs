@@ -110,7 +110,7 @@ public sealed class IdleCharactersTests : IDisposable
     {
         var troll = Troll();
         Hit(troll, Thor, 1);
-        Thor.Gold = 500;
+        Thor.Purse.Hold(500);
         if (linkless)
         {
             _game.LoseLink(_thor);
@@ -369,7 +369,7 @@ public sealed class IdleCharactersTests : IDisposable
     [Fact]
     public async Task WhileSavingFails_HeIsOutOfTheWorldAndOnline_AndTheTickSavesHimOnceItWorks()
     {
-        Thor.Gold = 500;
+        Thor.Purse.Hold(500);
         await LeaveWhileSavingFailsAsync();
         Assert.DoesNotContain(Thor, _world.Population.Players);
         Assert.Same(Thor, Online.FindOnline(_thorId));

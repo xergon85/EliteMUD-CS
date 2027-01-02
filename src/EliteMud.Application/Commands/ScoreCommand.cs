@@ -50,7 +50,7 @@ public sealed class ScoreCommand(RulesContent rules, EffectiveStats stats) : ICo
         output.AppendLine($"You are {alignDesc}.");
         
         // Line 5: Experience and gold
-        output.AppendLine($"You have scored #G{player.Experience}#N exp, and have #B{player.Gold}#N gold coins.");
+        output.AppendLine($"You have scored #G{player.Experience}#N exp, and have #B{player.Purse.Coins}#N gold coins.");
         
         // Line 6: XP needed for next level (legacy shows it below LEVEL_DEITY, act.informative.c:1125)
         if (player.Level <= ExperienceService.MaxMortalLevel

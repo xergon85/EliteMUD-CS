@@ -4,8 +4,11 @@ using EliteMud.Game;
 
 namespace EliteMud.Application.Commands.Drop;
 
-/// <param name="Objects">What was dropped, one or more; null when it is refused, and the message says why</param>
-public sealed record DropResult(bool Success, string Message, IReadOnlyList<ObjectDefinition>? Objects = null);
+/// <param name="Message">Why it is refused, or what they read of coins they dropped; empty when it was things</param>
+/// <param name="Objects">The things that were dropped, one or more; null when it is refused, and for coins</param>
+/// <param name="RoomIsTold">What the room is told of the coins, an act() template, or null</param>
+public sealed record DropResult(
+    bool Success, string Message, IReadOnlyList<ObjectDefinition>? Objects = null, string? RoomIsTold = null);
 
 public sealed class DropHandler
 {
@@ -23,6 +26,12 @@ public sealed class DropHandler
         if (string.IsNullOrWhiteSpace(target))
         {
             return new DropResult(false, "Drop what?");
+        }
+
+        var (first, second) = ArgumentReader.TwoWords(target);
+        if (ArgumentReader.Number(first) is { } amount && ArgumentReader.MeansCoins(second))
+        {
+            return DropCoins(player, amount);
         }
 
         if (ThingName.Parse(target) is not { } name)
@@ -61,5 +70,23 @@ public sealed class DropHandler
         }
 
         return new DropResult(true, string.Empty, dropped);
+    }
+
+    /// <summary>Coins from the purse become a pile on the floor. Legacy: perform_drop_gold(), act.obj1.c:845</summary>
+    private DropResult DropCoins(PlayerState player, long amount)
+    {
+        if (amount == 0)
+        {
+            return new DropResult(false, "Heh heh heh.. we are jolly funny today, eh?");
+        }
+
+        if (!player.Purse.TryTake(amount))
+        {
+            return new DropResult(false, "You don't have that many coins!");
+        }
+
+        _worldState.LeaveCoins((int)amount, player.RoomId, container: null); // it fits, since the purse had them
+        player.Wait(CombatConstants.WaitStates.DropCoins);
+        return new DropResult(true, "You drop some gold.", RoomIsTold: "$n drops some gold.");
     }
 }

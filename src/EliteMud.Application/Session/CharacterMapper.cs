@@ -80,7 +80,7 @@ public static class CharacterMapper
             GainCount = character.GainCount,
             
             // Resources
-            Gold = character.Gold,
+            Purse = new Purse(character.Gold),
             BankGold = character.BankGold,
             Experience = character.Experience
         };
@@ -206,7 +206,7 @@ public static class CharacterMapper
 
         // Location & Resources
         character.RoomId = playerState.RoomId;
-        character.Gold = playerState.Gold;
+        character.Gold = playerState.Purse.Coins;
         character.BankGold = playerState.BankGold;
 
         // Update last played

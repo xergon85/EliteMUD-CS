@@ -219,7 +219,7 @@ public sealed partial class OneSessionTests : IAsyncLifetime
             await InGameAsync(() =>
             {
                 Assert.Same(thor, Assert.Single(_world.Population.Players, player => player.Name == "Thor"));
-                thor.Gold = round * 100;
+                thor.Purse.Hold(round * 100);
             });
             await InGameAsync(() => _tick.ProcessAutoSaveAsync(CancellationToken.None));
             await EventuallyAsync(() => Stored(_thor).Gold == round * 100);
@@ -351,7 +351,7 @@ public sealed partial class OneSessionTests : IAsyncLifetime
     {
         var a = await EnterAsync("owner", "Thor");
         var thor = await PlayerAsync("Thor");
-        await InGameAsync(() => thor.Gold = 500);
+        await InGameAsync(() => thor.Purse.Hold(500));
         var held = _storage.Saving.Hold();
 
         await a.SendAsync("quit");
@@ -371,7 +371,7 @@ public sealed partial class OneSessionTests : IAsyncLifetime
         await InGameAsync(() =>
         {
             Assert.Same(thor, Assert.Single(_world.Population.PlayersIn(1)));
-            Assert.Equal(500, thor.Gold);
+            Assert.Equal(500, thor.Purse.Coins);
         });
 
         // Nor does the old window, which leaves before it closes
@@ -396,7 +396,7 @@ public sealed partial class OneSessionTests : IAsyncLifetime
     {
         var a = await EnterAsync("owner", "Thor");
         var thor = await PlayerAsync("Thor");
-        await InGameAsync(() => thor.Gold = 500);
+        await InGameAsync(() => thor.Purse.Hold(500));
         var held = _storage.Saving.Hold();
 
         await a.SendAsync("quit");
@@ -410,7 +410,7 @@ public sealed partial class OneSessionTests : IAsyncLifetime
         await EnterAsync("owner", "Thor");
         var loaded = await PlayerAsync("Thor");
         Assert.NotSame(thor, loaded);
-        Assert.Equal(500, loaded.Gold);
+        Assert.Equal(500, loaded.Purse.Coins);
     }
 
     [Fact]
@@ -448,7 +448,7 @@ public sealed partial class OneSessionTests : IAsyncLifetime
         {
             Assert.Same(thor, Assert.Single(_world.Population.Players));
             Assert.Same(thor, Assert.Single(_world.Population.PlayersIn(1)));
-            Assert.Equal(500, thor.Gold);
+            Assert.Equal(500, thor.Purse.Coins);
 
             // Nobody is leaving any more, and he is saved as anyone in the game
             _storage.SavingFails = false;
@@ -485,7 +485,7 @@ public sealed partial class OneSessionTests : IAsyncLifetime
     {
         var a = await EnterAsync("owner", "Thor");
         var thor = await PlayerAsync("Thor");
-        await InGameAsync(() => thor.Gold = 500);
+        await InGameAsync(() => thor.Purse.Hold(500));
         var held = _storage.Saving.Hold();
         await a.SendAsync("quit");
         await held.Reached.WaitAsync(Timeout);
@@ -513,7 +513,7 @@ public sealed partial class OneSessionTests : IAsyncLifetime
     private async Task<PlayerState> QuitWhileSavingFailsAsync(Window window)
     {
         var thor = await PlayerAsync("Thor");
-        await InGameAsync(() => thor.Gold = 500);
+        await InGameAsync(() => thor.Purse.Hold(500));
         _storage.SavingFails = true;
         await QuitToMenuAsync(window);
         return thor;
@@ -529,7 +529,7 @@ public sealed partial class OneSessionTests : IAsyncLifetime
         await InGameAsync(() =>
         {
             _world.Population.Move(thor, 2);
-            thor.Gold = 500;
+            thor.Purse.Hold(500);
             PassIdleHours(9);
             Assert.Equal(1, thor.RoomId);
         });
@@ -570,7 +570,7 @@ public sealed partial class OneSessionTests : IAsyncLifetime
     {
         var a = await EnterAsync("owner", "Thor");
         var thor = await PlayerAsync("Thor");
-        await InGameAsync(() => thor.Gold = 100);
+        await InGameAsync(() => thor.Purse.Hold(100));
         var first = _storage.Saving.Hold();
         await InGameAsync(() => _tick.ProcessAutoSaveAsync(CancellationToken.None));
         await first.Reached.WaitAsync(Timeout); // the snapshot is taken
@@ -587,7 +587,7 @@ public sealed partial class OneSessionTests : IAsyncLifetime
         Assert.Equal(100, Stored(_thor).Gold);
 
         // Earned and asked for after that snapshot, before it is stored
-        await InGameAsync(() => thor.Gold = 150);
+        await InGameAsync(() => thor.Purse.Hold(150));
         await a.SendAsync("quit");
         await EventuallyAsync(() => !_world.Population.IsInGame(thor));
         second.Release();
@@ -629,7 +629,7 @@ public sealed partial class OneSessionTests : IAsyncLifetime
     {
         var a = await EnterAsync("owner", "Thor");
         var thor = await PlayerAsync("Thor");
-        await InGameAsync(() => thor.Gold = 500);
+        await InGameAsync(() => thor.Purse.Hold(500));
         var held = _storage.Saving.Hold();
         await a.SendAsync("quit");
         await held.Reached.WaitAsync(Timeout);
@@ -698,7 +698,7 @@ public sealed partial class OneSessionTests : IAsyncLifetime
         {
             _world.Population.Enter(mob, 1);
             Fight(thor, mob);
-            thor.Gold = 500;
+            thor.Purse.Hold(500);
         });
 
         if (byACrash)
@@ -835,7 +835,7 @@ public sealed partial class OneSessionTests : IAsyncLifetime
     {
         var a = await EnterAsync("owner", "Thor");
         var thor = await PlayerAsync("Thor");
-        await InGameAsync(() => thor.Gold = 500);
+        await InGameAsync(() => thor.Purse.Hold(500));
         _storage.SavingFails = true;
 
         a.LoseConnection();
@@ -858,7 +858,7 @@ public sealed partial class OneSessionTests : IAsyncLifetime
             // In Limbo at that moment, from the yard
             _world.Population.Move(thor, 2);
             PassIdleHours(9);
-            thor.Gold = 500;
+            thor.Purse.Hold(500);
         });
 
         _shutdown.Cancel();

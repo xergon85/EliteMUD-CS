@@ -769,8 +769,7 @@ public sealed class WorldState : IWorldState
         // Create corpse instance
         var corpse = new ObjectInstance(_nextObjectInstanceId++, corpseDefinition);
 
-        MoveInto(corpse, player, player.Gold);
-        player.Gold = 0;
+        MoveInto(corpse, player);
 
         // Clear player inventory (fight.c:375-377)
         while (player.Inventory.Count > 0)
@@ -823,7 +822,7 @@ public sealed class WorldState : IWorldState
         // Create corpse instance
         var corpse = new ObjectInstance(_nextObjectInstanceId++, corpseDefinition);
 
-        MoveInto(corpse, mob, mob.Gold);
+        MoveInto(corpse, mob);
 
         // Place corpse in room (fight.c:392)
         PutOnFloor(corpse, roomId);
@@ -835,16 +834,16 @@ public sealed class WorldState : IWorldState
     /// What they carried, their gold, and what they wore, slot by slot. The last is first in the corpse. Legacy:
     /// make_corpse() in fight.c:340-373
     /// </summary>
-    private void MoveInto(ObjectInstance corpse, ICombatant who, int gold)
+    private void MoveInto(ObjectInstance corpse, ICombatant who)
     {
         foreach (var thing in who.Inventory.Reverse())
         {
             corpse.AddItem(thing); // from the last, so they keep their order
         }
 
-        if (gold > 0)
+        if (who.Purse.Empty() is > 0 and var coins)
         {
-            corpse.AddItem(PileOfCoins(gold));
+            corpse.AddItem(PileOfCoins(coins));
         }
 
         foreach (var slot in who.Equipment.Keys.Order().ToList())

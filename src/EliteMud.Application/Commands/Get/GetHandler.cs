@@ -173,7 +173,7 @@ public sealed class GetHandler
     private MovedThings Take(PlayerState player, ObjectInstance thing, ObjectInstance? from = null)
     {
         var amount = Coins.In(thing);
-        if (amount is not null && !player.HasRoomForGold)
+        if (amount is not null && player.Purse.IsFull)
         {
             return Refused(NoMoreGold);
         }
@@ -214,7 +214,7 @@ public sealed class GetHandler
         PlayerState player, ObjectInstance pile, int amount, ObjectInstance? from, string origin)
     {
         player.RemoveFromInventory(pile);
-        var gained = player.GainGold(amount);
+        var gained = player.Purse.Add(amount);
         var answers = new List<Answer>
         {
             new($"You get $t{origin}.", Other: from?.Definition, Typed: Coins.Counted(gained), RoomSees: $"$n gets $t{origin}.")

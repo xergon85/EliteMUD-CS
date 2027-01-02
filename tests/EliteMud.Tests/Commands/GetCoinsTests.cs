@@ -73,7 +73,7 @@ public sealed class GetCoinsTests : IDisposable
                 "Thor gets 55 gold coins from the corpse of the halfling."
             ],
             _runa.Lines());
-        Assert.Equal(55, Thor.Gold);
+        Assert.Equal(55, Thor.Purse.Coins);
         Assert.Equal([helmet], Thor.Inventory);
         Assert.Empty(Assert.Single(_floor).Contents);
 
@@ -94,7 +94,7 @@ public sealed class GetCoinsTests : IDisposable
         await Type(typed, "You get 55 gold coins from the corpse of the halfling.");
 
         Assert.Equal([helmet], corpse.Contents);
-        Assert.Equal(55, Thor.Gold);
+        Assert.Equal(55, Thor.Purse.Coins);
         Assert.Empty(Thor.Inventory);
     }
 
@@ -109,7 +109,7 @@ public sealed class GetCoinsTests : IDisposable
             "You get 55 gold coins from the corpse of the halfling.",
             "You get 55 gold coins from the corpse of the halfling.");
 
-        Assert.Equal(110, Thor.Gold);
+        Assert.Equal(110, Thor.Purse.Coins);
     }
 
     /// <summary>Its file says nothing of gold, and it is level 1.</summary>
@@ -121,7 +121,7 @@ public sealed class GetCoinsTests : IDisposable
         await Type("look in corpse", "corpse (here) :", "     a gold coin");
         await Type("get coin corpse", "You get 1 gold coin from the corpse of the Janitor.");
 
-        Assert.Equal(1, Thor.Gold);
+        Assert.Equal(1, Thor.Purse.Coins);
     }
 
     [Fact]
@@ -138,7 +138,7 @@ public sealed class GetCoinsTests : IDisposable
         var found = OnFloor(Pile(500));
         var halfling = Mob(Halfling);
         Assert.True(_world.TakeObjectForMob(halfling, found.InstanceId, Room));
-        Assert.Equal((55, found), (halfling.Gold, Assert.Single(halfling.Inventory)));
+        Assert.Equal((55, found), (halfling.Purse.Coins, Assert.Single(halfling.Inventory)));
 
         _world.CreateMobCorpse(halfling, Room);
         await Type(
@@ -146,20 +146,20 @@ public sealed class GetCoinsTests : IDisposable
             "You get 55 gold coins from the corpse of the halfling.",
             "You get 500 gold coins from the corpse of the halfling.");
 
-        Assert.Equal(555, Thor.Gold);
+        Assert.Equal(555, Thor.Purse.Coins);
     }
 
     [Fact]
     public async Task ThorGetsHisOwnGoldBack()
     {
-        Thor.Gold = 500;
+        Thor.Purse.Hold(500);
         _world.CreatePlayerCorpse(Thor, Room);
-        Assert.Equal(0, Thor.Gold);
+        Assert.Equal(0, Thor.Purse.Coins);
 
         await Type("look in corpse", "corpse (here) :", "     a pile of gold coins");
         await Type("get coins corpse", "You get 500 gold coins from the corpse of Thor.");
 
-        Assert.Equal(500, Thor.Gold);
+        Assert.Equal(500, Thor.Purse.Coins);
         Assert.Empty(Thor.Inventory);
     }
 
@@ -176,7 +176,7 @@ public sealed class GetCoinsTests : IDisposable
         await Type("get coins", "You get 55 gold coins.");
 
         Assert.Equal(["Thor gets 55 gold coins."], _runa.Lines());
-        Assert.Equal(55, Thor.Gold);
+        Assert.Equal(55, Thor.Purse.Coins);
         Assert.Empty(Thor.Inventory);
         Assert.Empty(_floor);
         await Type("get coins", "You don't see a coins here.");
@@ -199,7 +199,7 @@ public sealed class GetCoinsTests : IDisposable
 
         await Type(typed, read);
 
-        Assert.Equal(14_503, Thor.Gold);
+        Assert.Equal(14_503, Thor.Purse.Coins);
         Assert.Empty(Thor.Inventory);
         Assert.DoesNotContain(treasure, _floor.SelectMany(thing => thing.Contents).Concat(_floor));
     }
@@ -213,7 +213,7 @@ public sealed class GetCoinsTests : IDisposable
         await Type("get treasure", "You get a huge treasure.");
 
         Assert.Equal([empty], Thor.Inventory);
-        Assert.Equal(0, Thor.Gold);
+        Assert.Equal(0, Thor.Purse.Coins);
     }
 
     // ===== Who reads it, and how much there is room for =====
@@ -241,7 +241,7 @@ public sealed class GetCoinsTests : IDisposable
     [InlineData(true)]
     public async Task CoinsThatDontFit_AreLeftAsASmallerPile(bool inChest)
     {
-        Thor.Gold = int.MaxValue - 10;
+        Thor.Purse.Hold(int.MaxValue - 10);
         var chest = OnFloor(Chest());
         if (inChest)
         {
@@ -257,7 +257,7 @@ public sealed class GetCoinsTests : IDisposable
         var (what, from) = inChest ? ("all chest", " from a chest") : ("all.coins", "");
         string[] ring = inChest ? ["You get a ring from a chest."] : [];
         await Type($"get {what}", [$"You get 10 gold coins{from}.", "You can't carry any more gold.", .. ring]);
-        Assert.Equal(int.MaxValue, Thor.Gold);
+        Assert.Equal(int.MaxValue, Thor.Purse.Coins);
         Assert.DoesNotContain(Thor.Inventory, thing => Coins.In(thing) is not null);
         Assert.Contains($"Thor gets 10 gold coins{from}.", _runa.Lines());
 
@@ -269,20 +269,20 @@ public sealed class GetCoinsTests : IDisposable
         Assert.Same(left, Assert.Single(inChest ? chest.Contents : _floor, thing => Coins.In(thing) is not null));
         Assert.Empty(_runa.Lines());
 
-        Thor.Gold = 0;
+        Thor.Purse.Hold(0);
         await Type(inChest ? "get coins chest" : "get coins", $"You get 45 gold coins{from}.");
-        Assert.Equal(45, Thor.Gold);
+        Assert.Equal(45, Thor.Purse.Coins);
     }
 
     [Fact]
     public async Task APileThatJustFits_IsTakenWhole()
     {
-        Thor.Gold = int.MaxValue - 55;
+        Thor.Purse.Hold(int.MaxValue - 55);
         OnFloor(Pile(55));
 
         await Type("get coins", "You get 55 gold coins.");
 
-        Assert.Equal(int.MaxValue, Thor.Gold);
+        Assert.Equal(int.MaxValue, Thor.Purse.Coins);
         Assert.Empty(_floor);
     }
 

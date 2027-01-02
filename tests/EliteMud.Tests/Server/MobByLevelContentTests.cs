@@ -46,7 +46,7 @@ public sealed class MobByLevelContentTests : IDisposable
     [InlineData(10, 100)]
     [InlineData(109, 11_881)]
     public void ALevel_GivesGold(int level, int gold) =>
-        Assert.All(LoadBothWays(Mob("", level)), mob => Assert.Equal(gold, new MobInstance(1, mob).Gold));
+        Assert.All(LoadBothWays(Mob("", level)), mob => Assert.Equal(gold, new MobInstance(1, mob).Purse.Coins));
 
     /// <summary>Each value on its own, the abilities too; a written 0 is 0.</summary>
     [Fact]
@@ -268,7 +268,7 @@ public sealed class MobByLevelContentTests : IDisposable
         var (_, loaded, findings) = Standalone([.. written]);
 
         Assert.NotEmpty(expected);
-        Assert.Equal(expected, loaded.Select(mob => (mob.Id, new MobInstance(1, mob).Gold)));
+        Assert.Equal(expected, loaded.Select(mob => (mob.Id, new MobInstance(1, mob).Purse.Coins)));
         Assert.DoesNotContain(findings, finding => finding.Category == GoldBinder.MalformedGold);
         Assert.Contains((544, 55), expected);
         Assert.Contains((3061, 1), expected);

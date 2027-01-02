@@ -265,7 +265,7 @@ public sealed record MobDefinition(
     /// <summary>Whether texts call it "he", "she" or, when Neutral, "it".</summary>
     public Sex Sex { get; init; } = Sex.Neutral;
 
-    /// <summary>The gold coins each mob of it has.</summary>
+    /// <summary>The gold coins each mob of it starts with.</summary>
     public int Gold { get; init; }
 
     // Clean string properties on construction
@@ -440,7 +440,6 @@ public sealed class PlayerState : ICombatant
         Movement = 100;
         
         ArmorClass = 100; // Legacy: -100 to 100 (higher is worse)
-        Gold = 0;
         BankGold = 0;
         Experience = 0;
         
@@ -536,21 +535,10 @@ public sealed class PlayerState : ICombatant
     public int Alignment { get; set; }     // -1000 (evil) to +1000 (good)
 
     // ===== Resources =====
-    public int Gold { get; set; }
+    /// <summary>Empty unless they are made with another.</summary>
+    public Purse Purse { get; init; } = new(0);
+
     public int BankGold { get; set; }
-
-    /// <summary>False at the most a number can hold.</summary>
-    public bool HasRoomForGold => Gold < int.MaxValue;
-
-    /// <summary>Adds as much of the gold as there is room for.</summary>
-    /// <param name="amount">0 or more</param>
-    /// <returns>How much was added</returns>
-    public int GainGold(int amount)
-    {
-        var gained = (int)Math.Min(amount, (long)int.MaxValue - Gold);
-        Gold += gained;
-        return gained;
-    }
 
     // ===== Combat State =====
     /// <summary>
