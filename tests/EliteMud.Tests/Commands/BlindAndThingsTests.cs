@@ -109,9 +109,9 @@ public sealed class BlindAndThingsTests : IDisposable
     [InlineData("get all all.bag", "You can't seem to find any bags here.")]
     [InlineData("put sword bag", "You don't see a bag here.")]
     [InlineData("put all bag", "You don't see a bag here.")]
-    [InlineData("drop sword", "You don't have that.")]
-    [InlineData("drop 2.sword", "You don't have that.")]
-    [InlineData("drop all.sword", "You don't have any sword.")]
+    [InlineData("drop sword", "You don't seem to have a sword.")]
+    [InlineData("drop 2.sword", "You don't seem to have a 2.sword.")]
+    [InlineData("drop all.sword", "You don't seem to have any swords.")]
     [InlineData("wear helmet", "You don't have that.")]
     [InlineData("wear all.helmet", "You don't have that.")]
     [InlineData("remove ring", "You're not wearing that.")]
@@ -255,7 +255,7 @@ public sealed class BlindAndThingsTests : IDisposable
         await Type("remove cloak", "You're not wearing that.");
         await Type("remove sword", "You stop using a sword.");
         await Type("remove all", "You stop using something.");
-        await Type("drop cloak", "You don't have that.");
+        await Type("drop cloak", "You don't seem to have a cloak.");
         await _game.Type(_runa, "drop all");
         Assert.Equal(["You drop a sword.", "You drop something."], _runa.Lines().Order());
 

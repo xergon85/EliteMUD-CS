@@ -42,6 +42,9 @@ public sealed record ThingName
             : new ThingName(keyword, Math.Max(number, 1), several: number < 0);
     }
 
+    /// <summary>Whether it is "all." with nothing after it, which <see cref="Parse"/> gives no name for.</summary>
+    public static bool IsAllOfNothing(string typed) => typed.Trim().Equals("all.", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>The first keyword of a thing, such as "bag". Legacy: fname()</summary>
     public static string FirstKeywordOf(ObjectInstance thing) =>
         thing.Definition.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(string.Empty);

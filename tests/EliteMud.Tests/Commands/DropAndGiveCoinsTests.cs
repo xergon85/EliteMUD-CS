@@ -240,8 +240,8 @@ public sealed class DropAndGiveCoinsTests : IDisposable
     [InlineData("drop 100 coins", "You don't have that many coins!")]
     [InlineData("drop 99999999999 coins", "You don't have that many coins!")]
     [InlineData("drop 99999999999999999999999999 coins", "You don't have that many coins!")]
-    [InlineData("drop -5 coins", "You don't have that.")]
-    [InlineData("drop 3 sword", "You don't have that.")]
+    [InlineData("drop -5 coins", "You don't seem to have a -5 coins.")]
+    [InlineData("drop 3 sword", "You don't seem to have a 3 sword.")]
     [InlineData("give", "Give what to who?")]
     [InlineData("give 100", "Give what to who?")]
     [InlineData("give 100 coins", "To who?")]
@@ -256,8 +256,8 @@ public sealed class DropAndGiveCoinsTests : IDisposable
     [InlineData("give 0 coins runa", "Heh heh heh ... we are jolly funny today, eh?")]
     [InlineData("give 100 coins runa", "You haven't got that many coins!")]
     [InlineData("give 99999999999 coins runa", "You haven't got that many coins!")]
-    [InlineData("give sword runa", "You can only give gold coins so far.")]
-    [InlineData("give 2 sword runa", "You can only give gold coins so far.")]
+    [InlineData("give coins runa", "You don't seem to have a coins.")]
+    [InlineData("give 2 sword runa", "You can't give a number of things yet.")]
     public async Task WhatIsRefused_ChangesNothing(string typed, string read)
     {
         Thor.Purse.Hold(55);

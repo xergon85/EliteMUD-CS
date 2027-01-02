@@ -19,32 +19,23 @@ internal sealed class DropCommandHandler : ICommandHandler
         _dropHandler = new DropHandler(worldState, things);
         _act = act;
     }
-    public async ValueTask<CommandOutcome> HandleAsync(
+
+    public ValueTask<CommandOutcome> HandleAsync(
         CommandRequest command,
         ConnectionContext context,
         CancellationToken cancellationToken)
     {
         var result = _dropHandler.Handle(context.Player, command.Argument ?? string.Empty);
-
-        if (!result.Success)
+        foreach (var answer in result.Answers)
         {
-            await context.Session.SendLineAsync(result.Message, cancellationToken);
-            return CommandOutcome.Continue;
+            _act.Reply(context.Player, answer);
         }
 
         if (result.RoomIsTold is { } told)
         {
-            _act.ToChar(context.Player, result.Message);
             _act.RoomIsTold(context.Player, told);
         }
 
-        foreach (var obj in result.Objects ?? [])
-        {
-            _act.ToChar(context.Player, "you drop $p.", obj);
-
-            _act.RoomSees(context.Player, "$n drops $p.", obj);
-        }
-
-        return CommandOutcome.Continue;
+        return ValueTask.FromResult(CommandOutcome.Continue);
     }
 }
