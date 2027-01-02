@@ -87,6 +87,8 @@ perform the same action without typing a command?
 | How many coins does someone have, and how many more is there room for? | [`who.Purse`](intents/76-everyone-has-a-purse.md), a player's and a mob's alike. Only its `Add`, `TryTake` and `Empty` change it, so a command says where the coins come from and where they go: `TryTake` here and `Add` there, or `WorldState.LeaveCoins` for the floor. What `Add` had no room for stays with whoever had it. |
 | Is there room for one more thing with this character? | [`CarryLimits`](intents/77-how-much-you-can-carry.md), for a player and a mob alike: `HandsAreFull` and `IsTooHeavy`. It gives no reason back, since each command has its own words for it. Nothing that gives someone back what was theirs asks it, such as loading a save. |
 | What does a thing weigh, and can it be picked up? | `thing.Weight`, which has what is in it too, and `thing.Definition.CanBeTaken`. Nobody else adds up weights or reads "Take". |
+| Can someone let go of the thing? | [`thing.Definition.IsCursed`](intents/78-give-things-and-curses.md), the only one that reads "NoDrop" on a thing. `give` and `drop` ask it, each with its own words. It is about the thing itself, and not what is in it. |
+| How does a thing go from one character to another? | `RemoveFromInventory` and then `AddToInventory`, which every `ICombatant` has. They ask nothing, so the command asks the curse and `CarryLimits` first, for each thing after the one before it has moved. |
 | What does a reader call someone, and do they read the line at all? | [`ActMessenger`](#three-helpers-ask-who-sees-what), with the reader's `Eyes`. |
 | Does the attacker have the required shield? | Bash's file says so (`requires`), and `ContentSkill` checks it for every caller. |
 | May these characters attack each other here? | `Attack.Start` runs the shared rules in `AttackRules`. |
@@ -222,8 +224,8 @@ var bag = ThingName.Parse("2.bag")?.OneIn(seen.Carried, seen.OnTheFloor);
 
 `SeenBy` leaves out what they can't see, so a command never asks whether anyone is blind
 ([something in your hands](intents/75-something-in-your-hands.md)). `things.Around(thor)` has the same places with all there is.
-It is for the few that work without seeing, as in legacy: `wield`, `hold`, having a key, and "all" in `drop`, `wear` and `remove`,
-which share that choice in `Things.Meant`.
+It is for the few that work without seeing, as in legacy: `wield`, `hold`, having a key, and "all" in `drop`, `give`, `wear` and
+`remove`, which share that choice in `Things.Meant`.
 
 The first place that has a match answers, and each counts from 1. A thing is found by a whole keyword (`NameRule`), and never by
 the text players see. The command chooses the places and says what is refused. Characters are found by `TargetFinder`.

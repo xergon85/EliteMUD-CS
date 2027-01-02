@@ -1,3 +1,4 @@
+using EliteMud.Application.Characters;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.Skills;
 using EliteMud.Game;
@@ -5,11 +6,11 @@ using EliteMud.Game;
 namespace EliteMud.Application.Commands;
 
 /// <summary>
-/// Gives gold coins to someone in the room: "give 100 coins runa". Things can't be given yet. Who it is for is asked before
-/// what it is and how much. Legacy: do_give(), act.obj1.c:1047
+/// Gives things in the actor's hands, or gold coins, to someone in the room: "give sword runa", "give 100 coins runa". Who it
+/// is for is asked before what it is and how much. Legacy: do_give(), act.obj1.c:1047
 /// </summary>
 [Command("give")]
-public sealed class GiveCommand(TargetFinder targets) : ICommand
+public sealed class GiveCommand(TargetFinder targets, Things things, CarryLimits limits) : ICommand
 {
     public void Run(CommandContext context)
     {
@@ -33,13 +34,17 @@ public sealed class GiveCommand(TargetFinder targets) : ICommand
             return;
         }
 
-        if (amount is { } coins && ArgumentReader.MeansCoins(afterAmount[0]))
+        if (amount is not { } coins)
+        {
+            GiveThings(context, receiver, afterAmount[0]);
+        }
+        else if (ArgumentReader.MeansCoins(afterAmount[0]))
         {
             GiveCoins(context, receiver, coins);
         }
         else
         {
-            context.Reply("You can only give gold coins so far.");
+            context.Reply("You can't give a number of things yet.");
         }
     }
 
@@ -62,6 +67,74 @@ public sealed class GiveCommand(TargetFinder targets) : ICommand
             default:
                 return null;
         }
+    }
+
+    /// <summary>Every thing the name means in the giver's hands, each asked about by itself, after the one before it.</summary>
+    private void GiveThings(CommandContext context, ICombatant receiver, string typed)
+    {
+        if (ThingName.IsAllOfNothing(typed))
+        {
+            context.Reply("All of what?");
+            return;
+        }
+
+        var name = ThingName.Parse(typed);
+        var found = name?.In(things.Meant(context.Actor, name).Carried) ?? [];
+        if (found.Count == 0)
+        {
+            context.Act.Reply(context.Actor, name switch
+            {
+                { Everything: true } => new Answer("You don't seem to be holding anything."),
+                { Several: true } => new Answer("You don't seem to have any $t.", Typed: $"{name.Keyword}s"),
+                _ => new Answer($"You don't seem to have {Article.Before(typed)} $t.", Typed: typed)
+            });
+            return;
+        }
+
+        foreach (var thing in found)
+        {
+            GiveOne(context, receiver, thing);
+        }
+    }
+
+    /// <summary>Legacy: perform_object_handling(), act.obj1.c:222, with its texts at :385</summary>
+    private void GiveOne(CommandContext context, ICombatant receiver, ObjectInstance thing)
+    {
+        if (WhyNotGive(receiver, thing) is { } why)
+        {
+            context.Show([new SkillMessage(SkillMessageTarget.Actor, why, receiver, Object: thing.Definition)]);
+            return;
+        }
+
+        if (!context.Actor.RemoveFromInventory(thing))
+        {
+            return; // it isn't theirs to give
+        }
+
+        receiver.AddToInventory(thing);
+        context.Show(
+        [
+            new SkillMessage(SkillMessageTarget.Actor, "You give $p to $N.", receiver, Object: thing.Definition),
+            new SkillMessage(SkillMessageTarget.Victim, "$n gives $p to you.", receiver, Object: thing.Definition),
+            new SkillMessage(
+                SkillMessageTarget.Others, "$n gives $p to $N.", receiver, Object: thing.Definition, OnlySeen: true)
+        ]);
+    }
+
+    /// <summary>Why the thing stays where it is, about $p and $N; null if it doesn't. Legacy: act.obj1.c:222</summary>
+    private string? WhyNotGive(ICombatant receiver, ObjectInstance thing)
+    {
+        if (thing.Definition.IsCursed)
+        {
+            return "You can't let go of $p!!  Yeech!";
+        }
+
+        if (limits.HandsAreFull(receiver))
+        {
+            return "$N seems to have $S hands full.";
+        }
+
+        return limits.IsTooHeavy(receiver, thing) ? "$E can't carry that much weight." : null;
     }
 
     /// <summary>

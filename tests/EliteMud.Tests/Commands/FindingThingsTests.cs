@@ -70,7 +70,7 @@ public sealed class FindingThingsTests : IDisposable
         var stone = Carry(Item("stone", "a stone"));
         var second = Carry(Item("sword", "a short sword"));
 
-        await Type("drop 3.sword", "You don't have that.");
+        await Type("drop 3.sword", "You don't seem to have a 3.sword.");
         await Type("drop 2.sword", "You drop a long sword.");
         Assert.Equal([second, stone], Thor.Inventory);
 
@@ -79,9 +79,9 @@ public sealed class FindingThingsTests : IDisposable
         Assert.Equal([stone], Thor.Inventory);
         Assert.Equal([second, first], OnTheFloor);
 
-        await Type("drop all.sword", "You don't have any sword.");
+        await Type("drop all.sword", "You don't seem to have any swords.");
         await Type("drop all", "You drop a stone.");
-        await Type("drop all", "You aren't carrying anything.");
+        await Type("drop all", "You don't seem to be carrying anything.");
     }
 
     [Fact]

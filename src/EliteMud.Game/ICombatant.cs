@@ -75,6 +75,14 @@ public interface ICombatant
     /// <summary>What the combatant carries (legacy ch->carrying). Container contents stay inside their container.</summary>
     IReadOnlyList<ObjectInstance> Inventory { get; }
 
+    /// <summary>
+    /// Puts the item among what they carry, in its place in the order (<see cref="ThingOrder"/>). It asks nothing about room.
+    /// </summary>
+    void AddToInventory(ObjectInstance item);
+
+    /// <summary>Takes the item out of what they carry, and it is then nowhere; false if they don't carry it.</summary>
+    bool RemoveFromInventory(ObjectInstance item);
+
     /// <summary>The combatant's gold coins, besides any that are things they carry (legacy GET_GOLD).</summary>
     Purse Purse { get; }
 

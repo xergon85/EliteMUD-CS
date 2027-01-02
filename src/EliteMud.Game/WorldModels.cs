@@ -371,6 +371,9 @@ public sealed record ObjectDefinition(
 
     /// <summary>Whether it can be picked up, which most statues and bulletin boards can't. Legacy: ITEM_WEAR_TAKE</summary>
     public bool CanBeTaken => WearSlots.Contains("Take", StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Whether it stays in the hands of whoever carries it. Legacy: ITEM_NODROP</summary>
+    public bool IsCursed => Flags.Contains("NoDrop", StringComparer.OrdinalIgnoreCase);
 }
 
 public sealed record RoomRange(int Min, int Max);

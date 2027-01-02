@@ -58,7 +58,7 @@ public sealed class ThingRuleTests
     /// </summary>
     private static readonly Dictionary<string, string> MayLookThroughAllThereIs = new()
     {
-        ["Things.Meant"] = "drop all, wear all and remove all take what isn't seen too",
+        ["Things.Meant"] = "drop all, give all, wear all and remove all take what isn't seen too",
         ["WieldHandler.Handle"] = "do_wield asks nothing about sight",
         ["HoldHandler.Handle"] = "do_grab asks nothing about sight",
         ["LockCommandHandler.HasKey"] = "a key in their hands is enough",
@@ -95,7 +95,18 @@ public sealed class ThingRuleTests
     {
         AssertCalledBy(MayLookThroughAllThereIs.Keys, nameof(Things.Around), typeof(Things));
         AssertCalledBy(
-            ["DropHandler.Handle", "WearHandler.Handle", "RemoveHandler.Handle"], nameof(Things.Meant), typeof(Things));
+            ["DropHandler.Handle", "GiveCommand.GiveThings", "WearHandler.Handle", "RemoveHandler.Handle"],
+            nameof(Things.Meant), typeof(Things));
+    }
+
+    /// <summary>docs/intents/78-give-things-and-curses.md. A room's flag of that name is no text in the code.</summary>
+    [Fact]
+    public void OnlyIsCursed_ReadsNoDrop()
+    {
+        var readers = new[] { typeof(ObjectDefinition).Assembly, typeof(ThingName).Assembly, typeof(CommandRouter).Assembly }
+            .SelectMany(ReadersOfNoDrop);
+
+        Assert.Equal([(typeof(ObjectDefinition).FullName!, $"get_{nameof(ObjectDefinition.IsCursed)}")], readers);
     }
 
     /// <summary>All of them, so the rule is known to see each place it allows.</summary>
@@ -137,6 +148,8 @@ public sealed class ThingRuleTests
         Assert.Contains(nameof(LooksByItself.InALambda), namers);
         Assert.Contains(nameof(LooksByItself.InAnAsyncMethod), namers);
 
+        Assert.Contains((typeof(ThingRuleTests).FullName!, nameof(LooksByItself.ForACurse)), ReadersOfNoDrop(tests));
+
         static IEnumerable<string> Callers(System.Reflection.Assembly assembly, string member, params System.Type[] of) =>
             CallersOf(assembly, member, of)
                 .Where(caller => caller.Type == typeof(ThingRuleTests).FullName)
@@ -161,12 +174,21 @@ public sealed class ThingRuleTests
         System.Reflection.Assembly assembly, string member, System.Type[] of)
     {
         var declaring = of.Select(type => type.FullName).ToHashSet();
+        return MethodsWith(assembly, operand =>
+            operand is MethodReference called && called.Name == member && declaring.Contains(called.DeclaringType.FullName));
+    }
+
+    /// <summary>The methods that have the flag's name in a text of its own, in any case.</summary>
+    private static List<(string Type, string Method)> ReadersOfNoDrop(System.Reflection.Assembly assembly) =>
+        MethodsWith(assembly, operand => operand is string text && text.Equals("NoDrop", StringComparison.OrdinalIgnoreCase));
+
+    private static List<(string Type, string Method)> MethodsWith(
+        System.Reflection.Assembly assembly, Func<object?, bool> operand)
+    {
         using var module = ModuleDefinition.ReadModule(assembly.Location);
         return module.GetTypes()
             .SelectMany(type => type.Methods)
-            .Where(method => method.HasBody && method.Body.Instructions.Any(instruction =>
-                instruction.Operand is MethodReference called
-                && called.Name == member && declaring.Contains(called.DeclaringType.FullName)))
+            .Where(method => method.HasBody && method.Body.Instructions.Any(instruction => operand(instruction.Operand)))
             .Select(method => (Outermost(method.DeclaringType).FullName, WrittenIn(method)))
             .ToList();
     }
@@ -200,6 +222,8 @@ public sealed class ThingRuleTests
         public static int InABag(PlayerState player) => player.Inventory.Count;
 
         public static int OnABody(ICombatant who) => who.Equipment.Count;
+
+        public static bool ForACurse(ObjectInstance thing) => thing.Definition.Flags.Contains("NODROP");
 
         public static string InASentence(ObjectInstance bag) => $"The {bag.Definition.ShortDescription} is closed.";
 
