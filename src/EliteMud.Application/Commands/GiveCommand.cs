@@ -97,7 +97,7 @@ public sealed class GiveCommand(TargetFinder targets, Things things, CarryLimits
         }
     }
 
-    /// <summary>Legacy: perform_give(), with its texts at act.obj1.c:385</summary>
+    /// <summary>Legacy: perform_object_handling(), act.obj1.c:222, with its texts at :385</summary>
     private void GiveOne(CommandContext context, ICombatant receiver, ObjectInstance thing)
     {
         if (WhyNotGive(receiver, thing) is { } why)
