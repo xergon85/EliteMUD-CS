@@ -57,6 +57,11 @@ public sealed class ObjectInstance
     public IReadOnlyList<ObjectInstance> Contents => _contents;
 
     /// <summary>
+    /// In pounds: its own, and all that is in it, bags in bags too. Legacy: GET_OBJ_WEIGHT
+    /// </summary>
+    public int Weight => Definition.Weight + _contents.Sum(thing => thing.Weight);
+
+    /// <summary>
     /// Add an item to this container.
     /// Legacy: obj_to_obj()
     /// </summary>

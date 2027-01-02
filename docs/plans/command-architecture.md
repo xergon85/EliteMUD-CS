@@ -82,9 +82,9 @@ Several commands moved individually while their larger issues stayed open.
 
 Carry these cases into the [information command work](https://github.com/xergon85/EliteMUD-CS/issues/130).
 
-`ScoreCommand` still reports age 17, zero time and weight, and a standing
+`ScoreCommand` still reports age 17, zero time, and a standing
 position. Use actual position first. Check age and elapsed play time across a
-reconnect, and weight with items in containers. Compare `act.informative.c:1057–1250`
+reconnect. Compare `act.informative.c:1057–1250`
 before adding conditional lines for worship, quest points, hunger, thirst,
 drunkenness, visible affects and player flags. Some require new game data.
 

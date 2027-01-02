@@ -45,7 +45,7 @@ public sealed class HoldHandler
         if (obj.Definition.Type == "Light")
         {
             // Light objects only need Take flag (legacy: wear_bitvectors[WEAR_LIGHT] = ITEM_TAKE)
-            if (!obj.Definition.WearSlots.Contains("Take"))
+            if (!obj.Definition.CanBeTaken)
             {
                 return new HoldResult(false, new Answer("$p cannot be held.", obj.Definition));
             }

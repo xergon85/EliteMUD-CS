@@ -20,7 +20,7 @@ public class GetHandlerIndexedTargetingTests
         corpse1.AddItem(sword);
         
         var (worldState, player) = CreateTestWorld(new List<ObjectInstance> { corpse1, corpse2 });
-        var handler = new GetHandler(worldState, new Things(worldState, Sight.Standard),NullLogger<GetHandler>.Instance);
+        var handler = CreateGetHandler(worldState);
 
         // Act - "get sword corpse" (should get from first corpse)
         var result = handler.Handle(player, "sword corpse");
@@ -44,7 +44,7 @@ public class GetHandlerIndexedTargetingTests
         corpse2.AddItem(sword);
         
         var (worldState, player) = CreateTestWorld(new List<ObjectInstance> { corpse1, corpse2 });
-        var handler = new GetHandler(worldState, new Things(worldState, Sight.Standard),NullLogger<GetHandler>.Instance);
+        var handler = CreateGetHandler(worldState);
 
         // Act - "get sword 2.corpse" (should get from second corpse)
         var result = handler.Handle(player, "sword 2.corpse");
@@ -69,7 +69,7 @@ public class GetHandlerIndexedTargetingTests
         corpse3.AddItem(helmet);
         
         var (worldState, player) = CreateTestWorld(new List<ObjectInstance> { corpse1, corpse2, corpse3 });
-        var handler = new GetHandler(worldState, new Things(worldState, Sight.Standard),NullLogger<GetHandler>.Instance);
+        var handler = CreateGetHandler(worldState);
 
         // Act - "get helmet 3.corpse"
         var result = handler.Handle(player, "helmet 3.corpse");
@@ -93,7 +93,7 @@ public class GetHandlerIndexedTargetingTests
         corpse2.AddItem(shield);
         
         var (worldState, player) = CreateTestWorld(new List<ObjectInstance> { corpse1, corpse2 });
-        var handler = new GetHandler(worldState, new Things(worldState, Sight.Standard),NullLogger<GetHandler>.Instance);
+        var handler = CreateGetHandler(worldState);
 
         // Act - "get all 2.corpse"
         var result = handler.Handle(player, "all 2.corpse");
@@ -113,7 +113,7 @@ public class GetHandlerIndexedTargetingTests
         var corpse = CreateCorpse(1, "corpse");
         
         var (worldState, player) = CreateTestWorld(new List<ObjectInstance> { corpse });
-        var handler = new GetHandler(worldState, new Things(worldState, Sight.Standard),NullLogger<GetHandler>.Instance);
+        var handler = CreateGetHandler(worldState);
 
         // Act - "get sword 5.corpse" (only 1 corpse exists)
         var result = handler.Handle(player, "sword 5.corpse");
@@ -130,7 +130,7 @@ public class GetHandlerIndexedTargetingTests
         var corpse = CreateCorpse(1, "corpse");
         
         var (worldState, player) = CreateTestWorld(new List<ObjectInstance> { corpse });
-        var handler = new GetHandler(worldState, new Things(worldState, Sight.Standard),NullLogger<GetHandler>.Instance);
+        var handler = CreateGetHandler(worldState);
 
         // Act - "get sword abc.corpse" (invalid number format)
         var result = handler.Handle(player, "sword abc.corpse");
@@ -138,6 +138,10 @@ public class GetHandlerIndexedTargetingTests
         // Assert
         Assert.False(result.Success);
     }
+
+    private static GetHandler CreateGetHandler(WorldState worldState) => new(
+        worldState, new Things(worldState, Sight.Standard), new CarryLimits(new EffectiveStats(RulesContent.Empty)),
+        NullLogger<GetHandler>.Instance);
 
     private static (WorldState worldState, PlayerState player) CreateTestWorld(List<ObjectInstance>? roomObjects = null)
     {
@@ -167,7 +171,7 @@ public class GetHandlerIndexedTargetingTests
             LongDescription: $"The {name} is lying here.",
             Description: "A corpse.",
             Type: "container",
-            WearSlots: new List<string>(),
+            WearSlots: new List<string> { "Take" },
             Flags: new List<string>(),
             Details: null,
             Values: new List<int> { 0, 0, 0, 1 }, // value[3]=1 for NPC corpse
@@ -187,7 +191,7 @@ public class GetHandlerIndexedTargetingTests
             LongDescription: $"A {name} is here.",
             Description: $"It's a {name}.",
             Type: "weapon",
-            WearSlots: new List<string>(),
+            WearSlots: new List<string> { "Take" },
             Flags: new List<string>(),
             Details: null,
             Values: new List<int> { 0, 0, 0, 0 },

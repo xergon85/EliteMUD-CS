@@ -83,7 +83,7 @@ public sealed class PutHandler
     private static MovedThings PutOne(PlayerState player, ObjectInstance item, ObjectInstance container, int capacity)
     {
         // Check container capacity (weight limit)
-        if (capacity > 0 && CalculateWeight(container) + item.Definition.Weight > capacity)
+        if (capacity > 0 && container.Weight + item.Weight > capacity)
         {
             return MovedThings.Refused(new Answer("$p won't fit in $P.", item.Definition, container.Definition));
         }
@@ -97,22 +97,6 @@ public sealed class PutHandler
         return new MovedThings(
             true,
             [new Answer("You put $p in $P.", item.Definition, container.Definition, RoomSees: "$n puts $p in $P.")]);
-    }
-
-    /// <summary>
-    /// Calculate total weight of a container including its contents.
-    /// Legacy: GET_OBJ_WEIGHT(obj) in utils.h - recursively adds contents
-    /// </summary>
-    private static int CalculateWeight(ObjectInstance obj)
-    {
-        int totalWeight = obj.Definition.Weight;
-
-        foreach (var item in obj.Contents)
-        {
-            totalWeight += CalculateWeight(item);
-        }
-
-        return totalWeight;
     }
 
     /// <param name="thing">$p in the text</param>

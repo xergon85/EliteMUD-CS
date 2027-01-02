@@ -1,3 +1,4 @@
+using EliteMud.Application.Characters;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.World;
 using EliteMud.Game;
@@ -8,15 +9,19 @@ namespace EliteMud.Application.Commands.Get;
 public sealed class GetHandler
 {
     private const string NoMoreGold = "You can't carry any more gold.";
+    private const string NothingOnTheFloor = "There doesn't seem to be anything you can get here.";
+    private const string NothingInIt = "$p doesn't contain anything you can get.";
 
     private readonly IWorldState _worldState;
     private readonly Things _things;
+    private readonly CarryLimits _limits;
     private readonly ILogger<GetHandler> _log;
 
-    public GetHandler(IWorldState worldState, Things things, ILogger<GetHandler> log)
+    public GetHandler(IWorldState worldState, Things things, CarryLimits limits, ILogger<GetHandler> log)
     {
         _worldState = worldState;
         _things = things;
+        _limits = limits;
         _log = log;
     }
 
@@ -26,6 +31,11 @@ public sealed class GetHandler
     /// </summary>
     public MovedThings Handle(PlayerState player, string input)
     {
+        if (_limits.HandsAreFull(player))
+        {
+            return Refused("Your arms are already full!");
+        }
+
         if (string.IsNullOrWhiteSpace(input))
         {
             return Refused("Get what?");
@@ -62,11 +72,14 @@ public sealed class GetHandler
         }
 
         var taken = MovedThings.All(found.Select(thing => Take(player, thing)).ToList());
+        if (name is { Everything: true } && !taken.Success)
+        {
+            return taken.Then(new Answer(NothingOnTheFloor));
+        }
+
         if (taken.Answers.Count == 0)
         {
-            return Refused(name is { Several: true }
-                ? "There doesn't seem to be anything you can get here."
-                : "You can't take that.");
+            return Refused(name is { Several: true } ? NothingOnTheFloor : "You can't take that.");
         }
 
         return taken;
@@ -158,20 +171,57 @@ public sealed class GetHandler
         {
             return name switch
             {
-                { Everything: true } => Refused("$p doesn't contain anything you can get.", container),
+                { Everything: true } => Refused(NothingInIt, container),
                 { Several: true } => Refused("You can't find any $t in $p.", container, $"{name.Keyword}s"),
                 _ => Refused(
                     $"There doesn't seem to be {Article.Before(itemName)} $t in $p.", container, itemName)
             };
         }
 
-        return MovedThings.All(found.Select(thing => Take(player, thing, container)).ToList());
+        var isCarried = _things.SeenBy(player).Carried.Contains(container);
+        var taken = MovedThings.All(found.Select(thing => Take(player, thing, container, isCarried)).ToList());
+        return name.Everything && !taken.Success
+            ? taken.Then(new Answer(NothingInIt, container.Definition))
+            : taken;
+    }
+
+    /// <summary>
+    /// Why they can't take it, about $p; null if they can. What is in a bag they carry is no heavier in their hands, and
+    /// only has to find room there. Legacy: can_take_obj() in act.obj1.c:598, and :173 for the bag
+    /// </summary>
+    private string? WhyNotTake(PlayerState player, ObjectInstance thing, bool inCarriedBag)
+    {
+        if (_limits.HandsAreFull(player))
+        {
+            return inCarriedBag
+                ? "$p: You can't carry anymore items in your hands."
+                : "$p: You can't carry that many items.";
+        }
+
+        if (inCarriedBag)
+        {
+            return null;
+        }
+
+        if (_limits.IsTooHeavy(player, thing))
+        {
+            return "$p: You can't carry that much weight.";
+        }
+
+        return thing.Definition.CanBeTaken ? null : "$p: You can't take that!";
     }
 
     /// <summary>One thing, or as many of a pile's coins as there is room for.</summary>
     /// <param name="from">What it is in, or null for the floor</param>
-    private MovedThings Take(PlayerState player, ObjectInstance thing, ObjectInstance? from = null)
+    /// <param name="inCarriedBag">Whether what it is in is carried by the player</param>
+    private MovedThings Take(
+        PlayerState player, ObjectInstance thing, ObjectInstance? from = null, bool inCarriedBag = false)
     {
+        if (WhyNotTake(player, thing, inCarriedBag) is { } why)
+        {
+            return Refused(why, thing);
+        }
+
         var amount = Coins.In(thing);
         if (amount is not null && player.Purse.IsFull)
         {
@@ -228,11 +278,14 @@ public sealed class GetHandler
         return answers;
     }
 
-    /// <summary>Another player's corpse (value[3]=2) goes in the log. Legacy: fight.c:672-673</summary>
+    /// <summary>
+    /// Another player's corpse (value[3]=2) goes in the log. It is their own if their name is a word in it. Legacy:
+    /// get_from_container() in act.obj1.c:649
+    /// </summary>
     private void LogLooting(PlayerState player, ObjectInstance container)
     {
         bool isPlayerCorpse = container.Definition.Values.Count > 3 && container.Definition.Values[3] == 2;
-        if (isPlayerCorpse && !container.Definition.ShortDescription.Contains(player.Name, StringComparison.OrdinalIgnoreCase))
+        if (isPlayerCorpse && !NameRule.IsName(player.Name, container.Definition.ShortDescription))
         {
             _log.LogInformation(
                 "[LOOT] {Player} looting {Container}.", player.Name, container.Definition.ShortDescription);

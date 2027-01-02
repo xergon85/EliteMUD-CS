@@ -25,4 +25,7 @@ public sealed record MovedThings(bool Success, IReadOnlyList<Answer> Answers)
     /// <summary>All of them after each other. Something was moved if it was in any.</summary>
     public static MovedThings All(IReadOnlyList<MovedThings> each) =>
         new(each.Any(one => one.Success), each.SelectMany(one => one.Answers).ToList());
+
+    /// <summary>The same, with one more line at the end.</summary>
+    public MovedThings Then(Answer last) => this with { Answers = [.. Answers, last] };
 }

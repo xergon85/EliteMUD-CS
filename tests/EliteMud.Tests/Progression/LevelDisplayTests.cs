@@ -42,13 +42,19 @@ public class LevelDisplayTests
             MaxMovement = 100
         };
 
+    private static ScoreCommand Score()
+    {
+        var stats = new EffectiveStats(Rules);
+        return new ScoreCommand(Rules, stats, new CarryLimits(stats));
+    }
+
     [Fact]
     public void Score_ShowsTheRealXpToTheNextLevel()
     {
         var player = Warrior();
         player.Experience = 100;
 
-        var score = TestCommand.Run(new ScoreCommand(Rules, new EffectiveStats(Rules)), player);
+        var score = TestCommand.Run(Score(), player);
 
         Assert.Contains("You need #R2566#N exp to reach your next level.", score); // 2666 - 100
         Assert.Contains("the #wHuman#N Swordpupil", score); // no stored title yet: the class title
@@ -59,7 +65,7 @@ public class LevelDisplayTests
     [InlineData(110, false)]
     public void Score_ShowsXpToNextLevelForMortalsOnly(int level, bool shown)
     {
-        var score = TestCommand.Run(new ScoreCommand(Rules, new EffectiveStats(Rules)), Warrior(level));
+        var score = TestCommand.Run(Score(), Warrior(level));
 
         Assert.Equal(shown, score.Contains("to reach your next level"));
     }

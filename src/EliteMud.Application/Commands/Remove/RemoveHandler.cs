@@ -1,66 +1,76 @@
+using EliteMud.Application.Characters;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.World;
 using EliteMud.Game;
 
 namespace EliteMud.Application.Commands.Remove;
 
-/// <param name="Objects">What was taken off, one or more; null when it is refused, and the message says why</param>
-public sealed record RemoveResult(bool Success, string Message, IReadOnlyList<ObjectDefinition>? Objects = null);
-
 public sealed class RemoveHandler
 {
     private readonly IWorldState _worldState;
     private readonly Things _things;
+    private readonly CarryLimits _limits;
 
-    public RemoveHandler(IWorldState worldState, Things things)
+    public RemoveHandler(IWorldState worldState, Things things, CarryLimits limits)
     {
         _worldState = worldState;
         _things = things;
+        _limits = limits;
     }
 
-    public RemoveResult Handle(PlayerState player, string target)
+    public MovedThings Handle(PlayerState player, string target)
     {
         if (string.IsNullOrWhiteSpace(target))
         {
-            return new RemoveResult(false, "Remove what?");
+            return Refused("Remove what?");
         }
 
         if (ThingName.Parse(target) is not { } name)
         {
-            return new RemoveResult(false, $"Invalid target: {target}");
+            return Refused("Invalid target: $t", target);
         }
 
         var found = name.In(_things.Meant(player, name).Worn);
         if (found.Count == 0)
         {
-            return new RemoveResult(false, name switch
+            return name switch
             {
-                { Everything: true } => "You're not wearing anything.",
-                { Several: true } => $"You're not wearing any {name.Keyword}.",
-                _ => "You're not wearing that."
-            });
+                { Everything: true } => Refused("You're not wearing anything."),
+                { Several: true } => Refused("You're not wearing any $t.", name.Keyword),
+                _ => Refused("You're not wearing that.")
+            };
         }
 
-        var removed = new List<ObjectDefinition>();
-        foreach (var thing in found)
+        var removed = MovedThings.All(found.Select(thing => TakeOff(player, thing)).ToList());
+        if (removed.Answers.Count == 0)
         {
-            var slot = player.Equipment.First(worn => worn.Value == thing).Key;
-            if (_worldState.UnequipObject(player, slot))
+            return name switch
             {
-                removed.Add(thing.Definition);
-            }
+                { Everything: true } => Refused("You can't seem to remove anything."),
+                { Several: true } => Refused("You can't remove any $t.", name.Keyword),
+                _ => Refused("You can't remove that.")
+            };
         }
 
-        if (removed.Count == 0)
-        {
-            return new RemoveResult(false, name switch
-            {
-                { Everything: true } => "You can't seem to remove anything.",
-                { Several: true } => $"You can't remove any {name.Keyword}.",
-                _ => "You can't remove that."
-            });
-        }
-
-        return new RemoveResult(true, string.Empty, removed);
+        return removed;
     }
+
+    /// <summary>One thing, which needs room in their hands. Legacy: perform_remove() in act.obj2.c:928</summary>
+    private MovedThings TakeOff(PlayerState player, ObjectInstance thing)
+    {
+        if (_limits.HandsAreFull(player))
+        {
+            return MovedThings.Refused(new Answer("$p: you can't carry that many items!", thing.Definition));
+        }
+
+        var slot = player.Equipment.First(worn => worn.Value == thing).Key;
+        return _worldState.UnequipObject(player, slot)
+            ? new MovedThings(
+                true, [new Answer("You stop using $p.", thing.Definition, RoomSees: "$n stops using $p.")])
+            : new MovedThings(false, []);
+    }
+
+    /// <param name="typed">$t in the text</param>
+    private static MovedThings Refused(string text, string? typed = null) =>
+        MovedThings.Refused(new Answer(text, Typed: typed));
 }

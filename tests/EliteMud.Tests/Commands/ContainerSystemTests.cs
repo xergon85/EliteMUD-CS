@@ -204,7 +204,7 @@ public class ContainerSystemTests
         player.RemoveFromInventory(sword);
         bag.AddItem(sword);
         
-        var handler = new GetHandler(worldState, new Things(worldState, Sight.Standard),NullLogger<GetHandler>.Instance);
+        var handler = CreateGetHandler(worldState);
 
         // Act
         var result = handler.Handle(player, "sword bag");
@@ -228,7 +228,7 @@ public class ContainerSystemTests
         player.RemoveFromInventory(sword);
         bag.AddItem(sword);
         
-        var handler = new GetHandler(worldState, new Things(worldState, Sight.Standard),NullLogger<GetHandler>.Instance);
+        var handler = CreateGetHandler(worldState);
 
         // Act
         var result = handler.Handle(player, "sword bag");
@@ -257,7 +257,7 @@ public class ContainerSystemTests
         worldState.DropObject(player, corpse.InstanceId); // Won't work since corpse not in inventory
         // Actually, corpse is still in room, never moved it
         
-        var handler = new GetHandler(worldState, new Things(worldState, Sight.Standard),NullLogger<GetHandler>.Instance);
+        var handler = CreateGetHandler(worldState);
 
         // Act
         var result = handler.Handle(player, "sword corpse");
@@ -307,6 +307,10 @@ public class ContainerSystemTests
     }
 
     // Helper methods to create test objects
+
+    private static GetHandler CreateGetHandler(WorldState worldState) => new(
+        worldState, new Things(worldState, Sight.Standard), new CarryLimits(new EffectiveStats(RulesContent.Empty)),
+        NullLogger<GetHandler>.Instance);
 
     private static (WorldState worldState, PlayerState player) CreateTestWorld(List<ObjectInstance>? roomObjects = null)
     {
@@ -407,7 +411,7 @@ public class ContainerSystemTests
             LongDescription: $"A {name} is here.",
             Description: $"You see a {name}.",
             Type: "weapon",
-            WearSlots: new[] { "wield" },
+            WearSlots: new[] { "take", "wield" },
             Flags: Array.Empty<string>(),
             Details: null,
             Values: new[] { 1, 6, 3, 0 },

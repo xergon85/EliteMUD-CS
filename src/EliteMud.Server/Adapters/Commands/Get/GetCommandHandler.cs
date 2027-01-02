@@ -1,3 +1,4 @@
+using EliteMud.Application.Characters;
 using EliteMud.Application.Commands.Get;
 using EliteMud.Application.Commands.Shared;
 using EliteMud.Application.World;
@@ -15,10 +16,11 @@ internal sealed class GetCommandHandler : ICommandHandler
     public GetCommandHandler(
         IWorldState worldState,
         Things things,
+        CarryLimits limits,
         ActMessenger act,
         ILogger<GetHandler> getLog)
     {
-        _getHandler = new GetHandler(worldState, things, getLog);
+        _getHandler = new GetHandler(worldState, things, limits, getLog);
         _act = act;
     }
 
